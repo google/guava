@@ -19,6 +19,7 @@ package com.google.common.collect.testing.testers;
 import static com.google.common.collect.testing.features.CollectionSize.SEVERAL;
 import static com.google.common.collect.testing.features.CollectionSize.ZERO;
 import static com.google.common.collect.testing.features.MapFeature.FAILS_FAST_ON_CONCURRENT_MODIFICATION;
+import static com.google.common.collect.testing.features.MapFeature.SUPPORTS_PUT;
 import static com.google.common.collect.testing.features.MapFeature.SUPPORTS_REMOVE;
 import static org.junit.Assert.assertThrows;
 
@@ -45,6 +46,13 @@ public class MapClearTester<K, V> extends AbstractMapTester<K, V> {
     assertTrue("After clear(), a map should be empty.", getMap().isEmpty());
     assertEquals(0, getMap().size());
     assertFalse(getMap().entrySet().iterator().hasNext());
+  }
+
+  @MapFeature.Require({SUPPORTS_REMOVE, SUPPORTS_PUT})
+  public void testClear_thenPut() {
+    getMap().clear();
+    assertNull("put(k0, v0) after clear() should return null", getMap().put(k0(), v0()));
+    expectContents(e0());
   }
 
   @MapFeature.Require({FAILS_FAST_ON_CONCURRENT_MODIFICATION, SUPPORTS_REMOVE})
