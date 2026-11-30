@@ -16,6 +16,7 @@
 
 package com.google.common.collect;
 
+import static com.google.common.collect.TableCollectors.toImmutableTable;
 import static com.google.common.collect.Tables.immutableCell;
 import static com.google.common.testing.SerializableTester.reserializeAndAssert;
 import static com.google.common.truth.Truth.assertThat;
@@ -24,6 +25,9 @@ import static org.junit.Assert.assertThrows;
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
+import com.google.common.collect.Table.Cell;
+import com.google.common.testing.CollectorTester;
+import java.util.stream.Collector;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -44,23 +48,25 @@ public class ImmutableTableTest extends AbstractTableReadTest<Character> {
     return builder.buildOrThrow();
   }
 
-  // TODO(b/172823566): Use mainline testToImmutableMap once CollectorTester is usable to java7.
-  public void testToImmutableTable_java7_combine() {
-    ImmutableTable.Builder<String, String, Integer> zis =
-        ImmutableTable.<String, String, Integer>builder().put("one", "uno", 1).put("two", "dos", 2);
-    ImmutableTable.Builder<String, String, Integer> zat =
-        ImmutableTable.<String, String, Integer>builder()
-            .put("one", "eins", 1)
-            .put("two", "twei", 2);
-    ImmutableTable<String, String, Integer> table = zis.combine(zat).build();
-    ImmutableTable<String, String, Integer> expected =
-        ImmutableTable.<String, String, Integer>builder()
-            .put("one", "uno", 1)
-            .put("two", "dos", 2)
-            .put("one", "eins", 1)
-            .put("two", "twei", 2)
-            .build();
-    assertThat(table).isEqualTo(expected);
+  // The bulk of the toImmutableTable tests can be found in TableCollectorsTest.
+  // This gives minimal coverage to the forwarding functions
+  public void testToImmutableTableSanityTest() {
+    Collector<Cell<String, String, Integer>, ?, ImmutableTable<String, String, Integer>> collector =
+        toImmutableTable(Cell::getRowKey, Cell::getColumnKey, Cell::getValue);
+    CollectorTester.of(collector)
+        .expectCollects(ImmutableTable.of())
+        .expectCollects(ImmutableTable.of("one", "uno", 1), immutableCell("one", "uno", 1));
+  }
+
+  public void testToImmutableTableMergingSanityTest() {
+    Collector<Cell<String, String, Integer>, ?, ImmutableTable<String, String, Integer>> collector =
+        toImmutableTable(Cell::getRowKey, Cell::getColumnKey, Cell::getValue, Integer::sum);
+    CollectorTester.of(collector)
+        .expectCollects(ImmutableTable.of())
+        .expectCollects(
+            ImmutableTable.of("one", "uno", 3),
+            immutableCell("one", "uno", 1),
+            immutableCell("one", "uno", 2));
   }
 
   public void testBuilder() {

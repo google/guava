@@ -31,7 +31,6 @@ import static org.junit.Assert.assertThrows;
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
-import com.google.common.base.Equivalence;
 import com.google.common.collect.ImmutableSetMultimap.Builder;
 import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.collect.testing.google.SetMultimapTestSuiteBuilder;
@@ -471,10 +470,13 @@ public class ImmutableSetMultimapTest extends TestCase {
     Collector<Entry<String, Integer>, ?, ImmutableSetMultimap<String, Integer>> collector =
         toImmutableSetMultimap(Entry::getKey, Entry::getValue);
     BiPredicate<ImmutableSetMultimap<?, ?>, ImmutableSetMultimap<?, ?>> equivalence =
-        Equivalence.equals()
-            .onResultOf((ImmutableSetMultimap<?, ?> mm) ->
-                ImmutableListMultimap.copyOf(mm).asMap().entrySet().asList())
-            .and(Equivalence.equals());
+        (mm1, mm2) ->
+            mm1.equals(mm2)
+                && ImmutableListMultimap.copyOf(mm1)
+                    .asMap()
+                    .entrySet()
+                    .asList()
+                    .equals(ImmutableListMultimap.copyOf(mm2).asMap().entrySet().asList());
     CollectorTester.of(collector, equivalence)
         .expectCollects(ImmutableSetMultimap.of())
         .expectCollects(
@@ -489,10 +491,11 @@ public class ImmutableSetMultimapTest extends TestCase {
     Collector<String, ?, ImmutableSetMultimap<Character, Character>> collector =
         flatteningToImmutableSetMultimap(
             str -> str.charAt(0), str -> asList(str.substring(1).toCharArray()).stream());
-    BiPredicate<Multimap<?, ?>, Multimap<?, ?>> equivalence =
-        Equivalence.equals()
-            .onResultOf((Multimap<?, ?> mm) -> ImmutableList.copyOf(mm.asMap().entrySet()))
-            .and(Equivalence.equals());
+    BiPredicate<ImmutableSetMultimap<?, ?>, ImmutableSetMultimap<?, ?>> equivalence =
+        (mm1, mm2) ->
+            mm1.equals(mm2)
+                && ImmutableList.copyOf(mm1.asMap().entrySet())
+                    .equals(ImmutableList.copyOf(mm2.asMap().entrySet()));
     ImmutableSetMultimap<Character, Character> empty = ImmutableSetMultimap.of();
     ImmutableSetMultimap<Character, Character> filled =
         ImmutableSetMultimap.<Character, Character>builder()

@@ -36,7 +36,6 @@ import org.jspecify.annotations.Nullable;
 @GwtCompatible
 @NullMarked
 public class TablesTest extends TestCase {
-
   @GwtIncompatible // SerializableTester
   public void testImmutableEntrySerialization() {
     Cell<String, Integer, Character> entry = immutableCell("foo", 1, 'a');

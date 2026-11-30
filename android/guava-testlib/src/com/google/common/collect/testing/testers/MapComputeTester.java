@@ -37,7 +37,6 @@ import java.util.Map;
  * @author Louis Wasserman
  */
 @GwtCompatible
-@IgnoreJRERequirement // We opt into library desugaring for our tests.
 public class MapComputeTester<K, V> extends AbstractMapTester<K, V> {
   @MapFeature.Require({SUPPORTS_PUT, SUPPORTS_REMOVE})
   public void testCompute_absentToPresent() {

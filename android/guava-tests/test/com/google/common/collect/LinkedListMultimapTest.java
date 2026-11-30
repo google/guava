@@ -491,6 +491,7 @@ public class LinkedListMultimapTest extends TestCase {
         .testEquals();
   }
 
+  @J2ktIncompatible
   @GwtIncompatible // reflection
   public void testNulls() throws Exception {
     NullPointerTester tester = new NullPointerTester();

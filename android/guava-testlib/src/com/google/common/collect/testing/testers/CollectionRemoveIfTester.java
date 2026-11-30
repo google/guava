@@ -39,7 +39,6 @@ import java.util.function.Predicate;
  * @author Louis Wasserman
  */
 @GwtCompatible
-@IgnoreJRERequirement // We opt into library desugaring for our tests.
 public class CollectionRemoveIfTester<E> extends AbstractCollectionTester<E> {
   @CollectionFeature.Require(SUPPORTS_ITERATOR_REMOVE)
   public void testRemoveIf_alwaysFalse() {

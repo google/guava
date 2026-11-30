@@ -31,7 +31,6 @@ import com.google.common.collect.testing.features.CollectionFeature;
  * @author Louis Wasserman
  */
 @GwtCompatible
-@IgnoreJRERequirement // We opt into library desugaring for our tests.
 public class CollectionStreamTester<E> extends AbstractCollectionTester<E> {
   /*
    * We're not really testing the implementation of Stream, only that we're getting a Stream

@@ -26,6 +26,7 @@ import static com.google.common.collect.Sets.newIdentityHashSet;
 import static com.google.common.collect.Sets.newLinkedHashSet;
 import static com.google.common.collect.Sets.newTreeSet;
 import static com.google.common.collect.Sets.powerSet;
+import static com.google.common.collect.Sets.toImmutableEnumSet;
 import static com.google.common.collect.Sets.unmodifiableNavigableSet;
 import static com.google.common.collect.testing.IteratorFeature.UNMODIFIABLE;
 import static com.google.common.testing.SerializableTester.reserializeAndAssert;
@@ -81,6 +82,9 @@ import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
 import java.util.concurrent.CopyOnWriteArraySet;
+import java.util.function.BiConsumer;
+import java.util.stream.Collector;
+import java.util.stream.Stream;
 import junit.framework.Test;
 import junit.framework.TestCase;
 import junit.framework.TestSuite;
@@ -296,6 +300,36 @@ public class SetsTest extends TestCase {
     assertThat(units).containsExactly(SomeEnum.B, SomeEnum.D).inOrder();
     assertThrows(UnsupportedOperationException.class, () -> units.remove(SomeEnum.B));
     assertThrows(UnsupportedOperationException.class, () -> units.add(SomeEnum.C));
+  }
+
+  public void testToImmutableEnumSet() {
+    Set<SomeEnum> units = Stream.of(SomeEnum.D, SomeEnum.B).collect(toImmutableEnumSet());
+
+    assertThat(units).containsExactly(SomeEnum.B, SomeEnum.D).inOrder();
+  }
+
+  public void testToImmutableEnumSetEmpty() {
+    Set<SomeEnum> units = Stream.<SomeEnum>empty().collect(toImmutableEnumSet());
+    assertThat(units).isEmpty();
+  }
+
+  public void testToImmutableEnumSetReused() {
+    // The method call lets us capture the accumulator as an A and invoke the callbacks manually
+    genericTestToImmutableEnumSetReused(Sets.<SomeEnum>toImmutableEnumSet());
+  }
+
+  private static <A extends @Nullable Object> void genericTestToImmutableEnumSetReused(
+      Collector<SomeEnum, A, ImmutableSet<SomeEnum>> collector) {
+    A accumulator = collector.supplier().get();
+    BiConsumer<A, SomeEnum> adder = collector.accumulator();
+    adder.accept(accumulator, SomeEnum.A);
+    adder.accept(accumulator, SomeEnum.B);
+    ImmutableSet<SomeEnum> set = collector.finisher().apply(accumulator);
+    assertThat(set).containsExactly(SomeEnum.A, SomeEnum.B);
+
+    // Subsequent manual manipulation of the accumulator must not affect the state of the built set
+    adder.accept(accumulator, SomeEnum.C);
+    assertThat(set).containsExactly(SomeEnum.A, SomeEnum.B);
   }
 
   @J2ktIncompatible

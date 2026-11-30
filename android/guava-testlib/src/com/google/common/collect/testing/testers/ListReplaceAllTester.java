@@ -33,7 +33,6 @@ import java.util.List;
  * @author Louis Wasserman
  */
 @GwtCompatible
-@IgnoreJRERequirement // We opt into library desugaring for our tests.
 public class ListReplaceAllTester<E> extends AbstractListTester<E> {
   @ListFeature.Require(SUPPORTS_SET)
   public void testReplaceAll() {

@@ -25,6 +25,7 @@ import com.google.common.collect.testing.SampleElements;
 import com.google.common.collect.testing.TestSetGenerator;
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
+import com.google.common.testing.CollectorTester;
 import java.math.BigInteger;
 import java.util.List;
 import java.util.Set;
@@ -578,22 +579,12 @@ public class ImmutableRangeSetTest extends AbstractRangeSetTest {
     }
   }
 
-  // TODO(b/172823566): Use mainline testToImmutableRangeSet once CollectorTester is usable to java7
-  public void testToImmutableRangeSet_java7_combine() {
-    Range<Integer> rangeOne = Range.closedOpen(1, 3);
-    Range<Integer> rangeTwo = Range.closedOpen(7, 9);
-    Range<Integer> rangeThree = Range.closedOpen(4, 5);
-    Range<Integer> rangeFour = Range.closedOpen(6, 7);
-
-    ImmutableRangeSet.Builder<Integer> zis =
-        ImmutableRangeSet.<Integer>builder().add(rangeOne).add(rangeTwo);
-    ImmutableRangeSet.Builder<Integer> zat =
-        ImmutableRangeSet.<Integer>builder().add(rangeThree).add(rangeFour);
-
-    ImmutableRangeSet<Integer> rangeSet = zis.combine(zat).build();
-
-    assertThat(rangeSet.asRanges())
-        .containsExactly(Range.closedOpen(1, 3), Range.closedOpen(4, 5), Range.closedOpen(6, 9))
-        .inOrder();
+  public void testToImmutableRangeSet() {
+    Range<Integer> rangeOne = Range.closedOpen(1, 5);
+    Range<Integer> rangeTwo = Range.openClosed(6, 7);
+    ImmutableRangeSet<Integer> ranges =
+        ImmutableRangeSet.copyOf(ImmutableList.of(rangeOne, rangeTwo));
+    CollectorTester.of(ImmutableRangeSet.<Integer>toImmutableRangeSet())
+        .expectCollects(ranges, rangeOne, rangeTwo);
   }
 }

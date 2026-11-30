@@ -30,9 +30,11 @@ import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.collect.Multiset.Entry;
 import com.google.common.collect.testing.DerivedComparable;
+import com.google.common.testing.CollectorTester;
 import com.google.common.testing.NullPointerTester;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.BiPredicate;
 import junit.framework.TestCase;
 import org.jspecify.annotations.NullMarked;
 
@@ -299,6 +301,25 @@ public class MultisetsTest extends TestCase {
     assertThat(sortedMultiset).containsExactly("a", "a", "a", "c", "c", "b").inOrder();
 
     assertThat(Multisets.copyHighestCountFirst(ImmutableMultiset.of())).isEmpty();
+  }
+
+  public void testToMultisetCountFunction() {
+    BiPredicate<Multiset<String>, Multiset<String>> equivalence =
+        (ms1, ms2) ->
+            ms1.equals(ms2)
+                && ImmutableList.copyOf(ms1.entrySet())
+                    .equals(ImmutableList.copyOf(ms2.entrySet()));
+    CollectorTester.of(
+            Multisets.<Multiset.Entry<String>, String, Multiset<String>>toMultiset(
+                Multiset.Entry::getElement, Multiset.Entry::getCount, LinkedHashMultiset::create),
+            equivalence)
+        .expectCollects(ImmutableMultiset.of())
+        .expectCollects(
+            ImmutableMultiset.of("a", "a", "b", "c", "c", "c"),
+            Multisets.immutableEntry("a", 1),
+            Multisets.immutableEntry("b", 1),
+            Multisets.immutableEntry("a", 1),
+            Multisets.immutableEntry("c", 3));
   }
 
   @J2ktIncompatible

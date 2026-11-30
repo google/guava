@@ -16,10 +16,14 @@
 
 package com.google.common.collect;
 
+import static com.google.common.collect.ImmutableSetMultimap.flatteningToImmutableSetMultimap;
+import static com.google.common.collect.ImmutableSetMultimap.toImmutableSetMultimap;
 import static com.google.common.collect.Maps.immutableEntry;
+import static com.google.common.collect.testing.Helpers.mapEntry;
 import static com.google.common.collect.testing.features.CollectionFeature.KNOWN_ORDER;
 import static com.google.common.collect.testing.features.CollectionFeature.SERIALIZABLE;
 import static com.google.common.collect.testing.features.MapFeature.ALLOWS_ANY_NULL_QUERIES;
+import static com.google.common.primitives.Chars.asList;
 import static com.google.common.truth.Truth.assertThat;
 import static java.util.Collections.emptySet;
 import static org.junit.Assert.assertThrows;
@@ -32,6 +36,7 @@ import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.collect.testing.google.SetMultimapTestSuiteBuilder;
 import com.google.common.collect.testing.google.TestStringSetMultimapGenerator;
 import com.google.common.collect.testing.google.UnmodifiableCollectionTests;
+import com.google.common.testing.CollectorTester;
 import com.google.common.testing.EqualsTester;
 import com.google.common.testing.NullPointerTester;
 import com.google.common.testing.SerializableTester;
@@ -39,6 +44,8 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Map.Entry;
+import java.util.function.BiPredicate;
+import java.util.stream.Collector;
 import junit.framework.Test;
 import junit.framework.TestCase;
 import junit.framework.TestSuite;
@@ -459,18 +466,48 @@ public class ImmutableSetMultimapTest extends TestCase {
     assertThrows(NullPointerException.class, () -> ImmutableSetMultimap.copyOf(input));
   }
 
-  // TODO(b/172823566): Use mainline testToImmutableSetMultimap once CollectorTester is usable.
-  public void testToImmutableSetMultimap_java7_combine() {
-    ImmutableSetMultimap.Builder<String, Integer> zis =
-        ImmutableSetMultimap.<String, Integer>builder().put("a", 1).put("b", 2);
-    ImmutableSetMultimap.Builder<String, Integer> zat =
-        ImmutableSetMultimap.<String, Integer>builder().put("a", 3).put("c", 4);
-    ImmutableSetMultimap<String, Integer> multimap = zis.combine(zat).build();
-    assertThat(multimap.keySet()).containsExactly("a", "b", "c").inOrder();
-    assertThat(multimap.values()).containsExactly(1, 3, 2, 4).inOrder();
-    assertThat(multimap.get("a")).containsExactly(1, 3).inOrder();
-    assertThat(multimap.get("b")).containsExactly(2);
-    assertThat(multimap.get("c")).containsExactly(4);
+  public void testToImmutableSetMultimap() {
+    Collector<Entry<String, Integer>, ?, ImmutableSetMultimap<String, Integer>> collector =
+        toImmutableSetMultimap(Entry::getKey, Entry::getValue);
+    BiPredicate<ImmutableSetMultimap<?, ?>, ImmutableSetMultimap<?, ?>> equivalence =
+        (mm1, mm2) ->
+            mm1.equals(mm2)
+                && ImmutableListMultimap.copyOf(mm1)
+                    .asMap()
+                    .entrySet()
+                    .asList()
+                    .equals(ImmutableListMultimap.copyOf(mm2).asMap().entrySet().asList());
+    CollectorTester.of(collector, equivalence)
+        .expectCollects(ImmutableSetMultimap.of())
+        .expectCollects(
+            ImmutableSetMultimap.of("a", 1, "b", 2, "a", 3, "c", 4),
+            mapEntry("a", 1),
+            mapEntry("b", 2),
+            mapEntry("a", 3),
+            mapEntry("c", 4));
+  }
+
+  public void testFlatteningToImmutableSetMultimap() {
+    Collector<String, ?, ImmutableSetMultimap<Character, Character>> collector =
+        flatteningToImmutableSetMultimap(
+            str -> str.charAt(0), str -> asList(str.substring(1).toCharArray()).stream());
+    BiPredicate<ImmutableSetMultimap<?, ?>, ImmutableSetMultimap<?, ?>> equivalence =
+        (mm1, mm2) ->
+            mm1.equals(mm2)
+                && ImmutableList.copyOf(mm1.asMap().entrySet())
+                    .equals(ImmutableList.copyOf(mm2.asMap().entrySet()));
+    ImmutableSetMultimap<Character, Character> empty = ImmutableSetMultimap.of();
+    ImmutableSetMultimap<Character, Character> filled =
+        ImmutableSetMultimap.<Character, Character>builder()
+            .putAll('b', Arrays.asList('a', 'n', 'a', 'n', 'a'))
+            .putAll('a', Arrays.asList('p', 'p', 'l', 'e'))
+            .putAll('c', Arrays.asList('a', 'r', 'r', 'o', 't'))
+            .putAll('a', Arrays.asList('s', 'p', 'a', 'r', 'a', 'g', 'u', 's'))
+            .putAll('c', Arrays.asList('h', 'e', 'r', 'r', 'y'))
+            .build();
+    CollectorTester.of(collector, equivalence)
+        .expectCollects(empty)
+        .expectCollects(filled, "banana", "apple", "carrot", "asparagus", "cherry");
   }
 
   public void testEmptyMultimapReads() {
