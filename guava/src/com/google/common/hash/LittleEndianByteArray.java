@@ -53,8 +53,6 @@ final class LittleEndianByteArray {
    * @return a long of a concatenated 8 bytes
    */
   static long load64(byte[] input, int offset) {
-    // We don't want this in production code as this is the most critical part of the loop.
-    assert input.length >= offset + 8;
     // Delegates to the fast (unsafe) version or the fallback.
     return byteArray.getLongLittleEndian(input, offset);
   }
@@ -91,8 +89,6 @@ final class LittleEndianByteArray {
    * @param value the value to write
    */
   static void store64(byte[] sink, int offset, long value) {
-    // We don't want to assert in production code.
-    assert offset >= 0 && offset + 8 <= sink.length;
     // Delegates to the fast (unsafe)version or the fallback.
     byteArray.putLongLittleEndian(sink, offset, value);
   }
@@ -178,17 +174,26 @@ final class LittleEndianByteArray {
     UNSAFE_LITTLE_ENDIAN {
       @Override
       public long getLongLittleEndian(byte[] array, int offset) {
+        if (offset < 0 || offset > array.length - 8) {
+          throw new IndexOutOfBoundsException(outOfBoundsMessage(offset, array.length));
+        }
         return theUnsafe.getLong(array, (long) offset + BYTE_ARRAY_BASE_OFFSET);
       }
 
       @Override
       public void putLongLittleEndian(byte[] array, int offset, long value) {
+        if (offset < 0 || offset > array.length - 8) {
+          throw new IndexOutOfBoundsException(outOfBoundsMessage(offset, array.length));
+        }
         theUnsafe.putLong(array, (long) offset + BYTE_ARRAY_BASE_OFFSET, value);
       }
     },
     UNSAFE_BIG_ENDIAN {
       @Override
       public long getLongLittleEndian(byte[] array, int offset) {
+        if (offset < 0 || offset > array.length - 8) {
+          throw new IndexOutOfBoundsException(outOfBoundsMessage(offset, array.length));
+        }
         long bigEndian = theUnsafe.getLong(array, (long) offset + BYTE_ARRAY_BASE_OFFSET);
         // The hardware is big-endian, so we need to reverse the order of the bytes.
         return Long.reverseBytes(bigEndian);
@@ -196,11 +201,18 @@ final class LittleEndianByteArray {
 
       @Override
       public void putLongLittleEndian(byte[] array, int offset, long value) {
+        if (offset < 0 || offset > array.length - 8) {
+          throw new IndexOutOfBoundsException(outOfBoundsMessage(offset, array.length));
+        }
         // Reverse the order of the bytes before storing, since we're on big-endian hardware.
         long littleEndianValue = Long.reverseBytes(value);
         theUnsafe.putLong(array, (long) offset + BYTE_ARRAY_BASE_OFFSET, littleEndianValue);
       }
     };
+
+    private static String outOfBoundsMessage(int offset, int length) {
+      return "offset (" + offset + ") out of bounds for array of length " + length;
+    }
 
     @Override
     public boolean usesFastPath() {
