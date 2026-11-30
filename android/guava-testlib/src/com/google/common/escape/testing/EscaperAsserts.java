@@ -45,7 +45,11 @@ public final class EscaperAsserts {
     // Escapers operate on characters: no characters, no escaping.
     Assert.assertEquals("", escaper.escape(""));
     // Assert that escapers throw null pointer exceptions.
-    assertThrows(NullPointerException.class, () -> escaper.escape(null));
+    assertThrows(
+        NullPointerException.class,
+        () -> {
+          String unused = escaper.escape(null);
+        });
   }
 
   /**
