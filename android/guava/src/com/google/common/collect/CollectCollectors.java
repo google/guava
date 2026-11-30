@@ -40,7 +40,6 @@ import org.jspecify.annotations.Nullable;
 
 /** Collectors utilities for {@code common.collect} internals. */
 @GwtCompatible
-@IgnoreJRERequirement // used only from APIs with Java 8 types in them
 final class CollectCollectors {
 
   private static final Collector<Object, ?, ImmutableList<Object>> TO_IMMUTABLE_LIST =
@@ -105,7 +104,6 @@ final class CollectCollectors {
         Collector.Characteristics.UNORDERED);
   }
 
-  @IgnoreJRERequirement // see enclosing class (whose annotation Animal Sniffer ignores here...)
   private static final class EnumSetAccumulator<E extends Enum<E>> {
     @SuppressWarnings({"rawtypes", "unchecked"})
     static final Collector<Enum<?>, ?, ImmutableSet<? extends Enum<?>>> TO_IMMUTABLE_ENUM_SET =
@@ -309,7 +307,6 @@ final class CollectCollectors {
         EnumMapAccumulator::toImmutableMap);
   }
 
-  @IgnoreJRERequirement // see enclosing class (whose annotation Animal Sniffer ignores here...)
   private static final class EnumMapAccumulator<K extends Enum<K>, V> {
     private final BinaryOperator<V> mergeFunction;
     private @Nullable EnumMap<K, V> map = null;

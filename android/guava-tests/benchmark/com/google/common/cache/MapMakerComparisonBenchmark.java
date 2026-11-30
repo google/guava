@@ -27,6 +27,7 @@ import org.jspecify.annotations.NullUnmarked;
  *
  * @author Nikita Sidorov
  */
+@SuppressWarnings("CheckReturnValue")
 @NullUnmarked
 public class MapMakerComparisonBenchmark {
   private static final String TEST_KEY = "test key";

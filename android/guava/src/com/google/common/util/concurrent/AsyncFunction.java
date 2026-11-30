@@ -26,6 +26,7 @@ import org.jspecify.annotations.Nullable;
  * @since 11.0
  */
 @GwtCompatible
+@FunctionalInterface
 public interface AsyncFunction<I extends @Nullable Object, O extends @Nullable Object> {
   /**
    * Returns an output {@code Future} to use in place of the given {@code input}. The output {@code
