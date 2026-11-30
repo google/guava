@@ -381,7 +381,7 @@ public final class Throwables {
   @GwtIncompatible // lazyStackTraceIsLazy, jlaStackTrace
   public static List<StackTraceElement> lazyStackTrace(Throwable throwable) {
     return lazyStackTraceIsLazy()
-        ? jlaStackTrace(throwable)
+        ? JlaHolder.jlaStackTrace(throwable)
         : unmodifiableList(asList(throwable.getStackTrace()));
   }
 
@@ -397,56 +397,9 @@ public final class Throwables {
   @J2ktIncompatible
   @GwtIncompatible // getStackTraceElementMethod
   public static boolean lazyStackTraceIsLazy() {
-    return getStackTraceElementMethod != null && getStackTraceDepthMethod != null;
+    return JlaHolder.getStackTraceElementMethod != null
+        && JlaHolder.getStackTraceDepthMethod != null;
   }
-
-  @J2ktIncompatible
-  @GwtIncompatible // invokeAccessibleNonThrowingMethod
-  private static List<StackTraceElement> jlaStackTrace(Throwable t) {
-    checkNotNull(t);
-    /*
-     * TODO(cpovirk): Consider optimizing iterator() to catch IOOBE instead of doing bounds checks.
-     *
-     * TODO(cpovirk): Consider the UnsignedBytes pattern if it performs faster and doesn't cause
-     * AOSP grief.
-     */
-    return new AbstractList<StackTraceElement>() {
-      /*
-       * The following requireNonNull calls are safe because we use jlaStackTrace() only if
-       * lazyStackTraceIsLazy() returns true.
-       */
-      @Override
-      public StackTraceElement get(int n) {
-        return (StackTraceElement)
-            invokeAccessibleNonThrowingMethod(
-                requireNonNull(getStackTraceElementMethod), requireNonNull(jla), t, n);
-      }
-
-      @Override
-      public int size() {
-        return (Integer)
-            invokeAccessibleNonThrowingMethod(
-                requireNonNull(getStackTraceDepthMethod), requireNonNull(jla), t);
-      }
-    };
-  }
-
-  @J2ktIncompatible
-  @GwtIncompatible // java.lang.reflect
-  private static Object invokeAccessibleNonThrowingMethod(
-      Method method, Object receiver, Object... params) {
-    try {
-      return requireNonNull(method.invoke(receiver, params));
-    } catch (IllegalAccessException e) {
-      throw new RuntimeException(e);
-    } catch (InvocationTargetException e) {
-      throw propagate(e.getCause());
-    }
-  }
-
-  /** JavaLangAccess class name to load using reflection */
-  @J2ktIncompatible @GwtIncompatible // not used by GWT emulation
-  private static final String JAVA_LANG_ACCESS_CLASSNAME = "sun.misc.JavaLangAccess";
 
   /** SharedSecrets class name to load using reflection */
   @J2ktIncompatible
@@ -454,104 +407,150 @@ public final class Throwables {
   @VisibleForTesting
   static final String SHARED_SECRETS_CLASSNAME = "sun.misc.SharedSecrets";
 
-  /** Access to some fancy internal JVM internals. */
-  @J2ktIncompatible @GwtIncompatible // java.lang.reflect
-  private static final @Nullable Object jla = getJla();
-
   /**
-   * The "getStackTraceElementMethod" method, only available on some JDKs so we use reflection to
-   * find it when available. When this is null, use the slow way.
-   */
-  @J2ktIncompatible @GwtIncompatible // java.lang.reflect
-  private static final @Nullable Method getStackTraceElementMethod =
-      (jla == null) ? null : getGetMethod();
-
-  /**
-   * The "getStackTraceDepth" method, only available on some JDKs so we use reflection to find it
-   * when available. When this is null, use the slow way.
-   */
-  @J2ktIncompatible @GwtIncompatible // java.lang.reflect
-  private static final @Nullable Method getStackTraceDepthMethod =
-      (jla == null) ? null : getSizeMethod(jla);
-
-  /**
-   * Returns the JavaLangAccess class that is present in all Sun JDKs. It is not allowed in
-   * AppEngine, and not present in non-Sun JDKs.
+   * Holder for {@code sun.misc.SharedSecrets} / {@code sun.misc.JavaLangAccess} reflective lookup
+   * and lazy stack trace helpers so that {@link Throwables} class initialization avoids reflection
+   * and a caught {@link ClassNotFoundException} on Android and JDK 9+ unless {@link
+   * #lazyStackTrace} or {@link #lazyStackTraceIsLazy} is called.
    */
   @J2ktIncompatible
   @GwtIncompatible // java.lang.reflect
-  private static @Nullable Object getJla() {
-    try {
+  private static final class JlaHolder {
+    /** JavaLangAccess class name to load using reflection */
+    private static final String JAVA_LANG_ACCESS_CLASSNAME = "sun.misc.JavaLangAccess";
+
+    /** Access to some fancy internal JVM internals. */
+    private static final @Nullable Object jla = getJla();
+
+    /**
+     * The "getStackTraceElementMethod" method, only available on some JDKs so we use reflection to
+     * find it when available. When this is null, use the slow way.
+     */
+    static final @Nullable Method getStackTraceElementMethod =
+        (jla == null) ? null : getGetMethod();
+
+    /**
+     * The "getStackTraceDepth" method, only available on some JDKs so we use reflection to find it
+     * when available. When this is null, use the slow way.
+     */
+    static final @Nullable Method getStackTraceDepthMethod =
+        (jla == null) ? null : getSizeMethod(jla);
+
+    static List<StackTraceElement> jlaStackTrace(Throwable t) {
+      checkNotNull(t);
       /*
-       * We load sun.misc.* classes using reflection since Android doesn't support these classes and
-       * would result in compilation failure if we directly refer to these classes.
+       * TODO(cpovirk): Consider optimizing iterator() to catch IOOBE instead of doing bounds
+       * checks.
+       *
+       * TODO(cpovirk): Consider the UnsignedBytes pattern if it performs faster and doesn't cause
+       * AOSP grief.
        */
-      Class<?> sharedSecrets = Class.forName(SHARED_SECRETS_CLASSNAME, false, null);
-      Method langAccess = sharedSecrets.getMethod("getJavaLangAccess");
-      return langAccess.invoke(null);
-    } catch (Throwable t) {
-      throwIfThreadDeath(t);
-      /*
-       * This is not one of AppEngine's allowed classes, so even in Sun JDKs, this can fail with
-       * a NoClassDefFoundError. Other apps might deny access to sun.misc packages.
-       */
-      return null;
+      return new AbstractList<StackTraceElement>() {
+        /*
+         * The following requireNonNull calls are safe because we use jlaStackTrace() only if
+         * lazyStackTraceIsLazy() returns true.
+         */
+        @Override
+        public StackTraceElement get(int n) {
+          return (StackTraceElement)
+              invokeAccessibleNonThrowingMethod(
+                  requireNonNull(getStackTraceElementMethod), requireNonNull(jla), t, n);
+        }
+
+        @Override
+        public int size() {
+          return (Integer)
+              invokeAccessibleNonThrowingMethod(
+                  requireNonNull(getStackTraceDepthMethod), requireNonNull(jla), t);
+        }
+      };
     }
-  }
 
-  /**
-   * Returns the Method that can be used to resolve an individual StackTraceElement, or null if that
-   * method cannot be found (it is only to be found in fairly recent JDKs).
-   */
-  @J2ktIncompatible
-  @GwtIncompatible // java.lang.reflect
-  private static @Nullable Method getGetMethod() {
-    return getJlaMethod("getStackTraceElement", Throwable.class, int.class);
-  }
+    private static Object invokeAccessibleNonThrowingMethod(
+        Method method, Object receiver, Object... params) {
+      try {
+        return requireNonNull(method.invoke(receiver, params));
+      } catch (IllegalAccessException e) {
+        throw new RuntimeException(e);
+      } catch (InvocationTargetException e) {
+        throw propagate(e.getCause());
+      }
+    }
 
-  /**
-   * Returns the Method that can be used to return the size of a stack, or null if that method
-   * cannot be found (it is only to be found in fairly recent JDKs). Tries to test method {@code
-   * sun.misc.JavaLangAccess.getStackTraceDepth} prior to return it (might fail some JDKs).
-   *
-   * <p>See <a href="https://github.com/google/guava/issues/2887">Throwables#lazyStackTrace throws
-   * UnsupportedOperationException</a>.
-   */
-  @J2ktIncompatible
-  @GwtIncompatible // java.lang.reflect
-  private static @Nullable Method getSizeMethod(Object jla) {
-    try {
-      Method getStackTraceDepth = getJlaMethod("getStackTraceDepth", Throwable.class);
-      if (getStackTraceDepth == null) {
+    /**
+     * Returns the JavaLangAccess class that is present in all Sun JDKs. It is not allowed in
+     * AppEngine, and not present in non-Sun JDKs.
+     */
+    private static @Nullable Object getJla() {
+      try {
+        /*
+         * We load sun.misc.* classes using reflection since Android doesn't support these classes
+         * and would result in compilation failure if we directly refer to these classes.
+         */
+        Class<?> sharedSecrets = Class.forName(SHARED_SECRETS_CLASSNAME, false, null);
+        Method langAccess = sharedSecrets.getMethod("getJavaLangAccess");
+        return langAccess.invoke(null);
+      } catch (Throwable t) {
+        throwIfThreadDeath(t);
+        /*
+         * This is not one of AppEngine's allowed classes, so even in Sun JDKs, this can fail with
+         * a NoClassDefFoundError. Other apps might deny access to sun.misc packages.
+         */
         return null;
       }
-      getStackTraceDepth.invoke(jla, new Throwable());
-      return getStackTraceDepth;
-    } catch (UnsupportedOperationException | IllegalAccessException | InvocationTargetException e) {
-      return null;
     }
-  }
 
-  @J2ktIncompatible
-  @GwtIncompatible // java.lang.reflect
-  private static @Nullable Method getJlaMethod(String name, Class<?>... parameterTypes) {
-    try {
-      return Class.forName(JAVA_LANG_ACCESS_CLASSNAME, false, null).getMethod(name, parameterTypes);
-    } catch (Throwable t) {
-      throwIfThreadDeath(t);
-      /*
-       * Either the JavaLangAccess class itself is not found, or the method is not supported on the
-       * JVM.
-       */
-      return null;
+    /**
+     * Returns the Method that can be used to resolve an individual StackTraceElement, or null if
+     * that method cannot be found (it is only to be found in fairly recent JDKs).
+     */
+    private static @Nullable Method getGetMethod() {
+      return getJlaMethod("getStackTraceElement", Throwable.class, int.class);
     }
-  }
 
-  @J2ktIncompatible
-  @GwtIncompatible
-  private static void throwIfThreadDeath(Throwable t) {
-    if (t.getClass().getName().equals("java.lang.ThreadDeath")) {
-      throw (Error) t;
+    /**
+     * Returns the Method that can be used to return the size of a stack, or null if that method
+     * cannot be found (it is only to be found in fairly recent JDKs). Tries to test method {@code
+     * sun.misc.JavaLangAccess.getStackTraceDepth} prior to return it (might fail some JDKs).
+     *
+     * <p>See <a href="https://github.com/google/guava/issues/2887">Throwables#lazyStackTrace throws
+     * UnsupportedOperationException</a>.
+     */
+    private static @Nullable Method getSizeMethod(Object jla) {
+      try {
+        Method getStackTraceDepth = getJlaMethod("getStackTraceDepth", Throwable.class);
+        if (getStackTraceDepth == null) {
+          return null;
+        }
+        getStackTraceDepth.invoke(jla, new Throwable());
+        return getStackTraceDepth;
+      } catch (UnsupportedOperationException
+          | IllegalAccessException
+          | InvocationTargetException e) {
+        return null;
+      }
     }
+
+    private static @Nullable Method getJlaMethod(String name, Class<?>... parameterTypes) {
+      try {
+        return Class.forName(JAVA_LANG_ACCESS_CLASSNAME, false, null)
+            .getMethod(name, parameterTypes);
+      } catch (Throwable t) {
+        throwIfThreadDeath(t);
+        /*
+         * Either the JavaLangAccess class itself is not found, or the method is not supported on
+         * the JVM.
+         */
+        return null;
+      }
+    }
+
+    private static void throwIfThreadDeath(Throwable t) {
+      if (t.getClass().getName().equals("java.lang.ThreadDeath")) {
+        throw (Error) t;
+      }
+    }
+
+    private JlaHolder() {}
   }
 }
