@@ -73,7 +73,7 @@ final class Platform {
    */
   static <K extends @Nullable Object, V extends @Nullable Object>
       Map<K, V> preservesInsertionOrderOnPutsMapWithExpectedSize(int expectedSize) {
-    return Maps.newLinkedHashMapWithExpectedSize(expectedSize);
+    return CompactHashMap.createWithExpectedSize(expectedSize);
   }
 
   /**
