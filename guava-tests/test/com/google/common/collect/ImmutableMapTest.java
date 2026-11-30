@@ -20,6 +20,7 @@ import static com.google.common.collect.ImmutableMap.toImmutableMap;
 import static com.google.common.collect.Maps.immutableEntry;
 import static com.google.common.collect.testing.Helpers.mapEntry;
 import static com.google.common.testing.SerializableTester.reserialize;
+import static com.google.common.testing.SerializableTester.reserializeAndAssert;
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
 import static java.util.Arrays.asList;
@@ -51,21 +52,30 @@ import com.google.common.collect.testing.google.MapGenerators.ImmutableMapValues
 import com.google.common.testing.CollectorTester;
 import com.google.common.testing.EqualsTester;
 import com.google.common.testing.NullPointerTester;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.Serializable;
+import java.util.AbstractMap;
 import java.util.AbstractMap.SimpleEntry;
 import java.util.AbstractMap.SimpleImmutableEntry;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.Spliterator;
+import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collector;
@@ -233,16 +243,15 @@ public class ImmutableMapTest extends TestCase {
   @GwtIncompatible
   public void testBuilderExactlySizedReusesArray() {
     ImmutableMap.Builder<Integer, Integer> builder = ImmutableMap.builderWithExpectedSize(10);
-    Entry<Integer, Integer>[] builderArray = builder.entries;
+    Object[] builderArray = builder.alternatingKeysAndValues;
     for (int i = 0; i < 10; i++) {
       builder.put(i, i);
     }
-    Entry<Integer, Integer>[] builderArrayAfterPuts = builder.entries;
+    Object[] builderArrayAfterPuts = builder.alternatingKeysAndValues;
     RegularImmutableMap<Integer, Integer> map =
         (RegularImmutableMap<Integer, Integer>) builder.buildOrThrow();
-    Entry<Integer, Integer>[] mapInternalArray = map.entries;
     assertThat(builderArrayAfterPuts).isSameInstanceAs(builderArray);
-    assertThat(mapInternalArray).isSameInstanceAs(builderArray);
+    assertThat(map.alternatingKeysAndValues).isSameInstanceAs(builderArray);
   }
 
   public void testBuilder_orderEntriesByValue() {
@@ -527,18 +536,37 @@ public class ImmutableMapTest extends TestCase {
 
   @GwtIncompatible
   public void testBuildKeepingLast_collisions() {
-    Map<ClassWithTerribleHashCode, Integer> expected = new LinkedHashMap<>();
-    Builder<ClassWithTerribleHashCode, Integer> builder = new Builder<>();
-    int size = RegularImmutableMap.MAX_HASH_BUCKET_LENGTH + 10;
-    for (int i = 0; i < size; i++) {
-      ClassWithTerribleHashCode key = new ClassWithTerribleHashCode(i);
-      builder.put(key, i);
-      builder.put(key, -i);
-      expected.put(key, -i);
+    for (int size : new int[] {80, 300}) { // linear-probing and SWAR-probing flood thresholds
+      Map<ClassWithTerribleHashCode, Integer> expected = new LinkedHashMap<>();
+      Builder<ClassWithTerribleHashCode, Integer> builder = new Builder<>();
+      for (int i = 0; i < size; i++) {
+        ClassWithTerribleHashCode key = new ClassWithTerribleHashCode(i);
+        builder.put(key, i);
+        builder.put(key, -i);
+        expected.put(key, -i);
+      }
+      ImmutableMap<ClassWithTerribleHashCode, Integer> map = builder.buildKeepingLast();
+      assertThat(map).containsExactlyEntriesIn(expected).inOrder();
+      assertThat(map).isInstanceOf(JdkBackedImmutableMap.class);
     }
-    ImmutableMap<ClassWithTerribleHashCode, Integer> map = builder.buildKeepingLast();
-    assertThat(map).containsExactlyEntriesIn(expected).inOrder();
-    assertThat(map).isInstanceOf(JdkBackedImmutableMap.class);
+  }
+
+  /**
+   * Verifies that view {@code asList().get(index)} rejects indices whose {@code index << 1} bit
+   * shift would wrap into valid flat-array bounds (such as {@link Integer#MIN_VALUE} or {@code 1 <<
+   * 30}).
+   */
+  public void testKeySetAndValuesAsList_outOfBoundsBitShiftWraparound() {
+    ImmutableMap<String, Integer> map = ImmutableMap.of("a", 1, "b", 2);
+    ImmutableList<Entry<String, Integer>> entries = map.entrySet().asList();
+    ImmutableList<String> keys = map.keySet().asList();
+    ImmutableList<Integer> values = map.values().asList();
+    int[] badIndices = {-1, 2, Integer.MIN_VALUE, Integer.MIN_VALUE + 1, 1 << 30, (1 << 30) + 1};
+    for (int badIndex : badIndices) {
+      assertThrows(IndexOutOfBoundsException.class, () -> entries.get(badIndex));
+      assertThrows(IndexOutOfBoundsException.class, () -> keys.get(badIndex));
+      assertThrows(IndexOutOfBoundsException.class, () -> values.get(badIndex));
+    }
   }
 
   @GwtIncompatible // Pattern, Matcher
@@ -751,6 +779,31 @@ public class ImmutableMapTest extends TestCase {
     ImmutableMap<String, Integer> copy = ImmutableMap.copyOf(singletonMap("one", 1));
     assertMapEquals(copy, "one", 1);
     assertThat(ImmutableMap.copyOf(copy)).isSameInstanceAs(copy);
+  }
+
+  public void testCopyOfNonCollectionIterable() {
+    Iterable<Entry<String, Integer>> empty = Collections::emptyIterator;
+    assertThat(ImmutableMap.copyOf(empty)).isSameInstanceAs(ImmutableMap.of());
+
+    Iterable<Entry<String, Integer>> single =
+        () -> Collections.singletonList(mapEntry("one", 1)).iterator();
+    assertMapEquals(ImmutableMap.copyOf(single), "one", 1);
+
+    Iterable<Entry<String, Integer>> two =
+        () -> asList(mapEntry("one", 1), mapEntry("two", 2)).iterator();
+    assertMapEquals(ImmutableMap.copyOf(two), "one", 1, "two", 2);
+
+    Iterable<Entry<String, Integer>> nullEntry =
+        () -> Collections.<Entry<String, Integer>>singletonList(null).iterator();
+    assertThrows(NullPointerException.class, () -> ImmutableMap.copyOf(nullEntry));
+
+    Iterable<Entry<String, Integer>> nullKey =
+        () -> Collections.singletonList(mapEntry((String) null, 1)).iterator();
+    assertThrows(NullPointerException.class, () -> ImmutableMap.copyOf(nullKey));
+
+    Iterable<Entry<String, Integer>> nullValue =
+        () -> Collections.singletonList(mapEntry("one", (Integer) null)).iterator();
+    assertThrows(NullPointerException.class, () -> ImmutableMap.copyOf(nullValue));
   }
 
   public void testCopyOf() {
@@ -1138,5 +1191,748 @@ public class ImmutableMapTest extends TestCase {
     ImmutableMap<String, String> map = ImmutableMap.of("foo", "bar", "baz", "quux");
     assertThat(map.entrySet().spliterator().characteristics() & Spliterator.DISTINCT)
         .isNotEqualTo(0);
+  }
+
+  /**
+   * Exercises every {@link RegularImmutableMap} hash-table tier and boundary size:
+   *
+   * <ul>
+   *   <li>Tier 1 {@code byte[]} linear probing ({@code n <= 255}), including 50% load-factor
+   *       doublings ({@code 16->17}, {@code 32->33}, {@code 64->65}, {@code 128->129}), signed-byte
+   *       wraparound ({@code 128}), and maximum 0-based entry index {@code 254} at {@code n = 255}.
+   *   <li>Tier 2 SWAR-16 ({@code 256 <= n <= 65,536}).
+   *   <li>Tier 2 SWAR-32 ({@code n > 65,536}).
+   * </ul>
+   */
+  @GwtIncompatible
+  public void testRegularImmutableMapAllTiersAndBoundaries() {
+    int[] sizes = {
+      0, 1, 2, 6, 7, 8, 16, 17, 32, 33, 64, 65, 128, 129, 254, 255, 256, 257, 1024, 65_535, 65_536,
+      65_537, 104_857, 104_858
+    };
+    for (int n : sizes) {
+      ImmutableMap.Builder<Integer, Integer> builder = ImmutableMap.builderWithExpectedSize(n);
+      for (int i = 0; i < n; i++) {
+        builder.put(i, i * 3 + 1);
+      }
+      ImmutableMap<Integer, Integer> map = builder.buildOrThrow();
+      if (n != 1) {
+        assertThat(map).isInstanceOf(RegularImmutableMap.class);
+      }
+      assertThat(map).hasSize(n);
+      // Spot-check hits, misses, and null handling across all tiers.
+      if (n > 0) {
+        assertThat(map.get(0)).isEqualTo(1);
+        assertThat(map.get(n / 2)).isEqualTo((n / 2) * 3 + 1);
+        assertThat(map.get(n - 1)).isEqualTo((n - 1) * 3 + 1);
+        assertThat(map.containsKey(0)).isTrue();
+        assertThat(map.containsKey(n - 1)).isTrue();
+      }
+      assertThat(map.get(-1)).isNull();
+      assertThat(map.get(n)).isNull();
+      assertThat(map.get(null)).isNull();
+      assertThat(map.containsKey(-1)).isFalse();
+      if (n <= 1024) {
+        Map<Integer, Integer> expected = new LinkedHashMap<>();
+        int expectedHash = 0;
+        for (int i = 0; i < n; i++) {
+          assertThat(map.get(i)).isEqualTo(i * 3 + 1);
+          expected.put(i, i * 3 + 1);
+          expectedHash += Integer.hashCode(i) ^ Integer.hashCode(i * 3 + 1);
+        }
+        assertThat(map.hashCode()).isEqualTo(expectedHash);
+        assertThat(map).containsExactlyEntriesIn(expected).inOrder();
+        assertThat(map).isEqualTo(expected);
+      }
+    }
+  }
+
+  /**
+   * Exercises {@link ImmutableMap.Builder#buildKeepingLast} when deduplication shrinks a map across
+   * table-size or storage-tier boundaries (within {@code byte[]}, SWAR-16 to {@code byte[]} at the
+   * {@code n = 255} max-byte boundary and below, and SWAR-32 to SWAR-16), verifying that lookups
+   * succeed and a subsequent {@link ImmutableMap.Builder#buildOrThrow} still fails.
+   */
+  @GwtIncompatible
+  public void testBuildKeepingLastCrossingTierBoundaries() {
+    // 16 entries with 6 unique keys: shrinks byte[] table size from 32 to 16.
+    ImmutableMap.Builder<Integer, Integer> byteShrink = ImmutableMap.builder();
+    for (int i = 0; i < 6; i++) {
+      byteShrink.put(i, i);
+      byteShrink.put(i, i + 100);
+    }
+    byteShrink.put(0, 999);
+    byteShrink.put(1, 998);
+    byteShrink.put(2, 997);
+    byteShrink.put(3, 996);
+    ImmutableMap<Integer, Integer> shrunkByteMap = byteShrink.buildKeepingLast();
+    assertThat(shrunkByteMap).hasSize(6);
+    assertThat(shrunkByteMap.get(0)).isEqualTo(999);
+    assertThat(shrunkByteMap.get(5)).isEqualTo(105);
+    assertThrows(IllegalArgumentException.class, byteShrink::buildOrThrow);
+
+    // 220 entries with 120 unique keys (duplicates at entry indices >= 64): stays in byte[] and
+    // shrinks table size from 512 to 256 under the 50% load-factor limit.
+    ImmutableMap.Builder<Integer, Integer> byteHighIndexShrink = ImmutableMap.builder();
+    for (int i = 0; i < 120; i++) {
+      byteHighIndexShrink.put(i, i);
+    }
+    for (int i = 20; i < 120; i++) {
+      byteHighIndexShrink.put(i, i + 1000);
+    }
+    ImmutableMap<Integer, Integer> shrunkHighIndexByteMap = byteHighIndexShrink.buildKeepingLast();
+    assertThat(shrunkHighIndexByteMap).hasSize(120);
+    for (int i = 0; i < 120; i++) {
+      assertThat(shrunkHighIndexByteMap.get(i)).isEqualTo(i < 20 ? i : i + 1000);
+    }
+    assertThrows(IllegalArgumentException.class, byteHighIndexShrink::buildOrThrow);
+
+    // 256 entries with 255 unique keys: starts in SWAR-16 (>= 256), compacts into byte[] at the
+    // exact max capacity (n = 255, max entry index 254).
+    ImmutableMap.Builder<Integer, Integer> swarToByteMax = ImmutableMap.builder();
+    for (int i = 0; i < 255; i++) {
+      swarToByteMax.put(i, i);
+    }
+    swarToByteMax.put(254, -254);
+    ImmutableMap<Integer, Integer> swarToMaxByteMap = swarToByteMax.buildKeepingLast();
+    assertThat(swarToMaxByteMap).hasSize(255);
+    assertThat(swarToMaxByteMap.get(0)).isEqualTo(0);
+    assertThat(swarToMaxByteMap.get(128)).isEqualTo(128);
+    assertThat(swarToMaxByteMap.get(254)).isEqualTo(-254);
+    assertThrows(IllegalArgumentException.class, swarToByteMax::buildOrThrow);
+
+    // 300 entries with 150 unique keys: starts in SWAR-16 (>= 256), compacts into byte[] (<= 255).
+    ImmutableMap.Builder<Integer, Integer> swarToByte = ImmutableMap.builder();
+    for (int i = 0; i < 150; i++) {
+      swarToByte.put(i, i);
+      swarToByte.put(i, -i);
+    }
+    ImmutableMap<Integer, Integer> swarToByteMap = swarToByte.buildKeepingLast();
+    assertThat(swarToByteMap).hasSize(150);
+    for (int i = 0; i < 150; i++) {
+      assertThat(swarToByteMap.get(i)).isEqualTo(-i);
+    }
+    assertThrows(IllegalArgumentException.class, swarToByte::buildOrThrow);
+
+    // 66,000 entries with 65,000 unique keys: starts in SWAR-32 (> 65,536), compacts into SWAR-16.
+    ImmutableMap.Builder<Integer, Integer> swar32To16 =
+        ImmutableMap.builderWithExpectedSize(66_000);
+    for (int i = 0; i < 65_000; i++) {
+      swar32To16.put(i, i);
+    }
+    for (int i = 0; i < 1_000; i++) {
+      swar32To16.put(i, -i - 1);
+    }
+    ImmutableMap<Integer, Integer> swar32ToSwar16Map = swar32To16.buildKeepingLast();
+    assertThat(swar32ToSwar16Map).hasSize(65_000);
+    assertThat(swar32ToSwar16Map.get(0)).isEqualTo(-1);
+    assertThat(swar32ToSwar16Map.get(999)).isEqualTo(-1000);
+    assertThat(swar32ToSwar16Map.get(1000)).isEqualTo(1000);
+    assertThat(swar32ToSwar16Map.get(64_999)).isEqualTo(64_999);
+    assertThrows(IllegalArgumentException.class, swar32To16::buildOrThrow);
+  }
+
+  /**
+   * Verifies that Tier-1 {@code byte[]} construction detects adversarial ascending smeared-hash
+   * placement (including circular wrap-around across the end of the table), where each insertion
+   * lands at its home slot with zero probes but creates a long occupied run.
+   */
+  @GwtIncompatible
+  public void testHashFloodingTier1AscendingSmearedHashes() {
+    int tableSize = 512;
+    int mask = tableSize - 1;
+    int[] hashForSlot = new int[tableSize];
+    boolean[] foundSlot = new boolean[tableSize];
+    int found = 0;
+    for (int h = 0; found < tableSize; h++) {
+      int slot = Hashing.smear(h) & mask;
+      if (!foundSlot[slot]) {
+        foundSlot[slot] = true;
+        hashForSlot[slot] = h;
+        found++;
+      }
+    }
+
+    // Contiguous run at slots [0..254] and wrap-around run at slots [450..511, 0..192].
+    for (int startSlot : new int[] {0, 450}) {
+      ImmutableMap.Builder<Object, Integer> builder = ImmutableMap.builder();
+      Object[] keys = new Object[255];
+      for (int i = 0; i < 255; i++) {
+        int fixedHash = hashForSlot[(startSlot + i) & mask];
+        keys[i] =
+            new Object() {
+              @Override
+              public int hashCode() {
+                return fixedHash;
+              }
+
+              @Override
+              public boolean equals(@Nullable Object other) {
+                return this == other;
+              }
+            };
+        builder.put(keys[i], i);
+      }
+      ImmutableMap<Object, Integer> map = builder.buildOrThrow();
+      assertThat(map).isInstanceOf(JdkBackedImmutableMap.class);
+      assertThat(map).hasSize(255);
+      for (int i = 0; i < 255; i++) {
+        assertThat(map.get(keys[i])).isEqualTo(i);
+      }
+    }
+  }
+
+  /**
+   * Verifies that Tier-2 SWAR construction detects small identical-hash collision clusters well
+   * below the 17-group (136-slot) probe limit by bounding tag-matching key comparisons per insert.
+   */
+  @GwtIncompatible
+  public void testHashFloodingTier2SwarIdenticalHashClusters() {
+    ImmutableMap.Builder<Object, Integer> builder = ImmutableMap.builder();
+    Object[] collidingKeys = new Object[14];
+    for (int i = 0; i < collidingKeys.length; i++) {
+      collidingKeys[i] =
+          new Object() {
+            @Override
+            public int hashCode() {
+              return 0x12345678;
+            }
+
+            @Override
+            public boolean equals(@Nullable Object other) {
+              return this == other;
+            }
+          };
+      builder.put(collidingKeys[i], i);
+    }
+    for (int i = 0; i < 286; i++) {
+      builder.put("normal-" + i, 1000 + i);
+    }
+    ImmutableMap<Object, Integer> map = builder.buildOrThrow();
+    assertThat(map).isInstanceOf(JdkBackedImmutableMap.class);
+    assertThat(map).hasSize(300);
+    for (int i = 0; i < collidingKeys.length; i++) {
+      assertThat(map.get(collidingKeys[i])).isEqualTo(i);
+    }
+    assertThat(map.get("normal-0")).isEqualTo(1000);
+    assertThat(map.get("normal-285")).isEqualTo(1285);
+  }
+
+  /**
+   * Verifies that duplicate-key exceptions format both the existing key and the conflicting key
+   * using their own {@code toString()} representations across both Tier-1 and Tier-2 tables.
+   */
+  @GwtIncompatible
+  public void testDuplicateKeyExceptionPreservesDistinctToString() {
+    final class CaseInsensitiveKey {
+      final String raw;
+
+      CaseInsensitiveKey(String raw) {
+        this.raw = raw;
+      }
+
+      @Override
+      public int hashCode() {
+        return raw.toLowerCase(Locale.ROOT).hashCode();
+      }
+
+      @Override
+      public boolean equals(@Nullable Object other) {
+        return other instanceof CaseInsensitiveKey
+            && raw.equalsIgnoreCase(((CaseInsensitiveKey) other).raw);
+      }
+
+      @Override
+      public String toString() {
+        return raw;
+      }
+    }
+
+    // Tier 1 (byte[])
+    ImmutableMap.Builder<Object, Integer> linearBuilder =
+        ImmutableMap.<Object, Integer>builder()
+            .put(new CaseInsensitiveKey("Foo"), 1)
+            .put(new CaseInsensitiveKey("foo"), 2);
+    IllegalArgumentException linearEx =
+        assertThrows(IllegalArgumentException.class, linearBuilder::buildOrThrow);
+    assertThat(linearEx).hasMessageThat().contains("foo=2");
+    assertThat(linearEx).hasMessageThat().contains("Foo=1");
+
+    // Tier 2 (SWAR)
+    ImmutableMap.Builder<Object, Integer> swarBuilder = ImmutableMap.builder();
+    swarBuilder.put(new CaseInsensitiveKey("Bar"), 1);
+    for (int i = 0; i < 260; i++) {
+      swarBuilder.put("k" + i, i);
+    }
+    swarBuilder.put(new CaseInsensitiveKey("bar"), 2);
+    IllegalArgumentException swarEx =
+        assertThrows(IllegalArgumentException.class, swarBuilder::buildOrThrow);
+    assertThat(swarEx).hasMessageThat().contains("bar=2");
+    assertThat(swarEx).hasMessageThat().contains("Bar=1");
+  }
+
+  /**
+   * Verifies that Tier-2 SWAR {@link RegularImmutableMap} construction detects adversarial
+   * zero-probe triangular full-group chains (both in {@code buildOrThrow} and in {@code
+   * buildKeepingLast} without rehashing) via {@link SwarTables#hasLongFullGroupChain}.
+   */
+  @GwtIncompatible
+  public void testHashFloodingTier2SwarTriangularFullGroupChain() {
+    // n = 300 -> numGroups = chooseNumGroups(300, 6) = 64, maxProbes = maxGroupProbes(64) = 24.
+    int n = 300;
+    int numGroups = SwarTables.chooseNumGroups(n, /* maxPerGroup= */ 6);
+    int groupMask = numGroups - 1;
+    int maxProbes = SwarTables.maxGroupProbes(numGroups);
+
+    // Collect the first `maxProbes` groups along triangular probing starting from group 50.
+    int[] chainGroups = new int[maxProbes];
+    boolean[] inChain = new boolean[numGroups];
+    int cur = 50;
+    for (int step = 0; step < maxProbes; step++) {
+      chainGroups[step] = cur;
+      inChain[cur] = true;
+      cur = (cur + step + 1) & groupMask;
+    }
+
+    // Find 8 distinct-H2 hashes for every group so every insert lands in its home group with 0
+    // probes and 0 tag matches.
+    int[][] hashesByGroup = new int[numGroups][8];
+    int[] counts = new int[numGroups];
+    boolean[][] usedTop7 = new boolean[numGroups][128];
+    int filledGroups = 0;
+    for (int h = 0; filledGroups < numGroups; h++) {
+      int smeared = Hashing.smear(h);
+      int g = smeared & groupMask;
+      int top7 = smeared >>> 25;
+      if (counts[g] < 8 && !usedTop7[g][top7]) {
+        usedTop7[g][top7] = true;
+        hashesByGroup[g][counts[g]++] = h;
+        if (counts[g] == 8) {
+          filledGroups++;
+        }
+      }
+    }
+
+    // 1. Negative control: filling maxProbes - 1 groups (leaving 1 lane open in the last chain
+    // group) must stay RegularImmutableMap.
+    Object[] belowLimitKeys =
+        buildTriangularChainKeys(
+            n, groupMask, chainGroups, inChain, hashesByGroup, /* completeChain= */ false);
+    ImmutableMap.Builder<Object, Integer> belowLimitBuilder =
+        ImmutableMap.builderWithExpectedSize(n);
+    for (int i = 0; i < n; i++) {
+      belowLimitBuilder.put(belowLimitKeys[i], i);
+    }
+    ImmutableMap<Object, Integer> belowLimitMap = belowLimitBuilder.buildOrThrow();
+    assertThat(belowLimitMap).isInstanceOf(RegularImmutableMap.class);
+    assertThat(belowLimitMap).hasSize(n);
+
+    // 2. buildOrThrow() must detect the 24-group triangular chain and fall back to JDK.
+    Object[] keys =
+        buildTriangularChainKeys(
+            n, groupMask, chainGroups, inChain, hashesByGroup, /* completeChain= */ true);
+    ImmutableMap.Builder<Object, Integer> builder = ImmutableMap.builderWithExpectedSize(n);
+    for (int i = 0; i < n; i++) {
+      builder.put(keys[i], i);
+    }
+    ImmutableMap<Object, Integer> floodedMap = builder.buildOrThrow();
+    assertThat(floodedMap).isInstanceOf(JdkBackedImmutableMap.class);
+    assertThat(floodedMap).hasSize(n);
+    for (int i = 0; i < n; i++) {
+      assertThat(floodedMap.get(keys[i])).isEqualTo(i);
+    }
+
+    // 3. buildKeepingLast() with a duplicate that does NOT shrink numGroups (!needsRehash) must
+    // still detect the triangular chain on the retained table and fall back to JDK.
+    ImmutableMap.Builder<Object, Integer> dupBuilder = ImmutableMap.builderWithExpectedSize(n + 1);
+    for (int i = 0; i < n; i++) {
+      dupBuilder.put(keys[i], i);
+    }
+    dupBuilder.put(keys[0], 999);
+    ImmutableMap<Object, Integer> floodedDupMap = dupBuilder.buildKeepingLast();
+    assertThat(floodedDupMap).isInstanceOf(JdkBackedImmutableMap.class);
+    assertThat(floodedDupMap).hasSize(n);
+    assertThat(floodedDupMap.get(keys[0])).isEqualTo(999);
+    assertThrows(IllegalArgumentException.class, dupBuilder::buildOrThrow);
+  }
+
+  @GwtIncompatible
+  private static Object[] buildTriangularChainKeys(
+      int n,
+      int groupMask,
+      int[] chainGroups,
+      boolean[] inChain,
+      int[][] hashesByGroup,
+      boolean completeChain) {
+    Object[] keys = new Object[n];
+    int idx = 0;
+    for (int s = 0; s < chainGroups.length; s++) {
+      int lanesToFill = (!completeChain && s == chainGroups.length - 1) ? 7 : 8;
+      for (int lane = 0; lane < lanesToFill; lane++) {
+        keys[idx++] = fixedHashObject(hashesByGroup[chainGroups[s]][lane]);
+      }
+    }
+    int fillerGroup = 0;
+    int fillerLane = 0;
+    while (idx < n) {
+      while (inChain[fillerGroup]) {
+        fillerGroup = (fillerGroup + 1) & groupMask;
+      }
+      keys[idx++] = fixedHashObject(hashesByGroup[fillerGroup][fillerLane]);
+      fillerGroup = (fillerGroup + 1) & groupMask;
+      if (fillerGroup == 0) {
+        fillerLane++;
+      }
+    }
+    return keys;
+  }
+
+  @GwtIncompatible
+  private static Object fixedHashObject(int fixedHash) {
+    return new Object() {
+      @Override
+      public int hashCode() {
+        return fixedHash;
+      }
+
+      @Override
+      public boolean equals(@Nullable Object other) {
+        return this == other;
+      }
+    };
+  }
+
+  /**
+   * Verifies shared flat map equality ({@link ImmutableMapEntrySet.FlatEntrySet#equalsForward}) on
+   * {@link RegularImmutableMap} across self-identity, null-valued maps, empty maps, and
+   * incompatible typed/sorted maps whose {@code get()} throws {@code ClassCastException} or {@code
+   * NullPointerException}.
+   */
+  @GwtIncompatible
+  @SuppressWarnings("EqualsIncompatibleType") // intentionally verifying Map.equals returns false
+  public void testFlatEquals_incompatibleMapsAndEdgeCases() {
+    ImmutableMap<String, Integer> map = ImmutableMap.of("a", 1, "b", 2);
+    assertThat(map).isInstanceOf(RegularImmutableMap.class);
+
+    assertThat(map.equals(map)).isTrue();
+    assertThat(map.equals(null)).isFalse();
+    assertThat(map.equals("not a map")).isFalse();
+    assertThat(map.equals(ImmutableMap.of("a", 1))).isFalse();
+    assertThat(map.equals(ImmutableBiMap.of("a", 1, "b", 2))).isTrue();
+    assertThat(map.equals(ImmutableMap.of("a", 1, "b", 3))).isFalse();
+    assertThat(
+            map.equals(
+                ImmutableMap.<String, Integer>builder().put("a", 1).put("b", 2).buildJdkBacked()))
+        .isTrue();
+
+    Map<String, @Nullable Integer> nullValued = new HashMap<>();
+    nullValued.put("a", 1);
+    nullValued.put("b", null);
+    assertThat(map.equals(nullValued)).isFalse();
+
+    assertThat(ImmutableMap.of().equals(Collections.emptyMap())).isTrue();
+    assertThat(ImmutableMap.of().equals(map)).isFalse();
+
+    TreeMap<Integer, String> incompatibleTreeMap = new TreeMap<>(ImmutableMap.of(1, "a", 2, "b"));
+    assertThat(map.equals(incompatibleTreeMap)).isFalse();
+
+    ImmutableSortedMap<Integer, String> incompatibleSorted = ImmutableSortedMap.of(1, "a", 2, "b");
+    assertThat(map.equals(incompatibleSorted)).isFalse();
+
+    EnumMap<AnEnum, String> enumMap = new EnumMap<>(AnEnum.class);
+    enumMap.put(AnEnum.A, "a");
+    enumMap.put(AnEnum.B, "b");
+    assertThat(map.equals(enumMap)).isFalse();
+
+    Map<Object, Object> npeMap =
+        new AbstractMap<Object, Object>() {
+          @Override
+          public int size() {
+            return 2;
+          }
+
+          @Override
+          public @Nullable Object get(@Nullable Object key) {
+            throw new NullPointerException("simulated NPE");
+          }
+
+          @Override
+          public Set<Entry<Object, Object>> entrySet() {
+            return Collections.emptySet();
+          }
+        };
+    assertThat(map.equals(npeMap)).isFalse();
+  }
+
+  /**
+   * Verifies {@link ImmutableMapEntrySet.FlatEntrySet} paths on {@link RegularImmutableMap} ({@code
+   * iterator}, {@code copyIntoArray} with non-zero offset, {@code forEach}, {@code spliterator},
+   * and {@code asList} bounds and containment).
+   */
+  @GwtIncompatible
+  @SuppressWarnings({
+    "CollectionIncompatibleType", // verifying contains() rejects incompatible entry types
+    "DoNotCall", // verifying UnmodifiableIterator.remove() throws UnsupportedOperationException
+  })
+  public void testFlatEntrySet_forwardPaths() {
+    ImmutableMap<String, Integer> map = ImmutableMap.of("one", 1, "two", 2, "three", 3, "four", 4);
+    ImmutableSet<Entry<String, Integer>> entrySet = map.entrySet();
+    assertThat(entrySet).isInstanceOf(ImmutableMapEntrySet.FlatEntrySet.class);
+    List<Entry<String, Integer>> expected =
+        asList(mapEntry("one", 1), mapEntry("two", 2), mapEntry("three", 3), mapEntry("four", 4));
+
+    // iterator()
+    Iterator<Entry<String, Integer>> it = entrySet.iterator();
+    List<Entry<String, Integer>> iterated = new ArrayList<>();
+    while (it.hasNext()) {
+      iterated.add(it.next());
+    }
+    assertThat(iterated).containsExactlyElementsIn(expected).inOrder();
+    assertThrows(NoSuchElementException.class, it::next);
+    Iterator<Entry<String, Integer>> it2 = entrySet.iterator();
+    Entry<String, Integer> unused = it2.next();
+    assertThrows(UnsupportedOperationException.class, it2::remove);
+
+    // copyIntoArray() with non-zero offset
+    @Nullable Object[] dst = new @Nullable Object[expected.size() + 2];
+    dst[0] = "leading";
+    dst[expected.size() + 1] = "trailing";
+    int nextOffset = entrySet.copyIntoArray(dst, 1);
+    assertThat(nextOffset).isEqualTo(1 + expected.size());
+    assertThat(dst[0]).isEqualTo("leading");
+    assertThat(dst[expected.size() + 1]).isEqualTo("trailing");
+    for (int i = 0; i < expected.size(); i++) {
+      assertThat(dst[1 + i]).isEqualTo(expected.get(i));
+    }
+
+    // forEach()
+    List<Entry<String, Integer>> visited = new ArrayList<>();
+    entrySet.forEach(visited::add);
+    assertThat(visited).containsExactlyElementsIn(expected).inOrder();
+    assertThrows(NullPointerException.class, () -> entrySet.forEach(null));
+
+    // spliterator() (splitting tested on JVM below)
+    Spliterator<Entry<String, Integer>> sp = entrySet.spliterator();
+    int required =
+        Spliterator.ORDERED | Spliterator.DISTINCT | Spliterator.NONNULL | Spliterator.IMMUTABLE;
+    assertThat(sp.characteristics() & required).isEqualTo(required);
+    Spliterator<Entry<String, Integer>> firstHalf = sp.trySplit();
+    List<Entry<String, Integer>> splitVisited = new ArrayList<>();
+    if (firstHalf != null) {
+      firstHalf.forEachRemaining(splitVisited::add);
+    }
+    sp.forEachRemaining(splitVisited::add);
+    assertThat(splitVisited).containsExactlyElementsIn(expected).inOrder();
+
+    // asList()
+    ImmutableList<Entry<String, Integer>> asList = entrySet.asList();
+    assertThat(asList).containsExactlyElementsIn(expected).inOrder();
+    assertThrows(IndexOutOfBoundsException.class, () -> asList.get(-1));
+    assertThrows(IndexOutOfBoundsException.class, () -> asList.get(expected.size()));
+    assertThrows(IndexOutOfBoundsException.class, () -> asList.get(1 << 30));
+    assertThat(asList.contains(mapEntry("two", 2))).isTrue();
+    assertThat(asList.contains(mapEntry("two", 99))).isFalse();
+    assertThat(asList.contains(mapEntry(2, "two"))).isFalse();
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // assumptions about splitting
+  public void testFlatEntrySet_splittable() {
+    ImmutableMap<String, Integer> map = ImmutableMap.of("one", 1, "two", 2, "three", 3, "four", 4);
+    assertThat(map.entrySet().spliterator().trySplit()).isNotNull();
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // SerializableTester
+  public void testFlatEntrySet_andViewsSerialization() {
+    ImmutableMap<String, Integer> map = ImmutableMap.of("one", 1, "two", 2, "three", 3);
+    reserializeAndAssert(map.entrySet());
+    reserializeAndAssert(map.entrySet().asList());
+    // KeySet and Values serialize via ImmutableSet/ImmutableList SerializedForm rather than
+    // capturing the entire map, so deserialized instances have concrete ImmutableSet/List types.
+    assertThat(reserialize(map.keySet())).containsExactly("one", "two", "three").inOrder();
+    assertThat(reserialize(map.values())).containsExactly(1, 2, 3).inOrder();
+    reserializeAndAssert(ImmutableMap.of().entrySet());
+    reserializeAndAssert(ImmutableMap.of().entrySet().asList());
+  }
+
+  /**
+   * Verifies {@link ImmutableMap.Builder#buildKeepingLast} when duplicate keys collide within the
+   * exact same SWAR-16 group (both without rehashing and with builder reuse afterward), proving
+   * packed entry indices are never corrupted and first-seen key order with last-seen values is
+   * preserved.
+   */
+  @GwtIncompatible
+  public void testBuildKeepingLast_sameSwarGroupDuplicateCollisions() {
+    // n = 280 -> numGroups = 64 (groupMask = 63). Pick 5 distinct keys mapping to group 0, put
+    // them with duplicates interleaved across 275 other keys so deduplication stays in SWAR-16
+    // (uniqueCount = 270 -> numGroups still 64, needsRehash = false).
+    int groupMask = 63;
+    Object[] sameGroupKeys = new Object[5];
+    int found = 0;
+    for (int h = 0; found < sameGroupKeys.length; h++) {
+      if ((Hashing.smear(h) & groupMask) == 0) {
+        int fixedHash = h;
+        sameGroupKeys[found++] =
+            new Object() {
+              @Override
+              public int hashCode() {
+                return fixedHash;
+              }
+
+              @Override
+              public boolean equals(@Nullable Object other) {
+                return this == other;
+              }
+            };
+      }
+    }
+
+    ImmutableMap.Builder<Object, Integer> builder = ImmutableMap.builderWithExpectedSize(280);
+    Map<Object, Integer> expected = new LinkedHashMap<>();
+    for (int i = 0; i < sameGroupKeys.length; i++) {
+      builder.put(sameGroupKeys[i], i);
+      expected.put(sameGroupKeys[i], i);
+    }
+    for (int i = 0; i < 265; i++) {
+      String k = "unique-" + i;
+      builder.put(k, i);
+      expected.put(k, i);
+    }
+    // Duplicate all 5 keys twice within the same SWAR group (10 duplicate puts total).
+    for (int round = 1; round <= 2; round++) {
+      for (int i = 0; i < sameGroupKeys.length; i++) {
+        int updated = round * 1000 + i;
+        builder.put(sameGroupKeys[i], updated);
+        expected.put(sameGroupKeys[i], updated);
+      }
+    }
+
+    ImmutableMap<Object, Integer> map = builder.buildKeepingLast();
+    assertThat(map).isInstanceOf(RegularImmutableMap.class);
+    assertThat(map).hasSize(270);
+    assertThat(map).containsExactlyEntriesIn(expected).inOrder();
+    for (Entry<Object, Integer> entry : expected.entrySet()) {
+      assertThat(map.get(entry.getKey())).isEqualTo(entry.getValue());
+    }
+
+    // Reusing the builder after buildKeepingLast must keep the first map immutable and preserve
+    // all original puts for subsequent builds.
+    builder.put(sameGroupKeys[0], 9999);
+    ImmutableMap<Object, Integer> map2 = builder.buildKeepingLast();
+    assertThat(map.get(sameGroupKeys[0])).isEqualTo(2000);
+    assertThat(map2.get(sameGroupKeys[0])).isEqualTo(9999);
+    assertThrows(IllegalArgumentException.class, builder::buildOrThrow);
+  }
+
+  /**
+   * Verifies that Tier-2 SWAR construction in {@link RegularImmutableMap} keeps high-7-bit H2 tags
+   * orthogonal to low-bit power-of-2 group indices: 15 keys with identical low 7 bits (mapping to
+   * group 0) and distinct top 7 bits must stay in {@link RegularImmutableMap} without triggering H2
+   * tag-match flooding.
+   */
+  @GwtIncompatible
+  public void testHashFlooding_lowBitGroupCollisionsFilteredByHighBitH2() {
+    // n = 300 -> numGroups = 64 (groupMask = 63 = low 6 bits). Pick 15 keys with identical low 7
+    // bits (smeared & 0x7F == 0) and 15 distinct top-7-bit H2 tags (smeared >>> 25).
+    Object[] sameLowBitsDistinctHigh7 = new Object[15];
+    int found = 0;
+    boolean[] seenHigh7 = new boolean[128];
+    for (int h = 0; found < sameLowBitsDistinctHigh7.length; h++) {
+      int smeared = Hashing.smear(h);
+      int high7 = smeared >>> 25;
+      if ((smeared & 0x7F) == 0 && !seenHigh7[high7]) {
+        seenHigh7[high7] = true;
+        int fixedHash = h;
+        sameLowBitsDistinctHigh7[found++] =
+            new Object() {
+              @Override
+              public int hashCode() {
+                return fixedHash;
+              }
+
+              @Override
+              public boolean equals(@Nullable Object other) {
+                return this == other;
+              }
+            };
+      }
+    }
+
+    ImmutableMap.Builder<Object, Integer> builder = ImmutableMap.builderWithExpectedSize(300);
+    for (int i = 0; i < sameLowBitsDistinctHigh7.length; i++) {
+      builder.put(sameLowBitsDistinctHigh7[i], i);
+    }
+    for (int i = 0; i < 300 - sameLowBitsDistinctHigh7.length; i++) {
+      builder.put("pad-" + i, 1000 + i);
+    }
+    ImmutableMap<Object, Integer> map = builder.buildOrThrow();
+    assertThat(map).isInstanceOf(RegularImmutableMap.class);
+    assertThat(map).hasSize(300);
+    for (int i = 0; i < sameLowBitsDistinctHigh7.length; i++) {
+      assertThat(map.get(sameLowBitsDistinctHigh7[i])).isEqualTo(i);
+    }
+  }
+
+  /**
+   * Verifies wire-compatible Java deserialization of pre-refactor {@link ImmutableMapEntry}, {@code
+   * NonTerminalImmutableMapEntry}, and {@code NonTerminalImmutableBiMapEntry} serialized payloads,
+   * ensuring the {@code final} entry class and {@code private} deserialization stubs still read
+   * legacy streams cleanly.
+   */
+  @J2ktIncompatible
+  @GwtIncompatible // ObjectInputStream
+  public void testLegacyImmutableMapEntryDeserialization() throws Exception {
+    // Captured from pre-refactor Guava via ObjectOutputStream.writeObject(...) on:
+    //   1. new ImmutableMapEntry<>("k1", "v1")
+    //   2. new NonTerminalImmutableMapEntry<>("k2", "v2", e1)
+    //   3. new NonTerminalImmutableBiMapEntry<>("k3", "v3", e1, e2)
+    String immutableMapEntryBase64 =
+        "rO0ABXNyACtjb20uZ29vZ2xlLmNvbW1vbi5jb2xsZWN0LkltbXV0YWJsZU1hcEVudHJ5XzgqhW2Np9MCAAB4cgAq"
+            + "amF2YS51dGlsLkFic3RyYWN0TWFwJFNpbXBsZUltbXV0YWJsZUVudHJ5YxBwiTLmX4ECAAJMAANrZXl0ABJM"
+            + "amF2YS9sYW5nL09iamVjdDtMAAV2YWx1ZXEAfgACeHB0AAJrMXQAAnYx";
+    String nonTerminalMapEntryBase64 =
+        "rO0ABXNyAEhjb20uZ29vZ2xlLmNvbW1vbi5jb2xsZWN0LkltbXV0YWJsZU1hcEVudHJ5JE5vblRlcm1pbmFsSW1t"
+            + "dXRhYmxlTWFwRW50cnlBD+crpGzS/AIAAHhyACtjb20uZ29vZ2xlLmNvbW1vbi5jb2xsZWN0LkltbXV0YWJs"
+            + "ZU1hcEVudHJ5XzgqhW2Np9MCAAB4cgAqamF2YS51dGlsLkFic3RyYWN0TWFwJFNpbXBsZUltbXV0YWJsZUVu"
+            + "dHJ5YxBwiTLmX4ECAAJMAANrZXl0ABJMamF2YS9sYW5nL09iamVjdDtMAAV2YWx1ZXEAfgADeHB0AAJrMnQA"
+            + "AnYy";
+    String nonTerminalBiMapEntryBase64 =
+        "rO0ABXNyAEpjb20uZ29vZ2xlLmNvbW1vbi5jb2xsZWN0LkltbXV0YWJsZU1hcEVudHJ5JE5vblRlcm1pbmFsSW1t"
+            + "dXRhYmxlQmlNYXBFbnRyeavWbCskcnXuAgAAeHIASGNvbS5nb29nbGUuY29tbW9uLmNvbGxlY3QuSW1tdXRh"
+            + "YmxlTWFwRW50cnkkTm9uVGVybWluYWxJbW11dGFibGVNYXBFbnRyeUEP5yukbNL8AgAAeHIAK2NvbS5nb29n"
+            + "bGUuY29tbW9uLmNvbGxlY3QuSW1tdXRhYmxlTWFwRW50cnlfOCqFbY2n0wIAAHhyACpqYXZhLnV0aWwuQWJz"
+            + "dHJhY3RNYXAkU2ltcGxlSW1tdXRhYmxlRW50cnljEHCJMuZfgQIAAkwAA2tleXQAEkxqYXZhL2xhbmcvT2Jq"
+            + "ZWN0O0wABXZhbHVlcQB+AAR4cHQAAmszdAACdjM=";
+
+    Object e1 = deserializeBase64(immutableMapEntryBase64);
+    assertThat(e1).isInstanceOf(ImmutableMapEntry.class);
+    assertThat(e1).isEqualTo(mapEntry("k1", "v1"));
+
+    Object e2 = deserializeBase64(nonTerminalMapEntryBase64);
+    assertThat(e2.getClass()).isEqualTo(SimpleImmutableEntry.class);
+    assertThat(e2).isEqualTo(mapEntry("k2", "v2"));
+
+    Object e3 = deserializeBase64(nonTerminalBiMapEntryBase64);
+    assertThat(e3.getClass()).isEqualTo(SimpleImmutableEntry.class);
+    assertThat(e3).isEqualTo(mapEntry("k3", "v3"));
+
+    // Verify RegularImmutableMap.makeImmutable reuses ImmutableMapEntry instances directly and
+    // copies mutable entries into fresh ImmutableMapEntry instances.
+    ImmutableMapEntry<String, Integer> existing = new ImmutableMapEntry<>("a", 1);
+    assertThat(RegularImmutableMap.makeImmutable(existing)).isSameInstanceAs(existing);
+    Entry<String, Integer> mutable = new SimpleEntry<>("b", 2);
+    ImmutableMapEntry<String, Integer> copied = RegularImmutableMap.makeImmutable(mutable);
+    assertThat(copied).isEqualTo(mapEntry("b", 2));
+    assertThat(copied).isNotSameInstanceAs(mutable);
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // ObjectInputStream
+  private static Object deserializeBase64(String base64) throws Exception {
+    byte[] bytes = Base64.getDecoder().decode(base64);
+    try (ObjectInputStream ois = new ObjectInputStream(new ByteArrayInputStream(bytes))) {
+      return ois.readObject();
+    }
   }
 }
