@@ -78,22 +78,32 @@ final class CompactLinkedHashMap<K extends @Nullable Object, V extends @Nullable
   }
 
   private static final int ENDPOINT = -2;
+  private static final long SUCC_MASK = 0xFFFF_FFFFL;
 
   /**
-   * Contains the link pointers corresponding with the entries, in the range of [0, size()). The
-   * high 32 bits of each long is the "prev" pointer, whereas the low 32 bits is the "succ" pointer
-   * (pointing to the next entry in the linked list). The pointers in [size(), entries.length) are
-   * all "null" (UNSET).
+   * Contains the link pointers corresponding with the entries, in the range of [0, size()), or
+   * {@code null} when arrays have not been allocated, when delegating for hash-flooding resistance,
+   * or when entries in {@code [0, size())} are still strictly in iteration order (no non-tail
+   * removals and no out-of-order accesses in access-order mode since allocation or reset). The high
+   * 32 bits of each long store {@code pred + 1} and the low 32 bits store {@code succ + 1}, so that
+   * {@code 0} ({@code UNSET}) represents an empty slot and entries in {@code [size(),
+   * links.length)} are all {@code 0}.
    *
-   * <p>A node with "prev" pointer equal to {@code ENDPOINT} is the first node in the linked list,
-   * and a node with "next" pointer equal to {@code ENDPOINT} is the last node.
+   * <p>A node with predecessor equal to {@code ENDPOINT} is the first node in the linked list, and
+   * a node with successor equal to {@code ENDPOINT} is the last node.
    */
   @VisibleForTesting transient long @Nullable [] links;
 
-  /** Pointer to the first node in the linked list, or {@code ENDPOINT} if there are no entries. */
+  /**
+   * Pointer to the first node in the linked list, or {@code ENDPOINT} if there are no entries
+   * (valid when {@link #links} is non-null).
+   */
   private transient int firstEntry;
 
-  /** Pointer to the last node in the linked list, or {@code ENDPOINT} if there are no entries. */
+  /**
+   * Pointer to the last node in the linked list, or {@code ENDPOINT} if there are no entries (valid
+   * when {@link #links} is non-null).
+   */
   private transient int lastEntry;
 
   private final boolean accessOrder;
@@ -114,15 +124,7 @@ final class CompactLinkedHashMap<K extends @Nullable Object, V extends @Nullable
   @Override
   void init(int expectedSize) {
     super.init(expectedSize);
-    this.firstEntry = ENDPOINT;
-    this.lastEntry = ENDPOINT;
-  }
-
-  @Override
-  int allocArrays() {
-    int expectedSize = super.allocArrays();
-    this.links = new long[expectedSize];
-    return expectedSize;
+    resetLinks();
   }
 
   @Override
@@ -134,14 +136,21 @@ final class CompactLinkedHashMap<K extends @Nullable Object, V extends @Nullable
   @CanIgnoreReturnValue
   Map<K, V> convertToHashFloodingResistantImplementation() {
     Map<K, V> result = super.convertToHashFloodingResistantImplementation();
-    links = null;
+    resetLinks();
     return result;
+  }
+
+  private static long packLink(int pred, int succ) {
+    return ((long) (pred + 1) << 32) | ((succ + 1) & SUCC_MASK);
   }
 
   /*
    * For discussion of the safety of the following methods for operating on predecessors and
-   * successors, see the comments near the end of CompactHashMap, noting that the methods here call
-   * link(), which is defined at the end of this file.
+   * successors, see the comments near the end of CompactHashMap and requireLinks() at the end of
+   * this file. All methods below except getSuccessor() require links != null. Note that
+   * getSuccessor() returns -1 at the end of iteration when links == null (via CompactHashMap) and
+   * ENDPOINT (-2) when links != null; callers passing getSuccessor() to setSucceeds() must
+   * guarantee links != null first.
    */
 
   private int getPredecessor(int entry) {
@@ -150,17 +159,16 @@ final class CompactLinkedHashMap<K extends @Nullable Object, V extends @Nullable
 
   @Override
   int getSuccessor(int entry) {
-    return ((int) link(entry)) - 1;
+    long[] links = this.links;
+    return (links == null) ? super.getSuccessor(entry) : ((int) links[entry]) - 1;
   }
 
   private void setSuccessor(int entry, int succ) {
-    long succMask = ~0L >>> 32;
-    setLink(entry, (link(entry) & ~succMask) | ((succ + 1) & succMask));
+    setLink(entry, (link(entry) & ~SUCC_MASK) | ((succ + 1) & SUCC_MASK));
   }
 
   private void setPredecessor(int entry, int pred) {
-    long predMask = ~0L << 32;
-    setLink(entry, (link(entry) & ~predMask) | ((long) (pred + 1) << 32));
+    setLink(entry, (link(entry) & SUCC_MASK) | ((long) (pred + 1) << 32));
   }
 
   private void setSucceeds(int pred, int succ) {
@@ -181,20 +189,29 @@ final class CompactLinkedHashMap<K extends @Nullable Object, V extends @Nullable
   void insertEntry(
       int entryIndex, @ParametricNullness K key, @ParametricNullness V value, int hash, int mask) {
     super.insertEntry(entryIndex, key, value, hash, mask);
-    setSucceeds(lastEntry, entryIndex);
-    setSucceeds(entryIndex, ENDPOINT);
+    if (links != null) {
+      setSucceeds(lastEntry, entryIndex);
+      setSucceeds(entryIndex, ENDPOINT);
+    }
   }
 
   @Override
   void accessEntry(int index) {
-    if (accessOrder) {
+    if (!accessOrder) {
+      return;
+    }
+    int last = (links == null) ? size() - 1 : lastEntry;
+    if (index != last) {
+      if (links == null) {
+        initLinks(last + 1);
+      }
       // delete from previous position...
       setSucceeds(getPredecessor(index), getSuccessor(index));
       // ...and insert at the end.
       setSucceeds(lastEntry, index);
       setSucceeds(index, ENDPOINT);
-      incrementModCount();
     }
+    incrementModCount();
   }
 
   @Override
@@ -202,6 +219,13 @@ final class CompactLinkedHashMap<K extends @Nullable Object, V extends @Nullable
     int srcIndex = size() - 1;
     super.moveLastEntry(dstIndex, mask);
 
+    if (links == null) {
+      if (dstIndex == srcIndex) {
+        return;
+      }
+      // CompactHashMap decrements size after moveLastEntry, so materialize pre-removal dense links.
+      initLinks(srcIndex + 1);
+    }
     setSucceeds(getPredecessor(dstIndex), getSuccessor(dstIndex));
     if (dstIndex < srcIndex) {
       setSucceeds(getPredecessor(srcIndex), dstIndex);
@@ -210,21 +234,58 @@ final class CompactLinkedHashMap<K extends @Nullable Object, V extends @Nullable
     setLink(srcIndex, 0);
   }
 
+  /**
+   * Allocates and initializes {@link #links} for dense insertion-order entries in {@code [0,
+   * currentSize)}. Must only be called when {@code currentSize > 0} and arrays are allocated and
+   * not delegating.
+   */
+  private void initLinks(int currentSize) {
+    long[] links = new long[entriesCapacity()];
+    for (int i = 0; i < currentSize; i++) {
+      int pred = (i == 0) ? ENDPOINT : (i - 1);
+      int succ = (i + 1 < currentSize) ? (i + 1) : ENDPOINT;
+      links[i] = packLink(pred, succ);
+    }
+    this.links = links;
+    this.firstEntry = 0;
+    this.lastEntry = currentSize - 1;
+  }
+
+  private void resetLinks() {
+    this.links = null;
+    this.firstEntry = ENDPOINT;
+    this.lastEntry = ENDPOINT;
+  }
+
   @Override
   void resizeEntries(int newCapacity) {
     super.resizeEntries(newCapacity);
-    links = Arrays.copyOf(requireLinks(), newCapacity);
+    long[] links = this.links;
+    if (links != null) {
+      if (newCapacity == 0) {
+        resetLinks();
+      } else {
+        this.links = Arrays.copyOf(links, newCapacity);
+      }
+    }
   }
 
   @Override
   int firstEntryIndex() {
-    return firstEntry;
+    return (links == null) ? super.firstEntryIndex() : firstEntry;
   }
 
   @Override
   int adjustAfterRemove(int indexBeforeRemove, int indexRemoved) {
     return (indexBeforeRemove >= size()) ? indexRemoved : indexBeforeRemove;
   }
+
+  /*
+   * Unlike toArray(), the view spliterator() overrides below intentionally do not delegate to
+   * super.spliterator() when links == null: CompactHashMap's array/indexed spliterators bind
+   * eagerly to the current array and size instead of remaining late-binding and fail-fast across
+   * subsequent mutations or lazy links allocation.
+   */
 
   @Override
   public Set<Entry<K, V>> entrySet() {
@@ -242,13 +303,13 @@ final class CompactLinkedHashMap<K extends @Nullable Object, V extends @Nullable
     final class KeySetImpl extends KeySetView {
       @Override
       public @Nullable Object[] toArray() {
-        return ObjectArrays.toArrayImpl(this);
+        return (links == null) ? super.toArray() : ObjectArrays.toArrayImpl(this);
       }
 
       @Override
       @SuppressWarnings("nullness") // b/192354773 in our checker affects toArray declarations
       public <T extends @Nullable Object> T[] toArray(T[] a) {
-        return ObjectArrays.toArrayImpl(this, a);
+        return (links == null) ? super.toArray(a) : ObjectArrays.toArrayImpl(this, a);
       }
 
       @Override
@@ -264,13 +325,13 @@ final class CompactLinkedHashMap<K extends @Nullable Object, V extends @Nullable
     final class ValuesImpl extends ValuesView {
       @Override
       public @Nullable Object[] toArray() {
-        return ObjectArrays.toArrayImpl(this);
+        return (links == null) ? super.toArray() : ObjectArrays.toArrayImpl(this);
       }
 
       @Override
       @SuppressWarnings("nullness") // b/192354773 in our checker affects toArray declarations
       public <T extends @Nullable Object> T[] toArray(T[] a) {
-        return ObjectArrays.toArrayImpl(this, a);
+        return (links == null) ? super.toArray(a) : ObjectArrays.toArrayImpl(this, a);
       }
 
       @Override
@@ -286,17 +347,14 @@ final class CompactLinkedHashMap<K extends @Nullable Object, V extends @Nullable
     if (needsAllocArrays()) {
       return;
     }
-    this.firstEntry = ENDPOINT;
-    this.lastEntry = ENDPOINT;
-    if (links != null) {
-      Arrays.fill(links, 0, size(), 0);
-    }
+    resetLinks();
     super.clear();
   }
 
   /*
    * For discussion of the safety of the following methods, see the comments near the end of
-   * CompactHashMap.
+   * CompactHashMap. In addition to those conditions (arrays allocated and not delegating), these
+   * methods require links != null (lazily allocated via initLinks() and not yet reset).
    */
 
   private long[] requireLinks() {
@@ -314,7 +372,7 @@ final class CompactLinkedHashMap<K extends @Nullable Object, V extends @Nullable
   /*
    * We don't define getPredecessor+getSuccessor and setPredecessor+setSuccessor here because
    * they're defined above -- including logic to add and subtract 1 to map between the values stored
-   * in the predecessor/successor arrays and the indexes in the elements array that they identify.
+   * in the links array and the indexes in the entry arrays that they identify.
    */
 
   private static final long serialVersionUID = 2360971274758481122L;
