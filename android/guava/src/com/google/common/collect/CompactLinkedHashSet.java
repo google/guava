@@ -20,6 +20,7 @@ import static java.util.Objects.requireNonNull;
 
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
+import com.google.common.annotations.VisibleForTesting;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import java.util.Arrays;
 import java.util.Collection;
@@ -99,27 +100,31 @@ final class CompactLinkedHashSet<E extends @Nullable Object> extends CompactHash
   }
 
   private static final int ENDPOINT = -2;
-
-  // TODO(user): predecessors and successors should be collocated (reducing cache misses).
-  // Might also explore collocating all of [hash, next, predecessor, successor] fields of an
-  // entry in a *single* long[], though that reduces the maximum size of the set by a factor of 2
+  private static final long SUCC_MASK = 0xFFFF_FFFFL;
 
   /**
-   * Pointer to the predecessor of an entry in insertion order. ENDPOINT indicates a node is the
-   * first node in insertion order; all values at indices ≥ {@link #size()} are UNSET.
+   * Contains the link pointers corresponding with the elements, in the range of [0, size()), or
+   * {@code null} when arrays have not been allocated, when delegating for hash-flooding resistance,
+   * or when elements in {@code [0, size())} are still strictly in insertion order (no non-tail
+   * removals since allocation or reset). The high 32 bits of each long store {@code pred + 1} and
+   * the low 32 bits store {@code succ + 1}, so that {@code 0} ({@code UNSET}) represents an empty
+   * slot and entries in {@code [size(), links.length)} are all {@code 0}.
+   *
+   * <p>A node with predecessor equal to {@code ENDPOINT} is the first node in the linked list, and
+   * a node with successor equal to {@code ENDPOINT} is the last node.
    */
-  private transient int @Nullable [] predecessor;
+  @VisibleForTesting transient long @Nullable [] links;
 
   /**
-   * Pointer to the successor of an entry in insertion order. ENDPOINT indicates a node is the last
-   * node in insertion order; all values at indices ≥ {@link #size()} are UNSET.
+   * Pointer to the first node in the linked list, or {@code ENDPOINT} if there are no entries
+   * (valid when {@link #links} is non-null).
    */
-  private transient int @Nullable [] successor;
-
-  /** Pointer to the first node in the linked list, or {@code ENDPOINT} if there are no entries. */
   private transient int firstEntry;
 
-  /** Pointer to the last node in the linked list, or {@code ENDPOINT} if there are no entries. */
+  /**
+   * Pointer to the last node in the linked list, or {@code ENDPOINT} if there are no entries (valid
+   * when {@link #links} is non-null).
+   */
   private transient int lastEntry;
 
   CompactLinkedHashSet() {}
@@ -136,43 +141,41 @@ final class CompactLinkedHashSet<E extends @Nullable Object> extends CompactHash
   }
 
   @Override
-  int allocArrays() {
-    int expectedSize = super.allocArrays();
-    this.predecessor = new int[expectedSize];
-    this.successor = new int[expectedSize];
-    return expectedSize;
-  }
-
-  @Override
   @CanIgnoreReturnValue
   Set<E> convertToHashFloodingResistantImplementation() {
     Set<E> result = super.convertToHashFloodingResistantImplementation();
-    this.predecessor = null;
-    this.successor = null;
+    this.links = null;
+    this.firstEntry = ENDPOINT;
+    this.lastEntry = ENDPOINT;
     return result;
   }
 
   /*
    * For discussion of the safety of the following methods for operating on predecessors and
    * successors, see the comments near the end of CompactHashMap, noting that the methods here call
-   * requirePredecessors() and requireSuccessors(), which are defined at the end of this file.
+   * link() and setLink() (or guard on links != null), defined at the end of this file.
    */
 
+  private static long packLink(int pred, int succ) {
+    return ((long) (pred + 1) << 32) | ((succ + 1) & SUCC_MASK);
+  }
+
   private int getPredecessor(int entry) {
-    return requirePredecessors()[entry] - 1;
+    return ((int) (link(entry) >>> 32)) - 1;
   }
 
   @Override
   int getSuccessor(int entry) {
-    return requireSuccessors()[entry] - 1;
+    long[] links = this.links;
+    return (links == null) ? super.getSuccessor(entry) : ((int) links[entry]) - 1;
   }
 
   private void setSuccessor(int entry, int succ) {
-    requireSuccessors()[entry] = succ + 1;
+    setLink(entry, (link(entry) & ~SUCC_MASK) | ((succ + 1) & SUCC_MASK));
   }
 
   private void setPredecessor(int entry, int pred) {
-    requirePredecessors()[entry] = pred + 1;
+    setLink(entry, (link(entry) & SUCC_MASK) | ((long) (pred + 1) << 32));
   }
 
   private void setSucceeds(int pred, int succ) {
@@ -192,8 +195,10 @@ final class CompactLinkedHashSet<E extends @Nullable Object> extends CompactHash
   @Override
   void insertEntry(int entryIndex, @ParametricNullness E object, int hash, int mask) {
     super.insertEntry(entryIndex, object, hash, mask);
-    setSucceeds(lastEntry, entryIndex);
-    setSucceeds(entryIndex, ENDPOINT);
+    if (links != null) {
+      setSucceeds(lastEntry, entryIndex);
+      setSucceeds(entryIndex, ENDPOINT);
+    }
   }
 
   @Override
@@ -201,25 +206,50 @@ final class CompactLinkedHashSet<E extends @Nullable Object> extends CompactHash
     int srcIndex = size() - 1;
     super.moveLastEntry(dstIndex, mask);
 
+    if (links == null) {
+      if (dstIndex == srcIndex) {
+        return;
+      }
+      initLinks(srcIndex + 1);
+    }
     setSucceeds(getPredecessor(dstIndex), getSuccessor(dstIndex));
     if (dstIndex < srcIndex) {
       setSucceeds(getPredecessor(srcIndex), dstIndex);
       setSucceeds(dstIndex, getSuccessor(srcIndex));
     }
-    requirePredecessors()[srcIndex] = 0;
-    requireSuccessors()[srcIndex] = 0;
+    setLink(srcIndex, 0);
+  }
+
+  private void initLinks(int currentSize) {
+    long[] links = new long[entriesCapacity()];
+    for (int i = 0; i < currentSize; i++) {
+      int pred = (i == 0) ? ENDPOINT : (i - 1);
+      int succ = (i + 1 < currentSize) ? (i + 1) : ENDPOINT;
+      links[i] = packLink(pred, succ);
+    }
+    this.links = links;
+    this.firstEntry = 0;
+    this.lastEntry = currentSize - 1;
   }
 
   @Override
   void resizeEntries(int newCapacity) {
     super.resizeEntries(newCapacity);
-    predecessor = Arrays.copyOf(requirePredecessors(), newCapacity);
-    successor = Arrays.copyOf(requireSuccessors(), newCapacity);
+    long[] links = this.links;
+    if (links != null) {
+      if (newCapacity == 0) {
+        this.links = null;
+        this.firstEntry = ENDPOINT;
+        this.lastEntry = ENDPOINT;
+      } else {
+        this.links = Arrays.copyOf(links, newCapacity);
+      }
+    }
   }
 
   @Override
   int firstEntryIndex() {
-    return firstEntry;
+    return (links == null) ? super.firstEntryIndex() : firstEntry;
   }
 
   @Override
@@ -229,13 +259,13 @@ final class CompactLinkedHashSet<E extends @Nullable Object> extends CompactHash
 
   @Override
   public @Nullable Object[] toArray() {
-    return ObjectArrays.toArrayImpl(this);
+    return (links == null) ? super.toArray() : ObjectArrays.toArrayImpl(this);
   }
 
   @Override
   @SuppressWarnings("nullness") // b/192354773 in our checker affects toArray declarations
   public <T extends @Nullable Object> T[] toArray(T[] a) {
-    return ObjectArrays.toArrayImpl(this, a);
+    return (links == null) ? super.toArray(a) : ObjectArrays.toArrayImpl(this, a);
   }
 
   @Override
@@ -245,11 +275,7 @@ final class CompactLinkedHashSet<E extends @Nullable Object> extends CompactHash
     }
     this.firstEntry = ENDPOINT;
     this.lastEntry = ENDPOINT;
-    // Either both arrays are null or neither is, but we check both to satisfy the nullness checker.
-    if (predecessor != null && successor != null) {
-      Arrays.fill(predecessor, 0, size(), 0);
-      Arrays.fill(successor, 0, size(), 0);
-    }
+    this.links = null;
     super.clear();
   }
 
@@ -258,18 +284,22 @@ final class CompactLinkedHashSet<E extends @Nullable Object> extends CompactHash
    * CompactHashMap.
    */
 
-  private int[] requirePredecessors() {
-    return requireNonNull(predecessor);
+  private long[] requireLinks() {
+    return requireNonNull(links);
   }
 
-  private int[] requireSuccessors() {
-    return requireNonNull(successor);
+  private long link(int i) {
+    return requireLinks()[i];
+  }
+
+  private void setLink(int i, long value) {
+    requireLinks()[i] = value;
   }
 
   /*
    * We don't define getPredecessor+getSuccessor and setPredecessor+setSuccessor here because
    * they're defined above -- including logic to add and subtract 1 to map between the values stored
-   * in the predecessor/successor arrays and the indexes in the elements array that they identify.
+   * in the links array and the indexes in the elements array that they identify.
    */
 
   @J2ktIncompatible private static final long serialVersionUID = -3537819119711266145L;

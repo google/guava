@@ -372,6 +372,14 @@ class CompactHashSet<E extends @Nullable Object> extends AbstractSet<E> implemen
   }
 
   /**
+   * Returns the current capacity of the dense entry arrays. Must only be called when arrays are
+   * allocated and not delegating.
+   */
+  final int entriesCapacity() {
+    return requireEntries().length;
+  }
+
+  /**
    * Resizes the internal entries array to the specified capacity, which may be greater or less than
    * the current capacity.
    */

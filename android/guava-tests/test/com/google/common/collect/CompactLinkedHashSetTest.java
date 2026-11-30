@@ -27,6 +27,7 @@ import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.collect.testing.features.Feature;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import junit.framework.Test;
@@ -69,29 +70,139 @@ public class CompactLinkedHashSetTest extends TestCase {
             .named("CompactLinkedHashSet")
             .withFeatures(allFeatures)
             .createTestSuite());
+    suite.addTest(
+        SetTestSuiteBuilder.using(
+                new TestStringSetGenerator() {
+                  @Override
+                  protected Set<String> create(String[] elements) {
+                    CompactLinkedHashSet<String> set = CompactLinkedHashSet.create();
+                    set.add("dummyFirst");
+                    set.add("dummySecond");
+                    Collections.addAll(set, elements);
+                    set.remove("dummyFirst");
+                    set.remove("dummySecond");
+                    return set;
+                  }
+                })
+            .named("CompactLinkedHashSet with links allocated")
+            .withFeatures(allFeatures)
+            .createTestSuite());
     return suite;
   }
 
   public void testAllocArraysDefault() {
-    CompactHashSet<Integer> set = CompactHashSet.create();
+    CompactLinkedHashSet<Integer> set = CompactLinkedHashSet.create();
     assertThat(set.needsAllocArrays()).isTrue();
     assertThat(set.elements).isNull();
+    assertThat(set.links).isNull();
 
     set.add(1);
     assertThat(set.needsAllocArrays()).isFalse();
     assertThat(set.elements).hasLength(CompactHashing.DEFAULT_SIZE);
+    assertThat(set.links).isNull();
   }
 
   public void testAllocArraysExpectedSize() {
     for (int i = 0; i <= CompactHashing.DEFAULT_SIZE; i++) {
-      CompactHashSet<Integer> set = CompactHashSet.createWithExpectedSize(i);
+      CompactLinkedHashSet<Integer> set = CompactLinkedHashSet.createWithExpectedSize(i);
       assertThat(set.needsAllocArrays()).isTrue();
       assertThat(set.elements).isNull();
+      assertThat(set.links).isNull();
 
       set.add(1);
       assertThat(set.needsAllocArrays()).isFalse();
       int expectedSize = max(1, i);
       assertThat(set.elements).hasLength(expectedSize);
+      assertThat(set.links).isNull();
     }
+  }
+
+  public void testLazyLinksAndResetOnClear() {
+    CompactLinkedHashSet<Integer> set = CompactLinkedHashSet.create();
+    set.add(1);
+    set.add(4);
+    set.add(3);
+    assertThat(set.links).isNull();
+
+    // Removing the last inserted element keeps dense insertion order without allocating links.
+    set.remove(3);
+    assertThat(set.links).isNull();
+    assertThat(set).containsExactly(1, 4).inOrder();
+
+    // Removing an earlier element lazily initializes links.
+    set.add(2);
+    set.remove(1);
+    assertThat(set.links).hasLength(CompactHashing.DEFAULT_SIZE);
+    assertThat(set).containsExactly(4, 2).inOrder();
+
+    // clear() releases links.
+    set.clear();
+    assertThat(set.links).isNull();
+    set.add(5);
+    set.add(6);
+    assertThat(set.links).isNull();
+    assertThat(set).containsExactly(5, 6).inOrder();
+  }
+
+  public void testLazyLinksResizeAndTrimToEmpty() {
+    CompactLinkedHashSet<Integer> set = CompactLinkedHashSet.createWithExpectedSize(8);
+    for (int i = 0; i < 8; i++) {
+      set.add(i);
+    }
+    assertThat(set.links).isNull();
+
+    // Non-tail removal allocates links, then growth resizes links alongside elements.
+    set.remove(0);
+    assertThat(set.links).hasLength(8);
+    for (int i = 8; i < 32; i++) {
+      set.add(i);
+    }
+    assertThat(set.elements.length).isAtLeast(31);
+    assertThat(set.links).hasLength(set.elements.length);
+    assertThat(set)
+        .containsExactlyElementsIn(
+            ContiguousSet.create(Range.closedOpen(1, 32), DiscreteDomain.integers()))
+        .inOrder();
+
+    // Shrinking via trimToSize() resizes links, and trimming an empty set releases links.
+    for (int i = 1; i < 20; i++) {
+      set.remove(i);
+    }
+    set.trimToSize();
+    assertThat(set.links).hasLength(12);
+    assertThat(set)
+        .containsExactlyElementsIn(
+            ContiguousSet.create(Range.closedOpen(20, 32), DiscreteDomain.integers()))
+        .inOrder();
+
+    for (int i = 20; i < 32; i++) {
+      set.remove(i);
+    }
+    set.trimToSize();
+    assertThat(set.links).isNull();
+    assertThat(set).isEmpty();
+
+    // Re-inserting after trimming to empty grows from capacity 0 without allocating links.
+    set.add(100);
+    set.add(101);
+    assertThat(set.links).isNull();
+    assertThat(set).containsExactly(100, 101).inOrder();
+    set.remove(100);
+    assertThat(set.links).isNotNull();
+    assertThat(set).containsExactly(101).inOrder();
+  }
+
+  public void testConvertToHashFloodingResistantPreservesOrderAndClearsLinks() {
+    CompactLinkedHashSet<Integer> set = CompactLinkedHashSet.create();
+    set.add(1);
+    set.add(2);
+    set.add(3);
+    set.remove(1);
+    assertThat(set.links).isNotNull();
+
+    set.convertToHashFloodingResistantImplementation();
+    assertThat(set.isUsingHashFloodingResistance()).isTrue();
+    assertThat(set.links).isNull();
+    assertThat(set).containsExactly(2, 3).inOrder();
   }
 }
