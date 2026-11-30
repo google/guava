@@ -221,8 +221,15 @@ public final class Stopwatch {
    * Returns the current elapsed time shown on this stopwatch as a {@link Duration}. Unlike {@link
    * #elapsed(TimeUnit)}, this method does not lose any precision due to rounding.
    *
+   * <p><b>Warning:</b> do not call this method from Android code unless you are on Android API
+   * level 26+ or you <a
+   * href="https://developer.android.com/studio/write/java11-default-support-table">opt in to
+   * library desugaring</a>.
+   *
    * @since 22.0 (but only since 33.4.0 in the Android flavor)
    */
+  // If users use this when they shouldn't, we hope that NewApi will catch subsequent Duration calls
+  @IgnoreJRERequirement
   @J2ktIncompatible
   @GwtIncompatible
   @J2ObjCIncompatible

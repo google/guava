@@ -311,7 +311,7 @@ public final class ServiceManager implements ServiceManagerBridge {
    * @throws TimeoutException if not all of the services have finished starting within the deadline
    * @throws IllegalStateException if the service manager reaches a state from which it cannot
    *     become {@linkplain #isHealthy() healthy}.
-   * @since 33.4.0 (but since 28.0 in the JRE flavor)
+   * @since 28.0 (but only since 33.4.0 in the Android flavor)
    */
   @IgnoreJRERequirement // Users will use this only if they're already using Duration.
   public void awaitHealthy(Duration timeout) throws TimeoutException {
@@ -364,7 +364,7 @@ public final class ServiceManager implements ServiceManagerBridge {
    *
    * @param timeout the maximum time to wait
    * @throws TimeoutException if not all of the services have stopped within the deadline
-   * @since 33.4.0 (but since 28.0 in the JRE flavor)
+   * @since 28.0 (but only since 33.4.0 in the Android flavor)
    */
   @IgnoreJRERequirement // Users will use this only if they're already using Duration.
   public void awaitStopped(Duration timeout) throws TimeoutException {
@@ -430,7 +430,7 @@ public final class ServiceManager implements ServiceManagerBridge {
    *
    * @return Map of services and their corresponding startup time, the map entries will be ordered
    *     by startup time.
-   * @since 33.4.0 (but since 31.0 in the JRE flavor)
+   * @since 31.0 (but only since 33.4.0 in the Android flavor)
    */
   @J2ObjCIncompatible
   // If users use this when they shouldn't, we hope that NewApi will catch subsequent Duration calls

@@ -72,7 +72,7 @@ public final class ImmutableRangeSet<C extends Comparable> extends AbstractRange
    * ImmutableRangeSet}. As in {@link Builder}, overlapping ranges are not permitted and adjacent
    * ranges will be merged.
    *
-   * @since 23.1
+   * @since 23.1 (but only since 33.2.0 in the Android flavor)
    */
   public static <E extends Comparable<? super E>>
       Collector<Range<E>, ?, ImmutableRangeSet<E>> toImmutableRangeSet() {

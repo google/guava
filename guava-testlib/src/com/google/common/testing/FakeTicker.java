@@ -65,11 +65,13 @@ public class FakeTicker extends Ticker {
   /**
    * Advances the ticker value by {@code duration}.
    *
-   * @since 28.0
+   * @since 28.0 (but only since 33.1.0 in the Android <a
+   *     href="https://github.com/google/guava#guava-google-core-libraries-for-java">flavor</a>)
    */
   @GwtIncompatible
   @J2ktIncompatible
   @CanIgnoreReturnValue
+  @IgnoreJRERequirement // TODO(b/288085449): Remove this once we use library-desugaring scents.
   public FakeTicker advance(Duration duration) {
     return advance(duration.toNanos());
   }
@@ -94,11 +96,13 @@ public class FakeTicker extends Ticker {
    * <p>The default behavior is to auto increment by zero. i.e: The ticker is left unchanged when
    * queried.
    *
-   * @since 28.0
+   * @since 28.0 (but only since 33.1.0 in the Android <a
+   *     href="https://github.com/google/guava#guava-google-core-libraries-for-java">flavor</a>)
    */
   @GwtIncompatible
   @J2ktIncompatible
   @CanIgnoreReturnValue
+  @IgnoreJRERequirement // TODO(b/288085449): Remove this once we use library-desugaring scents.
   public FakeTicker setAutoIncrementStep(Duration autoIncrementStep) {
     return setAutoIncrementStep(autoIncrementStep.toNanos(), NANOSECONDS);
   }

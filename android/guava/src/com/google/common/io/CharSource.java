@@ -152,21 +152,14 @@ public abstract class CharSource {
    * }
    *
    * @throws IOException if an I/O error occurs while opening the stream
-   * @since 33.4.0 (but since 22.0 in the JRE flavor)
+   * @since 22.0 (but only since 33.4.0 in the Android flavor)
    */
   @MustBeClosed
-  // If users use this when they shouldn't, we hope that NewApi will catch subsequent Stream calls.
-  @IgnoreJRERequirement
   public Stream<String> lines() throws IOException {
     BufferedReader reader = openBufferedStream();
     return reader.lines().onClose(() -> closeUnchecked(reader));
   }
 
-  @IgnoreJRERequirement // helper for lines()
-  /*
-   * If we make these calls inline inside the lambda inside lines(), we get an Animal Sniffer error,
-   * despite the @IgnoreJRERequirement annotation there. For details, see ImmutableSortedMultiset.
-   */
   private static void closeUnchecked(Closeable closeable) {
     try {
       closeable.close();
@@ -392,13 +385,8 @@ public abstract class CharSource {
    *
    * @throws IOException if an I/O error occurs while reading from this source or if {@code action}
    *     throws an {@code UncheckedIOException}
-   * @since 33.4.0 (but since 22.0 in the JRE flavor)
+   * @since 22.0 (but only since 33.4.0 in the Android flavor)
    */
-  /*
-   * We have to rely on users not to call this without library desugaring, as NewApi won't flag
-   * Consumer creation.
-   */
-  @IgnoreJRERequirement
   public void forEachLine(Consumer<? super String> action) throws IOException {
     try (Stream<String> lines = lines()) {
       // The lines should be ordered regardless in most cases, but use forEachOrdered to be sure
@@ -600,8 +588,6 @@ public abstract class CharSource {
     }
 
     @Override
-    // If users use this when they shouldn't, we hope that NewApi will catch subsequent Stream calls
-    @IgnoreJRERequirement
     public Stream<String> lines() {
       return stream(linesIterator());
     }

@@ -226,7 +226,7 @@ public final class Stopwatch {
    * href="https://developer.android.com/studio/write/java11-default-support-table">opt in to
    * library desugaring</a>.
    *
-   * @since 33.4.0 (but since 22.0 in the JRE flavor)
+   * @since 22.0 (but only since 33.4.0 in the Android flavor)
    */
   // If users use this when they shouldn't, we hope that NewApi will catch subsequent Duration calls
   @IgnoreJRERequirement

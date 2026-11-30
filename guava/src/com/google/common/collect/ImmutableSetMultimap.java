@@ -88,7 +88,7 @@ public class ImmutableSetMultimap<K, V> extends ImmutableMultimap<K, V>
    *         .build();
    * }
    *
-   * @since 21.0
+   * @since 21.0 (but only since 33.2.0 in the Android flavor)
    */
   public static <T extends @Nullable Object, K, V>
       Collector<T, ?, ImmutableSetMultimap<K, V>> toImmutableSetMultimap(
@@ -136,7 +136,7 @@ public class ImmutableSetMultimap<K, V> extends ImmutableMultimap<K, V>
    *
    * }
    *
-   * @since 21.0
+   * @since 21.0 (but only since 33.2.0 in the Android flavor)
    */
   public static <T extends @Nullable Object, K, V>
       Collector<T, ?, ImmutableSetMultimap<K, V>> flatteningToImmutableSetMultimap(

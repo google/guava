@@ -88,9 +88,8 @@ public class ImmutableSetMultimap<K, V> extends ImmutableMultimap<K, V>
    *         .build();
    * }
    *
-   * @since 33.2.0 (available since 21.0 in guava-jre)
+   * @since 21.0 (but only since 33.2.0 in the Android flavor)
    */
-  @IgnoreJRERequirement // Users will use this only if they're already using streams.
   public static <T extends @Nullable Object, K, V>
       Collector<T, ?, ImmutableSetMultimap<K, V>> toImmutableSetMultimap(
           Function<? super T, ? extends K> keyFunction,
@@ -137,9 +136,8 @@ public class ImmutableSetMultimap<K, V> extends ImmutableMultimap<K, V>
    *
    * }
    *
-   * @since 33.2.0 (available since 21.0 in guava-jre)
+   * @since 21.0 (but only since 33.2.0 in the Android flavor)
    */
-  @IgnoreJRERequirement // Users will use this only if they're already using streams.
   public static <T extends @Nullable Object, K, V>
       Collector<T, ?, ImmutableSetMultimap<K, V>> flatteningToImmutableSetMultimap(
           Function<? super T, ? extends K> keyFunction,

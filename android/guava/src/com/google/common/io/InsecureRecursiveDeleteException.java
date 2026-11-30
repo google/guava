@@ -32,7 +32,7 @@ import org.jspecify.annotations.Nullable;
  * <p>{@link RecursiveDeleteOption#ALLOW_INSECURE} can be used to force the recursive delete method
  * to proceed anyway.
  *
- * @since 33.4.0 (but since 21.0 in the JRE flavor)
+ * @since 21.0 (but only since 33.4.0 in the Android flavor)
  * @author Colin Decker
  */
 @J2ktIncompatible

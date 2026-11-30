@@ -35,7 +35,7 @@ import org.jspecify.annotations.Nullable;
  * with a {@code com.google.common} type.
  *
  * @author Louis Wasserman
- * @since 21.0
+ * @since 21.0 (but only since 33.2.0 in the Android flavor)
  */
 @GwtCompatible
 public final class MoreCollectors {
@@ -93,7 +93,6 @@ public final class MoreCollectors {
    * than one, not just two.
    */
   @SuppressWarnings("EmptyList") // ImmutableList doesn't support nullable element types
-  @IgnoreJRERequirement // see enclosing class (whose annotation Animal Sniffer ignores here...)
   private static final class ToOptionalState<T extends @Nullable Object> {
     static final int MAX_EXTRAS = 4;
 

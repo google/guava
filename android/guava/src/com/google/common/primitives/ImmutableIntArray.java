@@ -171,9 +171,8 @@ public final class ImmutableIntArray implements Serializable {
   /**
    * Returns an immutable array containing all the values from {@code stream}, in order.
    *
-   * @since 33.4.0 (but since 22.0 in the JRE flavor)
+   * @since 22.0 (but only since 33.4.0 in the Android flavor)
    */
-  @IgnoreJRERequirement // Users will use this only if they're already using streams.
   public static ImmutableIntArray copyOf(IntStream stream) {
     // Note this uses very different growth behavior from copyOf(Iterable) and the builder.
     int[] array = stream.toArray();
@@ -275,9 +274,8 @@ public final class ImmutableIntArray implements Serializable {
      * Appends all values from {@code stream}, in order, to the end of the values the built {@link
      * ImmutableIntArray} will contain.
      *
-     * @since 33.4.0 (but since 22.0 in the JRE flavor)
+     * @since 22.0 (but only since 33.4.0 in the Android flavor)
      */
-    @IgnoreJRERequirement // Users will use this only if they're already using streams.
     @CanIgnoreReturnValue
     public Builder addAll(IntStream stream) {
       Spliterator.OfInt spliterator = stream.spliterator();
@@ -421,9 +419,8 @@ public final class ImmutableIntArray implements Serializable {
   /**
    * Invokes {@code consumer} for each value contained in this array, in order.
    *
-   * @since 33.4.0 (but since 22.0 in the JRE flavor)
+   * @since 22.0 (but only since 33.4.0 in the Android flavor)
    */
-  @IgnoreJRERequirement // We rely on users not to call this without library desugaring.
   public void forEach(IntConsumer consumer) {
     checkNotNull(consumer);
     for (int i = start; i < end; i++) {
@@ -434,10 +431,8 @@ public final class ImmutableIntArray implements Serializable {
   /**
    * Returns a stream over the values in this array, in order.
    *
-   * @since 33.4.0 (but since 22.0 in the JRE flavor)
+   * @since 22.0 (but only since 33.4.0 in the Android flavor)
    */
-  // If users use this when they shouldn't, we hope that NewApi will catch subsequent stream calls
-  @IgnoreJRERequirement
   public IntStream stream() {
     return Arrays.stream(array, start, end);
   }
@@ -461,7 +456,6 @@ public final class ImmutableIntArray implements Serializable {
         : new ImmutableIntArray(array, start + startIndex, start + endIndex);
   }
 
-  @IgnoreJRERequirement // used only from APIs that use streams
   /*
    * We declare this as package-private, rather than private, to avoid generating a synthetic
    * accessor method (under -target 8) that would lack the Android flavor's @IgnoreJRERequirement.
@@ -526,11 +520,6 @@ public final class ImmutableIntArray implements Serializable {
       return parent.subArray(fromIndex, toIndex).asList();
     }
 
-    /*
-     * This is an override that is not directly visible to callers, so NewApi will catch calls to
-     * Collection.spliterator() where necessary.
-     */
-    @IgnoreJRERequirement
     @Override
     public Spliterator.OfInt spliterator() {
       return parent.spliterator();

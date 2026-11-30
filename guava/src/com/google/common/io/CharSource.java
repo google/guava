@@ -160,11 +160,6 @@ public abstract class CharSource {
     return reader.lines().onClose(() -> closeUnchecked(reader));
   }
 
-  @IgnoreJRERequirement // helper for lines()
-  /*
-   * If we make these calls inline inside the lambda inside lines(), we get an Animal Sniffer error,
-   * despite the @IgnoreJRERequirement annotation there. For details, see ImmutableSortedMultiset.
-   */
   private static void closeUnchecked(Closeable closeable) {
     try {
       closeable.close();

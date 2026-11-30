@@ -65,7 +65,7 @@ import org.jspecify.annotations.Nullable;
  * available via the JDK's {@link Files} class for {@code Path} - check the JDK's class if a sibling
  * method from {@code Files} appears to be missing from this class.
  *
- * @since 33.4.0 (but since 21.0 in the JRE flavor)
+ * @since 21.0 (but only since 33.4.0 in the Android flavor)
  * @author Colin Decker
  */
 @J2ktIncompatible
