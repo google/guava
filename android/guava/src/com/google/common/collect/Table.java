@@ -51,6 +51,7 @@ import org.jspecify.annotations.Nullable;
  *   <li>{@link HashBasedTable}
  *   <li>{@link TreeBasedTable}
  *   <li>{@link ArrayTable}
+ *   <li>{@link TableBuilder}
  *   <li>{@link Tables#newCustomTable Tables.newCustomTable}
  * </ul>
  *
