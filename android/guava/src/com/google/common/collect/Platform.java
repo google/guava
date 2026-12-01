@@ -21,6 +21,7 @@ import com.google.common.annotations.J2ktIncompatible;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -48,6 +49,11 @@ final class Platform {
   /** Returns the platform preferred implementation of a set based on a hash table. */
   static <E extends @Nullable Object> Set<E> newHashSetWithExpectedSize(int expectedSize) {
     return CompactHashSet.createWithExpectedSize(expectedSize);
+  }
+
+  /** Returns the platform preferred implementation of a thread-safe hash set. */
+  static <E> Set<E> newConcurrentHashSet() {
+    return ConcurrentHashMap.newKeySet();
   }
 
   /**
