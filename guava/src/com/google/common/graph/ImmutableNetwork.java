@@ -28,7 +28,8 @@ import java.util.Map;
 
 /**
  * A {@link Network} whose elements and structural relationships will never change. Instances of
- * this class may be obtained with {@link #copyOf(Network)}.
+ * this class may be obtained with a {@link Builder} (via {@link NetworkBuilder#immutable}) or
+ * {@link #copyOf(Network)}.
  *
  * <p>See the Guava User's Guide's <a
  * href="https://github.com/google/guava/wiki/GraphsExplained#immutable-implementations">discussion
@@ -129,7 +130,7 @@ public final class ImmutableNetwork<N, E> extends StandardNetwork<N, E> {
 
   /**
    * A builder for creating {@link ImmutableNetwork} instances, especially {@code static final}
-   * networks. To create an instance, use {@link NetworkBuilder#immutable}. Example:
+   * networks. To create a {@code Builder}, use {@link NetworkBuilder#immutable}. Example:
    *
    * {@snippet :
    * static final ImmutableNetwork<City, Train> TRAIN_NETWORK =

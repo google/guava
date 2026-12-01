@@ -29,7 +29,8 @@ import com.google.errorprone.annotations.InlineMe;
 
 /**
  * A {@link Graph} whose elements and structural relationships will never change. Instances of this
- * class may be obtained with {@link #copyOf(Graph)}.
+ * class may be obtained with a {@link Builder} (via {@link GraphBuilder#immutable}) or {@link
+ * #copyOf(Graph)}.
  *
  * <p>See the Guava User's Guide's <a
  * href="https://github.com/google/guava/wiki/GraphsExplained#immutable-implementations">discussion
@@ -107,7 +108,7 @@ public final class ImmutableGraph<N> extends ForwardingGraph<N> {
 
   /**
    * A builder for creating {@link ImmutableGraph} instances, especially {@code static final}
-   * graphs. To create an instance, use {@link GraphBuilder#immutable}. Example:
+   * graphs. To create a {@code Builder}, use {@link GraphBuilder#immutable}. Example:
    *
    * {@snippet :
    * static final ImmutableGraph<Country> COUNTRY_ADJACENCY_GRAPH =
