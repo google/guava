@@ -405,7 +405,7 @@
             </signature>
             <ignores>
               <!-- Unsafe isn't part of the documented Android API, but it is available.
-                   And in cases where it's not, we have fallbacks (except maybe Striped64 (b/307807965)?). -->
+                   And in cases where it's not, we have fallbacks. -->
               <ignore>sun.misc.Unsafe</ignore>
             </ignores>
           </configuration>
