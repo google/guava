@@ -38,7 +38,6 @@ import junit.framework.AssertionFailedError;
  * @author Louis Wasserman
  */
 @GwtCompatible
-@IgnoreJRERequirement // We opt into library desugaring for our tests.
 public class MapComputeIfPresentTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(SUPPORTS_PUT)

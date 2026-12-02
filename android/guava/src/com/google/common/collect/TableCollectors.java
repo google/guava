@@ -30,7 +30,6 @@ import org.jspecify.annotations.Nullable;
 
 /** Collectors utilities for {@code common.collect.Table} internals. */
 @GwtCompatible
-@IgnoreJRERequirement // used only from APIs with Java 8 types in them
 final class TableCollectors {
 
   static <T extends @Nullable Object, R, C, V>
@@ -169,7 +168,6 @@ final class TableCollectors {
     }
   }
 
-  @IgnoreJRERequirement // see enclosing class (whose annotation Animal Sniffer ignores here...)
   private static final class MutableCell<R, C, V> extends AbstractCell<R, C, V> {
     private final R row;
     private final C column;

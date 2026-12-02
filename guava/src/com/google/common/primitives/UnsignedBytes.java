@@ -523,9 +523,6 @@ public final class UnsignedBytes {
   private enum ArraysCompareUnsignedComparatorMaker {
     INSTANCE {
       /** Implementation used by non-J2ObjC environments. */
-      // We use Arrays.compareUnsigned only after confirming that it's available at runtime.
-      @SuppressWarnings("Java8ApiChecker")
-      @IgnoreJRERequirement
       @Override
       @J2ObjCIncompatible
       @Nullable Comparator<byte[]> tryMakeArraysCompareUnsignedComparator() {

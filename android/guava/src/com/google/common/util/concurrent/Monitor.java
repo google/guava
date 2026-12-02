@@ -369,8 +369,6 @@ public final class Monitor {
    *     isSatisfied()})
    * @since 33.4.0 (but since 21.0 in the JRE flavor)
    */
-  // We have to rely on users not to call this, as NewApi won't flag BooleanSupplier creation.
-  @IgnoreJRERequirement
   public Guard newGuard(BooleanSupplier isSatisfied) {
     checkNotNull(isSatisfied, "isSatisfied");
     return new Guard(this) {

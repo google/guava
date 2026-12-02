@@ -71,7 +71,6 @@ public abstract class ImmutableSortedMultiset<E> extends ImmutableMultiset<E>
    *
    * @since 33.2.0 (available since 21.0 in guava-jre)
    */
-  @IgnoreJRERequirement // Users will use this only if they're already using streams.
   public static <E> Collector<E, ?, ImmutableSortedMultiset<E>> toImmutableSortedMultiset(
       Comparator<? super E> comparator) {
     return toImmutableSortedMultiset(comparator, Function.identity(), e -> 1);
@@ -88,7 +87,6 @@ public abstract class ImmutableSortedMultiset<E> extends ImmutableMultiset<E>
    *
    * @since 33.2.0 (available since 22.0 in guava-jre)
    */
-  @IgnoreJRERequirement // Users will use this only if they're already using streams.
   public static <T extends @Nullable Object, E>
       Collector<T, ?, ImmutableSortedMultiset<E>> toImmutableSortedMultiset(
           Comparator<? super E> comparator,
@@ -99,29 +97,13 @@ public abstract class ImmutableSortedMultiset<E> extends ImmutableMultiset<E>
     checkNotNull(countFunction);
     return Collector.of(
         () -> TreeMultiset.create(comparator),
-        (multiset, t) -> mapAndAdd(t, multiset, elementFunction, countFunction),
+        (multiset, t) ->
+            multiset.add(checkNotNull(elementFunction.apply(t)), countFunction.applyAsInt(t)),
         (multiset1, multiset2) -> {
           multiset1.addAll(multiset2);
           return multiset1;
         },
         (Multiset<E> multiset) -> copyOfSortedEntries(comparator, multiset.entrySet()));
-  }
-
-  @IgnoreJRERequirement // helper for toImmutableSortedMultiset
-  /*
-   * If we make these calls inline inside toImmutableSortedMultiset, we get an Animal Sniffer error,
-   * despite the @IgnoreJRERequirement annotation there. My assumption is that, because javac
-   * generates a synthetic method for the body of the lambda, the actual method calls that Animal
-   * Sniffer is flagging don't appear inside toImmutableSortedMultiset but rather inside that
-   * synthetic method. By moving those calls to a named method, we're able to apply
-   * @IgnoreJRERequirement somewhere that it will help.
-   */
-  private static <T extends @Nullable Object, E> void mapAndAdd(
-      T t,
-      Multiset<E> multiset,
-      Function<? super T, ? extends E> elementFunction,
-      ToIntFunction<? super T> countFunction) {
-    multiset.add(checkNotNull(elementFunction.apply(t)), countFunction.applyAsInt(t));
   }
 
   /**
@@ -760,7 +742,6 @@ public abstract class ImmutableSortedMultiset<E> extends ImmutableMultiset<E>
    */
   @DoNotCall("Use toImmutableSortedMultiset.")
   @Deprecated
-  @IgnoreJRERequirement // Users will use this only if they're already using streams.
   public static <E> Collector<E, ?, ImmutableMultiset<E>> toImmutableMultiset() {
     throw new UnsupportedOperationException();
   }
@@ -776,7 +757,6 @@ public abstract class ImmutableSortedMultiset<E> extends ImmutableMultiset<E>
    */
   @DoNotCall("Use toImmutableSortedMultiset.")
   @Deprecated
-  @IgnoreJRERequirement // Users will use this only if they're already using streams.
   public static <T extends @Nullable Object, E>
       Collector<T, ?, ImmutableMultiset<E>> toImmutableMultiset(
           Function<? super T, ? extends E> elementFunction,

@@ -175,7 +175,7 @@ public final class Comparators {
   public static <T> Comparator<Optional<T>> emptiesFirst(Comparator<? super T> valueComparator) {
     checkNotNull(valueComparator);
     return Comparator.<Optional<T>, @Nullable T>comparing(
-        o -> orElseNull(o), Comparator.nullsFirst(valueComparator));
+        o -> o.orElse(null), Comparator.nullsFirst(valueComparator));
   }
 
   /**
@@ -188,12 +188,7 @@ public final class Comparators {
   public static <T> Comparator<Optional<T>> emptiesLast(Comparator<? super T> valueComparator) {
     checkNotNull(valueComparator);
     return Comparator.<Optional<T>, @Nullable T>comparing(
-        o -> orElseNull(o), Comparator.nullsLast(valueComparator));
-  }
-
-  // For discussion of why this exists, see the Android flavor.
-  private static <T> @Nullable T orElseNull(Optional<T> optional) {
-    return optional.orElse(null);
+        o -> o.orElse(null), Comparator.nullsLast(valueComparator));
   }
 
   /**

@@ -62,12 +62,6 @@ import org.jspecify.annotations.Nullable;
  * @since 33.4.0 (but since 21.0 in the JRE flavor)
  */
 @GwtCompatible
-/*
- * Users will use most of these methods only if they're already using Stream. For a few other
- * methods, like stream(Iterable), we have to rely on users not to call them without library
- * desugaring.
- */
-@IgnoreJRERequirement
 public final class Streams {
   /**
    * Returns a sequential {@link Stream} of the contents of {@code iterable}, delegating to {@link
@@ -764,12 +758,6 @@ public final class Streams {
     R apply(@ParametricNullness T from, long index);
   }
 
-  /*
-   * @IgnoreJRERequirement should be redundant with the one on Streams itself, but it's necessary as
-   * of Animal Sniffer 1.24. Maybe Animal Sniffer processes this nested class before it processes
-   * Streams and thus hasn't had a chance to see Streams's annotation?
-   */
-  @IgnoreJRERequirement
   abstract static class MapWithIndexSpliterator<
           F extends Spliterator<?>,
           R extends @Nullable Object,

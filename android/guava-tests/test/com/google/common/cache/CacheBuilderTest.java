@@ -227,7 +227,6 @@ public class CacheBuilderTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // Duration
-  @IgnoreJRERequirement // No more dangerous than wherever the caller got the Duration from
   public void testLargeDurationsAreOk() {
     Duration threeHundredYears = Duration.ofDays(365 * 300);
     CacheBuilder<Object, Object> unused =

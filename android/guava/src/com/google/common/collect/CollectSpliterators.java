@@ -38,7 +38,6 @@ import org.jspecify.annotations.Nullable;
 
 /** Spliterator utilities for {@code common.collect} internals. */
 @GwtCompatible
-@IgnoreJRERequirement // used only from APIs that work with Stream
 final class CollectSpliterators {
   private CollectSpliterators() {}
 
@@ -55,12 +54,6 @@ final class CollectSpliterators {
     if (comparator != null) {
       checkArgument((extraCharacteristics & Spliterator.SORTED) != 0);
     }
-    /*
-     * @IgnoreJRERequirement should be redundant with the one on Streams itself, but it's necessary
-     * as of Animal Sniffer 1.24. Maybe Animal Sniffer processes this nested class before it
-     * processes Streams and thus hasn't had a chance to see Streams's annotation?
-     */
-    @IgnoreJRERequirement
     final class WithCharacteristics implements Spliterator<T> {
       private final Spliterator.OfInt delegate;
 
@@ -156,7 +149,6 @@ final class CollectSpliterators {
       Spliterator<T> fromSpliterator, Predicate<? super T> predicate) {
     checkNotNull(fromSpliterator);
     checkNotNull(predicate);
-    @IgnoreJRERequirement // see earlier comment about redundancy
     final class Splitr implements Spliterator<T>, Consumer<T> {
       @Nullable T holder = null;
 
@@ -305,14 +297,12 @@ final class CollectSpliterators {
    * @param <OutElementT> the element type of the output spliterators
    * @param <OutSpliteratorT> the type of the output spliterators
    */
-  @IgnoreJRERequirement // see earlier comment about redundancy
   abstract static class FlatMapSpliterator<
           InElementT extends @Nullable Object,
           OutElementT extends @Nullable Object,
           OutSpliteratorT extends Spliterator<OutElementT>>
       implements Spliterator<OutElementT> {
     /** Factory for constructing {@link FlatMapSpliterator} instances. */
-    @IgnoreJRERequirement // should be redundant with the annotations on *both* enclosing classes
     interface Factory<InElementT extends @Nullable Object, OutSpliteratorT extends Spliterator<?>> {
       OutSpliteratorT newFlatMapSpliterator(
           @Nullable OutSpliteratorT prefix,
@@ -433,7 +423,6 @@ final class CollectSpliterators {
    * @param <InElementT> the element type of the input spliterator
    * @param <OutElementT> the element type of the output spliterators
    */
-  @IgnoreJRERequirement // see earlier comment about redundancy
   static final class FlatMapSpliteratorOfObject<
           InElementT extends @Nullable Object, OutElementT extends @Nullable Object>
       extends FlatMapSpliterator<InElementT, OutElementT, Spliterator<OutElementT>> {
@@ -456,7 +445,6 @@ final class CollectSpliterators {
    * @param <OutConsumerT> the specialized consumer type for the primitive output type
    * @param <OutSpliteratorT> the primitive spliterator type associated with {@code OutElementT}
    */
-  @IgnoreJRERequirement // see earlier comment about redundancy
   abstract static class FlatMapSpliteratorOfPrimitive<
           InElementT extends @Nullable Object,
           OutElementT extends @Nullable Object,
@@ -510,7 +498,6 @@ final class CollectSpliterators {
   }
 
   /** Implementation of {@link #flatMapToInt}. */
-  @IgnoreJRERequirement // see earlier comment about redundancy
   static final class FlatMapSpliteratorOfInt<InElementT extends @Nullable Object>
       extends FlatMapSpliteratorOfPrimitive<InElementT, Integer, IntConsumer, Spliterator.OfInt>
       implements Spliterator.OfInt {
@@ -525,7 +512,6 @@ final class CollectSpliterators {
   }
 
   /** Implementation of {@link #flatMapToLong}. */
-  @IgnoreJRERequirement // see earlier comment about redundancy
   static final class FlatMapSpliteratorOfLong<InElementT extends @Nullable Object>
       extends FlatMapSpliteratorOfPrimitive<InElementT, Long, LongConsumer, Spliterator.OfLong>
       implements Spliterator.OfLong {
@@ -540,7 +526,6 @@ final class CollectSpliterators {
   }
 
   /** Implementation of {@link #flatMapToDouble}. */
-  @IgnoreJRERequirement // see earlier comment about redundancy
   static final class FlatMapSpliteratorOfDouble<InElementT extends @Nullable Object>
       extends FlatMapSpliteratorOfPrimitive<
           InElementT, Double, DoubleConsumer, Spliterator.OfDouble>

@@ -184,7 +184,6 @@ public final class Maps {
    *
    * @since 33.2.0 (available since 21.0 in guava-jre)
    */
-  @IgnoreJRERequirement // Users will use this only if they're already using streams.
   public static <T extends @Nullable Object, K extends Enum<K>, V>
       Collector<T, ?, ImmutableMap<K, V>> toImmutableEnumMap(
           java.util.function.Function<? super T, ? extends K> keyFunction,
@@ -203,7 +202,6 @@ public final class Maps {
    *
    * @since 33.2.0 (available since 21.0 in guava-jre)
    */
-  @IgnoreJRERequirement // Users will use this only if they're already using streams.
   public static <T extends @Nullable Object, K extends Enum<K>, V>
       Collector<T, ?, ImmutableMap<K, V>> toImmutableEnumMap(
           java.util.function.Function<? super T, ? extends K> keyFunction,

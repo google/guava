@@ -40,7 +40,6 @@ import java.util.Spliterator;
  * @author Louis Wasserman
  */
 @GwtCompatible
-@IgnoreJRERequirement // We opt into library desugaring for our tests.
 public class CollectionSpliteratorTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(absent = KNOWN_ORDER)

@@ -38,7 +38,6 @@ import org.jspecify.annotations.Nullable;
  * @since 33.2.0 (available since 21.0 in guava-jre)
  */
 @GwtCompatible
-@IgnoreJRERequirement // Users will use this only if they're already using streams.
 public final class MoreCollectors {
 
   /*
@@ -94,7 +93,6 @@ public final class MoreCollectors {
    * than one, not just two.
    */
   @SuppressWarnings("EmptyList") // ImmutableList doesn't support nullable element types
-  @IgnoreJRERequirement // see enclosing class (whose annotation Animal Sniffer ignores here...)
   private static final class ToOptionalState<T extends @Nullable Object> {
     static final int MAX_EXTRAS = 4;
 
@@ -159,7 +157,6 @@ public final class MoreCollectors {
       }
     }
 
-    @IgnoreJRERequirement // see enclosing class (whose annotation Animal Sniffer ignores here...)
     Optional<@NonNull T> getOptional() {
       if (extras.isEmpty()) {
         return Optional.ofNullable(element);

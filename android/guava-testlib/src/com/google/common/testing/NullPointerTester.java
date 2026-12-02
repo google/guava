@@ -80,13 +80,7 @@ public final class NullPointerTester {
 
   private ExceptionTypePolicy policy = ExceptionTypePolicy.NPE_OR_UOE;
 
-  /*
-   * Requiring desugaring for guava-*testlib* is likely safe, at least for the reflection-based
-   * NullPointerTester. But if you are a user who is reading this because this change caused you
-   * trouble, please let us know: https://github.com/google/guava/issues/new
-   */
   /** Constructs a new {@code NullPointerTester}. */
-  @IgnoreJRERequirement
   public NullPointerTester() {
     try {
       /*
@@ -313,8 +307,6 @@ public final class NullPointerTester {
       return builder.build();
     }
 
-    // TODO(cpovirk): Disable Animal Sniffer entirely for guava-testlib?
-    @IgnoreJRERequirement // see comment on other @IgnoreJRERequirement annotation above
     final Iterable<Method> getInstanceMethods(Class<?> cls) {
       Map<Signature, Method> map = new HashMap<>();
       for (Method method : getVisibleMethods(cls)) {

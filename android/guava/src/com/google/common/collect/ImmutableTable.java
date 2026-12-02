@@ -64,7 +64,6 @@ public abstract class ImmutableTable<R, C, V> extends AbstractTable<R, C, V>
    *
    * @since 33.2.0 (available since 21.0 in guava-jre)
    */
-  @IgnoreJRERequirement // Users will use this only if they're already using streams.
   public static <T extends @Nullable Object, R, C, V>
       Collector<T, ?, ImmutableTable<R, C, V>> toImmutableTable(
           Function<? super T, ? extends R> rowFunction,
@@ -84,7 +83,6 @@ public abstract class ImmutableTable<R, C, V> extends AbstractTable<R, C, V>
    *
    * @since 33.2.0 (available since 21.0 in guava-jre)
    */
-  @IgnoreJRERequirement // Users will use this only if they're already using streams.
   public static <T extends @Nullable Object, R, C, V>
       Collector<T, ?, ImmutableTable<R, C, V>> toImmutableTable(
           Function<? super T, ? extends R> rowFunction,

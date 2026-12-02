@@ -73,7 +73,6 @@ public final class Tables {
    *
    * @since 33.2.0 (available since 21.0 in guava-jre)
    */
-  @IgnoreJRERequirement // Users will use this only if they're already using streams.
   public static <
           T extends @Nullable Object,
           R extends @Nullable Object,
@@ -102,7 +101,6 @@ public final class Tables {
    *
    * @since 33.2.0 (available since 21.0 in guava-jre)
    */
-  @IgnoreJRERequirement // Users will use this only if they're already using streams.
   public static <
           T extends @Nullable Object,
           R extends @Nullable Object,

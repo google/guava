@@ -128,7 +128,6 @@ public abstract class Optional<T> implements Serializable {
    * @since 33.4.0 (but since 21.0 in the JRE flavor)
    */
   @SuppressWarnings("NullableOptional") // Null passthrough is reasonable for type conversions
-  @IgnoreJRERequirement // Users will use this only if they're already using Optional.
   public static <T> @Nullable Optional<T> fromJavaUtil(
       java.util.@Nullable Optional<T> javaUtilOptional) {
     return (javaUtilOptional == null) ? null : fromNullable(javaUtilOptional.orElse(null));
@@ -151,8 +150,6 @@ public abstract class Optional<T> implements Serializable {
     "AmbiguousMethodReference", // We chose the name despite knowing this risk.
     "NullableOptional", // Null passthrough is reasonable for type conversions
   })
-  // If users use this when they shouldn't, we hope that NewApi will catch subsequent Optional calls
-  @IgnoreJRERequirement
   public static <T> java.util.@Nullable Optional<T> toJavaUtil(
       @Nullable Optional<T> googleOptional) {
     return googleOptional == null ? null : googleOptional.toJavaUtil();
@@ -168,8 +165,6 @@ public abstract class Optional<T> implements Serializable {
    * @since 33.4.0 (but since 21.0 in the JRE flavor)
    */
   @SuppressWarnings("AmbiguousMethodReference") // We chose the name despite knowing this risk.
-  // If users use this when they shouldn't, we hope that NewApi will catch subsequent Optional calls
-  @IgnoreJRERequirement
   public final java.util.Optional<T> toJavaUtil() {
     return java.util.Optional.ofNullable(orNull());
   }

@@ -459,11 +459,7 @@ public final class ImmutableLongArray implements Serializable {
         : new ImmutableLongArray(array, start + startIndex, start + endIndex);
   }
 
-  /*
-   * We declare this as package-private, rather than private, to avoid generating a synthetic
-   * accessor method (under -target 8) that would lack the Android flavor's @IgnoreJRERequirement.
-   */
-  Spliterator.OfLong spliterator() {
+  private Spliterator.OfLong spliterator() {
     return Spliterators.spliterator(array, start, end, Spliterator.IMMUTABLE | Spliterator.ORDERED);
   }
 

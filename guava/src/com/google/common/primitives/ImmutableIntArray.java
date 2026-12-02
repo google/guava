@@ -457,11 +457,7 @@ public final class ImmutableIntArray implements Serializable {
         : new ImmutableIntArray(array, start + startIndex, start + endIndex);
   }
 
-  /*
-   * We declare this as package-private, rather than private, to avoid generating a synthetic
-   * accessor method (under -target 8) that would lack the Android flavor's @IgnoreJRERequirement.
-   */
-  Spliterator.OfInt spliterator() {
+  private Spliterator.OfInt spliterator() {
     return Spliterators.spliterator(array, start, end, Spliterator.IMMUTABLE | Spliterator.ORDERED);
   }
 

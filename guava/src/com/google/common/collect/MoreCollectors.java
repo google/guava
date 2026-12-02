@@ -93,7 +93,6 @@ public final class MoreCollectors {
    * than one, not just two.
    */
   @SuppressWarnings("EmptyList") // ImmutableList doesn't support nullable element types
-  @IgnoreJRERequirement // see enclosing class (whose annotation Animal Sniffer ignores here...)
   private static final class ToOptionalState<T extends @Nullable Object> {
     static final int MAX_EXTRAS = 4;
 

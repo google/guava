@@ -731,11 +731,6 @@ public final class Ints extends IntsMethodsForWeb {
     }
 
     @Override
-    /*
-     * This is an override that is not directly visible to callers, so NewApi will catch calls to
-     * Collection.spliterator() where necessary.
-     */
-    @IgnoreJRERequirement
     public Spliterator.OfInt spliterator() {
       return Spliterators.spliterator(array, start, end, 0);
     }

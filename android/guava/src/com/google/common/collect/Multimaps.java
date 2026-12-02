@@ -123,7 +123,6 @@ public final class Multimaps {
    *
    * @since 33.2.0 (available since 21.0 in guava-jre)
    */
-  @IgnoreJRERequirement // Users will use this only if they're already using streams.
   public static <
           T extends @Nullable Object,
           K extends @Nullable Object,
@@ -169,7 +168,6 @@ public final class Multimaps {
    *
    * @since 33.2.0 (available since 21.0 in guava-jre)
    */
-  @IgnoreJRERequirement // Users will use this only if they're already using streams.
   public static <
           T extends @Nullable Object,
           K extends @Nullable Object,

@@ -669,11 +669,6 @@ public final class Doubles extends DoublesMethodsForWeb {
     }
 
     @Override
-    /*
-     * This is an override that is not directly visible to callers, so NewApi will catch calls to
-     * Collection.spliterator() where necessary.
-     */
-    @IgnoreJRERequirement
     public Spliterator.OfDouble spliterator() {
       return Spliterators.spliterator(array, start, end, 0);
     }
