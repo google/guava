@@ -264,7 +264,7 @@ public final class Suppliers {
    */
   @J2ktIncompatible
   @GwtIncompatible // java.time.Duration
-  @IgnoreJRERequirement
+  @SuppressMinSdkVersionCheck
   public static <T extends @Nullable Object> Supplier<T> memoizeWithExpiration(
       Supplier<T> delegate, Duration duration) {
     checkNotNull(delegate);

@@ -551,7 +551,7 @@ public final class UnsignedBytes {
     @Override
     // We use the class only after confirming that Arrays.compareUnsigned is available at runtime.
     @SuppressWarnings("Java8ApiChecker")
-    @IgnoreJRERequirement
+    @SuppressMinJavaVersionCheck
     public int compare(byte[] left, byte[] right) {
       return Arrays.compareUnsigned(left, right);
     }

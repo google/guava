@@ -128,6 +128,7 @@ public abstract class AbstractScheduledService implements Service {
      *     next
      * @since 28.0 (but only since 33.4.0 in the Android flavor)
      */
+    @SuppressMinSdkVersionCheck // Users will use this only if they're already using Duration
     public static Scheduler newFixedDelaySchedule(Duration initialDelay, Duration delay) {
       return newFixedDelaySchedule(
           toNanosSaturated(initialDelay), toNanosSaturated(delay), NANOSECONDS);
@@ -164,6 +165,7 @@ public abstract class AbstractScheduledService implements Service {
      * @param period the period between successive executions of the task
      * @since 28.0 (but only since 33.4.0 in the Android flavor)
      */
+    @SuppressMinSdkVersionCheck // Users will use this only if they're already using Duration
     public static Scheduler newFixedRateSchedule(Duration initialDelay, Duration period) {
       return newFixedRateSchedule(
           toNanosSaturated(initialDelay), toNanosSaturated(period), NANOSECONDS);
@@ -739,6 +741,7 @@ public abstract class AbstractScheduledService implements Service {
        * @param delay the time from now to delay execution
        * @since 31.1 (but only since 33.4.0 in the Android flavor)
        */
+      @SuppressMinSdkVersionCheck // Users will use this only if they're already using Duration
       public Schedule(Duration delay) {
         this(toNanosSaturated(delay), NANOSECONDS);
       }

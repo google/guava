@@ -627,7 +627,7 @@ final class Types {
        * logic in the static initializer, which does not check for getTypeName specifically. We
        * should really validate that it works as desired for all Android versions that we support.
        */
-      @IgnoreJRERequirement
+      @SuppressMinSdkVersionCheck
       @SuppressWarnings("NewApi")
       @Override
       String typeName(Type type) {
@@ -645,7 +645,7 @@ final class Types {
         return JAVA8.usedInGenericType(type);
       }
 
-      @IgnoreJRERequirement
+      @SuppressMinSdkVersionCheck
       @SuppressWarnings("NewApi") // see JAVA8.typeName
       @Override
       String typeName(Type type) {

@@ -72,7 +72,7 @@ public class FakeTicker extends Ticker {
   @GwtIncompatible
   @J2ktIncompatible
   @CanIgnoreReturnValue
-  @IgnoreJRERequirement // TODO(b/288085449): Remove this once we use library-desugaring scents.
+  @SuppressMinSdkVersionCheck
   @Beta // TODO(b/288085449): Remove @Beta after we're sure that Java 8 APIs are safe for Android
   public FakeTicker advance(Duration duration) {
     return advance(duration.toNanos());
@@ -104,7 +104,7 @@ public class FakeTicker extends Ticker {
   @GwtIncompatible
   @J2ktIncompatible
   @CanIgnoreReturnValue
-  @IgnoreJRERequirement // TODO(b/288085449): Remove this once we use library-desugaring scents.
+  @SuppressMinSdkVersionCheck
   @Beta // TODO(b/288085449): Remove @Beta after we're sure that Java 8 APIs are safe for Android
   public FakeTicker setAutoIncrementStep(Duration autoIncrementStep) {
     return setAutoIncrementStep(autoIncrementStep.toNanos(), NANOSECONDS);

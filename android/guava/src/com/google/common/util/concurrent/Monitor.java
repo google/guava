@@ -390,7 +390,7 @@ public final class Monitor {
    * @return whether the monitor was entered
    * @since 33.4.0 (but since 28.0 in the JRE flavor)
    */
-  @IgnoreJRERequirement // Users will use this only if they're already using Duration.
+  @SuppressMinSdkVersionCheck // Users will use this only if they're already using Duration.
   public boolean enter(Duration time) {
     return enter(toNanosSaturated(time), NANOSECONDS);
   }
@@ -441,7 +441,7 @@ public final class Monitor {
    * @throws InterruptedException if interrupted while waiting
    * @since 33.4.0 (but since 28.0 in the JRE flavor)
    */
-  @IgnoreJRERequirement // Users will use this only if they're already using Duration.
+  @SuppressMinSdkVersionCheck // Users will use this only if they're already using Duration.
   public boolean enterInterruptibly(Duration time) throws InterruptedException {
     return enterInterruptibly(toNanosSaturated(time), NANOSECONDS);
   }
@@ -503,7 +503,7 @@ public final class Monitor {
    * @throws InterruptedException if interrupted while waiting
    * @since 33.4.0 (but since 28.0 in the JRE flavor)
    */
-  @IgnoreJRERequirement // Users will use this only if they're already using Duration.
+  @SuppressMinSdkVersionCheck // Users will use this only if they're already using Duration.
   public boolean enterWhen(Guard guard, Duration time) throws InterruptedException {
     return enterWhen(guard, toNanosSaturated(time), NANOSECONDS);
   }
@@ -600,7 +600,7 @@ public final class Monitor {
    * @return whether the monitor was entered, which guarantees that the guard is now satisfied
    * @since 33.4.0 (but since 28.0 in the JRE flavor)
    */
-  @IgnoreJRERequirement // Users will use this only if they're already using Duration.
+  @SuppressMinSdkVersionCheck // Users will use this only if they're already using Duration.
   public boolean enterWhenUninterruptibly(Guard guard, Duration time) {
     return enterWhenUninterruptibly(guard, toNanosSaturated(time), NANOSECONDS);
   }
@@ -703,7 +703,7 @@ public final class Monitor {
    * @return whether the monitor was entered, which guarantees that the guard is now satisfied
    * @since 33.4.0 (but since 28.0 in the JRE flavor)
    */
-  @IgnoreJRERequirement // Users will use this only if they're already using Duration.
+  @SuppressMinSdkVersionCheck // Users will use this only if they're already using Duration.
   public boolean enterIf(Guard guard, Duration time) {
     return enterIf(guard, toNanosSaturated(time), NANOSECONDS);
   }
@@ -766,7 +766,7 @@ public final class Monitor {
    * @return whether the monitor was entered, which guarantees that the guard is now satisfied
    * @since 33.4.0 (but since 28.0 in the JRE flavor)
    */
-  @IgnoreJRERequirement // Users will use this only if they're already using Duration.
+  @SuppressMinSdkVersionCheck // Users will use this only if they're already using Duration.
   public boolean enterIfInterruptibly(Guard guard, Duration time) throws InterruptedException {
     return enterIfInterruptibly(guard, toNanosSaturated(time), NANOSECONDS);
   }
@@ -850,7 +850,7 @@ public final class Monitor {
    * @throws InterruptedException if interrupted while waiting
    * @since 33.4.0 (but since 28.0 in the JRE flavor)
    */
-  @IgnoreJRERequirement // Users will use this only if they're already using Duration.
+  @SuppressMinSdkVersionCheck // Users will use this only if they're already using Duration.
   public boolean waitFor(Guard guard, Duration time) throws InterruptedException {
     return waitFor(guard, toNanosSaturated(time), NANOSECONDS);
   }
@@ -897,7 +897,7 @@ public final class Monitor {
    * @return whether the guard is now satisfied
    * @since 33.4.0 (but since 28.0 in the JRE flavor)
    */
-  @IgnoreJRERequirement // Users will use this only if they're already using Duration.
+  @SuppressMinSdkVersionCheck // Users will use this only if they're already using Duration.
   public boolean waitForUninterruptibly(Guard guard, Duration time) {
     return waitForUninterruptibly(guard, toNanosSaturated(time), NANOSECONDS);
   }

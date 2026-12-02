@@ -32,7 +32,7 @@ final class Internal {
    */
   // We use this method only for cases in which we need to decompose to primitives.
   @SuppressWarnings({"GoodTime-ApiWithNumericTimeUnit", "GoodTime-DecomposeToPrimitive"})
-  @IgnoreJRERequirement
+  @SuppressMinSdkVersionCheck
   static long toNanosSaturated(Duration duration) {
     // Using a try/catch seems lazy, but the catch block will rarely get invoked (except for
     // durations longer than approximately +/- 292 years).

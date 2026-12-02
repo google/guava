@@ -38,6 +38,8 @@ import org.jspecify.annotations.Nullable;
 @J2ktIncompatible
 @GwtIncompatible
 @J2ObjCIncompatible // java.nio.file
+// Users are unlikely to use this unless they're already interacting with MoreFiles and Path.
+@SuppressMinSdkVersionCheck
 public final class InsecureRecursiveDeleteException extends FileSystemException {
 
   /** Constructs a new {@code InsecureRecursiveDeleteException} for the specified file. */

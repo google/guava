@@ -87,7 +87,7 @@ public final class MoreExecutors {
    */
   @J2ktIncompatible
   @GwtIncompatible // TODO
-  @IgnoreJRERequirement // Users will use this only if they're already using Duration.
+  @SuppressMinSdkVersionCheck // Users will use this only if they're already using Duration.
   public static ExecutorService getExitingExecutorService(
       ThreadPoolExecutor executor, Duration terminationTimeout) {
     return getExitingExecutorService(executor, toNanosSaturated(terminationTimeout), NANOSECONDS);
@@ -148,7 +148,7 @@ public final class MoreExecutors {
    */
   @J2ktIncompatible
   @GwtIncompatible // java.time.Duration
-  @IgnoreJRERequirement // Users will use this only if they're already using Duration.
+  @SuppressMinSdkVersionCheck // Users will use this only if they're already using Duration.
   public static ScheduledExecutorService getExitingScheduledExecutorService(
       ScheduledThreadPoolExecutor executor, Duration terminationTimeout) {
     return getExitingScheduledExecutorService(
@@ -210,7 +210,7 @@ public final class MoreExecutors {
    */
   @J2ktIncompatible
   @GwtIncompatible // java.time.Duration
-  @IgnoreJRERequirement // Users will use this only if they're already using Duration.
+  @SuppressMinSdkVersionCheck // Users will use this only if they're already using Duration.
   public static void addDelayedShutdownHook(ExecutorService service, Duration terminationTimeout) {
     addDelayedShutdownHook(service, toNanosSaturated(terminationTimeout), NANOSECONDS);
   }
@@ -691,7 +691,7 @@ public final class MoreExecutors {
   @J2ktIncompatible
   @GwtIncompatible
   @ParametricNullness
-  @IgnoreJRERequirement // Users will use this only if they're already using Duration.
+  @SuppressMinSdkVersionCheck // Users will use this only if they're already using Duration.
   static <T extends @Nullable Object> T invokeAnyImpl(
       ListeningExecutorService executorService,
       Collection<? extends Callable<T>> tasks,
@@ -994,7 +994,7 @@ public final class MoreExecutors {
   @CanIgnoreReturnValue
   @J2ktIncompatible
   @GwtIncompatible // java.time.Duration
-  @IgnoreJRERequirement // Users will use this only if they're already using Duration.
+  @SuppressMinSdkVersionCheck // Users will use this only if they're already using Duration.
   public static boolean shutdownAndAwaitTermination(ExecutorService service, Duration timeout) {
     return shutdownAndAwaitTermination(service, toNanosSaturated(timeout), NANOSECONDS);
   }

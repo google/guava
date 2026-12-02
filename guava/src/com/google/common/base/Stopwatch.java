@@ -223,6 +223,8 @@ public final class Stopwatch {
    *
    * @since 22.0 (but only since 33.4.0 in the Android flavor)
    */
+  // If users use this when they shouldn't, we hope that NewApi will catch subsequent Duration calls
+  @SuppressMinSdkVersionCheck
   @J2ktIncompatible
   @GwtIncompatible
   @J2ObjCIncompatible

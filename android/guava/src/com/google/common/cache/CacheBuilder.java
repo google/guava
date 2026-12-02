@@ -732,7 +732,7 @@ public final class CacheBuilder<K, V> {
   @GwtIncompatible // Duration
   @J2ktIncompatible
   @SuppressWarnings("GoodTime") // Duration decomposition
-  @IgnoreJRERequirement // No more dangerous than wherever the caller got the Duration from
+  @SuppressMinSdkVersionCheck // No more dangerous than wherever the caller got the Duration from
   @CanIgnoreReturnValue
   public CacheBuilder<K, V> expireAfterWrite(Duration duration) {
     return expireAfterWrite(toNanosSaturated(duration), NANOSECONDS);
@@ -808,7 +808,7 @@ public final class CacheBuilder<K, V> {
   @J2ktIncompatible
   @GwtIncompatible // Duration
   @SuppressWarnings("GoodTime") // Duration decomposition
-  @IgnoreJRERequirement // No more dangerous than wherever the caller got the Duration from
+  @SuppressMinSdkVersionCheck // No more dangerous than wherever the caller got the Duration from
   @CanIgnoreReturnValue
   public CacheBuilder<K, V> expireAfterAccess(Duration duration) {
     return expireAfterAccess(toNanosSaturated(duration), NANOSECONDS);
@@ -893,7 +893,7 @@ public final class CacheBuilder<K, V> {
   @J2ktIncompatible
   @GwtIncompatible // Duration
   @SuppressWarnings("GoodTime") // Duration decomposition
-  @IgnoreJRERequirement // No more dangerous than wherever the caller got the Duration from
+  @SuppressMinSdkVersionCheck // No more dangerous than wherever the caller got the Duration from
   @CanIgnoreReturnValue
   public CacheBuilder<K, V> refreshAfterWrite(Duration duration) {
     return refreshAfterWrite(toNanosSaturated(duration), NANOSECONDS);
@@ -1139,7 +1139,7 @@ public final class CacheBuilder<K, V> {
   @J2ktIncompatible
   @GwtIncompatible // Duration
   @SuppressWarnings("GoodTime") // Duration decomposition
-  @IgnoreJRERequirement // No more dangerous than wherever the caller got the Duration from
+  @SuppressMinSdkVersionCheck // No more dangerous than wherever the caller got the Duration from
   private static long toNanosSaturated(Duration duration) {
     // Using a try/catch seems lazy, but the catch block will rarely get invoked (except for
     // durations longer than approximately +/- 292 years).

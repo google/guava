@@ -521,7 +521,7 @@ public final class Hashing {
     CRC_32C("Hashing.crc32c()") {
       // Crc32CSupplier.pickFunction uses this only when it finds that CRC32C is available.
       @SuppressWarnings("Java8ApiChecker")
-      @IgnoreJRERequirement
+      @SuppressMinJavaVersionCheck
       @Override
       public Checksum get() {
         return new CRC32C();

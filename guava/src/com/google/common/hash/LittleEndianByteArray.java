@@ -136,7 +136,7 @@ final class LittleEndianByteArray {
   @J2ObjCIncompatible
   // We use this class only after confirming that VarHandle is available at runtime.
   @SuppressWarnings("Java8ApiChecker")
-  @IgnoreJRERequirement
+  @SuppressMinJavaVersionCheck
   private enum VarHandleLittleEndianBytes implements LittleEndianBytes {
     INSTANCE {
       @Override

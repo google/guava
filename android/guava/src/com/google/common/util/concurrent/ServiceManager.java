@@ -313,7 +313,7 @@ public final class ServiceManager implements ServiceManagerBridge {
    *     become {@linkplain #isHealthy() healthy}.
    * @since 33.4.0 (but since 28.0 in the JRE flavor)
    */
-  @IgnoreJRERequirement // Users will use this only if they're already using Duration.
+  @SuppressMinSdkVersionCheck // Users will use this only if they're already using Duration.
   public void awaitHealthy(Duration timeout) throws TimeoutException {
     awaitHealthy(toNanosSaturated(timeout), NANOSECONDS);
   }
@@ -366,7 +366,7 @@ public final class ServiceManager implements ServiceManagerBridge {
    * @throws TimeoutException if not all of the services have stopped within the deadline
    * @since 33.4.0 (but since 28.0 in the JRE flavor)
    */
-  @IgnoreJRERequirement // Users will use this only if they're already using Duration.
+  @SuppressMinSdkVersionCheck // Users will use this only if they're already using Duration.
   public void awaitStopped(Duration timeout) throws TimeoutException {
     awaitStopped(toNanosSaturated(timeout), NANOSECONDS);
   }
@@ -434,7 +434,7 @@ public final class ServiceManager implements ServiceManagerBridge {
    */
   @J2ObjCIncompatible
   // If users use this when they shouldn't, we hope that NewApi will catch subsequent Duration calls
-  @IgnoreJRERequirement
+  @SuppressMinSdkVersionCheck
   public ImmutableMap<Service, Duration> startupDurations() {
     return ImmutableMap.copyOf(
         Maps.<Service, Long, Duration>transformValues(startupTimes(), Duration::ofMillis));

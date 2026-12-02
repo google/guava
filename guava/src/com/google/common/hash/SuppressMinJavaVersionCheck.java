@@ -12,7 +12,7 @@
  * the License.
  */
 
-package com.google.common.cache;
+package com.google.common.hash;
 
 import static java.lang.annotation.ElementType.CONSTRUCTOR;
 import static java.lang.annotation.ElementType.FIELD;
@@ -22,9 +22,10 @@ import static java.lang.annotation.ElementType.TYPE;
 import java.lang.annotation.Target;
 
 /**
- * Disables Animal Sniffer's checking of compatibility with older versions of Java/Android.
+ * Disables Animal Sniffer's checking of compatibility with our minimum supported Java version.
  *
- * <p>Each package's copy of this annotation needs to be listed in our {@code pom.xml}.
+ * <p>Each package's copy of this annotation needs to be listed in {@code pom.xml} and {@code
+ * android/pom.xml}.
  */
 @Target({METHOD, CONSTRUCTOR, TYPE, FIELD})
-@interface IgnoreJRERequirement {}
+@interface SuppressMinJavaVersionCheck {}

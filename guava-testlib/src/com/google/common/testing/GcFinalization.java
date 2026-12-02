@@ -371,7 +371,8 @@ public final class GcFinalization {
   }
 
   // We call the method only after checking that it's present.
-  @IgnoreJRERequirement
+  @SuppressMinJavaVersionCheck
+  @SuppressMinSdkVersionCheck
   @SuppressWarnings({
     "Java8ApiChecker",
     "NewApi",

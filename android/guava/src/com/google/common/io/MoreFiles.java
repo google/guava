@@ -71,7 +71,7 @@ import org.jspecify.annotations.Nullable;
 @J2ktIncompatible
 @GwtIncompatible
 @J2ObjCIncompatible // java.nio.file
-@IgnoreJRERequirement // Users will use this only if they're already using Path.
+@SuppressMinSdkVersionCheck // Users will use this only if they're already using Path.
 public final class MoreFiles {
 
   private MoreFiles() {}
@@ -88,7 +88,7 @@ public final class MoreFiles {
     return new PathByteSource(path, options);
   }
 
-  @IgnoreJRERequirement // *should* be redundant with the one on MoreFiles itself
+  @SuppressMinSdkVersionCheck // *should* be redundant with the one on MoreFiles itself
   private static final class PathByteSource extends
       ByteSource
   {
@@ -207,7 +207,7 @@ public final class MoreFiles {
     return new PathByteSink(path, options);
   }
 
-  @IgnoreJRERequirement // *should* be redundant with the one on MoreFiles itself
+  @SuppressMinSdkVersionCheck // *should* be redundant with the one on MoreFiles itself
   private static final class PathByteSink extends ByteSink {
 
     private final Path path;

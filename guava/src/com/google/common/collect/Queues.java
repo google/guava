@@ -292,6 +292,7 @@ public final class Queues {
   @CanIgnoreReturnValue
   @J2ktIncompatible
   @GwtIncompatible // BlockingQueue
+  @SuppressMinSdkVersionCheck // Users will use this only if they're already using Duration
   public static <E> int drain(
       BlockingQueue<E> q, Collection<? super E> buffer, int numElements, Duration timeout)
       throws InterruptedException {
@@ -361,6 +362,7 @@ public final class Queues {
   @CanIgnoreReturnValue
   @J2ktIncompatible
   @GwtIncompatible // BlockingQueue
+  @SuppressMinSdkVersionCheck // Users will use this only if they're already using Duration
   public static <E> int drainUninterruptibly(
       BlockingQueue<E> q, Collection<? super E> buffer, int numElements, Duration timeout) {
     return drainUninterruptibly(q, buffer, numElements, toNanosSaturated(timeout), NANOSECONDS);

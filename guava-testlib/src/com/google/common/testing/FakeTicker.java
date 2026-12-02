@@ -70,6 +70,7 @@ public class FakeTicker extends Ticker {
   @GwtIncompatible
   @J2ktIncompatible
   @CanIgnoreReturnValue
+  @SuppressMinSdkVersionCheck
   public FakeTicker advance(Duration duration) {
     return advance(duration.toNanos());
   }
@@ -99,6 +100,7 @@ public class FakeTicker extends Ticker {
   @GwtIncompatible
   @J2ktIncompatible
   @CanIgnoreReturnValue
+  @SuppressMinSdkVersionCheck
   public FakeTicker setAutoIncrementStep(Duration autoIncrementStep) {
     return setAutoIncrementStep(autoIncrementStep.toNanos(), NANOSECONDS);
   }

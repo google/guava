@@ -229,7 +229,7 @@ public final class Stopwatch {
    * @since 33.4.0 (but since 22.0 in the JRE flavor)
    */
   // If users use this when they shouldn't, we hope that NewApi will catch subsequent Duration calls
-  @IgnoreJRERequirement
+  @SuppressMinSdkVersionCheck
   @J2ktIncompatible
   @GwtIncompatible
   @J2ObjCIncompatible

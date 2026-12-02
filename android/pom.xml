@@ -386,28 +386,7 @@
             </dependency>
           </dependencies>
           <configuration>
-            <annotations>
-              <annotation>com.google.common.base.IgnoreJRERequirement</annotation>
-              <annotation>com.google.common.cache.IgnoreJRERequirement</annotation>
-              <annotation>com.google.common.collect.IgnoreJRERequirement</annotation>
-              <annotation>com.google.common.hash.IgnoreJRERequirement</annotation>
-              <annotation>com.google.common.io.IgnoreJRERequirement</annotation>
-              <annotation>com.google.common.primitives.IgnoreJRERequirement</annotation>
-              <annotation>com.google.common.reflect.IgnoreJRERequirement</annotation>
-              <annotation>com.google.common.testing.IgnoreJRERequirement</annotation>
-              <annotation>com.google.common.util.concurrent.IgnoreJRERequirement</annotation>
-            </annotations>
             <checkTestClasses>true</checkTestClasses>
-            <signature>
-              <groupId>com.toasttab.android</groupId>
-              <artifactId>gummy-bears-api-24</artifactId>
-              <version>${gummy-bears-api-24-version}</version>
-            </signature>
-            <ignores>
-              <!-- Unsafe isn't part of the documented Android API, but it is available.
-                   And in cases where it's not, we have fallbacks. -->
-              <ignore>sun.misc.Unsafe</ignore>
-            </ignores>
           </configuration>
           <executions>
             <execution>
@@ -416,6 +395,48 @@
               <goals>
                 <goal>check</goal>
               </goals>
+              <configuration>
+                <annotations>
+                  <annotation>com.google.common.hash.SuppressMinJavaVersionCheck</annotation>
+                  <annotation>com.google.common.io.SuppressMinJavaVersionCheck</annotation>
+                  <annotation>com.google.common.primitives.SuppressMinJavaVersionCheck</annotation>
+                  <annotation>com.google.common.testing.SuppressMinJavaVersionCheck</annotation>
+                  <annotation>com.google.common.util.concurrent.SuppressMinJavaVersionCheck</annotation>
+                </annotations>
+                <signature>
+                  <groupId>org.codehaus.mojo.signature</groupId>
+                  <artifactId>java18</artifactId>
+                  <version>${java18-signature.version}</version>
+                </signature>
+              </configuration>
+            </execution>
+            <execution>
+              <id>check-android-version-compatibility</id>
+              <phase>test</phase>
+              <goals>
+                <goal>check</goal>
+              </goals>
+              <configuration>
+                <annotations>
+                  <annotation>com.google.common.base.SuppressMinSdkVersionCheck</annotation>
+                  <annotation>com.google.common.cache.SuppressMinSdkVersionCheck</annotation>
+                  <annotation>com.google.common.collect.SuppressMinSdkVersionCheck</annotation>
+                  <annotation>com.google.common.io.SuppressMinSdkVersionCheck</annotation>
+                  <annotation>com.google.common.reflect.SuppressMinSdkVersionCheck</annotation>
+                  <annotation>com.google.common.testing.SuppressMinSdkVersionCheck</annotation>
+                  <annotation>com.google.common.util.concurrent.SuppressMinSdkVersionCheck</annotation>
+                </annotations>
+                <signature>
+                  <groupId>com.toasttab.android</groupId>
+                  <artifactId>gummy-bears-api-24</artifactId>
+                  <version>${gummy-bears-api-24-version}</version>
+                </signature>
+                <ignores>
+                  <!-- Unsafe isn't part of the documented Android API, but it is available.
+                       And in cases where it's not, we have fallbacks. -->
+                  <ignore>sun.misc.Unsafe</ignore>
+                </ignores>
+              </configuration>
             </execution>
           </executions>
         </plugin>

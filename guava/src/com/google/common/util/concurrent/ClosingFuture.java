@@ -2387,7 +2387,8 @@ public final class ClosingFuture<V extends @Nullable Object> {
     @J2ObjCIncompatible
     REAL_CALLER {
       // We call the method only after checking that it's present.
-      @IgnoreJRERequirement
+      @SuppressMinJavaVersionCheck
+      @SuppressMinSdkVersionCheck
       @SuppressWarnings({
         "Java8ApiChecker",
         "NewApi",

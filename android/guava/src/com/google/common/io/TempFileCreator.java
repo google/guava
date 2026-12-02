@@ -136,14 +136,14 @@ abstract class TempFileCreator {
    * <p>This lets us test the effects of different values of the {@code user.name} system property
    * without needing a separate VM or classloader.
    */
-  @IgnoreJRERequirement // used only when Path is available (and only from tests)
+  @SuppressMinSdkVersionCheck // used only when Path is available (and only from tests)
   @VisibleForTesting
   static void testMakingUserPermissionsFromScratch() throws IOException {
     // All we're testing is whether it throws.
     FileAttribute<?> unused = JavaNioCreator.userPermissions().get();
   }
 
-  @IgnoreJRERequirement // used only when Path is available
+  @SuppressMinSdkVersionCheck // used only when Path is available
   private static final class JavaNioCreator extends TempFileCreator {
     @Override
     File createTempDir() {
@@ -181,7 +181,8 @@ abstract class TempFileCreator {
       }
     }
 
-    @IgnoreJRERequirement // see enclosing class (whose annotation Animal Sniffer ignores here...)
+    // see enclosing class (whose annotation Animal Sniffer ignores here...)
+    @SuppressMinSdkVersionCheck
     private interface PermissionSupplier {
       FileAttribute<?> get() throws IOException;
     }

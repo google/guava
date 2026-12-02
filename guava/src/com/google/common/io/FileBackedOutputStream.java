@@ -451,7 +451,8 @@ public final class FileBackedOutputStream extends OutputStream {
   /** Ensures that {@code o} is not garbage collected until this point in the code. */
   @VisibleForTesting
   // We call the method only after checking that it's present.
-  @IgnoreJRERequirement
+  @SuppressMinJavaVersionCheck
+  @SuppressMinSdkVersionCheck
   @SuppressWarnings({
     "Java8ApiChecker",
     "NewApi",

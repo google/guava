@@ -280,6 +280,7 @@ public abstract class FluentFuture<V extends @Nullable Object>
    */
   @J2ktIncompatible
   @GwtIncompatible // ScheduledExecutorService
+  @SuppressMinSdkVersionCheck // Users will use this only if they're already using Duration.
   public final FluentFuture<V> withTimeout(
       Duration timeout, ScheduledExecutorService scheduledExecutor) {
     return withTimeout(toNanosSaturated(timeout), NANOSECONDS, scheduledExecutor);
