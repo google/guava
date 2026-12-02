@@ -109,9 +109,12 @@ public final class Finalizer implements Runnable {
   private final PhantomReference<Object> frqReference;
   private final ReferenceQueue<Object> queue;
 
-  // By preference, we will use the Thread constructor that has an `inheritThreadLocals` parameter.
-  // But before Java 9, our only way not to inherit ThreadLocals is to zap them after the thread
-  // is created, by accessing a private field.
+  /*
+   * When available (Java 9+ and Android API Level 33+), we use the Thread constructor that has an
+   * `inheritThreadLocals` parameter.
+   *
+   * In its absence, we fall back to clearing `Thread.inheritableThreadLocals` reflectively.
+   */
   private static final @Nullable Constructor<Thread> bigThreadConstructor =
       getBigThreadConstructor();
 

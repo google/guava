@@ -14,14 +14,11 @@
 
 package com.google.common.base.internal;
 
-import static java.util.Objects.requireNonNull;
-
 import java.lang.ref.PhantomReference;
 import java.lang.ref.Reference;
 import java.lang.ref.ReferenceQueue;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -90,18 +87,6 @@ public final class Finalizer implements Runnable {
       thread = new Thread((ThreadGroup) null, finalizer, threadName);
     }
     thread.setDaemon(true);
-
-    try {
-      if (inheritableThreadLocals != null) {
-        inheritableThreadLocals.set(thread, null);
-      }
-    } catch (Throwable t) {
-      logger.log(
-          Level.INFO,
-          "Failed to clear thread local values inherited by reference finalizer thread.",
-          t);
-    }
-
     thread.start();
   }
 
@@ -109,14 +94,18 @@ public final class Finalizer implements Runnable {
   private final PhantomReference<Object> frqReference;
   private final ReferenceQueue<Object> queue;
 
-  // By preference, we will use the Thread constructor that has an `inheritThreadLocals` parameter.
-  // But before Java 9, our only way not to inherit ThreadLocals is to zap them after the thread
-  // is created, by accessing a private field.
+  /*
+   * When available (Java 9+ and Android API Level 33+), we use the Thread constructor that has an
+   * `inheritThreadLocals` parameter.
+   *
+   * We would fall back to clearing `Thread.inheritableThreadLocals` reflectively, as we do under
+   * guava-jre, but it's not worth it under guava-android: Clearing the field is primarily intended
+   * to help with class unloading, which we need not worry about under Android. Plus, even dead
+   * reflection on `Thread.inheritableThreadLocals` triggers static scanners (such as Veridex).
+   * Users running on Java 8 should prefer guava-jre anyway.
+   */
   private static final @Nullable Constructor<Thread> bigThreadConstructor =
       getBigThreadConstructor();
-
-  private static final @Nullable Field inheritableThreadLocals =
-      (bigThreadConstructor == null) ? getInheritableThreadLocalsField() : null;
 
   /** Constructs a new finalizer thread. */
   private Finalizer(
@@ -225,41 +214,14 @@ public final class Finalizer implements Runnable {
     }
   }
 
-  private static @Nullable Field getInheritableThreadLocalsField() {
-    if (isAndroid()) {
-      /*
-       * We need not worry about class unloading under Android. Plus, this approach doesn't always
-       * work under Android.
-       *
-       * (Clearing inheritableThreadLocals could still be useful independent of class unloading, but
-       * that's a larger problem, which we don't attempt to solve anywhere else in Guava.)
-       */
-      return null;
-    }
-    try {
-      Field inheritableThreadLocals = Thread.class.getDeclaredField("inheritableThreadLocals");
-      inheritableThreadLocals.setAccessible(true);
-      return inheritableThreadLocals;
-    } catch (Throwable t) {
-      logger.log(
-          Level.INFO,
-          "Couldn't access Thread.inheritableThreadLocals. Reference finalizer threads will "
-              + "inherit thread local values.");
-      return null;
-    }
-  }
-
   private static @Nullable Constructor<Thread> getBigThreadConstructor() {
     try {
       return Thread.class.getConstructor(
           ThreadGroup.class, Runnable.class, String.class, long.class, boolean.class);
     } catch (Throwable t) {
-      // Probably pre Java 9. We'll fall back to Thread.inheritableThreadLocals.
+      // Probably JRE before Java 9 or Android before API Level 33.
+      // The thread will inherit thread-local values. See the comment on bigThreadConstructor.
       return null;
     }
-  }
-
-  private static boolean isAndroid() {
-    return requireNonNull(System.getProperty("java.runtime.name", "")).contains("Android");
   }
 }
