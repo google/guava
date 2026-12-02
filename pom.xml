@@ -55,7 +55,7 @@
     <surefire.toolchain.version>${java.specification.version}</surefire.toolchain.version>
     <!-- Override this with -Dtest.include="**/SomeTest.java" on the CLI -->
     <test.include>%regex[.*.class]</test.include>
-    <animal-sniffer-maven-plugin.version>1.28</animal-sniffer-maven-plugin.version>
+    <animal-sniffer-maven-plugin.version>1.29.2</animal-sniffer-maven-plugin.version>
     <artifactregistry-maven-wagon.version>2.2.5</artifactregistry-maven-wagon.version>
     <asm.version>9.11.1</asm.version>
     <build-helper-maven-plugin.version>3.6.2</build-helper-maven-plugin.version>
