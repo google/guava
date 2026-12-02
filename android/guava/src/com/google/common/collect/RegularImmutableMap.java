@@ -152,19 +152,12 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
    * key and returns an {@code Object[]} with [0] the hash table, [1] the deduplicated entry count,
    * and [2] a {@link Builder.DuplicateKey}.
    *
-   * @param keyOffset 1 if this is the reverse direction of a BiMap, 0 otherwise. <<<<<<< dest:
-   *     3ccb8a37705b - groupagent-gecx-autofix: [AutoFix] D...
+   * @param keyOffset 1 if this is the reverse direction of a BiMap, 0 otherwise.
    * @return an {@code Object} that is a {@code byte[]}, {@code short[]}, or {@code int[]}, the
    *     smallest possible to fit 1-based entry indices up to {@code n}; or an {@code Object[]}
    *     where [0] is one of these; [1] indicates how many element pairs in {@code
    *     alternatingKeysAndValues} are valid; and [2] is a {@link Builder.DuplicateKey} for the
-   *     first duplicate key encountered. ||||||| parent of source: 8a937850de7d - weirenmurray: Add
-   *     Evalin evaluation ...
-   * @return an {@code Object} that is a {@code byte[]}, {@code short[]}, or {@code int[]}, the
-   *     smallest possible to fit {@code tableSize}; or an {@code Object[]} where [0] is one of
-   *     these; [1] indicates how many element pairs in {@code alternatingKeysAndValues} are valid;
-   *     and [2] is a {@link Builder.DuplicateKey} for the first duplicate key encountered. =======
-   *     >>>>>>> source: a1e565648c1f - corpagent-eng-lowasser: Optimize Imm...
+   *     first duplicate key encountered.
    */
   private static @Nullable Object createHashTable(
       @Nullable Object[] alternatingKeysAndValues,
