@@ -45,11 +45,6 @@ abstract class AbstractMultiset<E extends @Nullable Object> extends AbstractColl
   // Query Operations
 
   @Override
-  public boolean isEmpty() {
-    return entrySet().isEmpty();
-  }
-
-  @Override
   public boolean contains(@Nullable Object element) {
     return count(element) > 0;
   }

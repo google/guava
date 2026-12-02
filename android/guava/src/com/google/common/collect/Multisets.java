@@ -345,6 +345,11 @@ public final class Multisets {
     }
 
     @Override
+    public boolean isEmpty() {
+      return elementSet().isEmpty();
+    }
+
+    @Override
     public int count(@Nullable Object element) {
       int count = unfiltered.count(element);
       if (count > 0) {
@@ -476,6 +481,11 @@ public final class Multisets {
     checkNotNull(multiset2);
 
     return new ViewMultiset<E>() {
+      @Override
+      public boolean isEmpty() {
+        return elementSet().isEmpty();
+      }
+
       @Override
       public int count(@Nullable Object element) {
         int count1 = multiset1.count(element);
