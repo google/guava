@@ -9,7 +9,7 @@
  * Source:
  * http://gee.cs.oswego.edu/cgi-bin/viewcvs.cgi/jsr166/src/jsr166e/extra/AtomicDouble.java?revision=1.13
  * (Modified to adapt to guava coding conventions and
- * to use AtomicLong instead of sun.misc.Unsafe)
+ * to use AtomicLongFieldUpdater instead of sun.misc.Unsafe)
  */
 
 package com.google.common.util.concurrent;
@@ -17,11 +17,14 @@ package com.google.common.util.concurrent;
 import static java.lang.Double.doubleToRawLongBits;
 import static java.lang.Double.longBitsToDouble;
 
+import com.google.common.annotations.GwtIncompatible;
+import com.google.common.annotations.J2ktIncompatible;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
+import com.google.j2objc.annotations.ReflectionSupport;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
-import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicLongFieldUpdater;
 
 /**
  * A {@code double} value that may be updated atomically. See the {@link
@@ -52,11 +55,16 @@ import java.util.concurrent.atomic.AtomicLong;
  * @author Martin Buchholz
  * @since 11.0
  */
+@GwtIncompatible
+@J2ktIncompatible
+@ReflectionSupport(value = ReflectionSupport.Level.FULL)
 public class AtomicDouble extends Number {
   private static final long serialVersionUID = 0L;
 
-  // We would use AtomicLongFieldUpdater, but it has issues on some Android devices.
-  private transient AtomicLong value;
+  private transient volatile long value;
+
+  private static final AtomicLongFieldUpdater<AtomicDouble> updater =
+      AtomicLongFieldUpdater.newUpdater(AtomicDouble.class, "value");
 
   /**
    * Creates a new {@code AtomicDouble} with the given initial value.
@@ -64,13 +72,11 @@ public class AtomicDouble extends Number {
    * @param initialValue the initial value
    */
   public AtomicDouble(double initialValue) {
-    value = new AtomicLong(doubleToRawLongBits(initialValue));
+    value = doubleToRawLongBits(initialValue);
   }
 
   /** Creates a new {@code AtomicDouble} with initial value {@code 0.0}. */
-  public AtomicDouble() {
-    this(0.0);
-  }
+  public AtomicDouble() {}
 
   /**
    * Gets the current value.
@@ -78,7 +84,7 @@ public class AtomicDouble extends Number {
    * @return the current value
    */
   public final double get() {
-    return longBitsToDouble(value.get());
+    return longBitsToDouble(value);
   }
 
   /**
@@ -88,7 +94,7 @@ public class AtomicDouble extends Number {
    */
   public final void set(double newValue) {
     long next = doubleToRawLongBits(newValue);
-    value.set(next);
+    value = next;
   }
 
   /**
@@ -98,7 +104,7 @@ public class AtomicDouble extends Number {
    */
   public final void lazySet(double newValue) {
     long next = doubleToRawLongBits(newValue);
-    value.lazySet(next);
+    updater.lazySet(this, next);
   }
 
   /**
@@ -109,7 +115,7 @@ public class AtomicDouble extends Number {
    */
   public final double getAndSet(double newValue) {
     long next = doubleToRawLongBits(newValue);
-    return longBitsToDouble(value.getAndSet(next));
+    return longBitsToDouble(updater.getAndSet(this, next));
   }
 
   /**
@@ -122,7 +128,7 @@ public class AtomicDouble extends Number {
    *     bitwise equal to the expected value.
    */
   public final boolean compareAndSet(double expect, double update) {
-    return value.compareAndSet(doubleToRawLongBits(expect), doubleToRawLongBits(update));
+    return updater.compareAndSet(this, doubleToRawLongBits(expect), doubleToRawLongBits(update));
   }
 
   /**
@@ -139,7 +145,8 @@ public class AtomicDouble extends Number {
    * @return {@code true} if successful
    */
   public final boolean weakCompareAndSet(double expect, double update) {
-    return value.weakCompareAndSet(doubleToRawLongBits(expect), doubleToRawLongBits(update));
+    return updater.weakCompareAndSet(
+        this, doubleToRawLongBits(expect), doubleToRawLongBits(update));
   }
 
   /**
@@ -151,11 +158,11 @@ public class AtomicDouble extends Number {
   @CanIgnoreReturnValue
   public final double getAndAdd(double delta) {
     while (true) {
-      long current = value.get();
+      long current = value;
       double currentVal = longBitsToDouble(current);
       double nextVal = currentVal + delta;
       long next = doubleToRawLongBits(nextVal);
-      if (value.compareAndSet(current, next)) {
+      if (updater.compareAndSet(this, current, next)) {
         return currentVal;
       }
     }
@@ -166,16 +173,15 @@ public class AtomicDouble extends Number {
    *
    * @param delta the value to add
    * @return the updated value
-   * @since 31.1
    */
   @CanIgnoreReturnValue
   public final double addAndGet(double delta) {
     while (true) {
-      long current = value.get();
+      long current = value;
       double currentVal = longBitsToDouble(current);
       double nextVal = currentVal + delta;
       long next = doubleToRawLongBits(nextVal);
-      if (value.compareAndSet(current, next)) {
+      if (updater.compareAndSet(this, current, next)) {
         return nextVal;
       }
     }
@@ -238,7 +244,6 @@ public class AtomicDouble extends Number {
   /** Reconstitutes the instance from a stream (that is, deserializes it). */
   private void readObject(ObjectInputStream s) throws IOException, ClassNotFoundException {
     s.defaultReadObject();
-    value = new AtomicLong();
     set(s.readDouble());
   }
 }
