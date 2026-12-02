@@ -123,6 +123,8 @@ public final class Uninterruptibles {
    * @return {@code false} if the waiting time detectably elapsed before return from the method
    * @since 28.0 (but only since 33.4.0 in the Android flavor)
    */
+  // This is a helper method that we tell users to call in a loop.
+  @SuppressWarnings("WaitNotInLoop")
   @J2ktIncompatible
   @GwtIncompatible // concurrency
   public static boolean awaitUninterruptibly(Condition condition, Duration timeout) {
@@ -143,9 +145,12 @@ public final class Uninterruptibles {
    * @return {@code false} if the waiting time detectably elapsed before return from the method
    * @since 23.6
    */
+  @SuppressWarnings({
+    "WaitNotInLoop", // This is a helper method that we tell users to call in a loop.
+    "GoodTime", // should accept a java.time.Duration
+  })
   @J2ktIncompatible
   @GwtIncompatible // concurrency
-  @SuppressWarnings("GoodTime") // should accept a java.time.Duration
   public static boolean awaitUninterruptibly(Condition condition, long timeout, TimeUnit unit) {
     /*
      * An uninterruptible wait on a Condition requires different logic than an uninterruptible wait
