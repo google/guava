@@ -21,6 +21,7 @@ import static com.google.common.collect.testing.features.CollectionFeature.ALLOW
 import static com.google.common.collect.testing.features.CollectionFeature.KNOWN_ORDER;
 import static com.google.common.collect.testing.features.CollectionFeature.SUPPORTS_ADD;
 import static com.google.common.collect.testing.features.CollectionFeature.SUPPORTS_REMOVE;
+import static com.google.common.collect.testing.features.CollectionSize.SEVERAL;
 import static com.google.common.collect.testing.features.CollectionSize.ZERO;
 
 import com.google.common.annotations.GwtCompatible;
@@ -31,6 +32,8 @@ import com.google.common.collect.testing.SpliteratorTester;
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Spliterator;
 
 /**
@@ -57,6 +60,22 @@ public class CollectionSpliteratorTester<E> extends AbstractCollectionTester<E> 
   public void testSpliteratorNullable() {
     initCollectionWithNullElement();
     assertFalse(collection.spliterator().hasCharacteristics(Spliterator.NONNULL));
+    SpliteratorTester.of(collection::spliterator).expect(createArrayWithNullElement());
+  }
+
+  @CollectionFeature.Require(SUPPORTS_REMOVE)
+  public void testSpliteratorAfterClear() {
+    collection.clear();
+    SpliteratorTester.of(collection::spliterator).expect();
+  }
+
+  @CollectionFeature.Require({SUPPORTS_REMOVE, KNOWN_ORDER})
+  @CollectionSize.Require(SEVERAL)
+  public void testSpliteratorAfterRemove_ordered() {
+    List<E> expected = new ArrayList<>(getOrderedElements());
+    E removed = expected.remove(0);
+    assertTrue(collection.remove(removed));
+    SpliteratorTester.of(collection::spliterator).expect(expected).inOrder();
   }
 
   @CollectionFeature.Require(SUPPORTS_ADD)
