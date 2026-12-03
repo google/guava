@@ -17,6 +17,7 @@
 package com.google.common.collect;
 
 import com.google.common.annotations.GwtCompatible;
+import com.google.common.primitives.Booleans;
 import com.google.errorprone.annotations.InlineMe;
 import java.util.Comparator;
 import org.jspecify.annotations.Nullable;
@@ -275,6 +276,12 @@ public abstract class ComparisonChain {
    * Compares two {@code boolean} values, considering {@code true} to be less than {@code false},
    * <i>if</i> the result of this comparison chain has not already been determined.
    *
+   * <p>Java 8+ users: you can get the equivalent from {@link Booleans#trueFirst()}. For example:
+   *
+   * <pre>
+   * Comparator.comparing(Foo::isBar, {@link Booleans#trueFirst()})
+   * </pre>
+   *
    * @since 12.0
    */
   public abstract ComparisonChain compareTrueFirst(boolean left, boolean right);
@@ -282,6 +289,12 @@ public abstract class ComparisonChain {
   /**
    * Compares two {@code boolean} values, considering {@code false} to be less than {@code true},
    * <i>if</i> the result of this comparison chain has not already been determined.
+   *
+   * <p>Java 8+ users: you can get the equivalent from {@link Booleans#falseFirst()}. For example:
+   *
+   * <pre>
+   * Comparator.comparing(Foo::isBar, {@link Booleans#falseFirst()})
+   * </pre>
    *
    * @since 12.0 (present as {@code compare} since 2.0)
    */

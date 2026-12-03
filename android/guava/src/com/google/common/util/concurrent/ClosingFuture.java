@@ -247,6 +247,7 @@ public final class ClosingFuture<V extends @Nullable Object> {
    *
    * @param <V> the type of the result
    */
+  @FunctionalInterface
   public interface ClosingCallable<V extends @Nullable Object> {
     /**
      * Computes a result, or throws an exception if unable to do so.
@@ -265,6 +266,7 @@ public final class ClosingFuture<V extends @Nullable Object> {
    * @param <V> the type of the result
    * @since 30.1
    */
+  @FunctionalInterface
   public interface AsyncClosingCallable<V extends @Nullable Object> {
     /**
      * Computes a result, or throws an exception if unable to do so.
@@ -282,6 +284,7 @@ public final class ClosingFuture<V extends @Nullable Object> {
    * @param <T> the type of the input to the function
    * @param <U> the type of the result of the function
    */
+  @FunctionalInterface
   public interface ClosingFunction<T extends @Nullable Object, U extends @Nullable Object> {
 
     /**
@@ -301,6 +304,7 @@ public final class ClosingFuture<V extends @Nullable Object> {
    * @param <T> the type of the input to the function
    * @param <U> the type of the result of the function
    */
+  @FunctionalInterface
   public interface AsyncClosingFunction<T extends @Nullable Object, U extends @Nullable Object> {
     /**
      * Applies this function to an input, or throws an exception if unable to do so.
@@ -367,6 +371,7 @@ public final class ClosingFuture<V extends @Nullable Object> {
    * @param <V> the type of the final value of a successful pipeline
    * @see ClosingFuture#finishToValueAndCloser(ValueAndCloserConsumer, Executor)
    */
+  @FunctionalInterface
   public interface ValueAndCloserConsumer<V extends @Nullable Object> {
 
     /** Accepts a {@link ValueAndCloser} for the last step in a {@link ClosingFuture} pipeline. */
@@ -1170,6 +1175,7 @@ public final class ClosingFuture<V extends @Nullable Object> {
      *
      * @param <V> the type of the result
      */
+    @FunctionalInterface
     public interface CombiningCallable<V extends @Nullable Object> {
       /**
        * Computes a result, or throws an exception if unable to do so.
@@ -1190,6 +1196,7 @@ public final class ClosingFuture<V extends @Nullable Object> {
      *
      * @param <V> the type of the result
      */
+    @FunctionalInterface
     public interface AsyncCombiningCallable<V extends @Nullable Object> {
       /**
        * Computes a {@link ClosingFuture} result, or throws an exception if unable to do so.
@@ -1337,6 +1344,7 @@ public final class ClosingFuture<V extends @Nullable Object> {
      * @param <V2> the type returned by the second future
      * @param <U> the type returned by the function
      */
+    @FunctionalInterface
     public interface ClosingFunction2<
         V1 extends @Nullable Object, V2 extends @Nullable Object, U extends @Nullable Object> {
 
@@ -1361,6 +1369,7 @@ public final class ClosingFuture<V extends @Nullable Object> {
      * @param <V2> the type returned by the second future
      * @param <U> the type returned by the function
      */
+    @FunctionalInterface
     public interface AsyncClosingFunction2<
         V1 extends @Nullable Object, V2 extends @Nullable Object, U extends @Nullable Object> {
 
@@ -1491,6 +1500,7 @@ public final class ClosingFuture<V extends @Nullable Object> {
      * @param <V3> the type returned by the third future
      * @param <U> the type returned by the function
      */
+    @FunctionalInterface
     public interface ClosingFunction3<
         V1 extends @Nullable Object,
         V2 extends @Nullable Object,
@@ -1522,6 +1532,7 @@ public final class ClosingFuture<V extends @Nullable Object> {
      * @param <V3> the type returned by the third future
      * @param <U> the type returned by the function
      */
+    @FunctionalInterface
     public interface AsyncClosingFunction3<
         V1 extends @Nullable Object,
         V2 extends @Nullable Object,
@@ -1673,6 +1684,7 @@ public final class ClosingFuture<V extends @Nullable Object> {
      * @param <V4> the type returned by the fourth future
      * @param <U> the type returned by the function
      */
+    @FunctionalInterface
     public interface ClosingFunction4<
         V1 extends @Nullable Object,
         V2 extends @Nullable Object,
@@ -1708,6 +1720,7 @@ public final class ClosingFuture<V extends @Nullable Object> {
      * @param <V4> the type returned by the fourth future
      * @param <U> the type returned by the function
      */
+    @FunctionalInterface
     public interface AsyncClosingFunction4<
         V1 extends @Nullable Object,
         V2 extends @Nullable Object,
@@ -1872,6 +1885,7 @@ public final class ClosingFuture<V extends @Nullable Object> {
      * @param <V5> the type returned by the fifth future
      * @param <U> the type returned by the function
      */
+    @FunctionalInterface
     public interface ClosingFunction5<
         V1 extends @Nullable Object,
         V2 extends @Nullable Object,
@@ -1910,6 +1924,7 @@ public final class ClosingFuture<V extends @Nullable Object> {
      * @param <V5> the type returned by the fifth future
      * @param <U> the type returned by the function
      */
+    @FunctionalInterface
     public interface AsyncClosingFunction5<
         V1 extends @Nullable Object,
         V2 extends @Nullable Object,

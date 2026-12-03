@@ -25,6 +25,7 @@ import org.jspecify.annotations.NullMarked;
  * @author Kevin Bourrillion
  * @since 10.0
  */
+@FunctionalInterface
 @GwtCompatible
 @NullMarked
 public interface TearDown {

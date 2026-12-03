@@ -28,6 +28,7 @@ import org.jspecify.annotations.Nullable;
  *
  * @since 20.0
  */
+@FunctionalInterface
 @GwtCompatible
 public interface AsyncCallable<V extends @Nullable Object> {
   /**

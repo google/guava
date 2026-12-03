@@ -46,8 +46,8 @@ import org.jspecify.annotations.Nullable;
  * LoadingCache<Key, Graph> cache = CacheBuilder.newBuilder().build(loader);
  * }
  *
- * <p>Since this example doesn't support reloading or bulk loading, if you're able to use lambda
- * expressions it can be specified even more easily:
+ * <p>Since this example doesn't support reloading or bulk loading, it can also be specified much
+ * more simply:
  *
  * {@snippet :
  * CacheLoader<Key, Graph> loader = CacheLoader.from(key -> createExpensiveGraph(key));
@@ -130,9 +130,8 @@ public abstract class CacheLoader<K, V> {
   }
 
   /**
-   * Returns a cache loader that uses {@code function} to load keys, and without supporting either
-   * reloading or bulk loading. This is most useful when you can pass a lambda expression. Otherwise
-   * it is useful mostly when you already have an existing function instance.
+   * Returns a cache loader that uses {@code function} to load keys, without supporting either
+   * reloading or bulk loading. This allows creating a cache loader using a lambda expression.
    *
    * <p>The returned object is serializable if {@code function} is serializable.
    *
