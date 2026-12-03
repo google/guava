@@ -33,20 +33,27 @@ import org.jspecify.annotations.Nullable;
  */
 @GwtIncompatible
 final class JdkBackedImmutableBiMap<K, V> extends ImmutableBiMap<K, V> {
-  static <K, V> ImmutableBiMap<K, V> create(int n, @Nullable Entry<K, V>[] entryArray) {
+  static <K, V> ImmutableBiMap<K, V> createFromAlternatingKeysAndValues(
+      int n, @Nullable Object[] alternatingKeysAndValues) {
     Map<K, V> forwardDelegate = newHashMapWithExpectedSize(n);
     Map<V, K> backwardDelegate = newHashMapWithExpectedSize(n);
+    @SuppressWarnings({"unchecked", "rawtypes"}) // creating a typed @Nullable Entry<K, V>[]
+    @Nullable Entry<K, V>[] entryArray = new @Nullable Entry[n];
     for (int i = 0; i < n; i++) {
-      // requireNonNull is safe because the first `n` elements have been filled in.
-      Entry<K, V> e = RegularImmutableMap.makeImmutable(requireNonNull(entryArray[i]));
+      // requireNonNull is safe because the first `2 * n` elements have been filled in.
+      @SuppressWarnings("unchecked") // even indices store K
+      K key = (K) requireNonNull(alternatingKeysAndValues[2 * i]);
+      @SuppressWarnings("unchecked") // odd indices store V
+      V value = (V) requireNonNull(alternatingKeysAndValues[2 * i + 1]);
+      Entry<K, V> e = immutableEntry(key, value);
       entryArray[i] = e;
-      V oldValue = forwardDelegate.putIfAbsent(e.getKey(), e.getValue());
+      V oldValue = forwardDelegate.putIfAbsent(key, value);
       if (oldValue != null) {
-        throw conflictException("key", e.getKey() + "=" + oldValue, entryArray[i]);
+        throw conflictException("key", key + "=" + oldValue, e);
       }
-      K oldKey = backwardDelegate.putIfAbsent(e.getValue(), e.getKey());
+      K oldKey = backwardDelegate.putIfAbsent(value, key);
       if (oldKey != null) {
-        throw conflictException("value", oldKey + "=" + e.getValue(), entryArray[i]);
+        throw conflictException("value", oldKey + "=" + value, e);
       }
     }
     ImmutableList<Entry<K, V>> entryList = asImmutableList(entryArray, n);

@@ -34,39 +34,141 @@ import org.jspecify.annotations.Nullable;
  */
 @GwtCompatible
 @SuppressWarnings("serial") // uses writeReplace(), not default serialization
-final class RegularImmutableSet<E> extends ImmutableSet.CachingAsList<E> {
+final class RegularImmutableSet<E> extends ImmutableSet<E> {
   private static final Object[] EMPTY_ARRAY = new Object[0];
   static final RegularImmutableSet<Object> EMPTY =
-      new RegularImmutableSet<>(EMPTY_ARRAY, 0, EMPTY_ARRAY, 0);
+      new RegularImmutableSet<>(EMPTY_ARRAY, 0, null, 0L);
 
   private final transient Object[] elements;
   private final transient int hashCode;
-  // the same values as `elements` in hashed positions (plus nulls)
-  @VisibleForTesting final transient @Nullable Object[] table;
-  // 'and' with an int to get a valid table index.
-  private final transient int mask;
 
-  RegularImmutableSet(Object[] elements, int hashCode, @Nullable Object[] table, int mask) {
+  /**
+   * Interleaved Swiss-table index for {@code elements.length > 8}, or {@code null} for inline mode
+   * ({@code elements.length <= 8}).
+   *
+   * <p>Two compact storage modes share this single class so {@link ImmutableSet#contains} call
+   * sites stay strictly bimorphic with {@link SingletonImmutableSet}:
+   *
+   * <ol>
+   *   <li>Inline mode ({@code elements.length <= 8}, {@code table == null}): up to 8 occupied
+   *       {@code h2} control bytes sit directly in {@code inlineCtrl} (byte lane {@code k}
+   *       corresponds to {@code elements[k]}), avoiding any secondary table allocation or cache
+   *       miss.
+   *   <li>Tiered interleaved Swiss-table mode ({@code elements.length > 8}, {@code table != null}):
+   *       groups of 8 slots are packed contiguously inside a single primitive {@code long[]},
+   *       capped at 7/8 (87.5%) max load and probed with triangular group steps {@code g_k = (g_0 +
+   *       k * (k + 1) / 2) & mask} using the shared primitives in {@link SwarTables}:
+   *       <ul>
+   *         <li>Word 0 of each group is the 8-byte SWAR control word: {@code 0x00} = empty
+   *             (zero-initialized by the JVM for free), {@code 0x80 | h2_7bit} ({@code 0x80..0xFF})
+   *             = occupied.
+   *         <li>Words {@code 1..stride-1} pack element indices (8-, 16-, 24-, or 32-bit by tier,
+   *             strides 2..5) next to their control word in the same cache line, with zero object
+   *             references for GC.
+   *       </ul>
+   * </ol>
+   *
+   * <p>Keeping {@code inlineCtrl} in place of the former {@code mask} field and omitting {@code
+   * CachingAsList} preserves {@code RegularImmutableSet}'s existing 32-byte compressed object size.
+   */
+  @VisibleForTesting final transient long @Nullable [] table;
+
+  private final transient long inlineCtrl;
+
+  RegularImmutableSet(Object[] elements, int hashCode, long @Nullable [] table, long inlineCtrl) {
     this.elements = elements;
     this.hashCode = hashCode;
     this.table = table;
-    this.mask = mask;
+    this.inlineCtrl = inlineCtrl;
   }
 
+  /*
+   * Hot lookup methods keep the inline (n <= 8) and Tier-1 (n <= 256, 98.9% cumulative) paths small
+   * and dedicated, and unify Tiers 2..4 (n > 256) in one helper—all well below HotSpot C2's
+   * 325-byte FreqInlineSize threshold.
+   */
   @Override
   public boolean contains(@Nullable Object target) {
-    @Nullable Object[] table = this.table;
-    if (target == null || table.length == 0) {
+    if (target == null) {
       return false;
     }
-    for (int i = smearedHash(target); ; i++) {
-      i &= mask;
-      Object candidate = table[i];
-      if (candidate == null) {
+    long[] table = this.table;
+    if (table == null) {
+      long ctrl = this.inlineCtrl;
+      if (ctrl == 0L) {
         return false;
-      } else if (candidate.equals(target)) {
-        return true;
       }
+      long matches = SwarTables.matchTags(ctrl, SwarTables.broadcastH2(smearedHash(target)));
+      Object[] elements = this.elements;
+      while (matches != 0L) {
+        // matchTags never triggers on empty lanes, so lane is guaranteed < elements.length.
+        if (elements[SwarTables.firstLane(matches)].equals(target)) {
+          return true;
+        }
+        matches &= matches - 1;
+      }
+      return false;
+    }
+    return containsInTable(target, table);
+  }
+
+  private boolean containsInTable(Object target, long[] table) {
+    Object[] elements = this.elements;
+    int n = elements.length;
+    if (n > SwarTables.TIER1_MAX_SIZE) {
+      return containsInLargeTable(target, table, n);
+    }
+    int h = smearedHash(target);
+    long h2Mask = SwarTables.broadcastH2(h);
+    int groupMask = (table.length >>> 1) - 1;
+    int g = h & groupMask;
+    int step = 0;
+    while (true) {
+      int base = g << 1;
+      long ctrl = table[base];
+      long matches = SwarTables.matchTags(ctrl, h2Mask);
+      if (matches != 0L) {
+        long indices = table[base + 1];
+        do {
+          int idx = SwarTables.read8BitIndex(indices, SwarTables.firstLane(matches));
+          if (elements[idx].equals(target)) {
+            return true;
+          }
+          matches &= matches - 1;
+        } while (matches != 0L);
+      }
+      if (SwarTables.hasEmptyLane(ctrl)) {
+        return false;
+      }
+      step++;
+      g = (g + step) & groupMask;
+    }
+  }
+
+  private boolean containsInLargeTable(Object target, long[] table, int n) {
+    int stride = SwarTables.strideForSize(n);
+    int groupMask = SwarTables.groupMaskForStride(table.length, stride);
+    int h = smearedHash(target);
+    long h2Mask = SwarTables.broadcastH2(h);
+    int g = h & groupMask;
+    Object[] elements = this.elements;
+    int step = 0;
+    while (true) {
+      int base = g * stride;
+      long ctrl = table[base];
+      long matches = SwarTables.matchTags(ctrl, h2Mask);
+      while (matches != 0L) {
+        int idx = SwarTables.readIndexForStride(table, base, stride, SwarTables.firstLane(matches));
+        if (elements[idx].equals(target)) {
+          return true;
+        }
+        matches &= matches - 1;
+      }
+      if (SwarTables.hasEmptyLane(ctrl)) {
+        return false;
+      }
+      step++;
+      g = (g + step) & groupMask;
     }
   }
 
@@ -110,8 +212,10 @@ final class RegularImmutableSet<E> extends ImmutableSet.CachingAsList<E> {
   }
 
   @Override
-  ImmutableList<E> createAsList() {
-    return (table.length == 0) ? ImmutableList.of() : new RegularImmutableAsList<>(this, elements);
+  public ImmutableList<E> asList() {
+    return (elements.length == 0)
+        ? ImmutableList.of()
+        : new RegularImmutableAsList<>(this, elements);
   }
 
   @Override
