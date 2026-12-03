@@ -57,7 +57,7 @@ import org.jspecify.annotations.Nullable;
  * applies first-in-first-out tie-breaking to comparable elements. To use it, you would insert a
  * {@code new FIFOEntry(anEntry)} instead of a plain entry object.
  *
- * <pre>{@code
+ * {@snippet :
  * class FIFOEntry<E extends Comparable<? super E>> implements Comparable<FIFOEntry<E>> {
  *   static final AtomicLong seq = new AtomicLong();
  *
@@ -81,7 +81,7 @@ import org.jspecify.annotations.Nullable;
  *     return res;
  *   }
  * }
- * }</pre>
+ * }
  *
  * @author Doug Lea
  * @author Justin T. Sampson
@@ -398,8 +398,9 @@ public class MonitorBasedPriorityBlockingQueue<E> extends AbstractQueue<E>
    * <p>Suppose {@code x} is a queue known to contain only strings. The following code can be used
    * to dump the queue into a newly allocated array of {@code String}:
    *
-   * <pre>
-   *     String[] y = x.toArray(new String[0]);</pre>
+   * {@snippet :
+   * String[] y = x.toArray(new String[0]);
+   * }
    *
    * <p>Note that {@code toArray(new Object[0])} is identical in function to {@code toArray()}.
    *
