@@ -172,11 +172,11 @@ public abstract class MultimapBuilder<K0 extends @Nullable Object, V0 extends @N
   public static <K0 extends Enum<K0>> MultimapBuilderWithKeys<K0> enumKeys(Class<K0> keyClass) {
     checkNotNull(keyClass);
     return new MultimapBuilderWithKeys<K0>() {
+      // K must actually be K0, since enums are effectively final
+      // (their subclasses are inaccessible)
       @SuppressWarnings("unchecked")
       @Override
       <K extends K0, V extends @Nullable Object> Map<K, Collection<V>> createMap() {
-        // K must actually be K0, since enums are effectively final
-        // (their subclasses are inaccessible)
         return (Map<K, Collection<V>>) new EnumMap<K0, Collection<V>>(keyClass);
       }
     };

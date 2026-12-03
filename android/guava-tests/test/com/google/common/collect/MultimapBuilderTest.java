@@ -84,6 +84,7 @@ public class MultimapBuilderTest extends TestCase {
     return (MultimapBuilderWithKeys) treeKeys;
   }
 
+  // Like the overload above, this only replaces the raw Comparable type with Comparable<?>.
   @SuppressWarnings({"rawtypes", "unchecked"})
   private static <K extends @Nullable Object>
       SortedSetMultimapBuilder<K, Comparable<?>> rawtypeToWildcard(
@@ -126,9 +127,11 @@ public class MultimapBuilderTest extends TestCase {
 
   @GwtIncompatible
   @J2ktIncompatible
-  private static Object reserialize(Object object) throws Exception {
+  // Deserialization produces a copy of the serialized object, so it has the same type.
+  @SuppressWarnings("unchecked")
+  private static <T> T reserialize(T object) throws Exception {
     ByteArrayOutputStream bytes = new ByteArrayOutputStream();
     new ObjectOutputStream(bytes).writeObject(object);
-    return new ObjectInputStream(new ByteArrayInputStream(bytes.toByteArray())).readObject();
+    return (T) new ObjectInputStream(new ByteArrayInputStream(bytes.toByteArray())).readObject();
   }
 }
