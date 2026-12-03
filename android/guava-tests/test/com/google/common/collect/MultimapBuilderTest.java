@@ -16,17 +16,13 @@
 
 package com.google.common.collect;
 
-import static com.google.common.truth.Truth.assertThat;
+import static com.google.common.testing.SerializableTester.reserializeAndAssert;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.collect.MultimapBuilder.MultimapBuilderWithKeys;
 import com.google.common.collect.MultimapBuilder.SortedSetMultimapBuilder;
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.ObjectInputStream;
-import java.io.ObjectOutputStream;
 import java.math.RoundingMode;
 import java.util.SortedMap;
 import java.util.SortedSet;
@@ -94,7 +90,7 @@ public class MultimapBuilderTest extends TestCase {
 
   @GwtIncompatible
   @J2ktIncompatible
-  public void testSerialization() throws Exception {
+  public void testSerialization() {
     for (MultimapBuilderWithKeys<?> builderWithKeys :
         ImmutableList.of(
             MultimapBuilder.hashKeys(),
@@ -109,29 +105,8 @@ public class MultimapBuilderTest extends TestCase {
               builderWithKeys.linkedHashSetValues(),
               builderWithKeys.treeSetValues(),
               builderWithKeys.enumSetValues(RoundingMode.class))) {
-        /*
-         * Temporarily inlining SerializableTester here for obscure internal reasons.
-         */
         reserializeAndAssert(builder.build());
       }
     }
-  }
-
-  @GwtIncompatible
-  @J2ktIncompatible
-  private static void reserializeAndAssert(Object object) throws Exception {
-    Object copy = reserialize(object);
-    assertEquals(object, copy);
-    assertThat(copy.getClass()).isEqualTo(object.getClass());
-  }
-
-  @GwtIncompatible
-  @J2ktIncompatible
-  // Deserialization produces a copy of the serialized object, so it has the same type.
-  @SuppressWarnings("unchecked")
-  private static <T> T reserialize(T object) throws Exception {
-    ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-    new ObjectOutputStream(bytes).writeObject(object);
-    return (T) new ObjectInputStream(new ByteArrayInputStream(bytes.toByteArray())).readObject();
   }
 }
