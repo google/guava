@@ -122,8 +122,8 @@ LoadingCache&lt;Key, Graph&gt; cache = CacheBuilder.newBuilder().build(loader);
 </div>
 
 
-<p>Since this example doesn't support reloading or bulk loading, if you're able to use lambda
-expressions it can be specified even more easily:
+<p>Since this example doesn't support reloading or bulk loading, it can also be specified much
+more simply:
 
 <div class="snippet-container"><button class="copy snippet-copy" aria-label="Copy snippet" onclick="copySnippet(this)"><span data-copied="Copied!">Copy</span><img src="../../../../resource-files/copy.svg" alt="Copy snippet"></button>
 <pre class="snippet" id="snippet-com.google.common.cache.CacheLoader2"><code class="language-java">CacheLoader&lt;Key, Graph&gt; loader = CacheLoader.from(key -&gt; createExpensiveGraph(key));
@@ -199,7 +199,7 @@ expressions it can be specified even more easily:
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="CacheLoader.html" title="class in com.google.common.cache">CacheLoader</a><wbr>&lt;K,<wbr>V&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#from(com.google.common.base.Function)" class="member-name-link">from</a><wbr>(<a href="../base/Function.html" title="interface in com.google.common.base">Function</a>&lt;K,<wbr>V&gt;&nbsp;function)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Returns a cache loader that uses <code>function</code> to load keys, and without supporting either
+<div class="block">Returns a cache loader that uses <code>function</code> to load keys, without supporting either
 reloading or bulk loading.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;V&gt;&nbsp;<a href="CacheLoader.html" title="class in com.google.common.cache">CacheLoader</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Object.html" title="class in java.lang" class="external-link">Object</a>,<wbr>V&gt;</code></div>
@@ -349,9 +349,8 @@ to <a href="LoadingCache.html#get(K)"><code>LoadingCache.get(K)</code></a> if th
 <h3>from</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="type-parameters">&lt;K,<wbr>V&gt;</span>&nbsp;<span class="return-type"><a href="CacheLoader.html" title="class in com.google.common.cache">CacheLoader</a>&lt;K,<wbr>V&gt;</span>&nbsp;<span class="element-name">from</span><wbr><span class="parameters">(<a href="../base/Function.html" title="interface in com.google.common.base">Function</a>&lt;K,<wbr>V&gt;&nbsp;function)</span></div>
-<div class="block">Returns a cache loader that uses <code>function</code> to load keys, and without supporting either
-reloading or bulk loading. This is most useful when you can pass a lambda expression. Otherwise
-it is useful mostly when you already have an existing function instance.
+<div class="block">Returns a cache loader that uses <code>function</code> to load keys, without supporting either
+reloading or bulk loading. This allows creating a cache loader using a lambda expression.
 
 <p>The returned object is serializable if <code>function</code> is serializable.</div>
 <dl class="notes">

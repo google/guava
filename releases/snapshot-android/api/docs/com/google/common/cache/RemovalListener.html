@@ -91,9 +91,14 @@ initTheme();
 <dd><span id="type-param-V"><code>V</code> - the most general type of values this listener can listen for; for example <code>
     Object</code> if any key is acceptable</span></dd>
 </dl>
+<dl class="notes">
+<dt>Functional Interface:</dt>
+<dd>This is a functional interface and can therefore be used as the assignment target for a lambda expression or method reference.</dd>
+</dl>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="annotations"><a href="../annotations/GwtCompatible.html" title="annotation in com.google.common.annotations">@GwtCompatible</a>
+<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/FunctionalInterface.html" title="annotation in java.lang" class="external-link">@FunctionalInterface</a>
 </span><span class="modifiers">public interface </span><span class="element-name type-name-label">RemovalListener&lt;K,<wbr>V&gt;</span></div>
 <div class="block">An object that can receive a notification when an entry is removed from a cache. The removal
 resulting in notification could have occurred to an entry being manually removed or replaced, or

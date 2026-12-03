@@ -9086,9 +9086,8 @@
       deprecated="not deprecated">
       <param name="function" type="com.google.common.base.Function&lt;K, V&gt;"/>
       <doc>
-      <![CDATA[Returns a cache loader that uses {@code function} to load keys, and without supporting either
- reloading or bulk loading. This is most useful when you can pass a lambda expression. Otherwise
- it is useful mostly when you already have an existing function instance.
+      <![CDATA[Returns a cache loader that uses {@code function} to load keys, without supporting either
+ reloading or bulk loading. This allows creating a cache loader using a lambda expression.
 
  <p>The returned object is serializable if {@code function} is serializable.
 
@@ -9146,8 +9145,8 @@
  LoadingCache<Key, Graph> cache = CacheBuilder.newBuilder().build(loader);
  }
 
- <p>Since this example doesn't support reloading or bulk loading, if you're able to use lambda
- expressions it can be specified even more easily:
+ <p>Since this example doesn't support reloading or bulk loading, it can also be specified much
+ more simply:
 
  {@snippet :
  CacheLoader<Key, Graph> loader = CacheLoader.from(key -> createExpensiveGraph(key));
@@ -11367,6 +11366,12 @@
       <![CDATA[Compares two {@code boolean} values, considering {@code true} to be less than {@code false},
  <i>if</i> the result of this comparison chain has not already been determined.
 
+ <p>Java 8+ users: you can get the equivalent from {@link Booleans#trueFirst()}. For example:
+
+ <pre>
+ Comparator.comparing(Foo::isBar, {@link Booleans#trueFirst()})
+ </pre>
+
  @since 12.0]]>
       </doc>
     </method>
@@ -11379,6 +11384,12 @@
       <doc>
       <![CDATA[Compares two {@code boolean} values, considering {@code false} to be less than {@code true},
  <i>if</i> the result of this comparison chain has not already been determined.
+
+ <p>Java 8+ users: you can get the equivalent from {@link Booleans#falseFirst()}. For example:
+
+ <pre>
+ Comparator.comparing(Foo::isBar, {@link Booleans#falseFirst()})
+ </pre>
 
  @since 12.0 (present as {@code compare} since 2.0)]]>
       </doc>

@@ -401,7 +401,13 @@ of this comparison chain has not already been determined.</div>
 <div class="member-signature"><span class="modifiers">public abstract</span>&nbsp;<span class="return-type"><a href="ComparisonChain.html" title="class in com.google.common.collect">ComparisonChain</a></span>&nbsp;<span class="element-name">compareTrueFirst</span><wbr><span class="parameters">(boolean&nbsp;left,
  boolean&nbsp;right)</span></div>
 <div class="block">Compares two <code>boolean</code> values, considering <code>true</code> to be less than <code>false</code>,
-<i>if</i> the result of this comparison chain has not already been determined.</div>
+<i>if</i> the result of this comparison chain has not already been determined.
+
+<p>Java 8+ users: you can get the equivalent from <a href="../primitives/Booleans.html#trueFirst()"><code>Booleans.trueFirst()</code></a>. For example:
+
+<pre>
+Comparator.comparing(Foo::isBar, <a href="../primitives/Booleans.html#trueFirst()"><code>Booleans.trueFirst()</code></a>)
+</pre></div>
 <dl class="notes">
 <dt>Since:</dt>
 <dd>12.0</dd>
@@ -416,7 +422,13 @@ of this comparison chain has not already been determined.</div>
 <div class="member-signature"><span class="modifiers">public abstract</span>&nbsp;<span class="return-type"><a href="ComparisonChain.html" title="class in com.google.common.collect">ComparisonChain</a></span>&nbsp;<span class="element-name">compareFalseFirst</span><wbr><span class="parameters">(boolean&nbsp;left,
  boolean&nbsp;right)</span></div>
 <div class="block">Compares two <code>boolean</code> values, considering <code>false</code> to be less than <code>true</code>,
-<i>if</i> the result of this comparison chain has not already been determined.</div>
+<i>if</i> the result of this comparison chain has not already been determined.
+
+<p>Java 8+ users: you can get the equivalent from <a href="../primitives/Booleans.html#falseFirst()"><code>Booleans.falseFirst()</code></a>. For example:
+
+<pre>
+Comparator.comparing(Foo::isBar, <a href="../primitives/Booleans.html#falseFirst()"><code>Booleans.falseFirst()</code></a>)
+</pre></div>
 <dl class="notes">
 <dt>Since:</dt>
 <dd>12.0 (present as <code>compare</code> since 2.0)</dd>
