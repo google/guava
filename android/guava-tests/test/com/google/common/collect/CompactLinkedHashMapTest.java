@@ -24,6 +24,7 @@ import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.collect.testing.features.MapFeature;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -75,6 +76,34 @@ public class CompactLinkedHashMapTest extends TestCase {
     map.put(3, "d");
     map.put(2, "c");
     testHasMapEntriesInOrder(map, 1, "a", 4, "b", 3, "d", 2, "c");
+  }
+
+  public void testEntryReusingIteratorPreservesOrderAndRemoves() {
+    CompactLinkedHashMap<Integer, String> map = CompactLinkedHashMap.create();
+    map.put(1, "a");
+    map.put(4, "b");
+    map.put(null, "n");
+    map.put(3, "d");
+    map.put(2, "c");
+
+    List<Entry<Integer, String>> observed = new ArrayList<>();
+    Iterator<Entry<Integer, String>> itr = map.entryReusingIterator();
+    while (itr.hasNext()) {
+      Entry<Integer, String> entry = itr.next();
+      observed.add(immutableEntry(entry.getKey(), entry.getValue()));
+      if (Integer.valueOf(4).equals(entry.getKey()) || entry.getKey() == null) {
+        itr.remove();
+      }
+    }
+    assertThat(observed)
+        .containsExactly(
+            immutableEntry(1, "a"),
+            immutableEntry(4, "b"),
+            immutableEntry(null, "n"),
+            immutableEntry(3, "d"),
+            immutableEntry(2, "c"))
+        .inOrder();
+    testHasMapEntriesInOrder(map, 1, "a", 3, "d", 2, "c");
   }
 
   public void testInsertionOrderAfterPutKeyTwice() {

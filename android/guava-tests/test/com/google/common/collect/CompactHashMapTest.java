@@ -17,12 +17,14 @@
 package com.google.common.collect;
 
 import static com.google.common.collect.Iterables.getOnlyElement;
+import static com.google.common.collect.Maps.immutableEntry;
 import static com.google.common.truth.Truth.assertThat;
 import static java.lang.Math.max;
 import static org.junit.Assert.assertThrows;
 
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
+import com.google.common.base.Supplier;
 import com.google.common.collect.testing.MapTestSuiteBuilder;
 import com.google.common.collect.testing.TestStringMapGenerator;
 import com.google.common.collect.testing.features.CollectionFeature;
@@ -34,8 +36,15 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.ConcurrentModificationException;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.NoSuchElementException;
 import junit.framework.Test;
 import junit.framework.TestCase;
 import junit.framework.TestSuite;
@@ -97,6 +106,87 @@ public class CompactHashMapTest extends TestCase {
     map.remove(1);
     entry.setValue("one");
     assertThat(map).containsEntry(1, "one");
+  }
+
+  public void testEntryReusingIterator() {
+    CompactHashMap<String, Integer> map = CompactHashMap.create();
+    map.put("a", 1);
+    map.put(null, 2);
+    map.put("b", null);
+
+    Iterator<Entry<String, Integer>> itr = map.entryReusingIterator();
+    assertThrows(IllegalStateException.class, itr::remove);
+    List<Entry<String, Integer>> observed = new ArrayList<>();
+    Entry<String, Integer> firstEntry = null;
+    while (itr.hasNext()) {
+      Entry<String, Integer> entry = itr.next();
+      if (firstEntry == null) {
+        firstEntry = entry;
+      } else {
+        assertThat(entry).isSameInstanceAs(firstEntry);
+      }
+      assertThrows(UnsupportedOperationException.class, () -> entry.setValue(99));
+      observed.add(immutableEntry(entry.getKey(), entry.getValue()));
+    }
+    assertThat(observed)
+        .containsExactly(
+            immutableEntry("a", 1), immutableEntry(null, 2), immutableEntry("b", null));
+    assertThrows(NoSuchElementException.class, itr::next);
+
+    Iterator<Entry<String, Integer>> removingItr = map.entryReusingIterator();
+    while (removingItr.hasNext()) {
+      Entry<String, Integer> entry = removingItr.next();
+      removingItr.remove();
+      assertThrows(IllegalStateException.class, removingItr::remove);
+      assertThrows(IllegalStateException.class, entry::getKey);
+      assertThrows(IllegalStateException.class, entry::getValue);
+    }
+    assertThat(map).isEmpty();
+
+    map.put("x", 10);
+    Iterator<Entry<String, Integer>> cmeItr = map.entryReusingIterator();
+    Entry<String, Integer> activeEntry = cmeItr.next();
+    map.clear();
+    assertThrows(ConcurrentModificationException.class, activeEntry::getKey);
+    assertThrows(ConcurrentModificationException.class, activeEntry::getValue);
+    assertThrows(ConcurrentModificationException.class, cmeItr::next);
+    assertThrows(ConcurrentModificationException.class, cmeItr::remove);
+
+    map.put("x", 10);
+    map.convertToHashFloodingResistantImplementation();
+    map.put("y", 20);
+    Iterator<Entry<String, Integer>> delegateItr = map.entryReusingIterator();
+    List<Entry<String, Integer>> delegateObserved = new ArrayList<>();
+    while (delegateItr.hasNext()) {
+      Entry<String, Integer> entry = delegateItr.next();
+      delegateObserved.add(immutableEntry(entry.getKey(), entry.getValue()));
+      delegateItr.remove();
+    }
+    assertThat(delegateObserved)
+        .containsExactly(immutableEntry("x", 10), immutableEntry("y", 20))
+        .inOrder();
+    assertThat(map).isEmpty();
+  }
+
+  @J2ktIncompatible // access-order LinkedHashMap
+  public void testAccessOrderLinkedHashMapKeySetIteratorRemove() {
+    ListMultimap<String, Integer> multimap =
+        Multimaps.newListMultimap(
+            new LinkedHashMap<String, Collection<Integer>>(16, 0.75f, /* accessOrder= */ true),
+            new Supplier<List<Integer>>() {
+              @Override
+              public List<Integer> get() {
+                return new ArrayList<>();
+              }
+            });
+    multimap.put("a", 1);
+    multimap.put("b", 2);
+    Iterator<String> itr = multimap.keySet().iterator();
+    while (itr.hasNext()) {
+      itr.next();
+      itr.remove();
+    }
+    assertThat(multimap).isEmpty();
   }
 
   public void testAllocArraysDefault() {

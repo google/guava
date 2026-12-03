@@ -22,7 +22,13 @@ import static org.junit.Assert.assertThrows;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.J2ktIncompatible;
+import com.google.common.base.Supplier;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.ConcurrentModificationException;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import junit.framework.TestCase;
 import org.jspecify.annotations.NullMarked;
@@ -297,5 +303,65 @@ public class CompactCollectionsTest extends TestCase {
     @Nullable String[] linkedSetArray = new @Nullable String[2];
     linkedSet.toArray(linkedSetArray);
     assertThat(linkedSetArray).asList().containsExactly("a", "b").inOrder();
+  }
+
+  public void testCompactHashMapBackedMultimapIterationAndRemoval() {
+    assertMultimapIterationAndRemoval(
+        Multimaps.newListMultimap(
+            CompactHashMap.<@Nullable String, Collection<@Nullable Integer>>create(),
+            new Supplier<List<@Nullable Integer>>() {
+              @Override
+              public List<@Nullable Integer> get() {
+                return new ArrayList<>();
+              }
+            }));
+  }
+
+  @J2ktIncompatible
+  public void testCompactLinkedHashMapBackedMultimapIterationAndRemoval() {
+    assertMultimapIterationAndRemoval(
+        Multimaps.newListMultimap(
+            CompactLinkedHashMap.<@Nullable String, Collection<@Nullable Integer>>create(),
+            new Supplier<List<@Nullable Integer>>() {
+              @Override
+              public List<@Nullable Integer> get() {
+                return new ArrayList<>();
+              }
+            }));
+  }
+
+  private static void assertMultimapIterationAndRemoval(
+      ListMultimap<@Nullable String, @Nullable Integer> multimap) {
+    multimap.put("a", 1);
+    multimap.put("a", 2);
+    multimap.put(null, null);
+    multimap.put("b", 3);
+
+    assertThat(multimap.keys().entrySet()).hasSize(3);
+
+    Iterator<@Nullable Integer> valItr = multimap.values().iterator();
+    while (valItr.hasNext()) {
+      Integer v = valItr.next();
+      if (Objects.equals(v, 1) || v == null) {
+        valItr.remove();
+      }
+    }
+    assertThat(multimap.get("a")).containsExactly(2);
+    assertThat(multimap.containsKey(null)).isFalse();
+
+    List<@Nullable Integer> liveViewB = multimap.get("b");
+    Iterator<@Nullable String> keySetItr = multimap.keySet().iterator();
+    while (keySetItr.hasNext()) {
+      if (Objects.equals(keySetItr.next(), "b")) {
+        keySetItr.remove();
+      }
+    }
+    assertThat(liveViewB).isEmpty();
+    assertThat(multimap.keySet()).containsExactly("a");
+
+    Iterator<@Nullable String> cmeKeySetItr = multimap.keySet().iterator();
+    cmeKeySetItr.next();
+    multimap.clear();
+    assertThrows(ConcurrentModificationException.class, cmeKeySetItr::remove);
   }
 }

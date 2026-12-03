@@ -943,7 +943,7 @@ abstract class AbstractMapBasedMultimap<K extends @Nullable Object, V extends @N
 
     @Override
     public final Iterator<K> iterator() {
-      Iterator<Entry<K, Collection<V>>> entryIterator = map().entrySet().iterator();
+      Iterator<Entry<K, Collection<V>>> entryIterator = entryReusingIterator(map());
       return new Iterator<K>() {
         @Nullable Entry<K, Collection<V>> entry;
 
@@ -1153,7 +1153,7 @@ abstract class AbstractMapBasedMultimap<K extends @Nullable Object, V extends @N
     Iterator<V> valueIterator;
 
     Itr() {
-      keyIterator = map.entrySet().iterator();
+      keyIterator = entryReusingIterator(map);
       key = null;
       collection = null;
       valueIterator = emptyModifiableIterator();
@@ -1404,7 +1404,7 @@ abstract class AbstractMapBasedMultimap<K extends @Nullable Object, V extends @N
 
     /** Iterator across all keys and value collections. */
     final class AsMapIterator implements Iterator<Entry<K, Collection<V>>> {
-      final Iterator<Entry<K, Collection<V>>> delegateIterator = submap.entrySet().iterator();
+      final Iterator<Entry<K, Collection<V>>> delegateIterator = entryReusingIterator(submap);
       @Nullable Collection<V> collection;
 
       @Override
@@ -1624,6 +1624,13 @@ abstract class AbstractMapBasedMultimap<K extends @Nullable Object, V extends @N
         @ParametricNullness K fromKey, boolean inclusive) {
       return new NavigableAsMap(sortedMap().tailMap(fromKey, inclusive));
     }
+  }
+
+  private static <K extends @Nullable Object, V extends @Nullable Object>
+      Iterator<Entry<K, V>> entryReusingIterator(Map<K, V> map) {
+    return (map instanceof CompactHashMap)
+        ? ((CompactHashMap<K, V>) map).entryReusingIterator()
+        : map.entrySet().iterator();
   }
 
   @GwtIncompatible @J2ktIncompatible   private static final long serialVersionUID = 2447537837011683357L;
