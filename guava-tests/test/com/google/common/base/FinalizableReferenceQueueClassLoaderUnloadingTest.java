@@ -101,7 +101,7 @@ public class FinalizableReferenceQueueClassLoaderUnloadingTest {
         sepLoader.loadClass(FinalizableReferenceQueue.SystemLoader.class.getName());
     Field disabled = sepFrqSystemLoaderC.getDeclaredField("disabled");
     disabled.setAccessible(true);
-    disabled.set(null, true);
+    disabled.setBoolean(null, true);
 
     // Now make a parallel FRQ and an associated FinalizableWeakReference to an object, in order to
     // exercise some classes from the parallel ClassLoader.
