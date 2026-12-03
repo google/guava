@@ -375,7 +375,7 @@ public final class Suppliers {
 
     @Override
     public int hashCode() {
-      return Objects.hash(instance);
+      return Objects.hashCode(instance);
     }
 
     @Override
