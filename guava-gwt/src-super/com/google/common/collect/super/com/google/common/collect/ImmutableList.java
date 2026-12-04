@@ -54,50 +54,45 @@ public abstract class ImmutableList<E> extends ImmutableCollection<E>
   }
 
   public static <E> ImmutableList<E> of(E e1, E e2) {
-    return new RegularImmutableList<E>(ImmutableList.<E>nullCheckedList(e1, e2));
+    return construct(e1, e2);
   }
 
   public static <E> ImmutableList<E> of(E e1, E e2, E e3) {
-    return new RegularImmutableList<E>(ImmutableList.<E>nullCheckedList(e1, e2, e3));
+    return construct(e1, e2, e3);
   }
 
   public static <E> ImmutableList<E> of(E e1, E e2, E e3, E e4) {
-    return new RegularImmutableList<E>(ImmutableList.<E>nullCheckedList(e1, e2, e3, e4));
+    return construct(e1, e2, e3, e4);
   }
 
   public static <E> ImmutableList<E> of(E e1, E e2, E e3, E e4, E e5) {
-    return new RegularImmutableList<E>(ImmutableList.<E>nullCheckedList(e1, e2, e3, e4, e5));
+    return construct(e1, e2, e3, e4, e5);
   }
 
   public static <E> ImmutableList<E> of(E e1, E e2, E e3, E e4, E e5, E e6) {
-    return new RegularImmutableList<E>(ImmutableList.<E>nullCheckedList(e1, e2, e3, e4, e5, e6));
+    return construct(e1, e2, e3, e4, e5, e6);
   }
 
   public static <E> ImmutableList<E> of(E e1, E e2, E e3, E e4, E e5, E e6, E e7) {
-    return new RegularImmutableList<E>(
-        ImmutableList.<E>nullCheckedList(e1, e2, e3, e4, e5, e6, e7));
+    return construct(e1, e2, e3, e4, e5, e6, e7);
   }
 
   public static <E> ImmutableList<E> of(E e1, E e2, E e3, E e4, E e5, E e6, E e7, E e8) {
-    return new RegularImmutableList<E>(
-        ImmutableList.<E>nullCheckedList(e1, e2, e3, e4, e5, e6, e7, e8));
+    return construct(e1, e2, e3, e4, e5, e6, e7, e8);
   }
 
   public static <E> ImmutableList<E> of(E e1, E e2, E e3, E e4, E e5, E e6, E e7, E e8, E e9) {
-    return new RegularImmutableList<E>(
-        ImmutableList.<E>nullCheckedList(e1, e2, e3, e4, e5, e6, e7, e8, e9));
+    return construct(e1, e2, e3, e4, e5, e6, e7, e8, e9);
   }
 
   public static <E> ImmutableList<E> of(
       E e1, E e2, E e3, E e4, E e5, E e6, E e7, E e8, E e9, E e10) {
-    return new RegularImmutableList<E>(
-        ImmutableList.<E>nullCheckedList(e1, e2, e3, e4, e5, e6, e7, e8, e9, e10));
+    return construct(e1, e2, e3, e4, e5, e6, e7, e8, e9, e10);
   }
 
   public static <E> ImmutableList<E> of(
       E e1, E e2, E e3, E e4, E e5, E e6, E e7, E e8, E e9, E e10, E e11) {
-    return new RegularImmutableList<E>(
-        ImmutableList.<E>nullCheckedList(e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11));
+    return construct(e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11);
   }
 
   public static <E> ImmutableList<E> of(
@@ -106,7 +101,7 @@ public abstract class ImmutableList<E> extends ImmutableCollection<E>
     Object[] array = new Object[paramCount + others.length];
     arrayCopy(array, 0, e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12);
     arrayCopy(array, paramCount, others);
-    return new RegularImmutableList<E>(ImmutableList.<E>nullCheckedList(array));
+    return construct(array);
   }
 
   private static void arrayCopy(Object[] dest, int pos, Object... source) {
@@ -156,17 +151,8 @@ public abstract class ImmutableList<E> extends ImmutableCollection<E>
   }
 
   /** Views the array as an immutable list. Checks for nulls; does not copy. */
-  private static <E> ImmutableList<E> construct(Object[] elements) {
-    switch (elements.length) {
-      case 0:
-        return of();
-      case 1:
-        @SuppressWarnings("unchecked") // caller is responsible for getting this right
-        E element = (E) elements[0];
-        return of(element);
-      default:
-        return new RegularImmutableList<E>(ImmutableList.<E>nullCheckedList(elements));
-    }
+  private static <E> ImmutableList<E> construct(Object... elements) {
+    return asImmutableList(checkElementsNotNull(elements));
   }
 
   // Factory method that skips the null checks.  Used only when the elements
@@ -189,9 +175,19 @@ public abstract class ImmutableList<E> extends ImmutableCollection<E>
    *
    * <p>The array must be internally created.
    */
-  @SuppressWarnings("unchecked") // caller is responsible for getting this right
   static <E> ImmutableList<E> asImmutableList(Object[] elements) {
-    return unsafeDelegateList((List) Arrays.asList(elements));
+    switch (elements.length) {
+      case 0:
+        return of();
+      case 1:
+        @SuppressWarnings("unchecked") // caller is responsible for getting this right
+        E element = (E) elements[0];
+        return of(element);
+      default:
+        @SuppressWarnings("unchecked") // caller is responsible for getting this right
+        E[] castedArray = (E[]) elements;
+        return new RegularImmutableList<E>(Arrays.asList(castedArray));
+    }
   }
 
   public static <E extends Comparable<? super E>> ImmutableList<E> sortedCopyOf(
@@ -210,17 +206,6 @@ public abstract class ImmutableList<E> extends ImmutableCollection<E>
     checkElementsNotNull(array);
     Arrays.sort(array, comparator);
     return asImmutableList(array);
-  }
-
-  private static <E> List<E> nullCheckedList(Object... array) {
-    for (int i = 0, len = array.length; i < len; i++) {
-      if (array[i] == null) {
-        throw new NullPointerException("at index " + i);
-      }
-    }
-    @SuppressWarnings("unchecked")
-    E[] castedArray = (E[]) array;
-    return Arrays.asList(castedArray);
   }
 
   @Override
