@@ -283,6 +283,48 @@ public class StatsAccumulatorTest extends TestCase {
         .of(LONG_MANY_VALUES_MEAN);
   }
 
+  public void testMean_largeValuesOfOppositeSigns() {
+    StatsAccumulator accumulator = new StatsAccumulator();
+    accumulator.add(Double.MAX_VALUE);
+    accumulator.add(-Double.MAX_VALUE);
+    assertThat(accumulator.mean()).isEqualTo(0.0);
+    accumulator.add(-Double.MAX_VALUE);
+    assertThat(accumulator.mean())
+        .isWithin(ALLOWED_ERROR * Double.MAX_VALUE)
+        .of(-Double.MAX_VALUE / 3);
+
+    StatsAccumulator merged = new StatsAccumulator();
+    merged.add(Double.MAX_VALUE);
+    merged.addAll(Stats.of(-Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE));
+    assertThat(merged.mean()).isWithin(ALLOWED_ERROR * Double.MAX_VALUE).of(-Double.MAX_VALUE / 2);
+
+    StatsAccumulator mergedAccumulators = new StatsAccumulator();
+    mergedAccumulators.add(-Double.MAX_VALUE);
+    StatsAccumulator other = new StatsAccumulator();
+    other.add(Double.MAX_VALUE);
+    mergedAccumulators.addAll(other);
+    assertThat(mergedAccumulators.mean()).isEqualTo(0.0);
+  }
+
+  public void testMean_mergeWithLargeCount() {
+    // The difference between the means is finite here, but multiplying it by the count is not.
+    StatsAccumulator accumulator = new StatsAccumulator();
+    accumulator.add(0.0);
+    accumulator.addAll(new Stats(1L << 40, 1e300, 0.0, 1e300, 1e300));
+    assertThat(accumulator.mean()).isWithin(ALLOWED_ERROR * 1e300).of(1e300);
+  }
+
+  public void testMean_mergeWithLargeCountNearMaxValue() {
+    // Both means are near Double.MAX_VALUE with the same sign, and the merged count is large
+    // enough that otherCount / count rounds to 1.0.
+    StatsAccumulator accumulator = new StatsAccumulator();
+    accumulator.add(Math.nextDown(Double.MAX_VALUE));
+    accumulator.addAll(
+        new Stats(1L << 53, Double.MAX_VALUE, 0.0, Double.MAX_VALUE, Double.MAX_VALUE));
+    assertThat(accumulator.mean()).isFinite();
+    assertThat(accumulator.mean()).isWithin(ALLOWED_ERROR * Double.MAX_VALUE).of(Double.MAX_VALUE);
+  }
+
   public void testSum() {
     assertThat(emptyAccumulator.sum()).isEqualTo(0.0);
     assertThat(emptyAccumulatorByAddAllEmptyIterable.sum()).isEqualTo(0.0);

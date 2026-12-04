@@ -18,6 +18,7 @@ import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.base.Preconditions.checkState;
 import static com.google.common.math.DoubleUtils.ensureNonNegative;
+import static com.google.common.math.StatsAccumulator.calculateNewMeanFinite;
 import static com.google.common.math.StatsAccumulator.calculateNewMeanNonFinite;
 import static java.lang.Double.NaN;
 import static java.lang.Double.doubleToLongBits;
@@ -494,8 +495,7 @@ public final class Stats implements Serializable {
       double value = values.next().doubleValue();
       count++;
       if (isFinite(value) && isFinite(mean)) {
-        // Art of Computer Programming vol. 2, Knuth, 4.2.2, (15)
-        mean += (value - mean) / count;
+        mean = calculateNewMeanFinite(mean, value, count);
       } else {
         mean = calculateNewMeanNonFinite(mean, value);
       }
@@ -518,8 +518,7 @@ public final class Stats implements Serializable {
     for (int index = 1; index < values.length; index++) {
       double value = values[index];
       if (isFinite(value) && isFinite(mean)) {
-        // Art of Computer Programming vol. 2, Knuth, 4.2.2, (15)
-        mean += (value - mean) / (index + 1);
+        mean = calculateNewMeanFinite(mean, value, index + 1);
       } else {
         mean = calculateNewMeanNonFinite(mean, value);
       }
