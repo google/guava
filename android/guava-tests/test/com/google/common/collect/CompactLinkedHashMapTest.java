@@ -125,8 +125,7 @@ public class CompactLinkedHashMapTest extends TestCase {
     map.put(2, "c");
     map.trimToSize();
     assertThat(map.entries).hasLength(4);
-    assertThat(map.keys).hasLength(4);
-    assertThat(map.values).hasLength(4);
+    assertThat(map.keysAndValues).hasLength(8);
     assertThat(map.links).hasLength(4);
     assertEquals(4, map.size());
     testHasMapEntriesInOrder(map, 1, "a", 4, "b", 3, "d", 2, "c");
@@ -153,15 +152,13 @@ public class CompactLinkedHashMapTest extends TestCase {
     CompactLinkedHashMap<Integer, String> map = CompactLinkedHashMap.create();
     assertThat(map.needsAllocArrays()).isTrue();
     assertThat(map.entries).isNull();
-    assertThat(map.keys).isNull();
-    assertThat(map.values).isNull();
+    assertThat(map.keysAndValues).isNull();
     assertThat(map.links).isNull();
 
     map.put(1, Integer.toString(1));
     assertThat(map.needsAllocArrays()).isFalse();
     assertThat(map.entries).hasLength(CompactHashing.DEFAULT_SIZE);
-    assertThat(map.keys).hasLength(CompactHashing.DEFAULT_SIZE);
-    assertThat(map.values).hasLength(CompactHashing.DEFAULT_SIZE);
+    assertThat(map.keysAndValues).hasLength(CompactHashing.DEFAULT_SIZE * 2);
     assertThat(map.links).hasLength(CompactHashing.DEFAULT_SIZE);
   }
 
@@ -170,16 +167,14 @@ public class CompactLinkedHashMapTest extends TestCase {
       CompactLinkedHashMap<Integer, String> map = CompactLinkedHashMap.createWithExpectedSize(i);
       assertThat(map.needsAllocArrays()).isTrue();
       assertThat(map.entries).isNull();
-      assertThat(map.keys).isNull();
-      assertThat(map.values).isNull();
+      assertThat(map.keysAndValues).isNull();
       assertThat(map.links).isNull();
 
       map.put(1, Integer.toString(1));
       assertThat(map.needsAllocArrays()).isFalse();
       int expectedSize = max(1, i);
       assertThat(map.entries).hasLength(expectedSize);
-      assertThat(map.keys).hasLength(expectedSize);
-      assertThat(map.values).hasLength(expectedSize);
+      assertThat(map.keysAndValues).hasLength(expectedSize * 2);
       assertThat(map.links).hasLength(expectedSize);
     }
   }

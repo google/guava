@@ -122,7 +122,13 @@ class CompactHashMap<K extends @Nullable Object, V extends @Nullable Object>
    */
   private static final int MAX_HASH_BUCKET_LENGTH = 9;
 
-  // The way the `table`, `entries`, `keys`, and `values` arrays work together is as follows.
+  /**
+   * Maximum number of entries in this map so that {@code keysAndValues} (of length {@code 2 *
+   * capacity}) stays within the JVM soft array length limit ({@code Integer.MAX_VALUE - 8}).
+   */
+  private static final int MAX_ENTRIES_CAPACITY = (Integer.MAX_VALUE - 8) >>> 1;
+
+  // The way the `table`, `entries`, and `keysAndValues` arrays work together is as follows.
   //
   // The `table` array always has a size that is a power of 2. The hashcode of a key in the map
   // is masked in order to correspond to the current table size. For example, if the table size
@@ -130,8 +136,9 @@ class CompactHashMap<K extends @Nullable Object, V extends @Nullable Object>
   // If a key hashes to 0x89abcdef the mask reduces it to 0x89abcdef & 0x7f == 0x6f. We'll call this
   // the "short hash".
   //
-  // The `keys`, `values`, and `entries` arrays always have the same size as each other. They can be
-  // seen as fields of an imaginary `Entry` object like this:
+  // The `entries` array has one element per entry, and `keysAndValues` has two interleaved elements
+  // per entry (`keysAndValues[2 * i]` is the key and `keysAndValues[2 * i + 1]` is the value). They
+  // can be seen as fields of an imaginary `Entry` object like this:
   //
   // class Entry {
   //    int hash;
@@ -145,8 +152,9 @@ class CompactHashMap<K extends @Nullable Object, V extends @Nullable Object>
   // in the short hash. We saw that a mask of 0x7f would keep the 7-bit value 0x6f from a full
   // hashcode of 0x89abcdef. The imaginary `hash` value would then be the remaining top 25 bits,
   // 0x89abcd80. To this is added (or'd) the `next` value, which is an index within `entries`
-  // (and therefore within `keys` and `values`) of another entry that has the same short hash
-  // value. In our example, it would be another entry for a key whose short hash is also 0x6f.
+  // (and therefore entry index `i` at `keysAndValues[2 * i]` and `keysAndValues[2 * i + 1]`) of
+  // another entry that has the same short hash value. In our example, it would be another entry for
+  // a key whose short hash is also 0x6f.
   //
   // Essentially, then, `table[h]` gives us the start of a linked list in `entries`, where every
   // element of the list has the short hash value h.
@@ -157,10 +165,10 @@ class CompactHashMap<K extends @Nullable Object, V extends @Nullable Object>
   // short hash. But 0 is also a valid index in `entries`, so we add 1 to these indices before
   // putting them in `table` or in `next` bits, and subtract 1 again when we need an index value.
   //
-  // The elements of `keys`, `values`, and `entries` are added sequentially, so that elements 0 to
+  // The elements of `entries` and `keysAndValues` are added sequentially, so that entries 0 to
   // `size() - 1` are used and remaining elements are not. This makes iteration straightforward.
-  // Removing an entry generally involves moving the last element of each array to where the removed
-  // entry was, and adjusting index links accordingly.
+  // Removing an entry generally involves moving the last entry to where the removed entry was, and
+  // adjusting index links accordingly.
 
   /**
    * The hashtable object. This can be either:
@@ -170,7 +178,7 @@ class CompactHashMap<K extends @Nullable Object, V extends @Nullable Object>
    *       CompactHashing.createTable, whose values are either
    *       <ul>
    *         <li>UNSET, meaning "null pointer"
-   *         <li>one plus an index into the keys, values, and entries arrays
+   *         <li>one plus an index into the entries array (and half the index into keysAndValues)
    *       </ul>
    *   <li>another java.util.Map delegate implementation. In most modern JDKs, normal java.util hash
    *       collections intelligently fall back to a binary search tree if hash table collisions are
@@ -201,16 +209,11 @@ class CompactHashMap<K extends @Nullable Object, V extends @Nullable Object>
   @VisibleForTesting transient int @Nullable [] entries;
 
   /**
-   * The keys of the entries in the map, in the range of [0, size()). The keys in [size(),
-   * keys.length) are all {@code null}.
+   * Interleaved keys and values of the entries in the map, with key {@code i} at index {@code 2 *
+   * i} and value {@code i} at index {@code 2 * i + 1} for {@code i} in {@code [0, size())}.
+   * Elements in {@code [2 * size(), keysAndValues.length)} are all {@code null}.
    */
-  @VisibleForTesting transient @Nullable Object @Nullable [] keys;
-
-  /**
-   * The values of the entries in the map, in the range of [0, size()). The values in [size(),
-   * values.length) are all {@code null}.
-   */
-  @VisibleForTesting transient @Nullable Object @Nullable [] values;
+  @VisibleForTesting transient @Nullable Object @Nullable [] keysAndValues;
 
   /**
    * Keeps track of metadata like the number of hash table bits and modifications of this data
@@ -248,7 +251,7 @@ class CompactHashMap<K extends @Nullable Object, V extends @Nullable Object>
     Preconditions.checkArgument(expectedSize >= 0, "Expected size must be >= 0");
 
     // Save expectedSize for use in allocArrays()
-    this.metadata = Ints.constrainToRange(expectedSize, 1, CompactHashing.MAX_SIZE);
+    this.metadata = Ints.constrainToRange(expectedSize, 1, MAX_ENTRIES_CAPACITY);
   }
 
   /** Returns whether arrays need to be allocated. */
@@ -267,8 +270,7 @@ class CompactHashMap<K extends @Nullable Object, V extends @Nullable Object>
     setHashTableMask(buckets - 1);
 
     this.entries = new int[expectedSize];
-    this.keys = new Object[expectedSize];
-    this.values = new Object[expectedSize];
+    this.keysAndValues = new Object[expectedSize << 1];
 
     return expectedSize;
   }
@@ -294,8 +296,7 @@ class CompactHashMap<K extends @Nullable Object, V extends @Nullable Object>
     }
     this.table = newDelegate;
     this.entries = null;
-    this.keys = null;
-    this.values = null;
+    this.keysAndValues = null;
     incrementModCount();
     return newDelegate;
   }
@@ -335,8 +336,7 @@ class CompactHashMap<K extends @Nullable Object, V extends @Nullable Object>
       return delegate.put(key, value);
     }
     int[] entries = requireEntries();
-    @Nullable Object[] keys = requireKeys();
-    @Nullable Object[] values = requireValues();
+    @Nullable Object[] keysAndValues = requireKeysAndValues();
 
     int newEntryIndex = this.size; // current size, and pointer to the entry to be appended
     int newSize = newEntryIndex + 1;
@@ -345,6 +345,7 @@ class CompactHashMap<K extends @Nullable Object, V extends @Nullable Object>
     int tableIndex = hash & mask;
     int next = CompactHashing.tableGet(requireTable(), tableIndex);
     if (next == UNSET) { // uninitialized bucket
+      resizeMeMaybe(newSize);
       if (newSize > mask) {
         // Resize and add new entry
         mask = resizeTable(mask, CompactHashing.newCapacity(mask), hash, newEntryIndex);
@@ -360,11 +361,12 @@ class CompactHashMap<K extends @Nullable Object, V extends @Nullable Object>
         entryIndex = next - 1;
         entry = entries[entryIndex];
         if (CompactHashing.getHashPrefix(entry, mask) == hashPrefix
-            && Objects.equals(key, keys[entryIndex])) {
+            && Objects.equals(key, keysAndValues[entryIndex << 1])) {
+          int valueIndex = (entryIndex << 1) + 1;
           @SuppressWarnings("unchecked") // known to be a V
-          V oldValue = (V) values[entryIndex];
+          V oldValue = (V) keysAndValues[valueIndex];
 
-          values[entryIndex] = value;
+          keysAndValues[valueIndex] = value;
           accessEntry(entryIndex);
           return oldValue;
         }
@@ -376,14 +378,14 @@ class CompactHashMap<K extends @Nullable Object, V extends @Nullable Object>
         return convertToHashFloodingResistantImplementation().put(key, value);
       }
 
+      resizeMeMaybe(newSize);
       if (newSize > mask) {
         // Resize and add new entry
         mask = resizeTable(mask, CompactHashing.newCapacity(mask), hash, newEntryIndex);
       } else {
-        entries[entryIndex] = CompactHashing.maskCombine(entry, newEntryIndex + 1, mask);
+        setEntry(entryIndex, CompactHashing.maskCombine(entry, newEntryIndex + 1, mask));
       }
     }
-    resizeMeMaybe(newSize);
     insertEntry(newEntryIndex, key, value, hash, mask);
     this.size = newSize;
     incrementModCount();
@@ -396,16 +398,21 @@ class CompactHashMap<K extends @Nullable Object, V extends @Nullable Object>
   void insertEntry(
       int entryIndex, @ParametricNullness K key, @ParametricNullness V value, int hash, int mask) {
     this.setEntry(entryIndex, CompactHashing.maskCombine(hash, UNSET, mask));
-    this.setKey(entryIndex, key);
-    this.setValue(entryIndex, value);
+    @Nullable Object[] keysAndValues = requireKeysAndValues();
+    int kvIndex = entryIndex << 1;
+    keysAndValues[kvIndex] = key;
+    keysAndValues[kvIndex + 1] = value;
   }
 
   /** Resizes the entries storage if necessary. */
   private void resizeMeMaybe(int newSize) {
     int entriesSize = requireEntries().length;
     if (newSize > entriesSize) {
+      if (newSize > MAX_ENTRIES_CAPACITY) {
+        throw new OutOfMemoryError("Required array size too large");
+      }
       // 1.5x but round up to nearest odd (this is optimal for memory consumption on Android)
-      int newCapacity = min(CompactHashing.MAX_SIZE, (entriesSize + max(1, entriesSize >>> 1)) | 1);
+      int newCapacity = min(MAX_ENTRIES_CAPACITY, (entriesSize + max(1, entriesSize >>> 1)) | 1);
       if (newCapacity != entriesSize) {
         resizeEntries(newCapacity);
       }
@@ -418,8 +425,7 @@ class CompactHashMap<K extends @Nullable Object, V extends @Nullable Object>
    */
   void resizeEntries(int newCapacity) {
     this.entries = Arrays.copyOf(requireEntries(), newCapacity);
-    this.keys = Arrays.copyOf(requireKeys(), newCapacity);
-    this.values = Arrays.copyOf(requireValues(), newCapacity);
+    this.keysAndValues = Arrays.copyOf(requireKeysAndValues(), newCapacity << 1);
   }
 
   @CanIgnoreReturnValue
@@ -436,7 +442,7 @@ class CompactHashMap<K extends @Nullable Object, V extends @Nullable Object>
     int[] entries = requireEntries();
 
     // Loop over `oldTable` to construct its replacement, ``newTable`. The entries do not move, so
-    // the `keys` and `values` arrays do not need to change. But because the "short hash" now has a
+    // the `keysAndValues` array does not need to change. But because the "short hash" now has a
     // different number of bits, we must rewrite each element of `entries` so that its contribution
     // to the full hashcode reflects the change, and so that its `next` link corresponds to the new
     // linked list of entries with the new short hash.
@@ -537,14 +543,14 @@ class CompactHashMap<K extends @Nullable Object, V extends @Nullable Object>
     }
     int mask = hashTableMask();
     int index =
-        CompactHashing.remove(
+        CompactHashing.removeFromMap(
             key,
             /* value= */ null,
+            /* checkValue= */ false,
             mask,
             requireTable(),
             requireEntries(),
-            requireKeys(),
-            /* values= */ null);
+            requireKeysAndValues());
     if (index == -1) {
       return NOT_FOUND;
     }
@@ -564,16 +570,17 @@ class CompactHashMap<K extends @Nullable Object, V extends @Nullable Object>
   void moveLastEntry(int dstIndex, int mask) {
     Object table = requireTable();
     int[] entries = requireEntries();
-    @Nullable Object[] keys = requireKeys();
-    @Nullable Object[] values = requireValues();
+    @Nullable Object[] keysAndValues = requireKeysAndValues();
     int srcIndex = size() - 1;
+    int dstKvIndex = dstIndex << 1;
     if (dstIndex < srcIndex) {
       // move last entry to deleted spot
-      Object key = keys[srcIndex];
-      keys[dstIndex] = key;
-      values[dstIndex] = values[srcIndex];
-      keys[srcIndex] = null;
-      values[srcIndex] = null;
+      int srcKvIndex = srcIndex << 1;
+      Object key = keysAndValues[srcKvIndex];
+      keysAndValues[dstKvIndex] = key;
+      keysAndValues[dstKvIndex + 1] = keysAndValues[srcKvIndex + 1];
+      keysAndValues[srcKvIndex] = null;
+      keysAndValues[srcKvIndex + 1] = null;
 
       // move the last entry to the removed spot, just like we moved the element
       entries[dstIndex] = entries[srcIndex];
@@ -599,8 +606,8 @@ class CompactHashMap<K extends @Nullable Object, V extends @Nullable Object>
         entries[entryIndex] = CompactHashing.maskCombine(entry, dstIndex + 1, mask);
       }
     } else {
-      keys[dstIndex] = null;
-      values[dstIndex] = null;
+      keysAndValues[dstKvIndex] = null;
+      keysAndValues[dstKvIndex + 1] = null;
       entries[dstIndex] = 0;
     }
   }
@@ -779,14 +786,14 @@ class CompactHashMap<K extends @Nullable Object, V extends @Nullable Object>
         }
         int mask = hashTableMask();
         int index =
-            CompactHashing.remove(
+            CompactHashing.removeFromMap(
                 entry.getKey(),
                 entry.getValue(),
+                /* checkValue= */ true,
                 mask,
                 requireTable(),
                 requireEntries(),
-                requireKeys(),
-                requireValues());
+                requireKeysAndValues());
         if (index == -1) {
           return false;
         }
@@ -975,14 +982,12 @@ class CompactHashMap<K extends @Nullable Object, V extends @Nullable Object>
     incrementModCount();
     Map<K, V> delegate = delegateOrNull();
     if (delegate != null) {
-      metadata =
-          Ints.constrainToRange(size(), CompactHashing.DEFAULT_SIZE, CompactHashing.MAX_SIZE);
+      metadata = Ints.constrainToRange(size(), CompactHashing.DEFAULT_SIZE, MAX_ENTRIES_CAPACITY);
       delegate.clear(); // invalidate any iterators left over!
       table = null;
       size = 0;
     } else {
-      Arrays.fill(requireKeys(), 0, size, null);
-      Arrays.fill(requireValues(), 0, size, null);
+      Arrays.fill(requireKeysAndValues(), 0, size << 1, null);
       CompactHashing.tableClear(requireTable());
       Arrays.fill(requireEntries(), 0, size, 0);
       this.size = 0;
@@ -1039,12 +1044,8 @@ class CompactHashMap<K extends @Nullable Object, V extends @Nullable Object>
     return requireNonNull(entries);
   }
 
-  private @Nullable Object[] requireKeys() {
-    return requireNonNull(keys);
-  }
-
-  private @Nullable Object[] requireValues() {
-    return requireNonNull(values);
+  private @Nullable Object[] requireKeysAndValues() {
+    return requireNonNull(keysAndValues);
   }
 
   /*
@@ -1052,29 +1053,25 @@ class CompactHashMap<K extends @Nullable Object, V extends @Nullable Object>
    * met *and* the index is less than size().
    *
    * (The above explains when these methods are safe from a `nullness` perspective. From an
-   * `unchecked` perspective, they're safe because we put only K/V elements into each array.)
+   * `unchecked` perspective, they're safe because we put only K/V elements into the array.)
    */
 
   @SuppressWarnings("unchecked")
   private K key(int i) {
-    return (K) requireKeys()[i];
+    return (K) requireKeysAndValues()[i << 1];
   }
 
   @SuppressWarnings("unchecked")
   private V value(int i) {
-    return (V) requireValues()[i];
+    return (V) requireKeysAndValues()[(i << 1) + 1];
   }
 
   private int entry(int i) {
     return requireEntries()[i];
   }
 
-  private void setKey(int i, K key) {
-    requireKeys()[i] = key;
-  }
-
   private void setValue(int i, V value) {
-    requireValues()[i] = value;
+    requireKeysAndValues()[(i << 1) + 1] = value;
   }
 
   private void setEntry(int i, int value) {
