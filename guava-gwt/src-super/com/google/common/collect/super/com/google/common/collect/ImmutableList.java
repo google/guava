@@ -20,6 +20,7 @@ import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.collect.ObjectArrays.checkElementsNotNull;
 
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
+import com.google.errorprone.annotations.DoNotCall;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -113,9 +114,11 @@ public abstract class ImmutableList<E> extends ImmutableCollection<E>
   }
 
   /** ImmutableList.of API that is friendly to use from JavaScript. */
+  @DoNotCall("Only for JavaScript calls; use ImmutableList.of or copyOf from Java.")
   @JsMethod(name = "of")
   static <E> ImmutableList<E> jsOf(E... elements) {
-    return copyOf(elements);
+    // Forward directly as we don't need defensive copy for JavaScript calls.
+    return construct(elements);
   }
 
   public static <E> ImmutableList<E> copyOf(Iterable<? extends E> elements) {
@@ -149,12 +152,16 @@ public abstract class ImmutableList<E> extends ImmutableCollection<E>
   }
 
   private static <E> ImmutableList<E> copyFromCollection(Collection<? extends E> collection) {
-    Object[] elements = collection.toArray();
+    return construct(collection.toArray());
+  }
+
+  /** Views the array as an immutable list. Checks for nulls; does not copy. */
+  private static <E> ImmutableList<E> construct(Object[] elements) {
     switch (elements.length) {
       case 0:
         return of();
       case 1:
-        @SuppressWarnings("unchecked") // safe because it came from `collection`
+        @SuppressWarnings("unchecked") // caller is responsible for getting this right
         E element = (E) elements[0];
         return of(element);
       default:
