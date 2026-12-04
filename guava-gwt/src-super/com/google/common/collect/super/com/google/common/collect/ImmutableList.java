@@ -166,7 +166,7 @@ public abstract class ImmutableList<E> extends ImmutableCollection<E>
       default:
         @SuppressWarnings("unchecked")
         List<E> castedList = (List<E>) list;
-        return new RegularImmutableList<E>(castedList);
+        return RegularImmutableList.unsafeWrap(castedList);
     }
   }
 
@@ -186,7 +186,7 @@ public abstract class ImmutableList<E> extends ImmutableCollection<E>
       default:
         @SuppressWarnings("unchecked") // caller is responsible for getting this right
         E[] castedArray = (E[]) elements;
-        return new RegularImmutableList<E>(Arrays.asList(castedArray));
+        return RegularImmutableList.unsafeWrap(Arrays.asList(castedArray));
     }
   }
 

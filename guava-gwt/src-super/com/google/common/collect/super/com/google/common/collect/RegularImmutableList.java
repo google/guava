@@ -17,7 +17,6 @@
 package com.google.common.collect;
 
 import static java.util.Collections.emptyList;
-import static java.util.Collections.unmodifiableList;
 
 import java.util.List;
 
@@ -29,15 +28,15 @@ import java.util.List;
 final class RegularImmutableList<E> extends ForwardingImmutableList<E> {
   static final ImmutableList<Object> EMPTY = new RegularImmutableList<Object>(emptyList());
 
-  private final List<E> delegate;
-
-  RegularImmutableList(List<E> delegate) {
-    // TODO(cpovirk): avoid redundant unmodifiableList wrapping
-    this.delegate = unmodifiableList(delegate);
+  /**
+   * Wraps {@code delegate} without copying or wrapping in {@code Collections.unmodifiableList}.
+   * Callers must ensure {@code delegate} is not mutated after passing it here.
+   */
+  static <E> RegularImmutableList<E> unsafeWrap(List<E> delegate) {
+    return new RegularImmutableList<E>(delegate);
   }
 
-  @Override
-  List<E> delegateList() {
-    return delegate;
+  private RegularImmutableList(List<E> delegate) {
+    super(delegate);
   }
 }

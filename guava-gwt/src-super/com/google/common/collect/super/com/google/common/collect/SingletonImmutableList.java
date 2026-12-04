@@ -19,24 +19,16 @@ package com.google.common.collect;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static java.util.Collections.singletonList;
 
-import java.util.List;
-
 /**
  * GWT emulated version of {@link SingletonImmutableList}.
  *
  * @author Hayward Chan
  */
 final class SingletonImmutableList<E> extends ForwardingImmutableList<E> {
-  private final transient List<E> delegate;
   private final E element;
 
   SingletonImmutableList(E element) {
-    this.delegate = singletonList(checkNotNull(element));
+    super(singletonList(checkNotNull(element)));
     this.element = element;
-  }
-
-  @Override
-  List<E> delegateList() {
-    return delegate;
   }
 }

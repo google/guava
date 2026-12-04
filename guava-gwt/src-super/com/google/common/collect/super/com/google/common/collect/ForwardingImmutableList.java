@@ -16,6 +16,8 @@
 
 package com.google.common.collect;
 
+import static com.google.common.base.Preconditions.checkNotNull;
+
 import java.util.Collection;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -27,79 +29,82 @@ import org.jspecify.annotations.Nullable;
  */
 abstract class ForwardingImmutableList<E> extends ImmutableList<E> {
 
-  ForwardingImmutableList() {}
+  private final List<E> delegate;
 
-  abstract List<E> delegateList();
+  ForwardingImmutableList(List<E> delegate) {
+    checkNotNull(delegate);
+    this.delegate = delegate;
+  }
 
   @Override
   public int indexOf(@Nullable Object object) {
-    return delegateList().indexOf(object);
+    return delegate.indexOf(object);
   }
 
   @Override
   public int lastIndexOf(@Nullable Object object) {
-    return delegateList().lastIndexOf(object);
+    return delegate.lastIndexOf(object);
   }
 
   @Override
   public E get(int index) {
-    return delegateList().get(index);
+    return delegate.get(index);
   }
 
   @Override
   public ImmutableList<E> subList(int fromIndex, int toIndex) {
-    return unsafeDelegateList(delegateList().subList(fromIndex, toIndex));
+    return unsafeDelegateList(delegate.subList(fromIndex, toIndex));
   }
 
   @Override
   public Object[] toArray() {
     // Note that ArrayList.toArray() doesn't work here because it returns E[]
     // instead of Object[].
-    return delegateList().toArray(new Object[size()]);
+    return delegate.toArray(new Object[size()]);
   }
 
   @Override
   public boolean equals(@Nullable Object obj) {
-    return delegateList().equals(obj);
+    return delegate.equals(obj);
   }
 
   @Override
   public int hashCode() {
-    return delegateList().hashCode();
+    return delegate.hashCode();
   }
 
   @Override
   public UnmodifiableIterator<E> iterator() {
-    return Iterators.unmodifiableIterator(delegateList().iterator());
+    return Iterators.unmodifiableIterator(delegate.iterator());
   }
 
   @Override
   public boolean contains(@Nullable Object object) {
-    return object != null && delegateList().contains(object);
+    return object != null && delegate.contains(object);
   }
 
   @Override
   public boolean containsAll(Collection<?> targets) {
-    return delegateList().containsAll(targets);
+    return delegate.containsAll(targets);
   }
 
   @Override
   public int size() {
-    return delegateList().size();
+    return delegate.size();
   }
 
   @Override
   public boolean isEmpty() {
-    return delegateList().isEmpty();
+    return delegate.isEmpty();
   }
 
   @Override
   public <T extends @Nullable Object> T[] toArray(T[] other) {
-    return delegateList().toArray(other);
+    return delegate.toArray(other);
   }
 
   @Override
   public String toString() {
-    return delegateList().toString();
+    return delegate.toString();
   }
 }
