@@ -208,10 +208,14 @@ public final class StatsAccumulator {
         double newMean = mean + delta * otherCount / count;
         if (!isFinite(newMean)) {
           // The difference or its product with the count overflowed, although the new mean, which
-          // lies between the two finite means, cannot. Weighting each mean first avoids that.
+          // lies between the two finite means, cannot. If the difference is finite, scaling it by
+          // the weight (at most 1) first keeps the result between the two means. Otherwise the
+          // means have opposite signs, so weighting each mean first cannot overflow.
           newMean =
-              mean * ((double) (count - otherCount) / count)
-                  + otherMean * ((double) otherCount / count);
+              isFinite(delta)
+                  ? mean + delta * ((double) otherCount / count)
+                  : mean * ((double) (count - otherCount) / count)
+                      + otherMean * ((double) otherCount / count);
         }
         mean = newMean;
         sumOfSquaresOfDeltas += otherSumOfSquaresOfDeltas + delta * (otherMean - mean) * otherCount;

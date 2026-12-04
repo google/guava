@@ -314,6 +314,17 @@ public class StatsAccumulatorTest extends TestCase {
     assertThat(accumulator.mean()).isWithin(ALLOWED_ERROR * 1e300).of(1e300);
   }
 
+  public void testMean_mergeWithLargeCountNearMaxValue() {
+    // Both means are near Double.MAX_VALUE with the same sign, and the merged count is large
+    // enough that otherCount / count rounds to 1.0.
+    StatsAccumulator accumulator = new StatsAccumulator();
+    accumulator.add(Math.nextDown(Double.MAX_VALUE));
+    accumulator.addAll(
+        new Stats(1L << 53, Double.MAX_VALUE, 0.0, Double.MAX_VALUE, Double.MAX_VALUE));
+    assertThat(accumulator.mean()).isFinite();
+    assertThat(accumulator.mean()).isWithin(ALLOWED_ERROR * Double.MAX_VALUE).of(Double.MAX_VALUE);
+  }
+
   public void testSum() {
     assertThat(emptyAccumulator.sum()).isEqualTo(0.0);
     assertThat(emptyAccumulatorByAddAllEmptyIterable.sum()).isEqualTo(0.0);
