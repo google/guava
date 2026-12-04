@@ -976,8 +976,8 @@ public final class ImmutableSortedMap<K, V> extends ImmutableMap<K, V>
   }
 
   /**
-   * This method returns a {@code ImmutableSortedMap}, consisting of the entries whose keys are less
-   * than {@code toKey}.
+   * This method returns an {@code ImmutableSortedMap}, consisting of the entries whose keys are
+   * less than {@code toKey}.
    *
    * <p>The {@link SortedMap#headMap} documentation states that a submap of a submap throws an
    * {@link IllegalArgumentException} if passed a {@code toKey} greater than an earlier {@code
@@ -990,8 +990,8 @@ public final class ImmutableSortedMap<K, V> extends ImmutableMap<K, V>
   }
 
   /**
-   * This method returns a {@code ImmutableSortedMap}, consisting of the entries whose keys are less
-   * than (or equal to, if {@code inclusive}) {@code toKey}.
+   * This method returns an {@code ImmutableSortedMap}, consisting of the entries whose keys are
+   * less than (or equal to, if {@code inclusive}) {@code toKey}.
    *
    * <p>The {@link SortedMap#headMap} documentation states that a submap of a submap throws an
    * {@link IllegalArgumentException} if passed a {@code toKey} greater than an earlier {@code
@@ -1006,7 +1006,7 @@ public final class ImmutableSortedMap<K, V> extends ImmutableMap<K, V>
   }
 
   /**
-   * This method returns a {@code ImmutableSortedMap}, consisting of the entries whose keys ranges
+   * This method returns an {@code ImmutableSortedMap}, consisting of the entries whose keys range
    * from {@code fromKey}, inclusive, to {@code toKey}, exclusive.
    *
    * <p>The {@link SortedMap#subMap} documentation states that a submap of a submap throws an {@link
@@ -1021,7 +1021,7 @@ public final class ImmutableSortedMap<K, V> extends ImmutableMap<K, V>
   }
 
   /**
-   * This method returns a {@code ImmutableSortedMap}, consisting of the entries whose keys ranges
+   * This method returns an {@code ImmutableSortedMap}, consisting of the entries whose keys range
    * from {@code fromKey} to {@code toKey}, inclusive or exclusive as indicated by the boolean
    * flags.
    *
@@ -1047,8 +1047,8 @@ public final class ImmutableSortedMap<K, V> extends ImmutableMap<K, V>
   }
 
   /**
-   * This method returns a {@code ImmutableSortedMap}, consisting of the entries whose keys are
-   * greater than or equals to {@code fromKey}.
+   * This method returns an {@code ImmutableSortedMap}, consisting of the entries whose keys are
+   * greater than or equal to {@code fromKey}.
    *
    * <p>The {@link SortedMap#tailMap} documentation states that a submap of a submap throws an
    * {@link IllegalArgumentException} if passed a {@code fromKey} less than an earlier {@code
@@ -1061,7 +1061,7 @@ public final class ImmutableSortedMap<K, V> extends ImmutableMap<K, V>
   }
 
   /**
-   * This method returns a {@code ImmutableSortedMap}, consisting of the entries whose keys are
+   * This method returns an {@code ImmutableSortedMap}, consisting of the entries whose keys are
    * greater than (or equal to, if {@code inclusive}) {@code fromKey}.
    *
    * <p>The {@link SortedMap#tailMap} documentation states that a submap of a submap throws an

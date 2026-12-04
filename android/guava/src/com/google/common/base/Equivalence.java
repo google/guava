@@ -91,7 +91,7 @@ public abstract class Equivalence<T> {
   protected abstract boolean doEquivalent(T a, T b);
 
   /**
-   * <i>May</i> return {@code true} if {@code object} is a {@code Equivalence} that behaves
+   * <i>May</i> return {@code true} if {@code object} is an {@code Equivalence} that behaves
    * identically to this equivalence.
    *
    * <p><b>Warning: do not depend</b> on the behavior of this method.

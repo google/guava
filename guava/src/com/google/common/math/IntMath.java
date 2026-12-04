@@ -621,7 +621,7 @@ public final class IntMath {
 
   /**
    * Returns {@code n!}, that is, the product of the first {@code n} positive integers, {@code 1} if
-   * {@code n == 0}, or {@link Integer#MAX_VALUE} if the result does not fit in a {@code int}.
+   * {@code n == 0}, or {@link Integer#MAX_VALUE} if the result does not fit in an {@code int}.
    *
    * @throws IllegalArgumentException if {@code n < 0}
    */

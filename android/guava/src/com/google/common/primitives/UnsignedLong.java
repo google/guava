@@ -89,8 +89,8 @@ public final class UnsignedLong extends Number implements Comparable<UnsignedLon
   }
 
   /**
-   * Returns a {@code UnsignedLong} representing the same value as the specified {@code BigInteger}.
-   * This is the inverse operation of {@link #bigIntegerValue()}.
+   * Returns an {@code UnsignedLong} representing the same value as the specified {@code
+   * BigInteger}. This is the inverse operation of {@link #bigIntegerValue()}.
    *
    * @throws IllegalArgumentException if {@code value} is negative or {@code value >= 2^64}
    */

@@ -256,7 +256,7 @@ public final class ServiceManager implements ServiceManagerBridge {
    * documentation.
    *
    * @param listener the listener to run when the manager changes state
-   * @param executor the executor in which the listeners callback methods will be run.
+   * @param executor the executor in which the listener's callback methods will be run.
    */
   public void addListener(Listener listener, Executor executor) {
     state.addListener(listener, executor);
