@@ -534,6 +534,33 @@ public class StatsTest extends TestCase {
         .of(LONG_MANY_VALUES_MEAN);
   }
 
+  public void testMeanOf_largeValuesOfOppositeSigns() {
+    // The difference between two finite values of opposite signs can overflow to infinity even
+    // though their mean is finite.
+    assertThat(Stats.meanOf(Double.MAX_VALUE, -Double.MAX_VALUE)).isEqualTo(0.0);
+    assertThat(Stats.meanOf(-Double.MAX_VALUE, Double.MAX_VALUE)).isEqualTo(0.0);
+    assertThat(Stats.meanOf(ImmutableList.of(Double.MAX_VALUE, -Double.MAX_VALUE))).isEqualTo(0.0);
+    assertThat(Stats.meanOf(ImmutableList.of(Double.MAX_VALUE, -Double.MAX_VALUE).iterator()))
+        .isEqualTo(0.0);
+    assertThat(Stats.meanOf(Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE))
+        .isWithin(ALLOWED_ERROR * Double.MAX_VALUE)
+        .of(-Double.MAX_VALUE / 3);
+    // Once the running mean is finite again, later values must still be taken into account.
+    assertThat(Stats.meanOf(Double.MAX_VALUE, -Double.MAX_VALUE, 0.0, 0.0)).isEqualTo(0.0);
+  }
+
+  public void testMean_largeValuesOfOppositeSigns() {
+    assertThat(Stats.of(Double.MAX_VALUE, -Double.MAX_VALUE).mean()).isEqualTo(0.0);
+    assertThat(Stats.of(-Double.MAX_VALUE, Double.MAX_VALUE).mean()).isEqualTo(0.0);
+    assertThat(Stats.of(ImmutableList.of(Double.MAX_VALUE, -Double.MAX_VALUE)).mean())
+        .isEqualTo(0.0);
+    assertThat(Stats.of(Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE).mean())
+        .isWithin(ALLOWED_ERROR * Double.MAX_VALUE)
+        .of(-Double.MAX_VALUE / 3);
+    assertThat(Stats.of(Double.MAX_VALUE, -Double.MAX_VALUE).populationVariance())
+        .isPositiveInfinity();
+  }
+
   public void testToByteArrayAndFromByteArrayRoundTrip() {
     for (Stats stats : ALL_STATS) {
       byte[] statsByteArray = stats.toByteArray();

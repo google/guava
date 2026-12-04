@@ -64,7 +64,7 @@ public final class StatsAccumulator {
       if (isFinite(value) && isFinite(mean)) {
         // Art of Computer Programming vol. 2, Knuth, 4.2.2, (15) and (16)
         double delta = value - mean;
-        mean += delta / count;
+        mean = calculateNewMeanFinite(mean, value, count);
         sumOfSquaresOfDeltas += delta * (value - mean);
       } else {
         mean = calculateNewMeanNonFinite(mean, value);
@@ -205,7 +205,15 @@ public final class StatsAccumulator {
       if (isFinite(mean) && isFinite(otherMean)) {
         // This is a generalized version of the calculation in add(double) above.
         double delta = otherMean - mean;
-        mean += delta * otherCount / count;
+        double newMean = mean + delta * otherCount / count;
+        if (!isFinite(newMean)) {
+          // The difference or its product with the count overflowed, although the new mean, which
+          // lies between the two finite means, cannot. Weighting each mean first avoids that.
+          newMean =
+              mean * ((double) (count - otherCount) / count)
+                  + otherMean * ((double) otherCount / count);
+        }
+        mean = newMean;
         sumOfSquaresOfDeltas += otherSumOfSquaresOfDeltas + delta * (otherMean - mean) * otherCount;
       } else {
         mean = calculateNewMeanNonFinite(mean, otherMean);
@@ -395,6 +403,25 @@ public final class StatsAccumulator {
 
   double sumOfSquaresOfDeltas() {
     return sumOfSquaresOfDeltas;
+  }
+
+  /**
+   * Calculates the new value for the accumulated mean when a value is added, in the case where both
+   * the previous mean and the value are finite. {@code count} is the number of values including the
+   * new one.
+   */
+  static double calculateNewMeanFinite(double previousMean, double value, long count) {
+    double delta = value - previousMean;
+    if (isFinite(delta)) {
+      // Art of Computer Programming vol. 2, Knuth, 4.2.2, (15)
+      return previousMean + delta / count;
+    }
+    /*
+     * The difference overflows only if the previous mean and the value are large and of opposite
+     * signs. The new mean lies between them, so it is finite, and dividing each of them by the count
+     * before subtracting avoids the overflow.
+     */
+    return previousMean + (value / count - previousMean / count);
   }
 
   /**
