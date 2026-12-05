@@ -28,7 +28,8 @@ import com.google.errorprone.annotations.InlineMe;
 
 /**
  * A {@link ValueGraph} whose elements and structural relationships will never change. Instances of
- * this class may be obtained with {@link #copyOf(ValueGraph)}.
+ * this class may be obtained with a {@link Builder} (via {@link ValueGraphBuilder#immutable}) or
+ * {@link #copyOf(ValueGraph)}.
  *
  * <p>See the Guava User's Guide's <a
  * href="https://github.com/google/guava/wiki/GraphsExplained#immutable-implementations">discussion
@@ -105,7 +106,7 @@ public final class ImmutableValueGraph<N, V> extends StandardValueGraph<N, V> {
 
   /**
    * A builder for creating {@link ImmutableValueGraph} instances, especially {@code static final}
-   * graphs. To create an instance, use {@link ValueGraphBuilder#immutable}. Example:
+   * graphs. To create a {@code Builder}, use {@link ValueGraphBuilder#immutable}. Example:
    *
    * {@snippet :
    * static final ImmutableValueGraph<City, Distance> CITY_ROAD_DISTANCE_GRAPH =
