@@ -16,6 +16,7 @@ package com.google.common.util.concurrent;
 
 import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
+import static com.google.common.base.Throwables.throwIfUnchecked;
 import static com.google.common.collect.Lists.newArrayListWithCapacity;
 import static com.google.common.util.concurrent.Callables.threadRenaming;
 import static com.google.common.util.concurrent.Internal.toNanosSaturated;
@@ -41,6 +42,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.Delayed;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
@@ -450,14 +452,18 @@ public final class MoreExecutors {
   }
 
   /**
-   * Creates an {@link ExecutorService} whose {@code submit} and {@code invokeAll} methods submit
-   * {@link ListenableFutureTask} instances to the given delegate executor. Those methods, as well
-   * as {@code execute} and {@code invokeAny}, are implemented in terms of calls to {@code
-   * delegate.execute}. All other methods are forwarded unchanged to the delegate. This implies that
-   * the returned {@code ListeningExecutorService} never calls the delegate's {@code submit}, {@code
-   * invokeAll}, and {@code invokeAny} methods, so any special handling of tasks must be implemented
-   * in the delegate's {@code execute} method or by wrapping the returned {@code
-   * ListeningExecutorService}.
+   * Creates a {@link ListeningExecutorService} whose {@code submit}, {@code invokeAll}, and {@code
+   * invokeAny} methods submit individual tasks through {@link ExecutorService#submit(Runnable)
+   * delegate.submit(Runnable)}. When cancellation succeeds, the listenable task handles any
+   * requested interruption of its runner. The decorator also calls {@code cancel(false)} on the
+   * delegate's future once available, so the delegate can release resources such as a queue entry.
+   * The delegate may already have completed the task or may decline cancellation.
+   *
+   * <p>The {@code execute} method passes its runnable directly to {@code delegate.execute}.
+   * Shutdown and termination methods are forwarded to the delegate. In particular, {@code
+   * shutdownNow()} returns the delegate's queued tasks. These may differ from the listenable
+   * futures returned to callers. A listenable future can remain pending after its drained task is
+   * cancelled. To cancel that future, cancel it directly.
    *
    * <p>If the delegate executor was already an instance of {@code ListeningExecutorService}, it is
    * returned untouched, and the rest of this documentation does not apply.
@@ -474,14 +480,9 @@ public final class MoreExecutors {
   }
 
   /**
-   * Creates a {@link ScheduledExecutorService} whose {@code submit} and {@code invokeAll} methods
-   * submit {@link ListenableFutureTask} instances to the given delegate executor. Those methods, as
-   * well as {@code execute} and {@code invokeAny}, are implemented in terms of calls to {@code
-   * delegate.execute}. All other methods are forwarded unchanged to the delegate. This implies that
-   * the returned {@code ListeningScheduledExecutorService} never calls the delegate's {@code
-   * submit}, {@code invokeAll}, and {@code invokeAny} methods, so any special handling of tasks
-   * must be implemented in the delegate's {@code execute} method or by wrapping the returned {@code
-   * ListeningScheduledExecutorService}.
+   * Creates a {@link ListeningScheduledExecutorService} with the submission and execution behavior
+   * of {@link #listeningDecorator(ExecutorService)}. The scheduling methods use the corresponding
+   * methods of the delegate and return {@link ListenableScheduledFuture} instances.
    *
    * <p>If the delegate executor was already an instance of {@code
    * ListeningScheduledExecutorService}, it is returned untouched, and the rest of this
@@ -530,11 +531,127 @@ public final class MoreExecutors {
       return delegate.shutdownNow();
     }
 
-    /*
-     * TODO(user): In addition to overriding `execute`, also
-     * override the `Future`-returning methods of `ExecutorService` to propagate cancellation from
-     * our `TrustedListenableFutureTask` to a `Future` returned by the delegate executor?
-     */
+    @Override
+    public final ListenableFuture<?> submit(Runnable task) {
+      return submit(task, null);
+    }
+
+    @Override
+    public final <T extends @Nullable Object> ListenableFuture<T> submit(
+        Runnable task, @ParametricNullness T result) {
+      return submitTask(TrustedListenableFutureTask.create(task, result));
+    }
+
+    @Override
+    public final <T extends @Nullable Object> ListenableFuture<T> submit(Callable<T> task) {
+      return submitTask(TrustedListenableFutureTask.create(task));
+    }
+
+    @CanIgnoreReturnValue
+    private <T extends @Nullable Object> ListenableFuture<T> submitTask(
+        TrustedListenableFutureTask<T> task) {
+      Future<?> submitted =
+          delegate.submit(
+              () -> {
+                task.run();
+                // task.run() captures failures. Also report them to the delegate's future.
+                Throwable failure = task.tryInternalFastPathGetFailure();
+                if (failure != null) {
+                  throwIfUnchecked(failure);
+                  throw new UncheckedExecutionException(failure);
+                }
+              });
+      task.addListener(
+          () -> {
+            if (task.isCancelled()) {
+              submitted.cancel(false);
+            }
+          },
+          directExecutor());
+      return task;
+    }
+
+    @Override
+    public final <T extends @Nullable Object> List<Future<T>> invokeAll(
+        Collection<? extends Callable<T>> tasks) throws InterruptedException {
+      return invokeAllImpl(tasks, false, 0);
+    }
+
+    @Override
+    public final <T extends @Nullable Object> List<Future<T>> invokeAll(
+        Collection<? extends Callable<T>> tasks, long timeout, TimeUnit unit)
+        throws InterruptedException {
+      return invokeAllImpl(tasks, true, unit.toNanos(timeout));
+    }
+
+    private <T extends @Nullable Object> List<Future<T>> invokeAllImpl(
+        Collection<? extends Callable<T>> tasks, boolean timed, long nanos)
+        throws InterruptedException {
+      long deadline = timed ? System.nanoTime() + nanos : 0;
+      List<Future<T>> futures = newArrayListWithCapacity(tasks.size());
+      boolean completed = false;
+      try {
+        for (Callable<T> callable : tasks) {
+          TrustedListenableFutureTask<T> task = TrustedListenableFutureTask.create(callable);
+          futures.add(task);
+          if (!timed) {
+            submitTask(task);
+          }
+        }
+        if (timed) {
+          // Even tasks we never submit need a future in the returned list.
+          for (Future<T> future : futures) {
+            if (nanos <= 0) {
+              return futures;
+            }
+            submitTask((TrustedListenableFutureTask<?>) future);
+            nanos = deadline - System.nanoTime();
+          }
+        }
+        for (Future<T> future : futures) {
+          if (!future.isDone()) {
+            try {
+              if (timed) {
+                future.get(deadline - System.nanoTime(), NANOSECONDS);
+              } else {
+                future.get();
+              }
+            } catch (CancellationException | ExecutionException ignored) {
+              // The caller can inspect the result of each task.
+            }
+          }
+        }
+        completed = true;
+      } catch (TimeoutException ignored) {
+        // Return the futures after cancelling unfinished tasks below.
+      } finally {
+        if (!completed) {
+          cancelAll(futures);
+        }
+      }
+      return futures;
+    }
+
+    @J2ktIncompatible
+    @Override
+    @ParametricNullness
+    public final <T extends @Nullable Object> T invokeAny(Collection<? extends Callable<T>> tasks)
+        throws ExecutionException, InterruptedException {
+      try {
+        return invokeAnyImpl(this, tasks, false, 0, NANOSECONDS);
+      } catch (TimeoutException impossible) {
+        throw new AssertionError(impossible);
+      }
+    }
+
+    @J2ktIncompatible
+    @Override
+    @ParametricNullness
+    public final <T extends @Nullable Object> T invokeAny(
+        Collection<? extends Callable<T>> tasks, long timeout, TimeUnit unit)
+        throws ExecutionException, InterruptedException, TimeoutException {
+      return invokeAnyImpl(this, tasks, true, timeout, unit);
+    }
 
     @Override
     public final void execute(Runnable command) {
@@ -785,9 +902,14 @@ public final class MoreExecutors {
       }
       throw ee;
     } finally {
-      for (Future<T> f : futures) {
-        f.cancel(true);
-      }
+      cancelAll(futures);
+    }
+  }
+
+  @GwtIncompatible
+  private static void cancelAll(List<? extends Future<?>> futures) {
+    for (Future<?> future : futures) {
+      future.cancel(true);
     }
   }
 

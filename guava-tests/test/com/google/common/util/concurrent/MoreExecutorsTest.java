@@ -28,6 +28,7 @@
 
 package com.google.common.util.concurrent;
 
+import static com.google.common.base.Throwables.getRootCause;
 import static com.google.common.collect.Iterables.getOnlyElement;
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.util.concurrent.MoreExecutors.directExecutor;
@@ -37,6 +38,7 @@ import static com.google.common.util.concurrent.MoreExecutors.newDirectExecutorS
 import static com.google.common.util.concurrent.MoreExecutors.renamingDecorator;
 import static com.google.common.util.concurrent.MoreExecutors.shutdownAndAwaitTermination;
 import static com.google.common.util.concurrent.Uninterruptibles.joinUninterruptibly;
+import static java.util.Arrays.asList;
 import static java.util.Collections.nCopies;
 import static java.util.concurrent.TimeUnit.DAYS;
 import static java.util.concurrent.TimeUnit.MILLISECONDS;
@@ -70,15 +72,20 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.Future;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.RunnableFuture;
+import java.util.concurrent.RunnableScheduledFuture;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
 import org.jspecify.annotations.Nullable;
@@ -387,6 +394,433 @@ public class MoreExecutorsTest extends TestCase {
     assertTrue(future.isCancelled());
     delegateFuture = (ScheduledFuture<?>) delegateQueue.element();
     assertTrue(delegateFuture.isCancelled());
+  }
+
+  @J2ktIncompatible
+  public void testListeningDecorator_submitCancellationRemovesQueuedTasks() throws Exception {
+    // A thread factory that creates no workers leaves every task in the delegate's queue.
+    ScheduledThreadPoolExecutor delegate = new ScheduledThreadPoolExecutor(1, r -> null);
+    delegate.setRemoveOnCancelPolicy(true);
+    ListeningExecutorService service = listeningDecorator(delegate);
+    try {
+      List<ListenableFuture<?>> futures =
+          ImmutableList.of(
+              service.submit(EMPTY_RUNNABLE),
+              service.submit(EMPTY_RUNNABLE, 42),
+              service.submit(Callables.returning(42)));
+      assertEquals(3, delegate.getQueue().size());
+      assertTrue(futures.get(0).cancel(false));
+      assertTrue(futures.get(1).cancel(true));
+      assertTrue(futures.get(2).cancel(false));
+      assertFalse(futures.get(0).cancel(true));
+      assertListenerRunImmediately(futures.get(0));
+      assertThat(delegate.getQueue()).isEmpty();
+    } finally {
+      delegate.shutdownNow();
+      joinPool(delegate);
+    }
+  }
+
+  @J2ktIncompatible
+  public void testListeningDecorator_cancelDoesNotInterruptCleanup() throws Exception {
+    CountDownLatch started = new CountDownLatch(1);
+    CountDownLatch cleaningUp = new CountDownLatch(1);
+    CountDownLatch release = new CountDownLatch(1);
+    SettableFuture<Boolean> finishedCleanup = SettableFuture.create();
+    Thread caller = Thread.currentThread();
+    ExecutorService pool =
+        Executors.newSingleThreadExecutor(
+            runnable ->
+                new Thread(runnable) {
+                  @Override
+                  public void interrupt() {
+                    super.interrupt();
+                    if (Thread.currentThread() == caller) {
+                      // Deliver the interrupt before letting cancel proceed with the worker in
+                      // cleanup.
+                      assertTrue(Uninterruptibles.awaitUninterruptibly(cleaningUp, 10, SECONDS));
+                    }
+                  }
+                });
+    try {
+      Future<?> future =
+          listeningDecorator(pool)
+              .submit(
+                  () -> {
+                    started.countDown();
+                    try {
+                      release.await(10, SECONDS);
+                    } catch (InterruptedException expected) {
+                      cleaningUp.countDown();
+                      try {
+                        finishedCleanup.set(release.await(10, SECONDS));
+                      } catch (InterruptedException secondInterrupt) {
+                        finishedCleanup.set(false);
+                      }
+                    }
+                  });
+      assertTrue(started.await(10, SECONDS));
+      assertTrue(future.cancel(true));
+      release.countDown();
+      assertTrue(finishedCleanup.get(10, SECONDS));
+    } finally {
+      release.countDown();
+      joinPool(pool);
+    }
+  }
+
+  @J2ktIncompatible
+  public void testListeningDecorator_afterExecuteSeesCallableFailure() throws Exception {
+    SettableFuture<Throwable> observedFailure = SettableFuture.create();
+    ThreadPoolExecutor pool =
+        new ThreadPoolExecutor(1, 1, 0, SECONDS, new ArrayBlockingQueue<>(1)) {
+          @Override
+          protected void afterExecute(Runnable r, Throwable t) {
+            try {
+              ((Future<?>) r).get();
+              observedFailure.set(null);
+            } catch (ExecutionException e) {
+              observedFailure.set(e.getCause());
+            } catch (InterruptedException e) {
+              observedFailure.setException(e);
+            }
+          }
+        };
+    Exception failure = new Exception();
+    try {
+      Callable<Integer> task =
+          () -> {
+            throw failure;
+          };
+      Future<Integer> result = listeningDecorator(pool).submit(task);
+      ExecutionException e = assertThrows(ExecutionException.class, () -> result.get(10, SECONDS));
+      assertSame(failure, e.getCause());
+      Throwable reported = observedFailure.get(10, SECONDS);
+      assertNotNull(reported);
+      assertSame(failure, getRootCause(reported));
+    } finally {
+      joinPool(pool);
+    }
+  }
+
+  @J2ktIncompatible
+  public void testListeningDecorator_forkJoinExternalCancelWithoutInterrupt() throws Exception {
+    checkForkJoinCancellation(false, false);
+  }
+
+  @J2ktIncompatible
+  public void testListeningDecorator_forkJoinExternalInterrupt() throws Exception {
+    checkForkJoinCancellation(false, true);
+  }
+
+  @J2ktIncompatible
+  public void testListeningDecorator_forkJoinWorkerCancelWithoutInterrupt() throws Exception {
+    checkForkJoinCancellation(true, false);
+  }
+
+  @J2ktIncompatible
+  public void testListeningDecorator_forkJoinWorkerInterrupt() throws Exception {
+    checkForkJoinCancellation(true, true);
+  }
+
+  @J2ktIncompatible
+  private static void checkForkJoinCancellation(boolean fromWorker, boolean interrupt)
+      throws Exception {
+    ForkJoinPool pool = new ForkJoinPool(2);
+    ListeningExecutorService service = listeningDecorator(pool);
+    CountDownLatch started = new CountDownLatch(1);
+    CountDownLatch release = new CountDownLatch(1);
+    SettableFuture<Boolean> interrupted = SettableFuture.create();
+    Runnable body =
+        () -> {
+          started.countDown();
+          try {
+            if (!release.await(10, SECONDS)) {
+              throw new AssertionError("worker release timed out");
+            }
+            interrupted.set(Thread.currentThread().isInterrupted());
+          } catch (InterruptedException expected) {
+            interrupted.set(true);
+          }
+        };
+    try {
+      Future<?> result =
+          fromWorker
+              ? pool.submit(() -> service.submit(body)).get(10, SECONDS)
+              : service.submit(body);
+      assertTrue(started.await(10, SECONDS));
+      assertTrue(result.cancel(interrupt));
+      assertFalse(result.cancel(!interrupt));
+      release.countDown();
+      assertThat(interrupted.get(10, SECONDS)).isEqualTo(interrupt);
+    } finally {
+      release.countDown();
+      joinPool(pool);
+    }
+  }
+
+  @J2ktIncompatible
+  public void testListeningDecorator_wrappedCheckedFailureKeepsWorker() throws Exception {
+    checkFailureKeepsWorker(false, new Exception());
+  }
+
+  @J2ktIncompatible
+  public void testListeningDecorator_wrappedUncheckedFailureKeepsWorker() throws Exception {
+    checkFailureKeepsWorker(false, new IllegalArgumentException());
+  }
+
+  @J2ktIncompatible
+  public void testListeningDecorator_reusedCheckedFailureKeepsWorker() throws Exception {
+    checkFailureKeepsWorker(true, new Exception());
+  }
+
+  @J2ktIncompatible
+  public void testListeningDecorator_reusedUncheckedFailureKeepsWorker() throws Exception {
+    checkFailureKeepsWorker(true, new IllegalArgumentException());
+  }
+
+  @J2ktIncompatible
+  private static void checkFailureKeepsWorker(boolean reuse, Exception failure) throws Exception {
+    AtomicReference<Throwable> uncaught = new AtomicReference<>();
+    SettableFuture<Thread> originalWorker = SettableFuture.create();
+    SettableFuture<Throwable> hookCause = SettableFuture.create();
+    AtomicReference<Throwable> hookArgument = new AtomicReference<>();
+    ThreadFactory factory =
+        runnable -> {
+          Thread thread = new Thread(runnable);
+          thread.setUncaughtExceptionHandler((unused, thrown) -> uncaught.set(thrown));
+          return thread;
+        };
+    ThreadPoolExecutor pool =
+        new ThreadPoolExecutor(1, 1, 0, SECONDS, new ArrayBlockingQueue<>(1), factory) {
+          @Override
+          public Future<?> submit(Runnable runnable) {
+            if (reuse && runnable instanceof RunnableFuture) {
+              execute(runnable);
+              return (RunnableFuture<?>) runnable;
+            }
+            return super.submit(runnable);
+          }
+
+          @Override
+          protected void afterExecute(Runnable runnable, Throwable thrown) {
+            if (!hookCause.isDone()) {
+              hookArgument.set(thrown);
+              try {
+                ((Future<?>) runnable).get();
+                hookCause.set(null);
+              } catch (ExecutionException e) {
+                hookCause.set(e.getCause());
+              } catch (InterruptedException e) {
+                hookCause.setException(e);
+              }
+            }
+          }
+        };
+    try {
+      Callable<Void> body =
+          () -> {
+            originalWorker.set(Thread.currentThread());
+            throw failure;
+          };
+      Future<?> result = listeningDecorator(pool).submit(body);
+      ExecutionException e = assertThrows(ExecutionException.class, () -> result.get(10, SECONDS));
+      assertSame(failure, e.getCause());
+      Throwable reported = hookCause.get(10, SECONDS);
+      assertNotNull(reported);
+      assertSame(failure, getRootCause(reported));
+      Thread first = originalWorker.get(10, SECONDS);
+      Thread next = pool.submit((Callable<Thread>) Thread::currentThread).get(10, SECONDS);
+      if (first != next) {
+        first.join(SECONDS.toMillis(10));
+        assertFalse(first.isAlive());
+      }
+      assertSame(first, next);
+      assertNull(hookArgument.get());
+      assertNull(uncaught.get());
+    } finally {
+      joinPool(pool);
+    }
+  }
+
+  @J2ktIncompatible
+  public void testListeningDecorator_interruptDuringSubmit() throws Exception {
+    BlockingQueue<Future<?>> submitted = new ArrayBlockingQueue<>(1);
+    CountDownLatch resume = new CountDownLatch(1);
+    ScheduledThreadPoolExecutor delegate =
+        new ScheduledThreadPoolExecutor(1, r -> null) {
+          @Override
+          protected <V> RunnableScheduledFuture<V> decorateTask(
+              Runnable command, RunnableScheduledFuture<V> task) {
+            submitted.add(task);
+            assertTrue(Uninterruptibles.awaitUninterruptibly(resume, 10, SECONDS));
+            return task;
+          }
+        };
+    delegate.setRemoveOnCancelPolicy(true);
+    FutureTask<List<Future<Integer>>> caller =
+        new FutureTask<>(
+            () ->
+                listeningDecorator(delegate).invokeAll(ImmutableList.of(Callables.returning(42))));
+    Thread thread = new Thread(caller);
+    thread.start();
+    try {
+      Future<?> handle = submitted.poll(10, SECONDS);
+      assertNotNull(handle);
+      // Interrupt the bulk caller before its delegate submit has returned the handle.
+      thread.interrupt();
+      resume.countDown();
+      ExecutionException failure =
+          assertThrows(ExecutionException.class, () -> caller.get(10, SECONDS));
+      assertThat(failure).hasCauseThat().isInstanceOf(InterruptedException.class);
+      assertTrue(handle.isCancelled());
+      assertThat(delegate.getQueue()).isEmpty();
+    } finally {
+      resume.countDown();
+      delegate.shutdownNow();
+      joinPool(delegate);
+    }
+  }
+
+  @J2ktIncompatible
+  public void testListeningDecorator_bulkTimeout() throws Exception {
+    ScheduledThreadPoolExecutor delegate = new ScheduledThreadPoolExecutor(1, r -> null);
+    delegate.setRemoveOnCancelPolicy(true);
+    ListeningExecutorService service = listeningDecorator(delegate);
+    List<Callable<Integer>> tasks = nCopies(2, Callables.returning(42));
+    try {
+      for (long timeout : new long[] {0, 20}) {
+        for (Future<Integer> future : service.invokeAll(tasks, timeout, MILLISECONDS)) {
+          assertThat(future).isInstanceOf(ListenableFuture.class);
+          assertTrue(future.isCancelled());
+        }
+        assertThat(delegate.getQueue()).isEmpty();
+      }
+      assertThrows(TimeoutException.class, () -> service.invokeAny(tasks, 0, NANOSECONDS));
+      assertThat(delegate.getQueue()).isEmpty();
+    } finally {
+      delegate.shutdownNow();
+      joinPool(delegate);
+    }
+  }
+
+  @J2ktIncompatible
+  public void testListeningDecorator_bulkInterruption() throws Exception {
+    ScheduledThreadPoolExecutor delegate = new ScheduledThreadPoolExecutor(1, r -> null);
+    delegate.setRemoveOnCancelPolicy(true);
+    ListeningExecutorService service = listeningDecorator(delegate);
+    try {
+      for (Callable<?> call : bulkCalls(service)) {
+        Thread.currentThread().interrupt();
+        assertThrows(InterruptedException.class, call::call);
+        assertThat(delegate.getQueue()).isEmpty();
+      }
+    } finally {
+      Thread.interrupted();
+      delegate.shutdownNow();
+      joinPool(delegate);
+    }
+  }
+
+  @J2ktIncompatible
+  public void testListeningDecorator_bulkRejection() throws Exception {
+    ScheduledThreadPoolExecutor delegate =
+        new ScheduledThreadPoolExecutor(1, r -> null) {
+          @Override
+          protected <V> RunnableScheduledFuture<V> decorateTask(
+              Runnable command, RunnableScheduledFuture<V> task) {
+            if (!getQueue().isEmpty()) {
+              throw new RejectedExecutionException();
+            }
+            return task;
+          }
+        };
+    delegate.setRemoveOnCancelPolicy(true);
+    ListeningExecutorService service = listeningDecorator(delegate);
+    try {
+      for (Callable<?> call : bulkCalls(service)) {
+        assertThrows(RejectedExecutionException.class, call::call);
+        assertThat(delegate.getQueue()).isEmpty();
+      }
+    } finally {
+      delegate.shutdownNow();
+      joinPool(delegate);
+    }
+  }
+
+  @J2ktIncompatible
+  private static List<Callable<?>> bulkCalls(ListeningExecutorService service) {
+    List<Callable<Integer>> tasks = nCopies(2, Callables.returning(42));
+    return ImmutableList.of(
+        () -> service.invokeAll(tasks),
+        () -> service.invokeAll(tasks, 10, SECONDS),
+        () -> service.invokeAny(tasks),
+        () -> service.invokeAny(tasks, 10, SECONDS));
+  }
+
+  @J2ktIncompatible
+  public void testListeningDecorator_invokeAnyCancelsLoser() throws Exception {
+    ScheduledThreadPoolExecutor delegate = new ScheduledThreadPoolExecutor(1, r -> null);
+    ListeningExecutorService service = listeningDecorator(delegate);
+    List<Callable<Integer>> tasks =
+        ImmutableList.of(Callables.returning(1), Callables.returning(2));
+    try {
+      for (boolean timed : new boolean[] {false, true}) {
+        FutureTask<Integer> caller =
+            new FutureTask<>(
+                () -> timed ? service.invokeAny(tasks, 10, SECONDS) : service.invokeAny(tasks));
+        new Thread(caller).start();
+        try {
+          Runnable winner = delegate.getQueue().poll(10, SECONDS);
+          Runnable loser = delegate.getQueue().poll(10, SECONDS);
+          assertNotNull(winner);
+          assertNotNull(loser);
+          winner.run();
+          assertThat(caller.get(10, SECONDS)).isEqualTo(1);
+          assertTrue(((Future<?>) loser).isCancelled());
+        } finally {
+          caller.cancel(true);
+        }
+      }
+    } finally {
+      delegate.shutdownNow();
+      joinPool(delegate);
+    }
+  }
+
+  @J2ktIncompatible
+  public void testListeningDecorator_inlineCompletion() throws Exception {
+    ListeningExecutorService service =
+        listeningDecorator(Executors.unconfigurableExecutorService(newDirectExecutorService()));
+    RuntimeException failure = new RuntimeException();
+    Callable<Integer> fail =
+        () -> {
+          throw failure;
+        };
+    List<Callable<Integer>> tasks = ImmutableList.of(fail, Callables.returning(42));
+    try {
+      ListenableFuture<?> completed = service.submit(EMPTY_RUNNABLE, 42);
+      assertThat(completed.get(10, SECONDS)).isEqualTo(42);
+      assertFalse(completed.cancel(true));
+      assertListenerRunImmediately(completed);
+      assertExecutionException(service.submit(fail), failure);
+      for (boolean timed : new boolean[] {false, true}) {
+        List<Future<Integer>> results =
+            timed ? service.invokeAll(tasks, 10, SECONDS) : service.invokeAll(tasks);
+        assertExecutionException(results.get(0), failure);
+        assertThat(results.get(1)).isInstanceOf(ListenableFuture.class);
+        assertThat(results.get(1).get(10, SECONDS)).isEqualTo(42);
+        assertThat(timed ? service.invokeAny(tasks, 10, SECONDS) : service.invokeAny(tasks))
+            .isEqualTo(42);
+      }
+      assertThat(service.invokeAll(ImmutableList.of())).isEmpty();
+      assertThrows(IllegalArgumentException.class, () -> service.invokeAny(ImmutableList.of()));
+      assertThrows(NullPointerException.class, () -> service.invokeAll(tasks, 0, null));
+      assertThrows(
+          NullPointerException.class, () -> service.invokeAll(asList(null, fail), 0, SECONDS));
+    } finally {
+      joinPool(service);
+    }
   }
 
   private static final class ThrowingRunnable implements Runnable {
