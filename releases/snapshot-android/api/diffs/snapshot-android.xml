@@ -67680,8 +67680,7 @@
       <![CDATA[Atomically adds the given value to the current value.
 
  @param delta the value to add
- @return the updated value
- @since 31.1]]>
+ @return the updated value]]>
       </doc>
     </method>
     <method name="toString" return="java.lang.String"
