@@ -2220,85 +2220,288 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
         K key,
         int hash,
         BiFunction<? super K, ? super @Nullable V, ? extends @Nullable V> function) {
-      ReferenceEntry<K, V> e;
-      ValueReference<K, V> valueReference = null;
-      ComputingValueReference<K, V> computingValueReference = null;
-      boolean createNewEntry = true;
-      V newValue;
-
       lock();
       try {
-        // re-read ticker once inside the lock
-        long now = map.ticker.read();
-        preWriteCleanup(now);
-
-        AtomicReferenceArray<ReferenceEntry<K, V>> table = this.table;
-        int index = hash & (table.length() - 1);
-        ReferenceEntry<K, V> first = table.get(index);
-
-        for (e = first; e != null; e = e.getNext()) {
-          K entryKey = e.getKey();
-          if (e.getHash() == hash
-              && entryKey != null
-              && map.keyEquivalence.equivalent(key, entryKey)) {
-            valueReference = e.getValueReference();
-            if (map.isExpired(e, now)) {
-              // This is a duplicate check, as preWriteCleanup already purged expired
-              // entries, but let's accommodate an incorrect expiration queue.
-              enqueueNotification(
-                  entryKey,
-                  hash,
-                  valueReference.get(),
-                  valueReference.getWeight(),
-                  RemovalCause.EXPIRED);
-            }
-
-            // immediately reuse invalid entries
-            writeQueue.remove(e);
-            accessQueue.remove(e);
-            createNewEntry = false;
-            break;
-          }
-        }
-
-        // note valueReference can be an existing value or even itself another loading value if
-        // the value for the key is already being computed.
-        computingValueReference = new ComputingValueReference<>(valueReference);
-
-        // Compute the value now, so if it throws an exception we don't change anything.
-        newValue = computingValueReference.compute(key, function);
-
-        if (e == null) {
-          createNewEntry = true;
-          e = newEntry(key, hash, first);
-          e.setValueReference(computingValueReference);
-          table.set(index, e);
-        } else {
-          e.setValueReference(computingValueReference);
-        }
-
-        if (newValue != null) {
-          if (valueReference != null && newValue == valueReference.get()) {
-            computingValueReference.set(newValue);
-            e.setValueReference(valueReference);
-            recordWrite(e, 0, now); // no change in weight
-            return newValue;
-          }
-          try {
-            return getAndRecordStats(key, hash, computingValueReference, immediateFuture(newValue));
-          } catch (ExecutionException exception) {
-            throw new AssertionError("impossible; Futures.immediateFuture can't throw");
-          }
-        } else if (createNewEntry || valueReference.isLoading()) {
-          removeLoadingValue(key, hash, computingValueReference);
-          return null;
-        } else {
-          removeEntry(e, hash, RemovalCause.EXPLICIT);
-          return null;
-        }
+        return computeLocked(key, hash, function);
       } finally {
         unlock();
         postWriteCleanup();
+      }
+    }
+
+    @SuppressWarnings("ReferenceEquality") // identity checks for table, bucket head, and entries
+    @GuardedBy("this")
+    private @Nullable V computeLocked(
+        K key,
+        int hash,
+        BiFunction<? super K, ? super @Nullable V, ? extends @Nullable V> function) {
+      // Read ticker once inside the lock.
+      long now = map.ticker.read();
+      preWriteCleanup(now);
+
+      AtomicReferenceArray<ReferenceEntry<K, V>> table = this.table;
+      int index = hash & (table.length() - 1);
+      ReferenceEntry<K, V> first = table.get(index);
+
+      ReferenceEntry<K, V> e;
+      ValueReference<K, V> valueReference = null;
+      K entryKey = null;
+      V entryValue = null;
+      // Find an existing entry for the key, purging it if it is expired or its value was collected.
+      for (e = first; e != null; e = e.getNext()) {
+        K k = e.getKey();
+        if (e.getHash() == hash && k != null && map.keyEquivalence.equivalent(key, k)) {
+          entryKey = k;
+          valueReference = e.getValueReference();
+          if (valueReference.isActive()) {
+            entryValue = valueReference.get();
+            if (entryValue == null) {
+              removeEntry(e, hash, RemovalCause.COLLECTED);
+              if (!valueReference.isLoading()) {
+                e = null;
+                valueReference = null;
+              }
+            } else if (map.isExpired(e, now)) {
+              // This is a duplicate check, as preWriteCleanup already purged expired
+              // entries, but let's accommodate an incorrect expiration queue.
+              removeEntry(e, hash, RemovalCause.EXPIRED);
+              if (!valueReference.isLoading()) {
+                e = null;
+                valueReference = null;
+              }
+              entryValue = null;
+            }
+          }
+          break;
+        }
+      }
+
+      LoadingValueReference<K, V> loadingValueReference = null;
+      V previousValue;
+      boolean loadedNewValue = false;
+      if (valueReference == null) {
+        previousValue = null;
+      } else if (valueReference.isLoading()) {
+        loadingValueReference = (LoadingValueReference<K, V>) valueReference;
+        V loadedValue;
+        try {
+          loadedValue = loadingValueReference.waitForValue();
+        } catch (ExecutionException ex) {
+          loadedValue = null;
+        }
+        if (loadedValue != null) {
+          previousValue = loadedValue;
+          loadedNewValue = true;
+        } else {
+          // The load or refresh failed; fall back to the pre-refresh value (if still active).
+          previousValue = loadingValueReference.isActive() ? entryValue : null;
+        }
+      } else {
+        previousValue = entryValue;
+      }
+
+      // Compute the value now, before modifying the table or queues, so if function throws an
+      // exception we leave live entries and queues intact.
+      int savedModCount = this.modCount;
+      Stopwatch stopwatch = Stopwatch.createStarted();
+      V newValue = function.apply(key, previousValue);
+      if (e != null
+          && (this.modCount != savedModCount || this.table != table || table.get(index) != first)) {
+        // Re-fetch e in case function mutated other keys in this segment (triggering expand() or
+        // copying bucket entries, which can happen without incrementing modCount). Mutating the
+        // same key violates the Map.compute contract.
+        e = getEntry(key, hash);
+      }
+
+      if (loadingValueReference != null) {
+        loadingValueReference.markSuperseded();
+      }
+
+      if (newValue == null) {
+        removeComputedEntry(
+            e, hash, entryKey, entryValue, loadingValueReference, previousValue, loadedNewValue);
+        return null;
+      }
+
+      now = map.ticker.read();
+      if (loadingValueReference == null) {
+        putComputedValue(
+            e, key, hash, entryKey, previousValue, valueReference, newValue, now, stopwatch);
+      } else {
+        putComputedValueAfterLoading(
+            e,
+            key,
+            hash,
+            entryKey,
+            entryValue,
+            loadingValueReference,
+            previousValue,
+            loadedNewValue,
+            newValue,
+            now,
+            stopwatch);
+      }
+      return newValue;
+    }
+
+    @SuppressWarnings("ReferenceEquality") // identity check against target ReferenceEntry node
+    @GuardedBy("this")
+    private void removeComputedEntry(
+        @Nullable ReferenceEntry<K, V> e,
+        int hash,
+        @Nullable K entryKey,
+        @Nullable V entryValue,
+        @Nullable LoadingValueReference<K, V> loadingValueReference,
+        @Nullable V previousValue,
+        boolean loadedNewValue) {
+      if (e == null) {
+        return;
+      }
+      if (loadingValueReference == null) {
+        // `function` returned null and nothing else is loading this entry.
+        removeEntry(e, hash, RemovalCause.EXPLICIT);
+        return;
+      }
+      // We cannot call removeEntry here: for an initial load (`!wasActive`), `this.count` was never
+      // incremented yet so removeEntry would decrement it wrongly, and for a refresh whose load
+      // succeeded before `compute` ran (`loadedNewValue`), we emit REPLACED for `entryValue` plus
+      // EXPLICIT for `previousValue` instead of a single notification for `e.getValueReference()`.
+      boolean wasActive = loadingValueReference.isActive();
+      if (wasActive) {
+        int oldWeight = loadingValueReference.getWeight();
+        if (loadedNewValue) {
+          enqueueNotification(entryKey, hash, entryValue, oldWeight, RemovalCause.REPLACED);
+          enqueueNotification(entryKey, hash, previousValue, 0, RemovalCause.EXPLICIT);
+        } else {
+          enqueueNotification(entryKey, hash, entryValue, oldWeight, RemovalCause.EXPLICIT);
+        }
+        writeQueue.remove(e);
+        accessQueue.remove(e);
+      } else if (loadedNewValue) {
+        enqueueNotification(entryKey, hash, previousValue, 0, RemovalCause.EXPLICIT);
+      }
+      // Unlink `e` from its bucket chain, decrementing `count` only if `wasActive` counted it.
+      AtomicReferenceArray<ReferenceEntry<K, V>> table = this.table;
+      int index = hash & (table.length() - 1);
+      ReferenceEntry<K, V> first = table.get(index);
+      for (ReferenceEntry<K, V> curr = first; curr != null; curr = curr.getNext()) {
+        if (curr == e) {
+          ++modCount;
+          ReferenceEntry<K, V> newFirst = removeEntryFromChain(first, curr);
+          table.set(index, newFirst);
+          if (wasActive) {
+            this.count--; // write-volatile
+          }
+          break;
+        }
+      }
+    }
+
+    // `function` returned non-null and no concurrent load or refresh is in progress.
+    // Create (if e == null) or update (if e != null) the entry for this key.
+    @SuppressWarnings("ReferenceEquality") // identity check for unchanged computed value
+    @GuardedBy("this")
+    private void putComputedValue(
+        @Nullable ReferenceEntry<K, V> e,
+        K key,
+        int hash,
+        @Nullable K entryKey,
+        @Nullable V previousValue,
+        @Nullable ValueReference<K, V> valueReference,
+        V newValue,
+        long now,
+        Stopwatch stopwatch) {
+      if (e != null) {
+        if (newValue == previousValue) {
+          recordWrite(e, 0, now); // no change in weight
+          return;
+        }
+        ++modCount;
+        enqueueNotification(
+            entryKey, hash, previousValue, valueReference.getWeight(), RemovalCause.REPLACED);
+        setValue(e, key, newValue, now);
+        evictEntries(e);
+        statsCounter.recordLoadSuccess(stopwatch.elapsed(NANOSECONDS));
+        return;
+      }
+      int newCount = this.count + 1;
+      if (newCount > this.threshold) { // ensure capacity
+        expand();
+        newCount = this.count + 1;
+      }
+      AtomicReferenceArray<ReferenceEntry<K, V>> table = this.table;
+      int index = hash & (table.length() - 1);
+      ReferenceEntry<K, V> first = table.get(index);
+      ++modCount;
+      ReferenceEntry<K, V> newEntry = newEntry(key, hash, first);
+      setValue(newEntry, key, newValue, now);
+      table.set(index, newEntry);
+      this.count = newCount; // write-volatile
+      evictEntries(newEntry);
+      statsCounter.recordLoadSuccess(stopwatch.elapsed(NANOSECONDS));
+    }
+
+    // `function` returned non-null after superseding a concurrent load or refresh.
+    @SuppressWarnings("ReferenceEquality") // identity checks for unchanged computed values
+    @GuardedBy("this")
+    private void putComputedValueAfterLoading(
+        @Nullable ReferenceEntry<K, V> e,
+        K key,
+        int hash,
+        @Nullable K entryKey,
+        @Nullable V entryValue,
+        LoadingValueReference<K, V> loadingValueReference,
+        @Nullable V previousValue,
+        boolean loadedNewValue,
+        V newValue,
+        long now,
+        Stopwatch stopwatch) {
+      if (loadingValueReference.isActive() && e != null) {
+        if (!loadedNewValue && newValue == previousValue) {
+          // Refresh failed and compute kept the existing active value; unwrap the
+          // LoadingValueReference.
+          e.setValueReference(loadingValueReference.getOldValue());
+          recordWrite(e, 0, now); // no change in weight
+          return;
+        }
+        int oldWeight = loadingValueReference.getWeight();
+        enqueueNotification(entryKey, hash, entryValue, oldWeight, RemovalCause.REPLACED);
+        if (loadedNewValue && newValue != previousValue) {
+          enqueueNotification(entryKey, hash, previousValue, 0, RemovalCause.REPLACED);
+        }
+        ++modCount;
+        setValue(e, key, newValue, now);
+        evictEntries(e);
+        if (!loadedNewValue || newValue != previousValue) {
+          statsCounter.recordLoadSuccess(stopwatch.elapsed(NANOSECONDS));
+        }
+        return;
+      }
+      int newCount = this.count + 1;
+      if (newCount > this.threshold) { // ensure capacity
+        expand();
+        newCount = this.count + 1;
+        e = getEntry(key, hash);
+      }
+      if (loadedNewValue && newValue != previousValue) {
+        enqueueNotification(entryKey, hash, previousValue, 0, RemovalCause.REPLACED);
+      }
+      ++modCount;
+      if (e == null) {
+        AtomicReferenceArray<ReferenceEntry<K, V>> table = this.table;
+        int index = hash & (table.length() - 1);
+        ReferenceEntry<K, V> newEntry = newEntry(key, hash, table.get(index));
+        setValue(newEntry, key, newValue, now);
+        table.set(index, newEntry);
+        this.count = newCount; // write-volatile
+        evictEntries(newEntry);
+      } else {
+        setValue(e, key, newValue, now);
+        this.count = newCount; // write-volatile
+        evictEntries(e);
+      }
+      if (!loadedNewValue || newValue != previousValue) {
+        statsCounter.recordLoadSuccess(stopwatch.elapsed(NANOSECONDS));
       }
     }
 
@@ -2347,9 +2550,19 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
         if (value == null) {
           throw new InvalidCacheLoadException("CacheLoader returned null for key " + key + ".");
         }
+        loadingValueReference.set(value);
         statsCounter.recordLoadSuccess(loadingValueReference.elapsedNanos());
         storeLoadedValue(key, hash, loadingValueReference, value);
         return value;
+      } catch (Throwable t) {
+        if (value == null) {
+          // Ensure any waiter (such as Segment.compute holding the segment lock) is unblocked
+          // before removeLoadingValue acquires the segment lock in finally.
+          Throwable cause =
+              (t instanceof ExecutionException && t.getCause() != null) ? t.getCause() : t;
+          loadingValueReference.setException(cause);
+        }
+        throw t;
       } finally {
         if (value == null) {
           statsCounter.recordLoadException(loadingValueReference.elapsedNanos());
@@ -3145,6 +3358,9 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
         K key, int hash, LoadingValueReference<K, V> oldValueReference, V newValue) {
       lock();
       try {
+        if (oldValueReference.isSuperseded()) {
+          return false;
+        }
         long now = map.ticker.read();
         preWriteCleanup(now);
 
@@ -3371,6 +3587,9 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
     boolean removeLoadingValue(K key, int hash, LoadingValueReference<K, V> valueReference) {
       lock();
       try {
+        if (valueReference.isSuperseded()) {
+          return false;
+        }
         AtomicReferenceArray<ReferenceEntry<K, V>> table = this.table;
         int index = hash & (table.length() - 1);
         ReferenceEntry<K, V> first = table.get(index);
@@ -3489,12 +3708,27 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
     final SettableFuture<V> futureValue = SettableFuture.create();
     final Stopwatch stopwatch = Stopwatch.createUnstarted();
 
+    /**
+     * Guarded by the owning segment lock. Set when {@link Segment#compute} has already observed
+     * this load's outcome and updated or removed the entry, so {@link Segment#storeLoadedValue} and
+     * {@link Segment#removeLoadingValue} become no-ops and do not resurrect the entry.
+     */
+    private boolean superseded;
+
     public LoadingValueReference() {
       this(null);
     }
 
     public LoadingValueReference(@Nullable ValueReference<K, V> oldValue) {
       this.oldValue = (oldValue == null) ? unset() : oldValue;
+    }
+
+    final void markSuperseded() {
+      superseded = true;
+    }
+
+    final boolean isSuperseded() {
+      return superseded;
     }
 
     @Override
@@ -3550,7 +3784,7 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
         }
         ListenableFuture<V> newValue = loader.reload(key, previousValue);
         if (newValue == null) {
-          return immediateFuture(null);
+          return set(null) ? futureValue : immediateFuture(null);
         }
         // To avoid a race, make sure the refreshed value is set into loadingValueReference
         // *before* returning newValue from the cache query.
@@ -3568,20 +3802,6 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
         }
         return result;
       }
-    }
-
-    public final @Nullable V compute(
-        K key, BiFunction<? super K, ? super @Nullable V, ? extends @Nullable V> function) {
-      stopwatch.start();
-      V previousValue;
-      try {
-        previousValue = oldValue.waitForValue();
-      } catch (ExecutionException e) {
-        previousValue = null;
-      }
-      V newValue = function.apply(key, previousValue);
-      this.set(newValue);
-      return newValue;
     }
 
     public final long elapsedNanos() {
@@ -3611,17 +3831,6 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
     public ValueReference<K, V> copyFor(
         @Nullable ReferenceQueue<V> queue, @Nullable V value, ReferenceEntry<K, V> entry) {
       return this;
-    }
-  }
-
-  private static final class ComputingValueReference<K, V> extends LoadingValueReference<K, V> {
-    ComputingValueReference(@Nullable ValueReference<K, V> oldValue) {
-      super(oldValue);
-    }
-
-    @Override
-    public boolean isLoading() {
-      return false;
     }
   }
 

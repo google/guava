@@ -2257,9 +2257,17 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
         if (value == null) {
           throw new InvalidCacheLoadException("CacheLoader returned null for key " + key + ".");
         }
+        loadingValueReference.set(value);
         statsCounter.recordLoadSuccess(loadingValueReference.elapsedNanos());
         storeLoadedValue(key, hash, loadingValueReference, value);
         return value;
+      } catch (Throwable t) {
+        if (value == null) {
+          Throwable cause =
+              (t instanceof ExecutionException && t.getCause() != null) ? t.getCause() : t;
+          loadingValueReference.setException(cause);
+        }
+        throw t;
       } finally {
         if (value == null) {
           statsCounter.recordLoadException(loadingValueReference.elapsedNanos());
@@ -3465,7 +3473,7 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
         }
         ListenableFuture<V> newValue = loader.reload(key, previousValue);
         if (newValue == null) {
-          return immediateFuture(null);
+          return set(null) ? futureValue : immediateFuture(null);
         }
         // To avoid a race, make sure the refreshed value is set into loadingValueReference
         // *before* returning newValue from the cache query.
