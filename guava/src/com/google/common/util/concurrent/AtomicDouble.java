@@ -79,9 +79,7 @@ public class AtomicDouble extends Number {
   }
 
   /** Creates a new {@code AtomicDouble} with initial value {@code 0.0}. */
-  public AtomicDouble() {
-    // assert doubleToRawLongBits(0.0) == 0L;
-  }
+  public AtomicDouble() {}
 
   /**
    * Gets the current value.
@@ -303,7 +301,6 @@ public class AtomicDouble extends Number {
   /** Reconstitutes the instance from a stream (that is, deserializes it). */
   private void readObject(ObjectInputStream s) throws IOException, ClassNotFoundException {
     s.defaultReadObject();
-
     set(s.readDouble());
   }
 }
