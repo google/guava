@@ -44,6 +44,8 @@ import org.jspecify.annotations.NullMarked;
  */
 @GwtCompatible
 @NullMarked
+// Truth can't support isInstanceOf for interface types under J2CL
+@SuppressWarnings("IsInstanceOfTruth")
 public class ArrayListMultimapTest extends TestCase {
 
   @GwtIncompatible // suite
@@ -83,8 +85,8 @@ public class ArrayListMultimapTest extends TestCase {
     Multimap<String, Integer> multimap = ArrayListMultimap.create();
     multimap.put("foo", 1);
     multimap.put("foo", 3);
-    assertTrue(multimap.get("foo") instanceof RandomAccess);
-    assertTrue(multimap.get("bar") instanceof RandomAccess);
+    assertThat(multimap.get("foo") instanceof RandomAccess).isTrue();
+    assertThat(multimap.get("bar") instanceof RandomAccess).isTrue();
   }
 
   /** Confirm that removeAll() returns a List implementing RandomAccess. */
@@ -92,8 +94,8 @@ public class ArrayListMultimapTest extends TestCase {
     Multimap<String, Integer> multimap = ArrayListMultimap.create();
     multimap.put("foo", 1);
     multimap.put("foo", 3);
-    assertTrue(multimap.removeAll("foo") instanceof RandomAccess);
-    assertTrue(multimap.removeAll("bar") instanceof RandomAccess);
+    assertThat(multimap.removeAll("foo") instanceof RandomAccess).isTrue();
+    assertThat(multimap.removeAll("bar") instanceof RandomAccess).isTrue();
   }
 
   /** Confirm that replaceValues() returns a List implementing RandomAccess. */
@@ -101,8 +103,8 @@ public class ArrayListMultimapTest extends TestCase {
     Multimap<String, Integer> multimap = ArrayListMultimap.create();
     multimap.put("foo", 1);
     multimap.put("foo", 3);
-    assertTrue(multimap.replaceValues("foo", asList(2, 4)) instanceof RandomAccess);
-    assertTrue(multimap.replaceValues("bar", asList(2, 4)) instanceof RandomAccess);
+    assertThat(multimap.replaceValues("foo", asList(2, 4)) instanceof RandomAccess).isTrue();
+    assertThat(multimap.replaceValues("bar", asList(2, 4)) instanceof RandomAccess).isTrue();
   }
 
   /** Test throwing ConcurrentModificationException when a sublist's ancestor's delegate changes. */

@@ -486,8 +486,8 @@ public class IterablesTest extends TestCase {
     Iterable<Integer> source = asList(1, 2, 3);
     Iterable<List<Integer>> partitions = Iterables.partition(source, 2);
     Iterator<List<Integer>> iterator = partitions.iterator();
-    assertTrue(iterator.next() instanceof RandomAccess);
-    assertTrue(iterator.next() instanceof RandomAccess);
+    assertThat(iterator.next()).isInstanceOf(RandomAccess.class);
+    assertThat(iterator.next()).isInstanceOf(RandomAccess.class);
   }
 
   @J2ktIncompatible // Arrays.asList(...).subList() doesn't implement RandomAccess in J2KT.
@@ -498,8 +498,8 @@ public class IterablesTest extends TestCase {
     Iterator<List<Integer>> iterator = partitions.iterator();
     // Even though the input list doesn't implement RandomAccess, the output
     // lists do.
-    assertTrue(iterator.next() instanceof RandomAccess);
-    assertTrue(iterator.next() instanceof RandomAccess);
+    assertThat(iterator.next()).isInstanceOf(RandomAccess.class);
+    assertThat(iterator.next()).isInstanceOf(RandomAccess.class);
   }
 
   public void testPaddedPartition_basic() {
@@ -509,22 +509,26 @@ public class IterablesTest extends TestCase {
     assertEquals(Arrays.<@Nullable Integer>asList(5, null), Iterables.getLast(partitions));
   }
 
+  // Truth can't support isInstanceOf for interface types under J2CL
+  @SuppressWarnings("IsInstanceOfTruth")
   public void testPaddedPartitionRandomAccessInput() {
     Iterable<Integer> source = asList(1, 2, 3);
     Iterable<List<Integer>> partitions = Iterables.paddedPartition(source, 2);
     Iterator<List<Integer>> iterator = partitions.iterator();
-    assertTrue(iterator.next() instanceof RandomAccess);
-    assertTrue(iterator.next() instanceof RandomAccess);
+    assertThat(iterator.next() instanceof RandomAccess).isTrue();
+    assertThat(iterator.next() instanceof RandomAccess).isTrue();
   }
 
+  // Truth can't support isInstanceOf for interface types under J2CL
+  @SuppressWarnings("IsInstanceOfTruth")
   public void testPaddedPartitionNonRandomAccessInput() {
     Iterable<Integer> source = new LinkedList<>(asList(1, 2, 3));
     Iterable<List<Integer>> partitions = Iterables.paddedPartition(source, 2);
     Iterator<List<Integer>> iterator = partitions.iterator();
     // Even though the input list doesn't implement RandomAccess, the output
     // lists do.
-    assertTrue(iterator.next() instanceof RandomAccess);
-    assertTrue(iterator.next() instanceof RandomAccess);
+    assertThat(iterator.next() instanceof RandomAccess).isTrue();
+    assertThat(iterator.next() instanceof RandomAccess).isTrue();
   }
 
   // More tests in IteratorsTest
@@ -1021,12 +1025,14 @@ public class IterablesTest extends TestCase {
     assertEquals(newArrayList("a", "c", "e"), list);
   }
 
+  // Truth can't support isInstanceOf for interface types under J2CL
+  @SuppressWarnings("IsInstanceOfTruth")
   public void testRemoveIf_randomAccess_notPermittingDuplicates() {
     // https://github.com/google/guava/issues/1596
     List<String> uniqueList = newArrayList("a", "b", "c", "d", "e");
     assertThat(uniqueList).containsNoDuplicates();
 
-    assertTrue(uniqueList instanceof RandomAccess);
+    assertThat(uniqueList instanceof RandomAccess).isTrue();
     assertTrue(
         removeIf(
             uniqueList,

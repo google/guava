@@ -62,6 +62,8 @@ import org.jspecify.annotations.Nullable;
  */
 @GwtCompatible
 @NullMarked
+// Truth can't support isInstanceOf for interface types under J2CL
+@SuppressWarnings({"IsInstanceOfTruth", "IsNotInstanceOfTruth"})
 public class LinkedListMultimapTest extends TestCase {
 
   @J2ktIncompatible
@@ -101,8 +103,8 @@ public class LinkedListMultimapTest extends TestCase {
     Multimap<String, Integer> multimap = LinkedListMultimap.create();
     multimap.put("foo", 1);
     multimap.put("foo", 3);
-    assertFalse(multimap.get("foo") instanceof RandomAccess);
-    assertFalse(multimap.get("bar") instanceof RandomAccess);
+    assertThat(multimap.get("foo") instanceof RandomAccess).isFalse();
+    assertThat(multimap.get("bar") instanceof RandomAccess).isFalse();
   }
 
   /**
@@ -113,8 +115,8 @@ public class LinkedListMultimapTest extends TestCase {
     Multimap<String, Integer> multimap = LinkedListMultimap.create();
     multimap.put("foo", 1);
     multimap.put("foo", 3);
-    assertTrue(multimap.removeAll("foo") instanceof RandomAccess);
-    assertTrue(multimap.removeAll("bar") instanceof RandomAccess);
+    assertThat(multimap.removeAll("foo") instanceof RandomAccess).isTrue();
+    assertThat(multimap.removeAll("bar") instanceof RandomAccess).isTrue();
   }
 
   /**
@@ -125,8 +127,8 @@ public class LinkedListMultimapTest extends TestCase {
     Multimap<String, Integer> multimap = LinkedListMultimap.create();
     multimap.put("foo", 1);
     multimap.put("foo", 3);
-    assertTrue(multimap.replaceValues("foo", asList(2, 4)) instanceof RandomAccess);
-    assertTrue(multimap.replaceValues("bar", asList(2, 4)) instanceof RandomAccess);
+    assertThat(multimap.replaceValues("foo", asList(2, 4)) instanceof RandomAccess).isTrue();
+    assertThat(multimap.replaceValues("bar", asList(2, 4)) instanceof RandomAccess).isTrue();
   }
 
   public void testCreateFromMultimap() {

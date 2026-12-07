@@ -16,6 +16,7 @@
 
 package com.google.common.collect;
 
+import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.util.concurrent.Uninterruptibles.awaitUninterruptibly;
 import static java.util.Objects.requireNonNull;
 import static org.junit.Assert.assertThrows;
@@ -80,7 +81,7 @@ public class MapMakerTest extends TestCase {
 
   public void testReturnsPlainConcurrentHashMapWhenPossible() {
     Map<?, ?> map = new MapMaker().initialCapacity(5).makeMap();
-    assertTrue(map instanceof ConcurrentHashMap);
+    assertThat(map).isInstanceOf(ConcurrentHashMap.class);
   }
 
   private static boolean isAndroid() {

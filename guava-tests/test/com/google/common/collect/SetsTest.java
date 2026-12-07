@@ -340,7 +340,7 @@ public class SetsTest extends TestCase {
     assertThat(units).containsExactly(SomeEnum.B, SomeEnum.D).inOrder();
 
     Set<SomeEnum> copy = reserializeAndAssert(units);
-    assertTrue(copy instanceof ImmutableEnumSet);
+    assertThat(copy).isInstanceOf(ImmutableEnumSet.class);
   }
 
   public void testImmutableEnumSet_fromIterable() {

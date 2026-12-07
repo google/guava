@@ -248,8 +248,8 @@ public class SynchronizedMultimapTest extends TestCase {
     delegate.put("foo", 1);
     delegate.put("foo", 3);
     ListMultimap<String, Integer> multimap = synchronizedListMultimap(delegate);
-    assertTrue(multimap.get("foo") instanceof RandomAccess);
-    assertTrue(multimap.get("bar") instanceof RandomAccess);
+    assertThat(multimap.get("foo")).isInstanceOf(RandomAccess.class);
+    assertThat(multimap.get("bar")).isInstanceOf(RandomAccess.class);
   }
 
   public void testSynchronizedLinkedListMultimapRandomAccess() {
@@ -257,7 +257,7 @@ public class SynchronizedMultimapTest extends TestCase {
     delegate.put("foo", 1);
     delegate.put("foo", 3);
     ListMultimap<String, Integer> multimap = synchronizedListMultimap(delegate);
-    assertFalse(multimap.get("foo") instanceof RandomAccess);
-    assertFalse(multimap.get("bar") instanceof RandomAccess);
+    assertThat(multimap.get("foo")).isNotInstanceOf(RandomAccess.class);
+    assertThat(multimap.get("bar")).isNotInstanceOf(RandomAccess.class);
   }
 }

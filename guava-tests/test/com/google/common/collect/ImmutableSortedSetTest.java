@@ -300,7 +300,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
 
   public void testSingle_headSet() {
     SortedSet<String> set = of("e");
-    assertTrue(set.headSet("g") instanceof ImmutableSortedSet);
+    assertThat(set.headSet("g")).isInstanceOf(ImmutableSortedSet.class);
     assertThat(set.headSet("g")).contains("e");
     assertThat(set.headSet("c")).isSameInstanceAs(this.<String>of());
     assertThat(set.headSet("e")).isSameInstanceAs(this.<String>of());
@@ -308,7 +308,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
 
   public void testSingle_tailSet() {
     SortedSet<String> set = of("e");
-    assertTrue(set.tailSet("c") instanceof ImmutableSortedSet);
+    assertThat(set.tailSet("c")).isInstanceOf(ImmutableSortedSet.class);
     assertThat(set.tailSet("c")).contains("e");
     assertThat(set.tailSet("e")).contains("e");
     assertThat(set.tailSet("g")).isSameInstanceAs(this.<String>of());
@@ -316,7 +316,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
 
   public void testSingle_subSet() {
     SortedSet<String> set = of("e");
-    assertTrue(set.subSet("c", "g") instanceof ImmutableSortedSet);
+    assertThat(set.subSet("c", "g")).isInstanceOf(ImmutableSortedSet.class);
     assertThat(set.subSet("c", "g")).contains("e");
     assertThat(set.subSet("e", "g")).contains("e");
     assertThat(set.subSet("f", "g")).isSameInstanceAs(this.<String>of());
@@ -405,7 +405,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
 
   public void testOf_headSet() {
     SortedSet<String> set = of("e", "f", "b", "d", "c");
-    assertTrue(set.headSet("e") instanceof ImmutableSortedSet);
+    assertThat(set.headSet("e")).isInstanceOf(ImmutableSortedSet.class);
     assertThat(set.headSet("e")).containsExactly("b", "c", "d").inOrder();
     assertThat(set.headSet("g")).containsExactly("b", "c", "d", "e", "f").inOrder();
     assertThat(set.headSet("a")).isSameInstanceAs(this.<String>of());
@@ -414,7 +414,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
 
   public void testOf_tailSet() {
     SortedSet<String> set = of("e", "f", "b", "d", "c");
-    assertTrue(set.tailSet("e") instanceof ImmutableSortedSet);
+    assertThat(set.tailSet("e")).isInstanceOf(ImmutableSortedSet.class);
     assertThat(set.tailSet("e")).containsExactly("e", "f").inOrder();
     assertThat(set.tailSet("a")).containsExactly("b", "c", "d", "e", "f").inOrder();
     assertThat(set.tailSet("g")).isSameInstanceAs(this.<String>of());
@@ -422,7 +422,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
 
   public void testOf_subSet() {
     SortedSet<String> set = of("e", "f", "b", "d", "c");
-    assertTrue(set.subSet("c", "e") instanceof ImmutableSortedSet);
+    assertThat(set.subSet("c", "e")).isInstanceOf(ImmutableSortedSet.class);
     assertThat(set.subSet("c", "e")).containsExactly("c", "d").inOrder();
     assertThat(set.subSet("a", "g")).containsExactly("b", "c", "d", "e", "f").inOrder();
     assertThat(set.subSet("a", "b")).isSameInstanceAs(this.<String>of());
@@ -509,8 +509,8 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
         ImmutableSortedSet.orderedBy(LENGTH_COMPARATOR)
             .add("in", "the", "quick", "jumped", "over", "a")
             .build();
-    assertTrue(set.headSet("a") instanceof ImmutableSortedSet);
-    assertTrue(set.headSet("fish") instanceof ImmutableSortedSet);
+    assertThat(set.headSet("a")).isInstanceOf(ImmutableSortedSet.class);
+    assertThat(set.headSet("fish")).isInstanceOf(ImmutableSortedSet.class);
     assertThat(set.headSet("fish")).containsExactly("a", "in", "the").inOrder();
     assertThat(set.headSet("california"))
         .containsExactly("a", "in", "the", "over", "quick", "jumped")
@@ -524,8 +524,8 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
         ImmutableSortedSet.orderedBy(LENGTH_COMPARATOR)
             .add("in", "the", "quick", "jumped", "over", "a")
             .build();
-    assertTrue(set.tailSet("california") instanceof ImmutableSortedSet);
-    assertTrue(set.tailSet("fish") instanceof ImmutableSortedSet);
+    assertThat(set.tailSet("california")).isInstanceOf(ImmutableSortedSet.class);
+    assertThat(set.tailSet("fish")).isInstanceOf(ImmutableSortedSet.class);
     assertThat(set.tailSet("fish")).containsExactly("over", "quick", "jumped").inOrder();
     assertThat(set.tailSet("a"))
         .containsExactly("a", "in", "the", "over", "quick", "jumped")
@@ -538,8 +538,8 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
         ImmutableSortedSet.orderedBy(LENGTH_COMPARATOR)
             .add("in", "the", "quick", "jumped", "over", "a")
             .build();
-    assertTrue(set.subSet("the", "quick") instanceof ImmutableSortedSet);
-    assertTrue(set.subSet("", "b") instanceof ImmutableSortedSet);
+    assertThat(set.subSet("the", "quick")).isInstanceOf(ImmutableSortedSet.class);
+    assertThat(set.subSet("", "b")).isInstanceOf(ImmutableSortedSet.class);
     assertThat(set.subSet("the", "quick")).containsExactly("the", "over").inOrder();
     assertThat(set.subSet("a", "california"))
         .containsExactly("a", "in", "the", "over", "quick", "jumped")
@@ -985,9 +985,9 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
   public void testAsListReturnTypeAndSerialization() {
     ImmutableSet<String> set = ImmutableSortedSet.of("a", "e", "i", "o", "u");
     ImmutableList<String> list = set.asList();
-    assertTrue(list instanceof ImmutableSortedAsList);
+    assertThat(list).isInstanceOf(ImmutableSortedAsList.class);
     ImmutableList<String> copy = reserializeAndAssert(list);
-    assertTrue(copy instanceof ImmutableSortedAsList);
+    assertThat(copy).isInstanceOf(ImmutableSortedAsList.class);
   }
 
   public void testSubsetAsList() {
@@ -1002,9 +1002,9 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
   public void testSubsetAsListReturnTypeAndSerialization() {
     ImmutableSet<String> set = ImmutableSortedSet.of("a", "e", "i", "o", "u").subSet("c", "r");
     ImmutableList<String> list = set.asList();
-    assertTrue(list instanceof ImmutableSortedAsList);
+    assertThat(list).isInstanceOf(ImmutableSortedAsList.class);
     ImmutableList<String> copy = reserializeAndAssert(list);
-    assertTrue(copy instanceof ImmutableSortedAsList);
+    assertThat(copy).isInstanceOf(ImmutableSortedAsList.class);
   }
 
   public void testAsListInconsistentComparator() {

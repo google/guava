@@ -203,21 +203,21 @@ public class SynchronizedMapTest extends TestCase {
   public void testKeySet() {
     Map<String, Integer> map = create();
     Set<String> keySet = map.keySet();
-    assertTrue(keySet instanceof SynchronizedSet);
+    assertThat(keySet).isInstanceOf(SynchronizedSet.class);
     assertThat(((SynchronizedSet<?>) keySet).mutex).isSameInstanceAs(mutex);
   }
 
   public void testValues() {
     Map<String, Integer> map = create();
     Collection<Integer> values = map.values();
-    assertTrue(values instanceof SynchronizedCollection);
+    assertThat(values).isInstanceOf(SynchronizedCollection.class);
     assertThat(((SynchronizedCollection<?>) values).mutex).isSameInstanceAs(mutex);
   }
 
   public void testEntrySet() {
     Map<String, Integer> map = create();
     Set<Entry<String, Integer>> entrySet = map.entrySet();
-    assertTrue(entrySet instanceof SynchronizedSet);
+    assertThat(entrySet).isInstanceOf(SynchronizedSet.class);
     assertThat(((SynchronizedSet<?>) entrySet).mutex).isSameInstanceAs(mutex);
   }
 

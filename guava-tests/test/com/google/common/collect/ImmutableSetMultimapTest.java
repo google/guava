@@ -340,9 +340,9 @@ public class ImmutableSetMultimapTest extends TestCase {
     assertThat(multimap.values()).containsExactly(2, 4, 3, 6, 5, 2).inOrder();
     assertThat(multimap.get("a")).containsExactly(5, 2).inOrder();
     assertThat(multimap.get("b")).containsExactly(3, 6).inOrder();
-    assertFalse(multimap.get("a") instanceof ImmutableSortedSet);
-    assertFalse(multimap.get("x") instanceof ImmutableSortedSet);
-    assertFalse(multimap.asMap().get("a") instanceof ImmutableSortedSet);
+    assertThat(multimap.get("a")).isNotInstanceOf(ImmutableSortedSet.class);
+    assertThat(multimap.get("x")).isNotInstanceOf(ImmutableSortedSet.class);
+    assertThat(multimap.asMap().get("a")).isNotInstanceOf(ImmutableSortedSet.class);
   }
 
   public void testBuilderOrderKeysByDuplicates() {
@@ -365,9 +365,9 @@ public class ImmutableSetMultimapTest extends TestCase {
     assertThat(multimap.values()).containsExactly(2, 5, 2, 3, 6, 4).inOrder();
     assertThat(multimap.get("a")).containsExactly(5, 2).inOrder();
     assertThat(multimap.get("bb")).containsExactly(3, 6).inOrder();
-    assertFalse(multimap.get("a") instanceof ImmutableSortedSet);
-    assertFalse(multimap.get("x") instanceof ImmutableSortedSet);
-    assertFalse(multimap.asMap().get("a") instanceof ImmutableSortedSet);
+    assertThat(multimap.get("a")).isNotInstanceOf(ImmutableSortedSet.class);
+    assertThat(multimap.get("x")).isNotInstanceOf(ImmutableSortedSet.class);
+    assertThat(multimap.asMap().get("a")).isNotInstanceOf(ImmutableSortedSet.class);
   }
 
   public void testBuilderOrderValuesBy() {
@@ -384,13 +384,13 @@ public class ImmutableSetMultimapTest extends TestCase {
     assertThat(multimap.values()).containsExactly(6, 3, 2, 5, 2, 4).inOrder();
     assertThat(multimap.get("a")).containsExactly(5, 2).inOrder();
     assertThat(multimap.get("b")).containsExactly(6, 3).inOrder();
-    assertTrue(multimap.get("a") instanceof ImmutableSortedSet);
+    assertThat(multimap.get("a")).isInstanceOf(ImmutableSortedSet.class);
     assertEquals(
         Collections.reverseOrder(), ((ImmutableSortedSet<Integer>) multimap.get("a")).comparator());
-    assertTrue(multimap.get("x") instanceof ImmutableSortedSet);
+    assertThat(multimap.get("x")).isInstanceOf(ImmutableSortedSet.class);
     assertEquals(
         Collections.reverseOrder(), ((ImmutableSortedSet<Integer>) multimap.get("x")).comparator());
-    assertTrue(multimap.asMap().get("a") instanceof ImmutableSortedSet);
+    assertThat(multimap.asMap().get("a")).isInstanceOf(ImmutableSortedSet.class);
     assertEquals(
         Collections.reverseOrder(),
         ((ImmutableSortedSet<Integer>) multimap.asMap().get("a")).comparator());
@@ -411,13 +411,13 @@ public class ImmutableSetMultimapTest extends TestCase {
     assertThat(multimap.values()).containsExactly(2, 4, 6, 3, 5, 2).inOrder();
     assertThat(multimap.get("a")).containsExactly(5, 2).inOrder();
     assertThat(multimap.get("b")).containsExactly(6, 3).inOrder();
-    assertTrue(multimap.get("a") instanceof ImmutableSortedSet);
+    assertThat(multimap.get("a")).isInstanceOf(ImmutableSortedSet.class);
     assertEquals(
         Collections.reverseOrder(), ((ImmutableSortedSet<Integer>) multimap.get("a")).comparator());
-    assertTrue(multimap.get("x") instanceof ImmutableSortedSet);
+    assertThat(multimap.get("x")).isInstanceOf(ImmutableSortedSet.class);
     assertEquals(
         Collections.reverseOrder(), ((ImmutableSortedSet<Integer>) multimap.get("x")).comparator());
-    assertTrue(multimap.asMap().get("a") instanceof ImmutableSortedSet);
+    assertThat(multimap.asMap().get("a")).isInstanceOf(ImmutableSortedSet.class);
     assertEquals(
         Collections.reverseOrder(),
         ((ImmutableSortedSet<Integer>) multimap.asMap().get("a")).comparator());

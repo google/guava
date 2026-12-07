@@ -146,7 +146,7 @@ public class SynchronizedBiMapTest extends SynchronizedMapTest {
     BiMap<String, Integer> bimap = create();
     BiMap<Integer, String> inverse = bimap.inverse();
     assertThat(inverse.inverse()).isSameInstanceAs(bimap);
-    assertTrue(inverse instanceof SynchronizedBiMap);
+    assertThat(inverse).isInstanceOf(SynchronizedBiMap.class);
     assertThat(((SynchronizedBiMap<?, ?>) inverse).mutex).isSameInstanceAs(mutex);
   }
 
@@ -154,7 +154,7 @@ public class SynchronizedBiMapTest extends SynchronizedMapTest {
   public void testValues() {
     BiMap<String, Integer> map = create();
     Set<Integer> values = map.values();
-    assertTrue(values instanceof SynchronizedSet);
+    assertThat(values).isInstanceOf(SynchronizedSet.class);
     assertThat(((SynchronizedSet<?>) values).mutex).isSameInstanceAs(mutex);
   }
 }

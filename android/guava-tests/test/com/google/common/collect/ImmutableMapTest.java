@@ -865,7 +865,7 @@ public class ImmutableMapTest extends TestCase {
 
     Collection<Integer> reserializedValues = reserialize(map.values());
     assertEquals(new ArrayList<>(map.values()), new ArrayList<>(reserializedValues));
-    assertTrue(reserializedValues instanceof ImmutableCollection);
+    assertThat(reserializedValues).isInstanceOf(ImmutableCollection.class);
   }
 
   @J2ktIncompatible

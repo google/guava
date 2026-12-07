@@ -874,7 +874,7 @@ public class ImmutableMapTest extends TestCase {
     EnumMap<AnEnum, String> map = new EnumMap<>(AnEnum.class);
     map.put(AnEnum.B, "foo");
     map.put(AnEnum.C, "bar");
-    assertTrue(ImmutableMap.copyOf(map) instanceof ImmutableEnumMap);
+    assertThat(ImmutableMap.copyOf(map)).isInstanceOf(ImmutableEnumMap.class);
   }
 
   @J2ktIncompatible
@@ -886,7 +886,7 @@ public class ImmutableMapTest extends TestCase {
 
     Collection<Integer> reserializedValues = reserialize(map.values());
     assertEquals(new ArrayList<>(map.values()), new ArrayList<>(reserializedValues));
-    assertTrue(reserializedValues instanceof ImmutableCollection);
+    assertThat(reserializedValues).isInstanceOf(ImmutableCollection.class);
   }
 
   @J2ktIncompatible

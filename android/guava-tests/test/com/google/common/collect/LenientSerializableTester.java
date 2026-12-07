@@ -18,6 +18,7 @@ package com.google.common.collect;
 
 import static com.google.common.collect.Iterables.elementsEqual;
 import static com.google.common.testing.SerializableTester.reserialize;
+import static com.google.common.truth.Truth.assertThat;
 import static junit.framework.Assert.assertEquals;
 import static junit.framework.Assert.assertTrue;
 
@@ -51,7 +52,7 @@ final class LenientSerializableTester {
   static <E> Set<E> reserializeAndAssertLenient(Set<E> original) {
     Set<E> copy = reserialize(original);
     assertEquals(original, copy);
-    assertTrue(copy instanceof ImmutableSet);
+    assertThat(copy).isInstanceOf(ImmutableSet.class);
     return copy;
   }
 
@@ -60,7 +61,7 @@ final class LenientSerializableTester {
   static <E> Multiset<E> reserializeAndAssertLenient(Multiset<E> original) {
     Multiset<E> copy = reserialize(original);
     assertEquals(original, copy);
-    assertTrue(copy instanceof ImmutableMultiset);
+    assertThat(copy).isInstanceOf(ImmutableMultiset.class);
     return copy;
   }
 
@@ -69,7 +70,7 @@ final class LenientSerializableTester {
   static <E> Collection<E> reserializeAndAssertElementsEqual(Collection<E> original) {
     Collection<E> copy = reserialize(original);
     assertTrue(elementsEqual(original, copy));
-    assertTrue(copy instanceof ImmutableCollection);
+    assertThat(copy).isInstanceOf(ImmutableCollection.class);
     return copy;
   }
 

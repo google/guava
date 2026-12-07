@@ -91,6 +91,8 @@ import org.jspecify.annotations.Nullable;
  */
 @GwtCompatible
 @NullMarked
+// Truth can't support isInstanceOf for interface types under J2CL
+@SuppressWarnings({"IsInstanceOfTruth", "IsNotInstanceOfTruth"})
 public class MultimapsTest extends TestCase {
 
   private static final Comparator<Integer> INT_COMPARATOR =
@@ -214,8 +216,8 @@ public class MultimapsTest extends TestCase {
     delegate.put("foo", 1);
     delegate.put("foo", 3);
     ListMultimap<String, Integer> multimap = Multimaps.unmodifiableListMultimap(delegate);
-    assertTrue(multimap.get("foo") instanceof RandomAccess);
-    assertTrue(multimap.get("bar") instanceof RandomAccess);
+    assertThat(multimap.get("foo") instanceof RandomAccess).isTrue();
+    assertThat(multimap.get("bar") instanceof RandomAccess).isTrue();
   }
 
   public void testUnmodifiableLinkedListMultimapRandomAccess() {
@@ -223,8 +225,8 @@ public class MultimapsTest extends TestCase {
     delegate.put("foo", 1);
     delegate.put("foo", 3);
     ListMultimap<String, Integer> multimap = Multimaps.unmodifiableListMultimap(delegate);
-    assertFalse(multimap.get("foo") instanceof RandomAccess);
-    assertFalse(multimap.get("bar") instanceof RandomAccess);
+    assertThat(multimap.get("foo") instanceof RandomAccess).isFalse();
+    assertThat(multimap.get("bar") instanceof RandomAccess).isFalse();
   }
 
   @GwtIncompatible // slow (~10s)
@@ -371,7 +373,7 @@ public class MultimapsTest extends TestCase {
     assertThat(unmodifiable.asMap().get("bar")).containsExactly(5, -1);
     assertThat(unmodifiable.asMap().get("missing")).isNull();
 
-    assertFalse(unmodifiable.entries() instanceof Serializable);
+    assertThat(unmodifiable.entries()).isNotInstanceOf(Serializable.class);
   }
 
   /** Prepares the multimap for unmodifiable tests, returning an unmodifiable view of the map. */
@@ -677,22 +679,22 @@ public class MultimapsTest extends TestCase {
     // Explicitly call `equals`; `assertEquals` might return fast
     assertTrue(collection.equals(collection));
 
-    assertFalse(multimap.keySet() instanceof SortedSet);
-    assertFalse(multimap.asMap() instanceof SortedMap);
+    assertThat(multimap.keySet() instanceof SortedSet).isFalse();
+    assertThat(multimap.asMap() instanceof SortedMap).isFalse();
   }
 
   public void testNewMultimapValueCollectionMatchesNavigableSet() {
     Supplier<TreeSet<Integer>> factory = new SortedSetSupplier();
     Map<Color, Collection<Integer>> map = new EnumMap<>(Color.class);
     Multimap<Color, Integer> multimap = Multimaps.newMultimap(map, factory);
-    assertTrue(multimap.get(Color.BLUE) instanceof NavigableSet);
+    assertThat(multimap.get(Color.BLUE) instanceof NavigableSet).isTrue();
   }
 
   public void testNewMultimapValueCollectionMatchesList() {
     Supplier<LinkedList<Integer>> factory = new ListSupplier();
     Map<Color, Collection<Integer>> map = new EnumMap<>(Color.class);
     Multimap<Color, Integer> multimap = Multimaps.newMultimap(map, factory);
-    assertTrue(multimap.get(Color.BLUE) instanceof List);
+    assertThat(multimap.get(Color.BLUE) instanceof List).isTrue();
   }
 
   @J2ktIncompatible
@@ -725,10 +727,10 @@ public class MultimapsTest extends TestCase {
     multimap.putAll(Color.RED, asList(2, 7, 1, 8));
     assertEquals(2, factory.count);
     assertThat(multimap.toString()).isEqualTo("{BLUE=[3, 1, 4, 1], RED=[2, 7, 1, 8]}");
-    assertFalse(multimap.get(Color.BLUE) instanceof RandomAccess);
+    assertThat(multimap.get(Color.BLUE) instanceof RandomAccess).isFalse();
 
-    assertTrue(multimap.keySet() instanceof SortedSet);
-    assertTrue(multimap.asMap() instanceof SortedMap);
+    assertThat(multimap.keySet() instanceof SortedSet).isTrue();
+    assertThat(multimap.asMap() instanceof SortedMap).isTrue();
   }
 
   @J2ktIncompatible

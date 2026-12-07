@@ -454,6 +454,6 @@ public class ImmutableTableTest extends AbstractTableReadTest<Character> {
       builder.put(i, 0, "foo");
       builder.put(0, i, "bar");
     }
-    assertTrue(builder.buildOrThrow() instanceof SparseImmutableTable);
+    assertThat(builder.buildOrThrow()).isInstanceOf(SparseImmutableTable.class);
   }
 }

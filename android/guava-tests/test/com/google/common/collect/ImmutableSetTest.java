@@ -203,7 +203,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
 
   public void testCreation_allDuplicates() {
     ImmutableSet<String> set = ImmutableSet.copyOf(newArrayList("a", "a"));
-    assertTrue(set instanceof SingletonImmutableSet);
+    assertThat(set).isInstanceOf(SingletonImmutableSet.class);
     assertEquals(newArrayList("a"), new ArrayList<>(set));
   }
 
@@ -312,7 +312,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
       builder.add(i % setSize);
     }
     ImmutableSet<Integer> set = builder.build();
-    assertTrue(set instanceof RegularImmutableSet);
+    assertThat(set).isInstanceOf(RegularImmutableSet.class);
     assertEquals(
         "Input size " + inputSize + " and set size " + setSize,
         tableSize,

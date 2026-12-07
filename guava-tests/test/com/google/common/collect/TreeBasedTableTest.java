@@ -275,9 +275,11 @@ public class TreeBasedTableTest extends AbstractTableTest<Character> {
     assertEquals(ImmutableSet.of("bar", "foo"), sortedTable.rowKeySet());
   }
 
+  // Truth can't support isInstanceOf for interface types under J2CL
+  @SuppressWarnings("IsInstanceOfTruth")
   public void testRowMapValuesAreSorted() {
     sortedTable = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c', "dog", 2, 'd');
-    assertTrue(sortedTable.rowMap().get("foo") instanceof SortedMap);
+    assertThat(sortedTable.rowMap().get("foo") instanceof SortedMap).isTrue();
   }
 
   public void testColumnKeySet_isSorted() {

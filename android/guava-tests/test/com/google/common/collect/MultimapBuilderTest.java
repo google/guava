@@ -17,6 +17,7 @@
 package com.google.common.collect;
 
 import static com.google.common.testing.SerializableTester.reserializeAndAssert;
+import static com.google.common.truth.Truth.assertThat;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
@@ -61,15 +62,17 @@ public class MultimapBuilderTest extends TestCase {
   @GwtIncompatible // doesn't build without explicit type parameters on build() methods
   public void testTreeKeys() {
     ListMultimap<String, Integer> multimap = MultimapBuilder.treeKeys().arrayListValues().build();
-    assertTrue(multimap.keySet() instanceof SortedSet);
-    assertTrue(multimap.asMap() instanceof SortedMap);
+    assertThat(multimap.keySet()).isInstanceOf(SortedSet.class);
+    assertThat(multimap.asMap()).isInstanceOf(SortedMap.class);
   }
 
+  // Truth can't support isInstanceOf for interface types under J2CL
+  @SuppressWarnings("IsInstanceOfTruth")
   public void testTreeKeys_gwtCompatible() {
     ListMultimap<String, Integer> multimap =
         rawtypeToWildcard(MultimapBuilder.treeKeys()).arrayListValues().build();
-    assertTrue(multimap.keySet() instanceof SortedSet);
-    assertTrue(multimap.asMap() instanceof SortedMap);
+    assertThat(multimap.keySet() instanceof SortedSet).isTrue();
+    assertThat(multimap.asMap() instanceof SortedMap).isTrue();
   }
 
   // J2kt cannot translate the Comparable rawtype in a usable way (it becomes Comparable<Object>

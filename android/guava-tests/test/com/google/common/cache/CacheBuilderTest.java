@@ -353,6 +353,9 @@ public class CacheBuilderTest extends TestCase {
     assertThrows(IllegalStateException.class, () -> builder.removalListener(testListener));
   }
 
+  @J2ktIncompatible // asMap
+  // Truth can't support isInstanceOf for interface types under J2CL
+  @SuppressWarnings("IsNotInstanceOfTruth")
   public void testValuesIsNotASet() {
     assertThat(CacheBuilder.newBuilder().build().asMap().values() instanceof Set).isFalse();
   }

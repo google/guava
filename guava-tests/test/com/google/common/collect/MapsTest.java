@@ -537,10 +537,12 @@ public class MapsTest extends TestCase {
   private static final ImmutableSortedMap<Integer, Integer> SORTED_SINGLETON =
       ImmutableSortedMap.of(1, 2);
 
+  // Truth can't support isInstanceOf for interface types under J2CL
+  @SuppressWarnings("IsInstanceOfTruth")
   public void testMapDifferenceOfSortedMapIsSorted() {
     Map<Integer, Integer> map = SORTED_SINGLETON;
     MapDifference<Integer, Integer> difference = Maps.difference(map, EMPTY);
-    assertTrue(difference instanceof SortedMapDifference);
+    assertThat(difference instanceof SortedMapDifference).isTrue();
   }
 
   public void testSortedMapDifferenceEmptyEmpty() {

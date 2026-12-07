@@ -62,6 +62,8 @@ import org.jspecify.annotations.Nullable;
  */
 @GwtCompatible
 @NullMarked
+// Truth can't support isInstanceOf for interface types under J2CL
+@SuppressWarnings("IsInstanceOfTruth")
 public class OrderingTest extends TestCase {
   // TODO(cpovirk): some of these are inexplicably slow (20-30s) under GWT
 
@@ -497,28 +499,28 @@ public class OrderingTest extends TestCase {
 
   public void testLeastOfIterable_empty_0() {
     List<Integer> result = numberOrdering.leastOf(Arrays.asList(), 0);
-    assertTrue(result instanceof RandomAccess);
+    assertThat(result instanceof RandomAccess).isTrue();
     assertListImmutable(result);
     assertEquals(ImmutableList.<Integer>of(), result);
   }
 
   public void testLeastOfIterator_empty_0() {
     List<Integer> result = numberOrdering.leastOf(Iterators.emptyIterator(), 0);
-    assertTrue(result instanceof RandomAccess);
+    assertThat(result instanceof RandomAccess).isTrue();
     assertListImmutable(result);
     assertEquals(ImmutableList.<Integer>of(), result);
   }
 
   public void testLeastOfIterable_empty_1() {
     List<Integer> result = numberOrdering.leastOf(Arrays.asList(), 1);
-    assertTrue(result instanceof RandomAccess);
+    assertThat(result instanceof RandomAccess).isTrue();
     assertListImmutable(result);
     assertEquals(ImmutableList.<Integer>of(), result);
   }
 
   public void testLeastOfIterator_empty_1() {
     List<Integer> result = numberOrdering.leastOf(Iterators.emptyIterator(), 1);
-    assertTrue(result instanceof RandomAccess);
+    assertThat(result instanceof RandomAccess).isTrue();
     assertListImmutable(result);
     assertEquals(ImmutableList.<Integer>of(), result);
   }
@@ -536,42 +538,42 @@ public class OrderingTest extends TestCase {
 
   public void testLeastOfIterable_singleton_0() {
     List<Integer> result = numberOrdering.leastOf(asList(3), 0);
-    assertTrue(result instanceof RandomAccess);
+    assertThat(result instanceof RandomAccess).isTrue();
     assertListImmutable(result);
     assertEquals(ImmutableList.<Integer>of(), result);
   }
 
   public void testLeastOfIterator_singleton_0() {
     List<Integer> result = numberOrdering.leastOf(singletonIterator(3), 0);
-    assertTrue(result instanceof RandomAccess);
+    assertThat(result instanceof RandomAccess).isTrue();
     assertListImmutable(result);
     assertEquals(ImmutableList.<Integer>of(), result);
   }
 
   public void testLeastOfIterable_simple_0() {
     List<Integer> result = numberOrdering.leastOf(asList(3, 4, 5, -1), 0);
-    assertTrue(result instanceof RandomAccess);
+    assertThat(result instanceof RandomAccess).isTrue();
     assertListImmutable(result);
     assertEquals(ImmutableList.<Integer>of(), result);
   }
 
   public void testLeastOfIterator_simple_0() {
     List<Integer> result = numberOrdering.leastOf(Iterators.forArray(3, 4, 5, -1), 0);
-    assertTrue(result instanceof RandomAccess);
+    assertThat(result instanceof RandomAccess).isTrue();
     assertListImmutable(result);
     assertEquals(ImmutableList.<Integer>of(), result);
   }
 
   public void testLeastOfIterable_simple_1() {
     List<Integer> result = numberOrdering.leastOf(asList(3, 4, 5, -1), 1);
-    assertTrue(result instanceof RandomAccess);
+    assertThat(result instanceof RandomAccess).isTrue();
     assertListImmutable(result);
     assertEquals(ImmutableList.of(-1), result);
   }
 
   public void testLeastOfIterator_simple_1() {
     List<Integer> result = numberOrdering.leastOf(Iterators.forArray(3, 4, 5, -1), 1);
-    assertTrue(result instanceof RandomAccess);
+    assertThat(result instanceof RandomAccess).isTrue();
     assertListImmutable(result);
     assertEquals(ImmutableList.of(-1), result);
   }
@@ -580,7 +582,7 @@ public class OrderingTest extends TestCase {
     List<@Nullable Integer> list = asList(3, null, 5, -1);
     List<@Nullable Integer> result =
         Ordering.<Integer>natural().nullsLast().leastOf(list, list.size() - 1);
-    assertTrue(result instanceof RandomAccess);
+    assertThat(result instanceof RandomAccess).isTrue();
     assertListImmutable(result);
     assertEquals(ImmutableList.of(-1, 3, 5), result);
   }
@@ -588,7 +590,7 @@ public class OrderingTest extends TestCase {
   public void testLeastOfIterator_simple_nMinusOne_withNullElement() {
     Iterator<@Nullable Integer> itr = Iterators.forArray(3, null, 5, -1);
     List<@Nullable Integer> result = Ordering.<Integer>natural().nullsLast().leastOf(itr, 3);
-    assertTrue(result instanceof RandomAccess);
+    assertThat(result instanceof RandomAccess).isTrue();
     assertListImmutable(result);
     assertEquals(ImmutableList.of(-1, 3, 5), result);
   }
@@ -596,7 +598,7 @@ public class OrderingTest extends TestCase {
   public void testLeastOfIterable_simple_nMinusOne() {
     List<Integer> list = asList(3, 4, 5, -1);
     List<Integer> result = numberOrdering.leastOf(list, list.size() - 1);
-    assertTrue(result instanceof RandomAccess);
+    assertThat(result instanceof RandomAccess).isTrue();
     assertListImmutable(result);
     assertEquals(ImmutableList.of(-1, 3, 4), result);
   }
@@ -604,7 +606,7 @@ public class OrderingTest extends TestCase {
   public void testLeastOfIterator_simple_nMinusOne() {
     List<Integer> list = asList(3, 4, 5, -1);
     List<Integer> result = numberOrdering.leastOf(list.iterator(), list.size() - 1);
-    assertTrue(result instanceof RandomAccess);
+    assertThat(result instanceof RandomAccess).isTrue();
     assertListImmutable(result);
     assertEquals(ImmutableList.of(-1, 3, 4), result);
   }
@@ -612,7 +614,7 @@ public class OrderingTest extends TestCase {
   public void testLeastOfIterable_simple_n() {
     List<Integer> list = asList(3, 4, 5, -1);
     List<Integer> result = numberOrdering.leastOf(list, list.size());
-    assertTrue(result instanceof RandomAccess);
+    assertThat(result instanceof RandomAccess).isTrue();
     assertListImmutable(result);
     assertEquals(ImmutableList.of(-1, 3, 4, 5), result);
   }
@@ -620,7 +622,7 @@ public class OrderingTest extends TestCase {
   public void testLeastOfIterator_simple_n() {
     List<Integer> list = asList(3, 4, 5, -1);
     List<Integer> result = numberOrdering.leastOf(list.iterator(), list.size());
-    assertTrue(result instanceof RandomAccess);
+    assertThat(result instanceof RandomAccess).isTrue();
     assertListImmutable(result);
     assertEquals(ImmutableList.of(-1, 3, 4, 5), result);
   }
@@ -629,7 +631,7 @@ public class OrderingTest extends TestCase {
     List<@Nullable Integer> list = asList(3, 4, 5, null, -1);
     List<@Nullable Integer> result =
         Ordering.<Integer>natural().nullsLast().leastOf(list, list.size());
-    assertTrue(result instanceof RandomAccess);
+    assertThat(result instanceof RandomAccess).isTrue();
     assertListImmutable(result);
     assertEquals(Arrays.<@Nullable Integer>asList(-1, 3, 4, 5, null), result);
   }
@@ -638,7 +640,7 @@ public class OrderingTest extends TestCase {
     List<@Nullable Integer> list = asList(3, 4, 5, null, -1);
     List<@Nullable Integer> result =
         Ordering.<Integer>natural().nullsLast().leastOf(list.iterator(), list.size());
-    assertTrue(result instanceof RandomAccess);
+    assertThat(result instanceof RandomAccess).isTrue();
     assertListImmutable(result);
     assertEquals(Arrays.<@Nullable Integer>asList(-1, 3, 4, 5, null), result);
   }
@@ -646,7 +648,7 @@ public class OrderingTest extends TestCase {
   public void testLeastOfIterable_simple_nPlusOne() {
     List<Integer> list = asList(3, 4, 5, -1);
     List<Integer> result = numberOrdering.leastOf(list, list.size() + 1);
-    assertTrue(result instanceof RandomAccess);
+    assertThat(result instanceof RandomAccess).isTrue();
     assertListImmutable(result);
     assertEquals(ImmutableList.of(-1, 3, 4, 5), result);
   }
@@ -654,7 +656,7 @@ public class OrderingTest extends TestCase {
   public void testLeastOfIterator_simple_nPlusOne() {
     List<Integer> list = asList(3, 4, 5, -1);
     List<Integer> result = numberOrdering.leastOf(list.iterator(), list.size() + 1);
-    assertTrue(result instanceof RandomAccess);
+    assertThat(result instanceof RandomAccess).isTrue();
     assertListImmutable(result);
     assertEquals(ImmutableList.of(-1, 3, 4, 5), result);
   }

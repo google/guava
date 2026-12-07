@@ -76,6 +76,8 @@ import org.jspecify.annotations.NullMarked;
  */
 @GwtCompatible
 @NullMarked
+// Truth can't support isInstanceOf for interface types under J2CL
+@SuppressWarnings({"IsInstanceOfTruth", "IsNotInstanceOfTruth"})
 public class ListsTest extends TestCase {
 
   private static final Collection<Integer> SOME_COLLECTION = asList(0, 1, 1);
@@ -459,7 +461,7 @@ public class ListsTest extends TestCase {
     List<String> list = Lists.asList("foo", new String[] {"bar", "baz"});
     checkFooBarBazList(list);
     reserializeAndAssert(list);
-    assertTrue(list instanceof RandomAccess);
+    assertThat(list).isInstanceOf(RandomAccess.class);
 
     new IteratorTester<String>(
         5, UNMODIFIABLE, asList("foo", "bar", "baz"), IteratorTester.KnownOrder.KNOWN_ORDER) {
@@ -487,7 +489,7 @@ public class ListsTest extends TestCase {
     assertIndexIsOutOfBounds(list, -1);
     assertThat(list.get(0)).isEqualTo("foo");
     assertIndexIsOutOfBounds(list, 1);
-    assertTrue(list instanceof RandomAccess);
+    assertThat(list instanceof RandomAccess).isTrue();
 
     new IteratorTester<String>(
         3, UNMODIFIABLE, singletonList("foo"), IteratorTester.KnownOrder.KNOWN_ORDER) {
@@ -501,7 +503,7 @@ public class ListsTest extends TestCase {
   public void testAsList2() {
     List<String> list = Lists.asList("foo", "bar", new String[] {"baz"});
     checkFooBarBazList(list);
-    assertTrue(list instanceof RandomAccess);
+    assertThat(list instanceof RandomAccess).isTrue();
 
     new IteratorTester<String>(
         5, UNMODIFIABLE, asList("foo", "bar", "baz"), IteratorTester.KnownOrder.KNOWN_ORDER) {
@@ -523,7 +525,7 @@ public class ListsTest extends TestCase {
     assertThat(list.get(1)).isEqualTo("bar");
     assertIndexIsOutOfBounds(list, 2);
     reserializeAndAssert(list);
-    assertTrue(list instanceof RandomAccess);
+    assertThat(list).isInstanceOf(RandomAccess.class);
 
     new IteratorTester<String>(
         5, UNMODIFIABLE, asList("foo", "bar"), IteratorTester.KnownOrder.KNOWN_ORDER) {
@@ -731,12 +733,12 @@ public class ListsTest extends TestCase {
 
   public void testTransformRandomAccess() {
     List<String> list = transform(SOME_LIST, SOME_FUNCTION);
-    assertTrue(list instanceof RandomAccess);
+    assertThat(list instanceof RandomAccess).isTrue();
   }
 
   public void testTransformSequential() {
     List<String> list = transform(SOME_SEQUENTIAL_LIST, SOME_FUNCTION);
-    assertFalse(list instanceof RandomAccess);
+    assertThat(list instanceof RandomAccess).isFalse();
   }
 
   public void testTransformRandomAccessIsNotEmpty() {
@@ -938,9 +940,9 @@ public class ListsTest extends TestCase {
   public void testPartitionRandomAccessFalse() {
     List<Integer> source = new LinkedList<>(asList(1, 2, 3));
     List<List<Integer>> partitions = partition(source, 2);
-    assertFalse(partitions instanceof RandomAccess);
-    assertFalse(partitions.get(0) instanceof RandomAccess);
-    assertFalse(partitions.get(1) instanceof RandomAccess);
+    assertThat(partitions instanceof RandomAccess).isFalse();
+    assertThat(partitions.get(0) instanceof RandomAccess).isFalse();
+    assertThat(partitions.get(1) instanceof RandomAccess).isFalse();
   }
 
   // TODO: use the ListTestSuiteBuilder

@@ -306,14 +306,14 @@ public class SynchronizedNavigableMapTest extends SynchronizedMapTest {
   public void testDescendingKeySet() {
     NavigableMap<String, Integer> map = create();
     NavigableSet<String> descendingKeySet = map.descendingKeySet();
-    assertTrue(descendingKeySet instanceof SynchronizedNavigableSet);
+    assertThat(descendingKeySet).isInstanceOf(SynchronizedNavigableSet.class);
     assertThat(((SynchronizedNavigableSet<String>) descendingKeySet).mutex).isSameInstanceAs(mutex);
   }
 
   public void testDescendingMap() {
     NavigableMap<String, Integer> map = create();
     NavigableMap<String, Integer> descendingMap = map.descendingMap();
-    assertTrue(descendingMap instanceof SynchronizedNavigableMap);
+    assertThat(descendingMap).isInstanceOf(SynchronizedNavigableMap.class);
     assertThat(((SynchronizedNavigableMap<String, Integer>) descendingMap).mutex)
         .isSameInstanceAs(mutex);
   }
@@ -339,14 +339,14 @@ public class SynchronizedNavigableMapTest extends SynchronizedMapTest {
   public void testHeadMap_k() {
     NavigableMap<String, Integer> map = create();
     SortedMap<String, Integer> headMap = map.headMap("a");
-    assertTrue(headMap instanceof SynchronizedSortedMap);
+    assertThat(headMap).isInstanceOf(SynchronizedSortedMap.class);
     assertThat(((SynchronizedSortedMap<String, Integer>) headMap).mutex).isSameInstanceAs(mutex);
   }
 
   public void testHeadMap_k_b() {
     NavigableMap<String, Integer> map = create();
     NavigableMap<String, Integer> headMap = map.headMap("a", true);
-    assertTrue(headMap instanceof SynchronizedNavigableMap);
+    assertThat(headMap).isInstanceOf(SynchronizedNavigableMap.class);
     assertThat(((SynchronizedNavigableMap<String, Integer>) headMap).mutex).isSameInstanceAs(mutex);
   }
 
@@ -379,7 +379,7 @@ public class SynchronizedNavigableMapTest extends SynchronizedMapTest {
   public void testNavigableKeySet() {
     NavigableMap<String, Integer> map = create();
     NavigableSet<String> navigableKeySet = map.navigableKeySet();
-    assertTrue(navigableKeySet instanceof SynchronizedNavigableSet);
+    assertThat(navigableKeySet).isInstanceOf(SynchronizedNavigableSet.class);
     assertThat(((SynchronizedNavigableSet<String>) navigableKeySet).mutex).isSameInstanceAs(mutex);
   }
 
@@ -394,28 +394,28 @@ public class SynchronizedNavigableMapTest extends SynchronizedMapTest {
   public void testSubMap_k_k() {
     NavigableMap<String, Integer> map = create();
     SortedMap<String, Integer> subMap = map.subMap("a", "b");
-    assertTrue(subMap instanceof SynchronizedSortedMap);
+    assertThat(subMap).isInstanceOf(SynchronizedSortedMap.class);
     assertThat(((SynchronizedSortedMap<String, Integer>) subMap).mutex).isSameInstanceAs(mutex);
   }
 
   public void testSubMap_k_b_k_b() {
     NavigableMap<String, Integer> map = create();
     NavigableMap<String, Integer> subMap = map.subMap("a", true, "b", false);
-    assertTrue(subMap instanceof SynchronizedNavigableMap);
+    assertThat(subMap).isInstanceOf(SynchronizedNavigableMap.class);
     assertThat(((SynchronizedNavigableMap<String, Integer>) subMap).mutex).isSameInstanceAs(mutex);
   }
 
   public void testTailMap_k() {
     NavigableMap<String, Integer> map = create();
     SortedMap<String, Integer> subMap = map.tailMap("a");
-    assertTrue(subMap instanceof SynchronizedSortedMap);
+    assertThat(subMap).isInstanceOf(SynchronizedSortedMap.class);
     assertThat(((SynchronizedSortedMap<String, Integer>) subMap).mutex).isSameInstanceAs(mutex);
   }
 
   public void testTailMap_k_b() {
     NavigableMap<String, Integer> map = create();
     NavigableMap<String, Integer> subMap = map.tailMap("a", true);
-    assertTrue(subMap instanceof SynchronizedNavigableMap);
+    assertThat(subMap).isInstanceOf(SynchronizedNavigableMap.class);
     assertThat(((SynchronizedNavigableMap<String, Integer>) subMap).mutex).isSameInstanceAs(mutex);
   }
 

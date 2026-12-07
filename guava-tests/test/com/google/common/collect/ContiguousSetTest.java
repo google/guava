@@ -129,11 +129,11 @@ public class ContiguousSetTest extends TestCase {
   @GwtIncompatible // SerializableTester
   public void testSerialization() {
     ContiguousSet<Integer> empty = ContiguousSet.create(Range.closedOpen(1, 1), integers());
-    assertTrue(empty instanceof EmptyContiguousSet);
+    assertThat(empty).isInstanceOf(EmptyContiguousSet.class);
     reserializeAndAssert(empty);
 
     ContiguousSet<Integer> regular = ContiguousSet.create(Range.closed(1, 3), integers());
-    assertTrue(regular instanceof RegularContiguousSet);
+    assertThat(regular).isInstanceOf(RegularContiguousSet.class);
     reserializeAndAssert(regular);
 
     /*
@@ -141,7 +141,7 @@ public class ContiguousSetTest extends TestCase {
      * ImmutableSet.SerializedForm, which would be enormous.
      */
     ContiguousSet<Integer> enormous = ContiguousSet.create(Range.all(), integers());
-    assertTrue(enormous instanceof RegularContiguousSet);
+    assertThat(enormous).isInstanceOf(RegularContiguousSet.class);
     // We can't use reserializeAndAssert because it calls hashCode, which is enormously slow.
     ContiguousSet<Integer> enormousReserialized = reserialize(enormous);
     assertEquals(enormous, enormousReserialized);

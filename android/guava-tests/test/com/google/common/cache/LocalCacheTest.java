@@ -781,7 +781,7 @@ public class LocalCacheTest extends TestCase {
     map.put("foo", "bar");
     map.put("baz", "bar");
     map.put("quux", "quux");
-    assertThat(map.values() instanceof Set).isFalse();
+    assertThat(map.values()).isNotInstanceOf(Set.class);
     assertThat(map.values().removeAll(ImmutableSet.of("bar"))).isTrue();
     assertThat(map).hasSize(1);
   }

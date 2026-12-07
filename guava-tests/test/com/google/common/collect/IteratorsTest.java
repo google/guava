@@ -975,8 +975,8 @@ public class IteratorsTest extends TestCase {
   public void testPartitionRandomAccess() {
     Iterator<Integer> source = asList(1, 2, 3).iterator();
     Iterator<List<Integer>> partitions = Iterators.partition(source, 2);
-    assertTrue(partitions.next() instanceof RandomAccess);
-    assertTrue(partitions.next() instanceof RandomAccess);
+    assertThat(partitions.next()).isInstanceOf(RandomAccess.class);
+    assertThat(partitions.next()).isInstanceOf(RandomAccess.class);
   }
 
   public void testPaddedPartition_badSize() {
@@ -1037,11 +1037,13 @@ public class IteratorsTest extends TestCase {
     assertEquals(ImmutableList.of(3), first);
   }
 
+  // Truth can't support isInstanceOf for interface types under J2CL
+  @SuppressWarnings("IsInstanceOfTruth")
   public void testPaddedPartitionRandomAccess() {
     Iterator<Integer> source = asList(1, 2, 3).iterator();
     Iterator<List<Integer>> partitions = Iterators.paddedPartition(source, 2);
-    assertTrue(partitions.next() instanceof RandomAccess);
-    assertTrue(partitions.next() instanceof RandomAccess);
+    assertThat(partitions.next() instanceof RandomAccess).isTrue();
+    assertThat(partitions.next() instanceof RandomAccess).isTrue();
   }
 
   public void testForArrayEmpty() {
