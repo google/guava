@@ -17,6 +17,7 @@
 package com.google.common.collect.testing.testers;
 
 import static com.google.common.collect.testing.features.CollectionFeature.FAILS_FAST_ON_CONCURRENT_MODIFICATION;
+import static com.google.common.collect.testing.features.CollectionFeature.SUPPORTS_ADD;
 import static com.google.common.collect.testing.features.CollectionFeature.SUPPORTS_REMOVE;
 import static com.google.common.collect.testing.features.CollectionSize.SEVERAL;
 import static com.google.common.collect.testing.features.CollectionSize.ZERO;
@@ -43,6 +44,13 @@ public class CollectionClearTester<E> extends AbstractCollectionTester<E> {
     assertTrue("After clear(), a collection should be empty.", collection.isEmpty());
     assertEquals(0, collection.size());
     assertFalse(collection.iterator().hasNext());
+  }
+
+  @CollectionFeature.Require({SUPPORTS_REMOVE, SUPPORTS_ADD})
+  public void testClear_thenAdd() {
+    collection.clear();
+    assertTrue("add(e0) after clear() should return true", collection.add(e0()));
+    expectContents(e0());
   }
 
   @CollectionFeature.Require(absent = SUPPORTS_REMOVE)
