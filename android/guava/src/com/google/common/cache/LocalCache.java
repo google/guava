@@ -27,6 +27,7 @@ import static java.lang.Math.min;
 import static java.util.Collections.unmodifiableSet;
 import static java.util.Objects.requireNonNull;
 import static java.util.concurrent.TimeUnit.NANOSECONDS;
+import static java.util.concurrent.atomic.AtomicLongFieldUpdater.newUpdater;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
@@ -53,6 +54,7 @@ import com.google.common.util.concurrent.UncheckedExecutionException;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.errorprone.annotations.concurrent.GuardedBy;
 import com.google.errorprone.annotations.concurrent.LazyInit;
+import com.google.j2objc.annotations.ReflectionSupport;
 import com.google.j2objc.annotations.RetainedWith;
 import com.google.j2objc.annotations.Weak;
 import java.io.IOException;
@@ -80,6 +82,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLongFieldUpdater;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.logging.Level;
@@ -793,6 +796,11 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
     public void setAccessTime(long time) {}
 
     @Override
+    public boolean compareAndSetAccessTime(long expect, long update) {
+      return true;
+    }
+
+    @Override
     public ReferenceEntry<Object, Object> getNextInAccessQueue() {
       return this;
     }
@@ -866,6 +874,11 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
 
     @Override
     public void setAccessTime(long time) {
+      throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public boolean compareAndSetAccessTime(long expect, long update) {
       throw new UnsupportedOperationException();
     }
 
@@ -1009,7 +1022,45 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
     }
   }
 
+  /**
+   * Monotonically advances {@code entry}'s access time to {@code now} without moving it backwards.
+   * An uninitialized ({@code Long.MAX_VALUE}) access time is initialized only when {@code
+   * allowInitialize} is {@code true}.
+   *
+   * @return {@code false} if {@code entry} is uninitialized with {@code !allowInitialize} or if
+   *     {@code now} is strictly older than {@code entry}'s current access time
+   */
+  @CanIgnoreReturnValue
+  static boolean advanceAccessTime(ReferenceEntry<?, ?> entry, long now, boolean allowInitialize) {
+    // Reserve Long.MAX_VALUE exclusively as the uninitialized sentinel so a legitimate
+    // Long.MAX_VALUE ticker reading cannot collide with it across wraparound.
+    long time = (now == Long.MAX_VALUE) ? Long.MIN_VALUE : now;
+    while (true) {
+      long prev = entry.getAccessTime();
+      if (prev == Long.MAX_VALUE) {
+        if (!allowInitialize) {
+          return false;
+        }
+        if (entry.compareAndSetAccessTime(prev, time)) {
+          return true;
+        }
+      } else {
+        long diff = time - prev;
+        if (diff < 0) {
+          return false;
+        }
+        if (diff == 0 || entry.compareAndSetAccessTime(prev, time)) {
+          return true;
+        }
+      }
+    }
+  }
+
+  @ReflectionSupport(value = ReflectionSupport.Level.FULL)
   private static final class StrongAccessEntry<K, V> extends StrongEntry<K, V> {
+    private static final AtomicLongFieldUpdater<? super StrongAccessEntry<?, ?>> accessTimeUpdater =
+        newUpdater(StrongAccessEntry.class, "accessTime");
+
     StrongAccessEntry(K key, int hash, @Nullable ReferenceEntry<K, V> next) {
       super(key, hash, next);
     }
@@ -1026,6 +1077,11 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
     @Override
     public void setAccessTime(long time) {
       this.accessTime = time;
+    }
+
+    @Override
+    public boolean compareAndSetAccessTime(long expect, long update) {
+      return accessTimeUpdater.compareAndSet(this, expect, update);
     }
 
     // Guarded By Segment.this
@@ -1101,7 +1157,11 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
     }
   }
 
+  @ReflectionSupport(value = ReflectionSupport.Level.FULL)
   private static final class StrongAccessWriteEntry<K, V> extends StrongEntry<K, V> {
+    private static final AtomicLongFieldUpdater<? super StrongAccessWriteEntry<?, ?>>
+        accessTimeUpdater = newUpdater(StrongAccessWriteEntry.class, "accessTime");
+
     StrongAccessWriteEntry(K key, int hash, @Nullable ReferenceEntry<K, V> next) {
       super(key, hash, next);
     }
@@ -1118,6 +1178,11 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
     @Override
     public void setAccessTime(long time) {
       this.accessTime = time;
+    }
+
+    @Override
+    public boolean compareAndSetAccessTime(long expect, long update) {
+      return accessTimeUpdater.compareAndSet(this, expect, update);
     }
 
     // Guarded By Segment.this
@@ -1218,6 +1283,11 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
     }
 
     @Override
+    public boolean compareAndSetAccessTime(long expect, long update) {
+      throw new UnsupportedOperationException();
+    }
+
+    @Override
     public ReferenceEntry<K, V> getNextInAccessQueue() {
       throw new UnsupportedOperationException();
     }
@@ -1296,7 +1366,11 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
     }
   }
 
+  @ReflectionSupport(value = ReflectionSupport.Level.FULL)
   private static final class WeakAccessEntry<K, V> extends WeakEntry<K, V> {
+    private static final AtomicLongFieldUpdater<? super WeakAccessEntry<?, ?>> accessTimeUpdater =
+        newUpdater(WeakAccessEntry.class, "accessTime");
+
     WeakAccessEntry(ReferenceQueue<K> queue, K key, int hash, @Nullable ReferenceEntry<K, V> next) {
       super(queue, key, hash, next);
     }
@@ -1313,6 +1387,11 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
     @Override
     public void setAccessTime(long time) {
       this.accessTime = time;
+    }
+
+    @Override
+    public boolean compareAndSetAccessTime(long expect, long update) {
+      return accessTimeUpdater.compareAndSet(this, expect, update);
     }
 
     // Guarded By Segment.this
@@ -1388,7 +1467,11 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
     }
   }
 
+  @ReflectionSupport(value = ReflectionSupport.Level.FULL)
   private static final class WeakAccessWriteEntry<K, V> extends WeakEntry<K, V> {
+    private static final AtomicLongFieldUpdater<? super WeakAccessWriteEntry<?, ?>>
+        accessTimeUpdater = newUpdater(WeakAccessWriteEntry.class, "accessTime");
+
     WeakAccessWriteEntry(
         ReferenceQueue<K> queue, K key, int hash, @Nullable ReferenceEntry<K, V> next) {
       super(queue, key, hash, next);
@@ -1406,6 +1489,11 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
     @Override
     public void setAccessTime(long time) {
       this.accessTime = time;
+    }
+
+    @Override
+    public boolean compareAndSetAccessTime(long expect, long update) {
+      return accessTimeUpdater.compareAndSet(this, expect, update);
     }
 
     // Guarded By Segment.this
@@ -2027,6 +2115,10 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
 
       ReferenceEntry<K, V> newEntry = map.entryFactory.copyEntry(this, original, newNext, key);
       newEntry.setValueReference(valueReference.copyFor(this.valueReferenceQueue, value, newEntry));
+      if (map.recordsAccess()) {
+        // A concurrent lock-free read may have advanced original's accessTime past its successor.
+        ((AccessQueue<K, V>) accessQueue).ensureNonDecreasingFrom(newEntry);
+      }
       return newEntry;
     }
 
@@ -2054,8 +2146,17 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
         ValueReference<K, V> valueReference,
         long now) {
       ValueReference<K, V> previous = entry.getValueReference();
-      entry.setValueReference(valueReference);
-      recordWrite(entry, weight, now);
+      if (previous.get() == null) {
+        // Initialize timestamps before publishing a newly loaded/created/collected value so
+        // lock-free readers never observe a live value with uninitialized Long.MAX_VALUE times.
+        recordWrite(entry, weight, now);
+        entry.setValueReference(valueReference);
+      } else {
+        // Publish the new value before updating timestamps when replacing an existing value so
+        // lock-free readers never observe the old value with a refreshed timestamp.
+        entry.setValueReference(valueReference);
+        recordWrite(entry, weight, now);
+      }
       previous.notifyNewValue(value);
     }
 
@@ -2517,8 +2618,8 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
      * <p>Note: locked reads should use {@link #recordLockedRead}.
      */
     void recordRead(ReferenceEntry<K, V> entry, long now) {
-      if (map.recordsAccess()) {
-        entry.setAccessTime(now);
+      if (map.recordsAccess() && !advanceAccessTime(entry, now, /* allowInitialize= */ false)) {
+        return;
       }
       recencyQueue.add(entry);
     }
@@ -2533,9 +2634,9 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
     @GuardedBy("this")
     void recordLockedRead(ReferenceEntry<K, V> entry, long now) {
       if (map.recordsAccess()) {
-        entry.setAccessTime(now);
+        advanceAccessTime(entry, now, /* allowInitialize= */ true);
       }
-      accessQueue.add(entry);
+      addToAccessQueue(entry);
     }
 
     /**
@@ -2549,13 +2650,22 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
       totalWeight += weight;
 
       if (map.recordsAccess()) {
-        entry.setAccessTime(now);
+        advanceAccessTime(entry, now, /* allowInitialize= */ true);
       }
       if (map.recordsWrite()) {
         entry.setWriteTime(now);
       }
-      accessQueue.add(entry);
+      addToAccessQueue(entry);
       writeQueue.add(entry);
+    }
+
+    @GuardedBy("this")
+    void addToAccessQueue(ReferenceEntry<K, V> entry) {
+      if (map.recordsAccess()) {
+        ((AccessQueue<K, V>) accessQueue).addOrdered(entry);
+      } else {
+        accessQueue.add(entry);
+      }
     }
 
     /**
@@ -2573,7 +2683,7 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
         // writer is removing it from the segment or after a clear has removed
         // all the segment's entries.
         if (accessQueue.contains(e)) {
-          accessQueue.add(e);
+          addToAccessQueue(e);
         }
       }
     }
@@ -2790,6 +2900,7 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
         AtomicReferenceArray<ReferenceEntry<K, V>> table = this.table;
         int index = hash & (table.length() - 1);
         ReferenceEntry<K, V> first = table.get(index);
+        ValueReference<K, V> expiredLoadingRef = null;
 
         // Look for an existing entry.
         for (ReferenceEntry<K, V> e = first; e != null; e = e.getNext()) {
@@ -2820,6 +2931,14 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
               }
               evictEntries(e);
               return null;
+            } else if (map.isExpired(e, now)) {
+              first =
+                  unlinkExpiredEntry(
+                      table, index, first, e, entryKey, hash, entryValue, valueReference);
+              if (valueReference.isLoading()) {
+                expiredLoadingRef = valueReference;
+              }
+              break; // fall through to create a new entry
             } else if (onlyIfAbsent) {
               // Mimic
               // "if (!map.containsKey(key)) ...
@@ -2847,6 +2966,12 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
         setValue(newEntry, key, value, now);
         table.set(index, newEntry);
         this.count++; // write-volatile
+        if (expiredLoadingRef != null) {
+          expiredLoadingRef.notifyNewValue(value);
+          if (expiredLoadingRef instanceof LoadingValueReference) {
+            clobberedLoadingRef = (LoadingValueReference<K, V>) expiredLoadingRef;
+          }
+        }
         evictEntries(newEntry);
         return null;
       } finally {
@@ -2856,6 +2981,29 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
         }
         postWriteCleanup();
       }
+    }
+
+    @GuardedBy("this")
+    private @Nullable ReferenceEntry<K, V> unlinkExpiredEntry(
+        AtomicReferenceArray<ReferenceEntry<K, V>> table,
+        int index,
+        ReferenceEntry<K, V> first,
+        ReferenceEntry<K, V> e,
+        K entryKey,
+        int hash,
+        V entryValue,
+        ValueReference<K, V> valueReference) {
+      // Unlink e rather than reusing it in place so concurrent lock-free readers cannot
+      // observe the expired value with a refreshed accessTime.
+      ++modCount;
+      enqueueNotification(
+          entryKey, hash, entryValue, valueReference.getWeight(), RemovalCause.EXPIRED);
+      writeQueue.remove(e);
+      accessQueue.remove(e);
+      ReferenceEntry<K, V> newFirst = removeEntryFromChain(first, e);
+      table.set(index, newFirst);
+      this.count--; // write-volatile
+      return newFirst;
     }
 
     /** Expands the table if possible. */
@@ -2963,6 +3111,14 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
                 this.count--; // write-volatile
               }
               return false;
+            } else if (map.isExpired(e, now)) {
+              ++modCount;
+              ReferenceEntry<K, V> newFirst =
+                  removeValueFromChain(
+                      first, e, entryKey, hash, entryValue, valueReference, RemovalCause.EXPIRED);
+              table.set(index, newFirst);
+              this.count--; // write-volatile
+              return false;
             }
 
             if (map.valueEquivalence.equivalent(oldValue, entryValue)) {
@@ -3029,6 +3185,14 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
                 this.count--; // write-volatile
               }
               return null;
+            } else if (map.isExpired(e, now)) {
+              ++modCount;
+              ReferenceEntry<K, V> newFirst =
+                  removeValueFromChain(
+                      first, e, entryKey, hash, entryValue, valueReference, RemovalCause.EXPIRED);
+              table.set(index, newFirst);
+              this.count--; // write-volatile
+              return null;
             }
 
             ++modCount;
@@ -3072,13 +3236,17 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
             V entryValue = valueReference.get();
 
             RemovalCause cause;
-            if (entryValue != null) {
-              cause = RemovalCause.EXPLICIT;
-            } else if (valueReference.isActive()) {
-              cause = RemovalCause.COLLECTED;
+            if (entryValue == null) {
+              if (valueReference.isActive()) {
+                cause = RemovalCause.COLLECTED;
+              } else {
+                // currently loading
+                return null;
+              }
+            } else if (map.isExpired(e, now)) {
+              cause = RemovalCause.EXPIRED;
             } else {
-              // currently loading
-              return null;
+              cause = RemovalCause.EXPLICIT;
             }
 
             ++modCount;
@@ -3086,7 +3254,7 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
                 removeValueFromChain(first, e, entryKey, hash, entryValue, valueReference, cause);
             table.set(index, newFirst);
             this.count--; // write-volatile
-            return entryValue;
+            return (cause == RemovalCause.EXPLICIT) ? entryValue : null;
           }
         }
 
@@ -3116,12 +3284,18 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
             V entryValue = valueReference.get();
 
             RemovalCause cause;
-            if (map.valueEquivalence.equivalent(value, entryValue)) {
+            if (entryValue == null) {
+              if (valueReference.isActive()) {
+                cause = RemovalCause.COLLECTED;
+              } else {
+                // currently loading
+                return false;
+              }
+            } else if (map.isExpired(e, now)) {
+              cause = RemovalCause.EXPIRED;
+            } else if (map.valueEquivalence.equivalent(value, entryValue)) {
               cause = RemovalCause.EXPLICIT;
-            } else if (entryValue == null && valueReference.isActive()) {
-              cause = RemovalCause.COLLECTED;
             } else {
-              // currently loading
               return false;
             }
 
@@ -3286,8 +3460,14 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
               if (e.getValueReference().isActive()) {
                 K key = e.getKey();
                 V value = e.getValueReference().get();
-                RemovalCause cause =
-                    (key == null || value == null) ? RemovalCause.COLLECTED : RemovalCause.EXPLICIT;
+                RemovalCause cause;
+                if (key == null || value == null) {
+                  cause = RemovalCause.COLLECTED;
+                } else if (map.isExpired(e, now)) {
+                  cause = RemovalCause.EXPIRED;
+                } else {
+                  cause = RemovalCause.EXPLICIT;
+                }
                 enqueueNotification(
                     key, e.getHash(), value, e.getValueReference().getWeight(), cause);
               }
@@ -3911,6 +4091,88 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
       return true;
     }
 
+    /**
+     * Inserts or repositions {@code entry} in non-decreasing {@code accessTime} order, preserving
+     * the O(1) tail-append fast path when {@code entry}'s access time is at least the tail's access
+     * time.
+     */
+    void addOrdered(ReferenceEntry<K, V> entry) {
+      ReferenceEntry<K, V> oldNext = repositionOrdered(entry);
+      repairInversionsBefore(oldNext);
+    }
+
+    /**
+     * If {@code entry} is in this queue and its {@code accessTime} exceeds its successor's (for
+     * example after a concurrent lock-free read advanced the original entry before {@code
+     * copyAccessEntry}), repositions it in non-decreasing {@code accessTime} order.
+     */
+    @SuppressWarnings("ReferenceEquality") // identity checks against AccessQueue sentinel
+    void ensureNonDecreasingFrom(ReferenceEntry<K, V> entry) {
+      ReferenceEntry<K, V> next = entry.getNextInAccessQueue();
+      if (next != head
+          && next != NullEntry.INSTANCE
+          && entry.getAccessTime() - next.getAccessTime() > 0) {
+        addOrdered(entry);
+      }
+    }
+
+    @CanIgnoreReturnValue
+    @SuppressWarnings("ReferenceEquality") // identity checks against AccessQueue sentinel/entries
+    private ReferenceEntry<K, V> repositionOrdered(ReferenceEntry<K, V> entry) {
+      long entryTime = entry.getAccessTime();
+      ReferenceEntry<K, V> tail = head.getPreviousInAccessQueue();
+      if (tail == head) {
+        connectAccessOrder(head, entry);
+        connectAccessOrder(entry, head);
+        return head;
+      }
+      if (tail != entry) {
+        if (entryTime - tail.getAccessTime() >= 0) {
+          ReferenceEntry<K, V> oldNext = entry.getNextInAccessQueue();
+          connectAccessOrder(entry.getPreviousInAccessQueue(), oldNext);
+          connectAccessOrder(tail, entry);
+          connectAccessOrder(entry, head);
+          return oldNext;
+        }
+      } else {
+        ReferenceEntry<K, V> prev = entry.getPreviousInAccessQueue();
+        if (prev == head || entryTime - prev.getAccessTime() >= 0) {
+          return head;
+        }
+      }
+
+      // Unlink entry (no-op if not currently in accessQueue) and walk backward from tail.
+      ReferenceEntry<K, V> oldNext = entry.getNextInAccessQueue();
+      connectAccessOrder(entry.getPreviousInAccessQueue(), oldNext);
+      ReferenceEntry<K, V> prev = head.getPreviousInAccessQueue();
+      while (prev != head && entryTime - prev.getAccessTime() < 0) {
+        prev = prev.getPreviousInAccessQueue();
+      }
+      ReferenceEntry<K, V> next = prev.getNextInAccessQueue();
+      connectAccessOrder(prev, entry);
+      connectAccessOrder(entry, next);
+      return oldNext;
+    }
+
+    /**
+     * Repairs any adjacent access-time inversions exposed before {@code next} after unlinking its
+     * predecessor (such as when a copied entry was temporarily shielded by another entry pending in
+     * {@code recencyQueue}).
+     */
+    @SuppressWarnings("ReferenceEquality") // identity checks against AccessQueue sentinel
+    private void repairInversionsBefore(ReferenceEntry<K, V> next) {
+      if (next == head || next == NullEntry.INSTANCE) {
+        return;
+      }
+      ReferenceEntry<K, V> prev = next.getPreviousInAccessQueue();
+      while (prev != head
+          && prev != NullEntry.INSTANCE
+          && prev.getAccessTime() - next.getAccessTime() > 0) {
+        repositionOrdered(prev);
+        prev = next.getPreviousInAccessQueue();
+      }
+    }
+
     @Override
     public @Nullable ReferenceEntry<K, V> peek() {
       ReferenceEntry<K, V> next = head.getNextInAccessQueue();
@@ -3937,6 +4199,7 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
       ReferenceEntry<K, V> next = e.getNextInAccessQueue();
       connectAccessOrder(previous, next);
       nullifyAccessOrder(e);
+      repairInversionsBefore(next);
 
       return next != NullEntry.INSTANCE;
     }

@@ -71,6 +71,13 @@ interface ReferenceEntry<K, V> {
   @SuppressWarnings("GoodTime") // b/122668874
   void setAccessTime(long time);
 
+  /**
+   * Atomically sets the entry access time in ns to {@code update} if the current access time equals
+   * {@code expect}.
+   */
+  @SuppressWarnings("GoodTime")
+  boolean compareAndSetAccessTime(long expect, long update);
+
   /** Returns the next entry in the access queue. */
   ReferenceEntry<K, V> getNextInAccessQueue();
 

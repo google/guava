@@ -23,12 +23,19 @@ import static java.lang.Integer.parseInt;
 import static java.util.Arrays.asList;
 import static java.util.concurrent.TimeUnit.MILLISECONDS;
 import static java.util.concurrent.TimeUnit.MINUTES;
+import static java.util.concurrent.TimeUnit.NANOSECONDS;
+import static org.junit.Assert.assertThrows;
 
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
+import com.google.common.cache.LocalCache.LoadingValueReference;
+import com.google.common.cache.LocalCache.LocalManualCache;
+import com.google.common.cache.LocalCache.Segment;
+import com.google.common.cache.LocalCache.ValueReference;
 import com.google.common.cache.TestingCacheLoaders.IdentityLoader;
 import com.google.common.cache.TestingRemovalListeners.CountingRemovalListener;
 import com.google.common.cache.TestingRemovalListeners.QueuingRemovalListener;
+import com.google.common.collect.ImmutableList;
 import com.google.common.testing.FakeTicker;
 import com.google.common.util.concurrent.Callables;
 import java.util.List;
@@ -441,6 +448,559 @@ public class CacheExpirationTest extends TestCase {
     cache.invalidateAll();
 
     assertThat(listener.poll().getCause()).isEqualTo(RemovalCause.EXPIRED);
+  }
+
+  public void testDelayedRecordReadDoesNotMoveAccessTimeBackwards() {
+    for (boolean weakKeys : new boolean[] {false, true}) {
+      for (boolean expireAfterWrite : new boolean[] {false, true}) {
+        FakeTicker ticker = new FakeTicker();
+        CacheBuilder<Object, Object> builder =
+            CacheBuilder.newBuilder()
+                .concurrencyLevel(1)
+                .expireAfterAccess(2, NANOSECONDS)
+                .ticker(ticker);
+        if (weakKeys) {
+          builder.weakKeys();
+        }
+        if (expireAfterWrite) {
+          builder.expireAfterWrite(100, NANOSECONDS);
+        }
+        Cache<Integer, Integer> cache = builder.build();
+        LocalCache<Integer, Integer> localCache = toLocalCache(cache);
+        Segment<Integer, Integer> segment = localCache.segments[0];
+
+        Integer key = 1;
+        cache.put(key, 1);
+        ReferenceEntry<Integer, Integer> entry = localCache.getEntry(key);
+        assertThat(entry.getAccessTime()).isEqualTo(0L);
+
+        // Advance clock and overwrite the entry at t=1.
+        ticker.advance(1, NANOSECONDS);
+        cache.put(key, 2);
+        assertThat(entry.getAccessTime()).isEqualTo(1L);
+
+        // Simulate a delayed lock-free reader with older timestamp now=0.
+        segment.recordRead(entry, 0L);
+        assertThat(entry.getAccessTime()).isEqualTo(1L);
+
+        // At t=2, the entry written at t=1 must still be live (not prematurely expired).
+        ticker.advance(1, NANOSECONDS);
+        assertThat(cache.getIfPresent(key)).isEqualTo(2);
+      }
+    }
+  }
+
+  public void testRecordReadAndWriteWithNegativeTickerTimestamps() {
+    FakeTicker ticker = new FakeTicker();
+    ticker.advance(-100, NANOSECONDS);
+    Cache<Integer, Integer> cache =
+        CacheBuilder.newBuilder()
+            .concurrencyLevel(1)
+            .expireAfterAccess(10, NANOSECONDS)
+            .ticker(ticker)
+            .build();
+    LocalCache<Integer, Integer> localCache = toLocalCache(cache);
+    Segment<Integer, Integer> segment = localCache.segments[0];
+
+    cache.put(1, 1);
+    ReferenceEntry<Integer, Integer> entry = localCache.getEntry(1);
+    assertThat(entry.getAccessTime()).isEqualTo(-100L);
+
+    // Delayed reader with even older negative timestamp must not move accessTime backwards.
+    segment.recordRead(entry, -105L);
+    assertThat(entry.getAccessTime()).isEqualTo(-100L);
+
+    // Newer negative timestamp advances accessTime monotonically.
+    ticker.advance(5, NANOSECONDS);
+    segment.recordRead(entry, -95L);
+    assertThat(entry.getAccessTime()).isEqualTo(-95L);
+
+    // Still live at t=-86 (9ns after -95), which refreshes accessTime to -86; expired at t=-76
+    // (10ns after -86).
+    ticker.advance(9, NANOSECONDS);
+    assertThat(cache.getIfPresent(1)).isEqualTo(1);
+    ticker.advance(10, NANOSECONDS);
+    assertThat(cache.getIfPresent(1)).isNull();
+  }
+
+  public void testAccessTimeWraparoundAcrossLongMaxValue() {
+    FakeTicker ticker = new FakeTicker();
+    ticker.advance(Long.MAX_VALUE - 1L, NANOSECONDS);
+    Cache<Integer, Integer> cache =
+        CacheBuilder.newBuilder()
+            .concurrencyLevel(1)
+            .expireAfterAccess(5, NANOSECONDS)
+            .ticker(ticker)
+            .build();
+    LocalCache<Integer, Integer> localCache = toLocalCache(cache);
+    Segment<Integer, Integer> segment = localCache.segments[0];
+
+    // Write key 1 at Long.MAX_VALUE - 1, then advance to Long.MAX_VALUE and read it.
+    cache.put(1, 1);
+    ReferenceEntry<Integer, Integer> entry1 = localCache.getEntry(1);
+    assertThat(entry1.getAccessTime()).isEqualTo(Long.MAX_VALUE - 1L);
+
+    ticker.advance(1, NANOSECONDS); // t = Long.MAX_VALUE
+    assertThat(cache.getIfPresent(1)).isEqualTo(1);
+    // Write key 2 and key 3 directly at Long.MAX_VALUE: mapped to Long.MIN_VALUE (+1ns shift) so
+    // Long.MAX_VALUE remains exclusively the uninitialized sentinel.
+    cache.put(2, 2);
+    cache.put(3, 3);
+    ReferenceEntry<Integer, Integer> entry2 = localCache.getEntry(2);
+    ReferenceEntry<Integer, Integer> entry3 = localCache.getEntry(3);
+    assertThat(entry1.getAccessTime()).isEqualTo(Long.MIN_VALUE);
+    assertThat(entry2.getAccessTime()).isEqualTo(Long.MIN_VALUE);
+    assertThat(entry3.getAccessTime()).isEqualTo(Long.MIN_VALUE);
+
+    // Delayed lock-free and locked reads with older timestamp Long.MAX_VALUE - 1 must not move
+    // accessTime backwards.
+    segment.recordRead(entry1, Long.MAX_VALUE - 1L);
+    segment.lock();
+    try {
+      segment.recordLockedRead(entry2, Long.MAX_VALUE - 1L);
+    } finally {
+      segment.unlock();
+    }
+    assertThat(entry1.getAccessTime()).isEqualTo(Long.MIN_VALUE);
+    assertThat(entry2.getAccessTime()).isEqualTo(Long.MIN_VALUE);
+
+    // Wrap across Long.MAX_VALUE -> Long.MIN_VALUE + 2: lock-free reads must continue advancing
+    // accessTime (not freeze at the uninitialized sentinel).
+    ticker.advance(3, NANOSECONDS); // t = Long.MIN_VALUE + 2
+    assertThat(cache.getIfPresent(1)).isEqualTo(1);
+    assertThat(cache.getIfPresent(2)).isEqualTo(2);
+    assertThat(entry1.getAccessTime()).isEqualTo(Long.MIN_VALUE + 2L);
+    assertThat(entry2.getAccessTime()).isEqualTo(Long.MIN_VALUE + 2L);
+
+    // Key 3 (unread since Long.MAX_VALUE, stored as Long.MIN_VALUE) reflects the documented +1ns
+    // shift: still live at Long.MIN_VALUE + 4 (5ns after Long.MAX_VALUE), expired at
+    // Long.MIN_VALUE + 5.
+    ticker.advance(2, NANOSECONDS); // t = Long.MIN_VALUE + 4
+    assertThat(cache.asMap().containsKey(3)).isTrue();
+    ticker.advance(1, NANOSECONDS); // t = Long.MIN_VALUE + 5
+    assertThat(cache.getIfPresent(3)).isNull();
+
+    // Keys 1 and 2 (refreshed at Long.MIN_VALUE + 2) stay live at Long.MIN_VALUE + 6 and expire
+    // 5ns later at Long.MIN_VALUE + 11.
+    ticker.advance(1, NANOSECONDS); // t = Long.MIN_VALUE + 6
+    assertThat(cache.getIfPresent(1)).isEqualTo(1);
+    assertThat(cache.getIfPresent(2)).isEqualTo(2);
+    ticker.advance(5, NANOSECONDS); // t = Long.MIN_VALUE + 11
+    assertThat(cache.getIfPresent(1)).isNull();
+    assertThat(cache.getIfPresent(2)).isNull();
+  }
+
+  public void testDelayedRecencyQueueDoesNotHideExpiredEntryAcrossCleanUp() {
+    FakeTicker ticker = new FakeTicker();
+    QueuingRemovalListener<Integer, Integer> listener =
+        TestingRemovalListeners.queuingRemovalListener();
+    Cache<Integer, Integer> cache =
+        CacheBuilder.newBuilder()
+            .concurrencyLevel(1)
+            .expireAfterAccess(2, NANOSECONDS)
+            .removalListener(listener)
+            .ticker(ticker)
+            .build();
+    LocalCache<Integer, Integer> localCache = toLocalCache(cache);
+    Segment<Integer, Integer> segment = localCache.segments[0];
+
+    cache.put(1, 1);
+    cache.put(2, 1);
+    ReferenceEntry<Integer, Integer> entry1 = localCache.getEntry(1);
+
+    // Write key 2 at t=1, placing entry2(1) at the tail of accessQueue after entry1(0).
+    ticker.advance(1, NANOSECONDS);
+    cache.put(2, 2);
+
+    // Simulate a delayed reader of key 1 from t=0 enqueueing entry1 into recencyQueue after key 2.
+    segment.recordRead(entry1, 0L);
+
+    // Advance clock to t=2 and cleanUp(): entry1 must expire and NOT hide behind entry2.
+    ticker.advance(1, NANOSECONDS);
+    cache.cleanUp();
+
+    assertThat(cache.getIfPresent(1)).isNull();
+    assertThat(localCache.getEntry(1)).isNull();
+    assertThat(cache.getIfPresent(2)).isEqualTo(2);
+    assertSegmentCounts(segment, /* expectedCount= */ 1, /* expectedTotalWeight= */ 1L);
+
+    RemovalNotification<Integer, Integer> notification = listener.poll();
+    assertThat(notification.getKey()).isEqualTo(2);
+    assertThat(notification.getValue()).isEqualTo(1);
+    assertThat(notification.getCause()).isEqualTo(RemovalCause.REPLACED);
+
+    notification = listener.poll();
+    assertThat(notification.getKey()).isEqualTo(1);
+    assertThat(notification.getValue()).isEqualTo(1);
+    assertThat(notification.getCause()).isEqualTo(RemovalCause.EXPIRED);
+    assertThat(listener.isEmpty()).isTrue();
+  }
+
+  public void testDrainRecencyQueuePreservesAccessTimeOrderForIntermediateTimestamps() {
+    FakeTicker ticker = new FakeTicker();
+    Cache<Integer, Integer> cache =
+        CacheBuilder.newBuilder()
+            .concurrencyLevel(1)
+            .expireAfterAccess(10, NANOSECONDS)
+            .ticker(ticker)
+            .build();
+    LocalCache<Integer, Integer> localCache = toLocalCache(cache);
+    Segment<Integer, Integer> segment = localCache.segments[0];
+
+    cache.put(1, 1); // t=0
+    ticker.advance(1, NANOSECONDS);
+    cache.put(2, 2); // t=1
+    ticker.advance(2, NANOSECONDS);
+    cache.put(3, 3); // t=3
+
+    ReferenceEntry<Integer, Integer> entry1 = localCache.getEntry(1);
+    ReferenceEntry<Integer, Integer> entry2 = localCache.getEntry(2);
+    ReferenceEntry<Integer, Integer> entry3 = localCache.getEntry(3);
+
+    // Simulate delayed read of key 1 at t=2 (newer than entry2@1, older than entry3@3).
+    segment.recordRead(entry1, 2L);
+    segment.lock();
+    try {
+      segment.drainRecencyQueue();
+      assertThat(ImmutableList.copyOf(segment.accessQueue))
+          .containsExactly(entry2, entry1, entry3)
+          .inOrder();
+    } finally {
+      segment.unlock();
+    }
+  }
+
+  /**
+   * Simulates the narrow race where an expired entry for key 2 remains in the segment table after
+   * {@code preWriteCleanup} because key 1 at the head of {@code accessQueue} had its {@code
+   * accessTime} updated by a concurrent lock-free reader before enqueueing into {@code
+   * recencyQueue}.
+   */
+  private static Cache<Integer, Integer> createCacheWithMissedExpiredKey2(
+      FakeTicker ticker, QueuingRemovalListener<Integer, Integer> listener) {
+    return createCacheWithMissedExpiredKey2(ticker, listener, (Integer k, Integer v) -> 3);
+  }
+
+  private static Cache<Integer, Integer> createCacheWithMissedExpiredKey2(
+      FakeTicker ticker,
+      QueuingRemovalListener<Integer, Integer> listener,
+      Weigher<Integer, Integer> weigher) {
+    Cache<Integer, Integer> cache =
+        CacheBuilder.newBuilder()
+            .concurrencyLevel(1)
+            .maximumWeight(100)
+            .weigher(weigher)
+            .expireAfterAccess(2, NANOSECONDS)
+            .recordStats()
+            .removalListener(listener)
+            .ticker(ticker)
+            .build();
+    cache.put(1, 1);
+    cache.put(2, 10);
+    LocalCache<Integer, Integer> localCache = toLocalCache(cache);
+    ReferenceEntry<Integer, Integer> entry1 = localCache.getEntry(1);
+
+    // Advance accessTime of entry1 at the head of accessQueue without enqueueing into recencyQueue.
+    ticker.advance(1, NANOSECONDS);
+    entry1.setAccessTime(1L);
+
+    // At t=2, key 1 is still live (2 - 1 < 2), while key 2 is expired (2 - 0 >= 2) behind it.
+    ticker.advance(1, NANOSECONDS);
+    return cache;
+  }
+
+  private static <K, V> LocalCache<K, V> toLocalCache(Cache<K, V> cache) {
+    return ((LocalManualCache<K, V>) cache).localCache;
+  }
+
+  private static void assertSegmentCounts(
+      Segment<?, ?> segment, int expectedCount, long expectedTotalWeight) {
+    segment.lock();
+    try {
+      assertThat(segment.count).isEqualTo(expectedCount);
+      assertThat(segment.totalWeight).isEqualTo(expectedTotalWeight);
+      assertThat(segment.accessQueue).hasSize(expectedCount);
+    } finally {
+      segment.unlock();
+    }
+  }
+
+  public void testPutIfAbsentDoesNotReviveMissedExpiredEntry() {
+    FakeTicker ticker = new FakeTicker();
+    QueuingRemovalListener<Integer, Integer> listener =
+        TestingRemovalListeners.queuingRemovalListener();
+    Cache<Integer, Integer> cache = createCacheWithMissedExpiredKey2(ticker, listener);
+    LocalCache<Integer, Integer> localCache = toLocalCache(cache);
+    Segment<Integer, Integer> segment = localCache.segments[0];
+    ReferenceEntry<Integer, Integer> expiredEntry2 = localCache.getEntry(2);
+
+    assertThat(cache.asMap().putIfAbsent(2, 99)).isNull();
+    assertThat(cache.getIfPresent(2)).isEqualTo(99);
+    // Expired entry was replaced with a fresh entry rather than mutated in place.
+    assertThat(expiredEntry2.getAccessTime()).isEqualTo(0L);
+    assertSegmentCounts(segment, /* expectedCount= */ 2, /* expectedTotalWeight= */ 6L);
+
+    RemovalNotification<Integer, Integer> notification = listener.poll();
+    assertThat(notification.getKey()).isEqualTo(2);
+    assertThat(notification.getValue()).isEqualTo(10);
+    assertThat(notification.getCause()).isEqualTo(RemovalCause.EXPIRED);
+    assertThat(listener.isEmpty()).isTrue();
+  }
+
+  public void testPutDoesNotReturnMissedExpiredEntryOrEmitReplaced() {
+    FakeTicker ticker = new FakeTicker();
+    QueuingRemovalListener<Integer, Integer> listener =
+        TestingRemovalListeners.queuingRemovalListener();
+    Cache<Integer, Integer> cache = createCacheWithMissedExpiredKey2(ticker, listener);
+    LocalCache<Integer, Integer> localCache = toLocalCache(cache);
+    Segment<Integer, Integer> segment = localCache.segments[0];
+    ReferenceEntry<Integer, Integer> expiredEntry2 = localCache.getEntry(2);
+
+    assertThat(cache.asMap().put(2, 99)).isNull();
+    assertThat(cache.getIfPresent(2)).isEqualTo(99);
+    assertThat(expiredEntry2.getAccessTime()).isEqualTo(0L);
+    assertSegmentCounts(segment, /* expectedCount= */ 2, /* expectedTotalWeight= */ 6L);
+
+    RemovalNotification<Integer, Integer> notification = listener.poll();
+    assertThat(notification.getKey()).isEqualTo(2);
+    assertThat(notification.getValue()).isEqualTo(10);
+    assertThat(notification.getCause()).isEqualTo(RemovalCause.EXPIRED);
+    assertThat(listener.isEmpty()).isTrue();
+  }
+
+  public void testReplaceConditionalDoesNotReviveMissedExpiredEntry() {
+    for (int expectedOldValue : new int[] {10, 999}) {
+      FakeTicker ticker = new FakeTicker();
+      QueuingRemovalListener<Integer, Integer> listener =
+          TestingRemovalListeners.queuingRemovalListener();
+      Cache<Integer, Integer> cache = createCacheWithMissedExpiredKey2(ticker, listener);
+      LocalCache<Integer, Integer> localCache = toLocalCache(cache);
+      Segment<Integer, Integer> segment = localCache.segments[0];
+
+      assertThat(cache.asMap().replace(2, expectedOldValue, 99)).isFalse();
+      assertThat(cache.getIfPresent(2)).isNull();
+      assertThat(localCache.getEntry(2)).isNull();
+      assertSegmentCounts(segment, /* expectedCount= */ 1, /* expectedTotalWeight= */ 3L);
+
+      RemovalNotification<Integer, Integer> notification = listener.poll();
+      assertThat(notification.getKey()).isEqualTo(2);
+      assertThat(notification.getValue()).isEqualTo(10);
+      assertThat(notification.getCause()).isEqualTo(RemovalCause.EXPIRED);
+      assertThat(listener.isEmpty()).isTrue();
+    }
+  }
+
+  public void testReplaceUnconditionalDoesNotReviveMissedExpiredEntry() {
+    FakeTicker ticker = new FakeTicker();
+    QueuingRemovalListener<Integer, Integer> listener =
+        TestingRemovalListeners.queuingRemovalListener();
+    Cache<Integer, Integer> cache = createCacheWithMissedExpiredKey2(ticker, listener);
+    LocalCache<Integer, Integer> localCache = toLocalCache(cache);
+    Segment<Integer, Integer> segment = localCache.segments[0];
+
+    assertThat(cache.asMap().replace(2, 99)).isNull();
+    assertThat(cache.getIfPresent(2)).isNull();
+    assertThat(localCache.getEntry(2)).isNull();
+    assertSegmentCounts(segment, /* expectedCount= */ 1, /* expectedTotalWeight= */ 3L);
+
+    RemovalNotification<Integer, Integer> notification = listener.poll();
+    assertThat(notification.getKey()).isEqualTo(2);
+    assertThat(notification.getValue()).isEqualTo(10);
+    assertThat(notification.getCause()).isEqualTo(RemovalCause.EXPIRED);
+    assertThat(listener.isEmpty()).isTrue();
+  }
+
+  public void testRemoveDoesNotReturnMissedExpiredEntryOrEmitExplicit() {
+    FakeTicker ticker = new FakeTicker();
+    QueuingRemovalListener<Integer, Integer> listener =
+        TestingRemovalListeners.queuingRemovalListener();
+    Cache<Integer, Integer> cache = createCacheWithMissedExpiredKey2(ticker, listener);
+    LocalCache<Integer, Integer> localCache = toLocalCache(cache);
+    Segment<Integer, Integer> segment = localCache.segments[0];
+
+    assertThat(cache.asMap().remove(2)).isNull();
+    assertThat(localCache.getEntry(2)).isNull();
+    assertSegmentCounts(segment, /* expectedCount= */ 1, /* expectedTotalWeight= */ 3L);
+
+    RemovalNotification<Integer, Integer> notification = listener.poll();
+    assertThat(notification.getKey()).isEqualTo(2);
+    assertThat(notification.getValue()).isEqualTo(10);
+    assertThat(notification.getCause()).isEqualTo(RemovalCause.EXPIRED);
+    assertThat(listener.isEmpty()).isTrue();
+  }
+
+  public void testRemoveConditionalDoesNotMatchMissedExpiredEntry() {
+    for (int valueToRemove : new int[] {10, 999}) {
+      FakeTicker ticker = new FakeTicker();
+      QueuingRemovalListener<Integer, Integer> listener =
+          TestingRemovalListeners.queuingRemovalListener();
+      Cache<Integer, Integer> cache = createCacheWithMissedExpiredKey2(ticker, listener);
+      LocalCache<Integer, Integer> localCache = toLocalCache(cache);
+      Segment<Integer, Integer> segment = localCache.segments[0];
+
+      assertThat(cache.asMap().remove(2, valueToRemove)).isFalse();
+      assertThat(localCache.getEntry(2)).isNull();
+      assertSegmentCounts(segment, /* expectedCount= */ 1, /* expectedTotalWeight= */ 3L);
+
+      RemovalNotification<Integer, Integer> notification = listener.poll();
+      assertThat(notification.getKey()).isEqualTo(2);
+      assertThat(notification.getValue()).isEqualTo(10);
+      assertThat(notification.getCause()).isEqualTo(RemovalCause.EXPIRED);
+      assertThat(listener.isEmpty()).isTrue();
+    }
+  }
+
+  public void testInvalidateAllEmitsExpiredForMissedExpiredEntry() {
+    FakeTicker ticker = new FakeTicker();
+    QueuingRemovalListener<Integer, Integer> listener =
+        TestingRemovalListeners.queuingRemovalListener();
+    Cache<Integer, Integer> cache = createCacheWithMissedExpiredKey2(ticker, listener);
+
+    cache.invalidateAll();
+
+    RemovalNotification<Integer, Integer> first = listener.poll();
+    RemovalNotification<Integer, Integer> second = listener.poll();
+    assertThat(listener.isEmpty()).isTrue();
+    RemovalNotification<Integer, Integer> key1Notification = (first.getKey() == 1) ? first : second;
+    RemovalNotification<Integer, Integer> key2Notification = (first.getKey() == 2) ? first : second;
+    assertThat(key1Notification.getCause()).isEqualTo(RemovalCause.EXPLICIT);
+    assertThat(key2Notification.getCause()).isEqualTo(RemovalCause.EXPIRED);
+    assertThat(cache.stats().evictionCount()).isEqualTo(1L);
+  }
+
+  public void testPutOnMissedExpiredRefreshingEntry() throws Exception {
+    FakeTicker ticker = new FakeTicker();
+    QueuingRemovalListener<Integer, Integer> listener =
+        TestingRemovalListeners.queuingRemovalListener();
+    Cache<Integer, Integer> cache = createCacheWithMissedExpiredKey2(ticker, listener);
+    LocalCache<Integer, Integer> localCache = toLocalCache(cache);
+    Segment<Integer, Integer> segment = localCache.segments[0];
+    ReferenceEntry<Integer, Integer> entry2 = localCache.getEntry(2);
+    ValueReference<Integer, Integer> activeOldRef = entry2.getValueReference();
+    LoadingValueReference<Integer, Integer> refreshingRef =
+        new LoadingValueReference<>(activeOldRef);
+    entry2.setValueReference(refreshingRef);
+
+    assertThat(cache.asMap().put(2, 99)).isNull();
+    assertThat(cache.getIfPresent(2)).isEqualTo(99);
+    // Expired refreshing entry was unlinked rather than revived in place, while refresh waiters are
+    // unblocked with the newly written value.
+    assertThat(entry2.getAccessTime()).isEqualTo(0L);
+    assertThat(localCache.getEntry(2)).isNotSameInstanceAs(entry2);
+    assertThat(refreshingRef.waitForValue()).isEqualTo(99);
+    assertThat(refreshingRef.waitForPublishedValue()).isEqualTo(99);
+    assertSegmentCounts(segment, /* expectedCount= */ 2, /* expectedTotalWeight= */ 6L);
+
+    RemovalNotification<Integer, Integer> notification = listener.poll();
+    assertThat(notification.getKey()).isEqualTo(2);
+    assertThat(notification.getValue()).isEqualTo(10);
+    assertThat(notification.getCause()).isEqualTo(RemovalCause.EXPIRED);
+    assertThat(listener.isEmpty()).isTrue();
+  }
+
+  public void testPutWeigherThrowsOnMissedExpiredRefreshingEntryDoesNotPublish() {
+    FakeTicker ticker = new FakeTicker();
+    QueuingRemovalListener<Integer, Integer> listener =
+        TestingRemovalListeners.queuingRemovalListener();
+    Cache<Integer, Integer> cache =
+        createCacheWithMissedExpiredKey2(
+            ticker,
+            listener,
+            (Integer k, Integer v) -> {
+              if (k == 2 && v == 99) {
+                throw new IllegalStateException("weigh failed");
+              }
+              return 3;
+            });
+    LocalCache<Integer, Integer> localCache = toLocalCache(cache);
+    ReferenceEntry<Integer, Integer> entry2 = localCache.getEntry(2);
+    ValueReference<Integer, Integer> activeOldRef = entry2.getValueReference();
+    LoadingValueReference<Integer, Integer> refreshingRef =
+        new LoadingValueReference<>(activeOldRef);
+    entry2.setValueReference(refreshingRef);
+
+    assertThrows(IllegalStateException.class, () -> cache.put(2, 99));
+    assertThat(cache.getIfPresent(2)).isNull();
+    assertThat(localCache.getEntry(2)).isNull();
+    assertThat(refreshingRef.futureValue.isDone()).isFalse();
+    assertThat(refreshingRef.publishedValue.isDone()).isFalse();
+
+    RemovalNotification<Integer, Integer> notification = listener.poll();
+    assertThat(notification.getKey()).isEqualTo(2);
+    assertThat(notification.getValue()).isEqualTo(10);
+    assertThat(notification.getCause()).isEqualTo(RemovalCause.EXPIRED);
+    assertThat(listener.isEmpty()).isTrue();
+  }
+
+  public void testCopyEntryAfterDelayedReadPreservesAccessQueueOrder() {
+    FakeTicker ticker = new FakeTicker();
+    Cache<Integer, Integer> cache =
+        CacheBuilder.newBuilder()
+            .concurrencyLevel(1)
+            .expireAfterAccess(10, NANOSECONDS)
+            .ticker(ticker)
+            .build();
+    LocalCache<Integer, Integer> localCache = toLocalCache(cache);
+    Segment<Integer, Integer> segment = localCache.segments[0];
+
+    cache.put(1, 1); // t=0
+    ticker.advance(1, NANOSECONDS);
+    cache.put(2, 2); // t=1
+    ticker.advance(1, NANOSECONDS);
+    cache.put(3, 3); // t=2
+    ReferenceEntry<Integer, Integer> entry1 = localCache.getEntry(1);
+    ReferenceEntry<Integer, Integer> entry2 = localCache.getEntry(2);
+    ReferenceEntry<Integer, Integer> entry3 = localCache.getEntry(3);
+
+    // A lock-free reader advances entry1 to t=3 (pending in recencyQueue) before entry1 is copied,
+    // as in Segment.expand() or Segment.removeEntryFromChain().
+    segment.recordRead(entry1, 3L);
+    segment.lock();
+    try {
+      ReferenceEntry<Integer, Integer> copy1 = segment.copyEntry(entry1, entry1.getNext());
+      segment.drainRecencyQueue();
+      assertThat(ImmutableList.copyOf(segment.accessQueue))
+          .containsExactly(entry2, entry3, copy1)
+          .inOrder();
+    } finally {
+      segment.unlock();
+    }
+  }
+
+  public void testCopyEntryShieldedByPendingSuccessorPreservesAccessQueueOrder() {
+    FakeTicker ticker = new FakeTicker();
+    Cache<Integer, Integer> cache =
+        CacheBuilder.newBuilder()
+            .concurrencyLevel(1)
+            .expireAfterAccess(10, NANOSECONDS)
+            .ticker(ticker)
+            .build();
+    LocalCache<Integer, Integer> localCache = toLocalCache(cache);
+    Segment<Integer, Integer> segment = localCache.segments[0];
+
+    cache.put(1, 1); // t=0
+    ticker.advance(1, NANOSECONDS);
+    cache.put(2, 2); // t=1
+    ticker.advance(1, NANOSECONDS);
+    cache.put(3, 3); // t=2
+    ReferenceEntry<Integer, Integer> entry1 = localCache.getEntry(1);
+    ReferenceEntry<Integer, Integer> entry2 = localCache.getEntry(2);
+    ReferenceEntry<Integer, Integer> entry3 = localCache.getEntry(3);
+
+    // Lock-free readers advance entry1 to t=3 and entry2 to t=4 (both pending in recencyQueue), so
+    // the copy of entry1 is not out of order relative to entry2 until entry2 is drained.
+    segment.recordRead(entry1, 3L);
+    segment.recordRead(entry2, 4L);
+    segment.lock();
+    try {
+      ReferenceEntry<Integer, Integer> copy1 = segment.copyEntry(entry1, entry1.getNext());
+      segment.drainRecencyQueue();
+      assertThat(ImmutableList.copyOf(segment.accessQueue))
+          .containsExactly(entry3, copy1, entry2)
+          .inOrder();
+    } finally {
+      segment.unlock();
+    }
   }
 
   private static void runRemovalScheduler(

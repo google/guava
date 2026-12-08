@@ -2923,6 +2923,15 @@ public class LocalCacheTest extends TestCase {
       this.accessTime = time;
     }
 
+    @Override
+    public boolean compareAndSetAccessTime(long expect, long update) {
+      if (this.accessTime == expect) {
+        this.accessTime = update;
+        return true;
+      }
+      return false;
+    }
+
     private ReferenceEntry<K, V> nextAccess = nullEntry();
 
     @Override
