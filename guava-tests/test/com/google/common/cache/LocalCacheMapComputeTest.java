@@ -43,6 +43,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 import java.util.function.BiFunction;
@@ -1179,6 +1180,250 @@ public class LocalCacheMapComputeTest extends TestCase {
     assertThat(notifications.get(0).getCause()).isEqualTo(RemovalCause.EXPIRED);
     assertSegmentTotalWeight(segment, 3);
     assertSegmentConsistent(localCache);
+  }
+
+  public void testConcurrentGetWaiterUnblocksAfterComputeSupersedesLoad() throws Exception {
+    Cache<String, String> localCache = CacheBuilder.newBuilder().concurrencyLevel(1).build();
+    verifyConcurrentGetWaiterAfterComputeSupersedesLoad(localCache, "k1", "v1", "v2");
+    verifyConcurrentGetWaiterAfterComputeSupersedesLoad(localCache, "k2", "v1", null);
+    assertThat(localCache.asMap()).containsExactly("k1", "v2");
+    assertSegmentConsistent(localCache);
+  }
+
+  private static void verifyConcurrentGetWaiterAfterComputeSupersedesLoad(
+      Cache<String, String> localCache, String k, String loadedValue, String computedValue)
+      throws Exception {
+    Segment<String, String> segment = singleSegment(localCache);
+    CountDownLatch loadStarted = new CountDownLatch(1);
+    CountDownLatch allowLoadReturn = new CountDownLatch(1);
+    AtomicReference<Throwable> workerError = new AtomicReference<>();
+
+    Thread loadThread =
+        new Thread(() -> {
+          try {
+            assertThat(
+                    localCache.get(
+                        k,
+                        () -> {
+                          loadStarted.countDown();
+                          allowLoadReturn.await();
+                          return loadedValue;
+                        }))
+                .isEqualTo(loadedValue);
+          } catch (Throwable t) {
+            workerError.compareAndSet(null, t);
+          }
+        });
+
+    AtomicBoolean waiterRanLoader = new AtomicBoolean();
+    AtomicReference<String> waiterValue = new AtomicReference<>();
+    AtomicReference<String> waiterIfPresent = new AtomicReference<>("unset");
+    CountDownLatch waiterDone = new CountDownLatch(1);
+    Thread waiterThread =
+        new Thread(() -> {
+          try {
+            waiterValue.set(
+                localCache.get(
+                    k,
+                    () -> {
+                      waiterRanLoader.set(true);
+                      return "unexpected";
+                    }));
+            waiterIfPresent.set(localCache.getIfPresent(k));
+          } catch (Throwable t) {
+            workerError.compareAndSet(null, t);
+          } finally {
+            waiterDone.countDown();
+          }
+        });
+
+    AtomicReference<String> computeResult = new AtomicReference<>("unset");
+    CountDownLatch computeDone = new CountDownLatch(1);
+    Thread computeThread =
+        new Thread(() -> {
+          try {
+            computeResult.set(localCache.asMap().compute(k, (ignored, old) -> computedValue));
+          } catch (Throwable t) {
+            workerError.compareAndSet(null, t);
+          } finally {
+            computeDone.countDown();
+          }
+        });
+
+    try {
+      loadThread.start();
+      assertThat(loadStarted.await(5, SECONDS)).isTrue();
+
+      waiterThread.start();
+      awaitWaiting(waiterThread);
+
+      computeThread.start();
+      awaitSegmentLocked(segment);
+
+      allowLoadReturn.countDown();
+      assertThat(computeDone.await(5, SECONDS)).isTrue();
+      assertThat(waiterDone.await(5, SECONDS)).isTrue();
+      loadThread.join(5000);
+    } finally {
+      allowLoadReturn.countDown();
+      loadThread.join(5000);
+      waiterThread.join(5000);
+      computeThread.join(5000);
+    }
+
+    assertThat(workerError.get()).isNull();
+    assertThat(waiterRanLoader.get()).isFalse();
+    assertThat(waiterValue.get()).isEqualTo(loadedValue);
+    assertThat(waiterIfPresent.get()).isEqualTo(computedValue);
+    assertThat(computeResult.get()).isEqualTo(computedValue);
+    assertThat(localCache.getIfPresent(k)).isEqualTo(computedValue);
+  }
+
+  public void testComputeReadingConcurrentlyLoadingKeyInSameSegmentDoesNotDeadlock()
+      throws Exception {
+    Cache<String, String> localCache = CacheBuilder.newBuilder().concurrencyLevel(1).build();
+
+    // Case 1: succeeding concurrent load read by compute on another key in the same segment.
+    CountDownLatch k2LoadStarted = new CountDownLatch(1);
+    CountDownLatch allowK2LoadReturn = new CountDownLatch(1);
+    AtomicReference<Throwable> workerError = new AtomicReference<>();
+    CountDownLatch k2Done = new CountDownLatch(1);
+    Thread loadK2Thread =
+        new Thread(() -> {
+          try {
+            assertThat(
+                    localCache.get(
+                        "k2",
+                        () -> {
+                          k2LoadStarted.countDown();
+                          allowK2LoadReturn.await();
+                          return "v2";
+                        }))
+                .isEqualTo("v2");
+          } catch (Throwable t) {
+            workerError.compareAndSet(null, t);
+          } finally {
+            k2Done.countDown();
+          }
+        });
+
+    CountDownLatch inCompute1 = new CountDownLatch(1);
+    AtomicReference<String> compute1Result = new AtomicReference<>();
+    CountDownLatch compute1Done = new CountDownLatch(1);
+    Thread compute1Thread =
+        new Thread(() -> {
+          try {
+            compute1Result.set(
+                localCache
+                    .asMap()
+                    .compute(
+                        "k1",
+                        (k, v) -> {
+                          inCompute1.countDown();
+                          try {
+                            return localCache.get("k2", () -> "unexpected");
+                          } catch (ExecutionException e) {
+                            throw new RuntimeException(e);
+                          }
+                        }));
+          } catch (Throwable t) {
+            workerError.compareAndSet(null, t);
+          } finally {
+            compute1Done.countDown();
+          }
+        });
+
+    // Case 2: failing concurrent load read by compute on another key in the same segment.
+    CountDownLatch k3LoadStarted = new CountDownLatch(1);
+    CountDownLatch allowK3LoadFail = new CountDownLatch(1);
+    AtomicReference<Throwable> k3Error = new AtomicReference<>();
+    CountDownLatch k3Done = new CountDownLatch(1);
+    Thread loadK3Thread =
+        new Thread(() -> {
+          try {
+            localCache.get(
+                "k3",
+                () -> {
+                  k3LoadStarted.countDown();
+                  allowK3LoadFail.await();
+                  throw new IllegalStateException("k3 boom");
+                });
+          } catch (Throwable t) {
+            k3Error.set(t);
+          } finally {
+            k3Done.countDown();
+          }
+        });
+
+    CountDownLatch inCompute2 = new CountDownLatch(1);
+    AtomicReference<Throwable> compute2Error = new AtomicReference<>();
+    CountDownLatch compute2Done = new CountDownLatch(1);
+    Thread compute2Thread =
+        new Thread(() -> {
+          try {
+            localCache
+                .asMap()
+                .compute(
+                    "k4",
+                    (k, v) -> {
+                      inCompute2.countDown();
+                      try {
+                        return localCache.get("k3", () -> "unexpected");
+                      } catch (ExecutionException e) {
+                        throw new UncheckedExecutionException(e.getCause());
+                      }
+                    });
+          } catch (Throwable t) {
+            compute2Error.set(t);
+          } finally {
+            compute2Done.countDown();
+          }
+        });
+
+    try {
+      loadK2Thread.start();
+      assertThat(k2LoadStarted.await(5, SECONDS)).isTrue();
+      compute1Thread.start();
+      assertThat(inCompute1.await(5, SECONDS)).isTrue();
+      awaitWaiting(compute1Thread);
+      allowK2LoadReturn.countDown();
+      assertThat(compute1Done.await(5, SECONDS)).isTrue();
+      assertThat(k2Done.await(5, SECONDS)).isTrue();
+
+      loadK3Thread.start();
+      assertThat(k3LoadStarted.await(5, SECONDS)).isTrue();
+      compute2Thread.start();
+      assertThat(inCompute2.await(5, SECONDS)).isTrue();
+      awaitWaiting(compute2Thread);
+      allowK3LoadFail.countDown();
+      assertThat(compute2Done.await(5, SECONDS)).isTrue();
+      assertThat(k3Done.await(5, SECONDS)).isTrue();
+    } finally {
+      allowK2LoadReturn.countDown();
+      allowK3LoadFail.countDown();
+      loadK2Thread.join(5000);
+      compute1Thread.join(5000);
+      loadK3Thread.join(5000);
+      compute2Thread.join(5000);
+    }
+
+    assertThat(workerError.get()).isNull();
+    assertThat(compute1Result.get()).isEqualTo("v2");
+    assertThat(k3Error.get()).isInstanceOf(UncheckedExecutionException.class);
+    assertThat(k3Error.get()).hasCauseThat().isInstanceOf(IllegalStateException.class);
+    assertThat(compute2Error.get()).isInstanceOf(UncheckedExecutionException.class);
+    assertThat(compute2Error.get()).hasCauseThat().isInstanceOf(IllegalStateException.class);
+    assertThat(localCache.asMap()).containsExactly("k1", "v2", "k2", "v2");
+    assertSegmentConsistent(localCache);
+  }
+
+  private static void awaitWaiting(Thread thread) throws InterruptedException {
+    long deadline = System.nanoTime() + SECONDS.toNanos(5);
+    while (thread.getState() != Thread.State.WAITING) {
+      assertThat(thread.isAlive()).isTrue();
+      assertThat(System.nanoTime()).isLessThan(deadline);
+      Thread.sleep(1);
+    }
   }
 
   private static void assertSegmentTotalWeight(Segment<?, ?> segment, long expectedWeight) {

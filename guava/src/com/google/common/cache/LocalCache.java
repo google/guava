@@ -2034,15 +2034,30 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
       return newEntry;
     }
 
+    @GuardedBy("this")
+    int weighValue(K key, V value) {
+      int weight = map.weigher.weigh(key, value);
+      checkState(weight >= 0, "Weights must be non-negative");
+      return weight;
+    }
+
     /** Sets a new value of an entry. Adds newly created entries at the end of the access queue. */
     @GuardedBy("this")
     void setValue(ReferenceEntry<K, V> entry, K key, V value, long now) {
-      ValueReference<K, V> previous = entry.getValueReference();
-      int weight = map.weigher.weigh(key, value);
-      checkState(weight >= 0, "Weights must be non-negative");
-
+      int weight = weighValue(key, value);
       ValueReference<K, V> valueReference =
           map.valueStrength.referenceValue(this, entry, value, weight);
+      setValueWithReference(entry, value, weight, valueReference, now);
+    }
+
+    @GuardedBy("this")
+    void setValueWithReference(
+        ReferenceEntry<K, V> entry,
+        V value,
+        int weight,
+        ValueReference<K, V> valueReference,
+        long now) {
+      ValueReference<K, V> previous = entry.getValueReference();
       entry.setValueReference(valueReference);
       recordWrite(entry, weight, now);
       previous.notifyNewValue(value);
@@ -2203,7 +2218,13 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
       checkState(!Thread.holdsLock(e), "Recursive load of: %s", key);
       // don't consider expiration as we're concurrent with loading
       try {
-        V value = valueReference.waitForValue();
+        // If this thread already holds the segment lock (e.g., from Segment.compute reading another
+        // key), wait for loader completion directly to avoid deadlocking with the loader acquiring
+        // the segment lock before resolving publishedValue.
+        V value =
+            (valueReference instanceof LoadingValueReference && !isHeldByCurrentThread())
+                ? ((LoadingValueReference<K, V>) valueReference).waitForPublishedValue()
+                : valueReference.waitForValue();
         if (value == null) {
           throw new InvalidCacheLoadException("CacheLoader returned null for key " + key + ".");
         }
@@ -2545,28 +2566,64 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
         ListenableFuture<V> newValue)
         throws ExecutionException {
       V value = null;
+      boolean loadedNull = false;
+      boolean enteredStore = false;
+      Throwable failure = null;
       try {
         value = getUninterruptibly(newValue);
         if (value == null) {
+          loadedNull = true;
           throw new InvalidCacheLoadException("CacheLoader returned null for key " + key + ".");
         }
         loadingValueReference.set(value);
         statsCounter.recordLoadSuccess(loadingValueReference.elapsedNanos());
+        enteredStore = true;
         storeLoadedValue(key, hash, loadingValueReference, value);
         return value;
       } catch (Throwable t) {
+        failure = (t instanceof ExecutionException && t.getCause() != null) ? t.getCause() : t;
         if (value == null) {
-          // Ensure any waiter (such as Segment.compute holding the segment lock) is unblocked
-          // before removeLoadingValue acquires the segment lock in finally.
-          Throwable cause =
-              (t instanceof ExecutionException && t.getCause() != null) ? t.getCause() : t;
-          loadingValueReference.setException(cause);
+          // Unblock loader-completion waiters (e.g., Segment.compute holding Segment.lock) before
+          // finally acquires Segment.lock for removeLoadingValueLocked.
+          loadingValueReference.setException(failure);
         }
         throw t;
       } finally {
-        if (value == null) {
+        // Once storeLoadedValue starts, storeLoadedValue owns cleanup (and avoids a second lock()
+        // if lock() itself throws).
+        if (value == null || !enteredStore) {
+          cleanupFailedLoad(key, hash, loadingValueReference, value == null, loadedNull, failure);
+        }
+      }
+    }
+
+    private void cleanupFailedLoad(
+        K key,
+        int hash,
+        LoadingValueReference<K, V> loadingValueReference,
+        boolean recordException,
+        boolean loadedNull,
+        @Nullable Throwable failure) {
+      try {
+        if (recordException) {
           statsCounter.recordLoadException(loadingValueReference.elapsedNanos());
-          removeLoadingValue(key, hash, loadingValueReference);
+        }
+      } finally {
+        try {
+          lock();
+          try {
+            removeLoadingValueLocked(key, hash, loadingValueReference);
+          } finally {
+            unlock();
+          }
+        } finally {
+          if (loadedNull) {
+            loadingValueReference.notifyPublishedValue(null);
+          } else {
+            loadingValueReference.notifyPublishedException(
+                failure != null ? failure : new AssertionError());
+          }
+          postWriteCleanup();
         }
       }
     }
@@ -3013,6 +3070,7 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
 
     @CanIgnoreReturnValue
     @Nullable V put(K key, int hash, V value, boolean onlyIfAbsent) {
+      LoadingValueReference<K, V> clobberedLoadingRef = null;
       lock();
       try {
         long now = map.ticker.read();
@@ -3050,6 +3108,9 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
                 newCount = this.count + 1;
               }
               this.count = newCount; // write-volatile
+              if (valueReference instanceof LoadingValueReference) {
+                clobberedLoadingRef = (LoadingValueReference<K, V>) valueReference;
+              }
               evictEntries(e);
               return null;
             } else if (onlyIfAbsent) {
@@ -3064,6 +3125,9 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
               enqueueNotification(
                   key, hash, entryValue, valueReference.getWeight(), RemovalCause.REPLACED);
               setValue(e, key, value, now);
+              if (valueReference instanceof LoadingValueReference) {
+                clobberedLoadingRef = (LoadingValueReference<K, V>) valueReference;
+              }
               evictEntries(e);
               return entryValue;
             }
@@ -3080,6 +3144,9 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
         return null;
       } finally {
         unlock();
+        if (clobberedLoadingRef != null) {
+          clobberedLoadingRef.notifyPublishedValue(value);
+        }
         postWriteCleanup();
       }
     }
@@ -3155,6 +3222,7 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
     }
 
     boolean replace(K key, int hash, V oldValue, V newValue) {
+      LoadingValueReference<K, V> clobberedLoadingRef = null;
       lock();
       try {
         long now = map.ticker.read();
@@ -3195,6 +3263,9 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
               enqueueNotification(
                   key, hash, entryValue, valueReference.getWeight(), RemovalCause.REPLACED);
               setValue(e, key, newValue, now);
+              if (valueReference instanceof LoadingValueReference) {
+                clobberedLoadingRef = (LoadingValueReference<K, V>) valueReference;
+              }
               evictEntries(e);
               return true;
             } else {
@@ -3209,11 +3280,15 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
         return false;
       } finally {
         unlock();
+        if (clobberedLoadingRef != null) {
+          clobberedLoadingRef.notifyPublishedValue(newValue);
+        }
         postWriteCleanup();
       }
     }
 
     @Nullable V replace(K key, int hash, V newValue) {
+      LoadingValueReference<K, V> clobberedLoadingRef = null;
       lock();
       try {
         long now = map.ticker.read();
@@ -3253,6 +3328,9 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
             enqueueNotification(
                 key, hash, entryValue, valueReference.getWeight(), RemovalCause.REPLACED);
             setValue(e, key, newValue, now);
+            if (valueReference instanceof LoadingValueReference) {
+              clobberedLoadingRef = (LoadingValueReference<K, V>) valueReference;
+            }
             evictEntries(e);
             return entryValue;
           }
@@ -3261,6 +3339,9 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
         return null;
       } finally {
         unlock();
+        if (clobberedLoadingRef != null) {
+          clobberedLoadingRef.notifyPublishedValue(newValue);
+        }
         postWriteCleanup();
       }
     }
@@ -3356,9 +3437,28 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
     @CanIgnoreReturnValue
     boolean storeLoadedValue(
         K key, int hash, LoadingValueReference<K, V> oldValueReference, V newValue) {
+      try {
+        return tryStoreLoadedValue(key, hash, oldValueReference, newValue);
+      } catch (Throwable t) {
+        // If lock() threw before tryStoreLoadedValue entered its inner try/finally, ensure
+        // publishedValue is failed so external waiters do not hang (no-op if already resolved).
+        oldValueReference.notifyPublishedException(t);
+        throw t;
+      }
+    }
+
+    @SuppressWarnings("ReferenceEquality") // identity checks against LoadingValueReference
+    private boolean tryStoreLoadedValue(
+        K key, int hash, LoadingValueReference<K, V> oldValueReference, V newValue) {
+      boolean completed = false;
+      @Nullable Throwable storeFailure = null;
+      LoadingValueReference<K, V> clobberedLoadingRef = null;
       lock();
       try {
         if (oldValueReference.isSuperseded()) {
+          // Segment.compute already committed the replacement/removal before releasing the lock,
+          // so wake any waiters blocked on waitForPublishedValue() once we unlock.
+          completed = true;
           return false;
         }
         long now = map.ticker.read();
@@ -3385,36 +3485,90 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
             // perform a putIfAbsent
             if (oldValueReference == valueReference
                 || (entryValue == null && valueReference != UNSET)) {
-              ++modCount;
-              if (oldValueReference.isActive()) {
-                RemovalCause cause =
-                    (entryValue == null) ? RemovalCause.COLLECTED : RemovalCause.REPLACED;
-                enqueueNotification(key, hash, entryValue, oldValueReference.getWeight(), cause);
-                newCount--;
+              replaceLoadedEntryLocked(
+                  e, key, hash, newValue, valueReference, entryValue, newCount, now);
+              completed = true;
+              if (valueReference != oldValueReference
+                  && valueReference instanceof LoadingValueReference) {
+                clobberedLoadingRef = (LoadingValueReference<K, V>) valueReference;
               }
-              setValue(e, key, newValue, now);
-              this.count = newCount; // write-volatile
               evictEntries(e);
               return true;
             }
 
             // the loaded value was already clobbered
             enqueueNotification(key, hash, newValue, 0, RemovalCause.REPLACED);
+            completed = true;
             return false;
           }
         }
 
-        ++modCount;
-        ReferenceEntry<K, V> newEntry = newEntry(key, hash, first);
-        setValue(newEntry, key, newValue, now);
-        table.set(index, newEntry);
-        this.count = newCount; // write-volatile
+        ReferenceEntry<K, V> newEntry =
+            insertLoadedEntryLocked(key, hash, first, index, newValue, newCount, now);
+        completed = true;
         evictEntries(newEntry);
         return true;
+      } catch (Throwable t) {
+        if (!completed) {
+          storeFailure = t;
+          removeLoadingValueLocked(key, hash, oldValueReference);
+        }
+        throw t;
       } finally {
         unlock();
+        if (completed) {
+          oldValueReference.notifyPublishedValue(newValue);
+        } else if (storeFailure != null) {
+          oldValueReference.notifyPublishedException(storeFailure);
+        }
+        if (clobberedLoadingRef != null) {
+          clobberedLoadingRef.notifyPublishedValue(newValue);
+        }
         postWriteCleanup();
       }
+    }
+
+    @GuardedBy("this")
+    private void replaceLoadedEntryLocked(
+        ReferenceEntry<K, V> entry,
+        K key,
+        int hash,
+        V newValue,
+        ValueReference<K, V> valueReference,
+        @Nullable V entryValue,
+        int newCount,
+        long now) {
+      int weight = weighValue(key, newValue);
+      ValueReference<K, V> newValueReference =
+          map.valueStrength.referenceValue(this, entry, newValue, weight);
+      ++modCount;
+      if (valueReference.isActive()) {
+        RemovalCause cause = (entryValue == null) ? RemovalCause.COLLECTED : RemovalCause.REPLACED;
+        enqueueNotification(key, hash, entryValue, valueReference.getWeight(), cause);
+        newCount--;
+      }
+      setValueWithReference(entry, newValue, weight, newValueReference, now);
+      this.count = newCount; // write-volatile
+    }
+
+    @GuardedBy("this")
+    private ReferenceEntry<K, V> insertLoadedEntryLocked(
+        K key,
+        int hash,
+        @Nullable ReferenceEntry<K, V> first,
+        int index,
+        V newValue,
+        int newCount,
+        long now) {
+      int weight = weighValue(key, newValue);
+      ReferenceEntry<K, V> newEntry = newEntry(key, hash, first);
+      ValueReference<K, V> newValueReference =
+          map.valueStrength.referenceValue(this, newEntry, newValue, weight);
+      ++modCount;
+      setValueWithReference(newEntry, newValue, weight, newValueReference, now);
+      table.set(index, newEntry);
+      this.count = newCount; // write-volatile
+      return newEntry;
     }
 
     void clear() {
@@ -3587,37 +3741,45 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
     boolean removeLoadingValue(K key, int hash, LoadingValueReference<K, V> valueReference) {
       lock();
       try {
-        if (valueReference.isSuperseded()) {
-          return false;
-        }
-        AtomicReferenceArray<ReferenceEntry<K, V>> table = this.table;
-        int index = hash & (table.length() - 1);
-        ReferenceEntry<K, V> first = table.get(index);
-
-        for (ReferenceEntry<K, V> e = first; e != null; e = e.getNext()) {
-          K entryKey = e.getKey();
-          if (e.getHash() == hash
-              && entryKey != null
-              && map.keyEquivalence.equivalent(key, entryKey)) {
-            ValueReference<K, V> v = e.getValueReference();
-            if (v == valueReference) {
-              if (valueReference.isActive()) {
-                e.setValueReference(valueReference.getOldValue());
-              } else {
-                ReferenceEntry<K, V> newFirst = removeEntryFromChain(first, e);
-                table.set(index, newFirst);
-              }
-              return true;
-            }
-            return false;
-          }
-        }
-
-        return false;
+        return removeLoadingValueLocked(key, hash, valueReference);
       } finally {
         unlock();
         postWriteCleanup();
       }
+    }
+
+    @SuppressWarnings("ReferenceEquality") // identity check against LoadingValueReference
+    @CanIgnoreReturnValue
+    @GuardedBy("this")
+    private boolean removeLoadingValueLocked(
+        K key, int hash, LoadingValueReference<K, V> valueReference) {
+      if (valueReference.isSuperseded()) {
+        return false;
+      }
+      AtomicReferenceArray<ReferenceEntry<K, V>> table = this.table;
+      int index = hash & (table.length() - 1);
+      ReferenceEntry<K, V> first = table.get(index);
+
+      for (ReferenceEntry<K, V> e = first; e != null; e = e.getNext()) {
+        K entryKey = e.getKey();
+        if (e.getHash() == hash
+            && entryKey != null
+            && map.keyEquivalence.equivalent(key, entryKey)) {
+          ValueReference<K, V> v = e.getValueReference();
+          if (v == valueReference) {
+            if (valueReference.isActive()) {
+              e.setValueReference(valueReference.getOldValue());
+            } else {
+              ReferenceEntry<K, V> newFirst = removeEntryFromChain(first, e);
+              table.set(index, newFirst);
+            }
+            return true;
+          }
+          return false;
+        }
+      }
+
+      return false;
     }
 
     @VisibleForTesting
@@ -3706,6 +3868,15 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
 
     // TODO(fry): rename get, then extend AbstractFuture instead of containing SettableFuture
     final SettableFuture<V> futureValue = SettableFuture.create();
+
+    /**
+     * Resolved only after cache publication (or removal/clobbering) has updated {@code table} and
+     * {@code count} and released the segment lock, separating external {@code waitForLoadingValue}
+     * callers from {@link #futureValue} (which loader completion resolves for {@code
+     * waitForValue()}).
+     */
+    final SettableFuture<V> publishedValue = SettableFuture.create();
+
     final Stopwatch stopwatch = Stopwatch.createUnstarted();
 
     /**
@@ -3756,6 +3927,16 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
       return futureValue.setException(t);
     }
 
+    @CanIgnoreReturnValue
+    final boolean notifyPublishedValue(@Nullable V newValue) {
+      return publishedValue.set(newValue);
+    }
+
+    @CanIgnoreReturnValue
+    final boolean notifyPublishedException(Throwable t) {
+      return publishedValue.setException(t);
+    }
+
     private ListenableFuture<V> fullyFailedFuture(Throwable t) {
       return immediateFailedFuture(t);
     }
@@ -3764,7 +3945,7 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
     public void notifyNewValue(@Nullable V newValue) {
       if (newValue != null) {
         // The pending load was clobbered by a manual write.
-        // Unblock all pending gets, and have them return the new value.
+        // Unblock loader-completion waiters; callers update publishedValue after unlock.
         set(newValue);
       } else {
         // The pending load was removed. Delay notifications until loading completes.
@@ -3811,6 +3992,10 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
     @Override
     public @Nullable V waitForValue() throws ExecutionException {
       return getUninterruptibly(futureValue);
+    }
+
+    final @Nullable V waitForPublishedValue() throws ExecutionException {
+      return getUninterruptibly(publishedValue);
     }
 
     @Override

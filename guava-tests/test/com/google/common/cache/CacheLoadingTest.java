@@ -33,7 +33,10 @@ import static org.junit.Assert.assertThrows;
 
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
+import com.google.common.cache.AbstractCache.SimpleStatsCounter;
+import com.google.common.cache.AbstractCache.StatsCounter;
 import com.google.common.cache.CacheLoader.InvalidCacheLoadException;
+import com.google.common.cache.LocalCache.Segment;
 import com.google.common.cache.TestingCacheLoaders.CountingLoader;
 import com.google.common.cache.TestingCacheLoaders.IdentityLoader;
 import com.google.common.cache.TestingRemovalListeners.CountingRemovalListener;
@@ -43,18 +46,22 @@ import com.google.common.testing.TestLogHandler;
 import com.google.common.util.concurrent.Callables;
 import com.google.common.util.concurrent.ExecutionError;
 import com.google.common.util.concurrent.ListenableFuture;
+import com.google.common.util.concurrent.SettableFuture;
 import com.google.common.util.concurrent.UncheckedExecutionException;
 import java.io.IOException;
 import java.lang.ref.WeakReference;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Objects;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 import java.util.logging.LogRecord;
 import junit.framework.TestCase;
@@ -2410,6 +2417,1650 @@ public class CacheLoadingTest extends TestCase {
     assertThat(result.get(0)).isEqualTo(key);
     assertThat(result.get(1)).isEqualTo(key);
     assertThat(cache.getUnchecked(key)).isEqualTo(key + suffix);
+  }
+
+  public void testWaitForLoadingValueDoesNotReturnBeforeStoreLoadedValuePublishes()
+      throws Exception {
+    CountDownLatch loadStarted = new CountDownLatch(1);
+    CountDownLatch allowLoadFinish = new CountDownLatch(1);
+    CountDownLatch inWeigher = new CountDownLatch(1);
+    CountDownLatch allowStoreFinish = new CountDownLatch(1);
+    AtomicInteger loadCount = new AtomicInteger();
+
+    LoadingCache<String, String> cache =
+        CacheBuilder.newBuilder()
+            .concurrencyLevel(1)
+            .maximumWeight(100)
+            .recordStats()
+            .weigher((String key, String value) -> {
+              inWeigher.countDown();
+              try {
+                assertThat(allowStoreFinish.await(5, SECONDS)).isTrue();
+              } catch (InterruptedException e) {
+                throw new AssertionError(e);
+              }
+              return 1;
+            })
+            .build(
+                new CacheLoader<String, String>() {
+                  @Override
+                  public String load(String key) throws InterruptedException {
+                    loadCount.incrementAndGet();
+                    loadStarted.countDown();
+                    assertThat(allowLoadFinish.await(5, SECONDS)).isTrue();
+                    return "v1";
+                  }
+                });
+
+    AtomicReference<Throwable> t1Error = new AtomicReference<>();
+    CountDownLatch t1Done = new CountDownLatch(1);
+    Thread t1 =
+        new Thread(() -> {
+          try {
+            assertThat(cache.get("k")).isEqualTo("v1");
+          } catch (Throwable t) {
+            t1Error.set(t);
+          } finally {
+            t1Done.countDown();
+          }
+        });
+
+    AtomicReference<String> t2Value = new AtomicReference<>();
+    AtomicReference<String> t2ImmediateGetIfPresent = new AtomicReference<>();
+    AtomicInteger t2ImmediateSize = new AtomicInteger(-1);
+    AtomicReference<Throwable> t2Error = new AtomicReference<>();
+    CountDownLatch t2Done = new CountDownLatch(1);
+    Thread t2 =
+        new Thread(() -> {
+          try {
+            t2Value.set(cache.get("k"));
+            t2ImmediateGetIfPresent.set(cache.getIfPresent("k"));
+            t2ImmediateSize.set((int) cache.size());
+          } catch (Throwable t) {
+            t2Error.set(t);
+          } finally {
+            t2Done.countDown();
+          }
+        });
+
+    try {
+      t1.start();
+      assertThat(loadStarted.await(5, SECONDS)).isTrue();
+
+      t2.start();
+      awaitWaiting(t2);
+
+      allowLoadFinish.countDown();
+      assertThat(inWeigher.await(5, SECONDS)).isTrue();
+
+      // storeLoadedValue has not yet updated table/count; waitForLoadingValue must still block.
+      assertThat(t2Done.await(50, MILLISECONDS)).isFalse();
+      assertThat(cache.asMap().containsKey("k")).isFalse();
+
+      allowStoreFinish.countDown();
+      assertThat(t1Done.await(5, SECONDS)).isTrue();
+      assertThat(t2Done.await(5, SECONDS)).isTrue();
+    } finally {
+      allowLoadFinish.countDown();
+      allowStoreFinish.countDown();
+      t1.join(5000);
+      t2.join(5000);
+    }
+
+    assertThat(t1Error.get()).isNull();
+    assertThat(t2Error.get()).isNull();
+    assertThat(loadCount.get()).isEqualTo(1);
+    assertThat(t2Value.get()).isEqualTo("v1");
+    assertThat(t2ImmediateGetIfPresent.get()).isEqualTo("v1");
+    assertThat(t2ImmediateSize.get()).isEqualTo(1);
+    assertThat(cache.stats().loadSuccessCount()).isEqualTo(1);
+    assertThat(cache.stats().missCount()).isEqualTo(2);
+  }
+
+  public void testWaitForLoadingValueReturnsBeforeRemovalListenerRuns() throws Exception {
+    CountDownLatch loadStarted = new CountDownLatch(1);
+    CountDownLatch allowLoadFinish = new CountDownLatch(1);
+    CountDownLatch inRemovalListener = new CountDownLatch(1);
+    CountDownLatch allowRemovalListenerFinish = new CountDownLatch(1);
+
+    LoadingCache<String, String> cache =
+        CacheBuilder.newBuilder()
+            .concurrencyLevel(1)
+            .maximumSize(1)
+            .removalListener((RemovalNotification<String, String> notification) -> {
+              if (Objects.equals(notification.getKey(), "k1")) {
+                inRemovalListener.countDown();
+                try {
+                  assertThat(allowRemovalListenerFinish.await(5, SECONDS)).isTrue();
+                } catch (InterruptedException e) {
+                  throw new AssertionError(e);
+                }
+              }
+            })
+            .build(
+                new CacheLoader<String, String>() {
+                  @Override
+                  public String load(String key) throws InterruptedException {
+                    if (key.equals("k2")) {
+                      loadStarted.countDown();
+                      assertThat(allowLoadFinish.await(5, SECONDS)).isTrue();
+                      return "v2";
+                    }
+                    return "v1";
+                  }
+                });
+
+    assertThat(cache.get("k1")).isEqualTo("v1");
+
+    AtomicReference<Throwable> t1Error = new AtomicReference<>();
+    CountDownLatch t1Done = new CountDownLatch(1);
+    Thread t1 =
+        new Thread(() -> {
+          try {
+            assertThat(cache.get("k2")).isEqualTo("v2");
+          } catch (Throwable t) {
+            t1Error.set(t);
+          } finally {
+            t1Done.countDown();
+          }
+        });
+
+    AtomicReference<String> t2Value = new AtomicReference<>();
+    AtomicReference<String> t2ImmediateGetIfPresent = new AtomicReference<>();
+    AtomicInteger t2ImmediateSize = new AtomicInteger(-1);
+    AtomicReference<Throwable> t2Error = new AtomicReference<>();
+    CountDownLatch t2Done = new CountDownLatch(1);
+    Thread t2 =
+        new Thread(() -> {
+          try {
+            t2Value.set(cache.get("k2"));
+            t2ImmediateGetIfPresent.set(cache.getIfPresent("k2"));
+            t2ImmediateSize.set((int) cache.size());
+          } catch (Throwable t) {
+            t2Error.set(t);
+          } finally {
+            t2Done.countDown();
+          }
+        });
+
+    try {
+      t1.start();
+      assertThat(loadStarted.await(5, SECONDS)).isTrue();
+
+      t2.start();
+      awaitWaiting(t2);
+
+      allowLoadFinish.countDown();
+      assertThat(inRemovalListener.await(5, SECONDS)).isTrue();
+
+      // Waiter must unblock after table/count publication without stalling behind RemovalListener.
+      assertThat(t2Done.await(5, SECONDS)).isTrue();
+      assertThat(t2Error.get()).isNull();
+      assertThat(t2Value.get()).isEqualTo("v2");
+      assertThat(t2ImmediateGetIfPresent.get()).isEqualTo("v2");
+      assertThat(t2ImmediateSize.get()).isEqualTo(1);
+
+      allowRemovalListenerFinish.countDown();
+      assertThat(t1Done.await(5, SECONDS)).isTrue();
+      assertThat(t1Error.get()).isNull();
+    } finally {
+      allowLoadFinish.countDown();
+      allowRemovalListenerFinish.countDown();
+      t1.join(5000);
+      t2.join(5000);
+    }
+  }
+
+  public void testWaitForLoadingValueDoesNotWakeBeforeFailedLoadRemoved() throws Exception {
+    CountDownLatch loadStarted = new CountDownLatch(1);
+    CountDownLatch allowLoadFail = new CountDownLatch(1);
+    AtomicInteger attempts = new AtomicInteger();
+    RuntimeException failure = new RuntimeException("boom");
+
+    LoadingCache<String, String> cache =
+        CacheBuilder.newBuilder()
+            .concurrencyLevel(1)
+            .recordStats()
+            .build(
+                new CacheLoader<String, String>() {
+                  @Override
+                  public String load(String key) throws InterruptedException {
+                    if (attempts.incrementAndGet() == 1) {
+                      loadStarted.countDown();
+                      assertThat(allowLoadFail.await(5, SECONDS)).isTrue();
+                      throw failure;
+                    }
+                    return "recovered";
+                  }
+                });
+
+    // Seed segment so count != 0 and retry exercises the lock-free Segment.get lookup path.
+    cache.put("seed", "seedVal");
+    Segment<String, String> segment = CacheTesting.toLocalCache(cache).segments[0];
+
+    AtomicReference<Throwable> t1Caught = new AtomicReference<>();
+    CountDownLatch t1Done = new CountDownLatch(1);
+    Thread t1 =
+        new Thread(() -> {
+          try {
+            cache.get("k");
+          } catch (Throwable t) {
+            t1Caught.set(t);
+          } finally {
+            t1Done.countDown();
+          }
+        });
+
+    AtomicReference<Throwable> t2Caught = new AtomicReference<>();
+    AtomicReference<String> t2RetryValue = new AtomicReference<>();
+    AtomicReference<Throwable> t2Unexpected = new AtomicReference<>();
+    CountDownLatch t2Done = new CountDownLatch(1);
+    Thread t2 =
+        new Thread(() -> {
+          try {
+            cache.get("k");
+          } catch (Throwable t) {
+            t2Caught.set(t);
+          }
+          try {
+            t2RetryValue.set(cache.get("k"));
+          } catch (Throwable t) {
+            t2Unexpected.set(t);
+          } finally {
+            t2Done.countDown();
+          }
+        });
+
+    try {
+      t1.start();
+      assertThat(loadStarted.await(5, SECONDS)).isTrue();
+
+      t2.start();
+      awaitWaiting(t2);
+
+      segment.lock();
+      try {
+        allowLoadFail.countDown();
+
+        // removeLoadingValue cannot acquire segment lock yet; t2 must not wake early and retry.
+        assertThat(t2Done.await(50, MILLISECONDS)).isFalse();
+      } finally {
+        segment.unlock();
+      }
+
+      assertThat(t1Done.await(5, SECONDS)).isTrue();
+      assertThat(t2Done.await(5, SECONDS)).isTrue();
+    } finally {
+      allowLoadFail.countDown();
+      t1.join(5000);
+      t2.join(5000);
+    }
+
+    assertThat(t2Unexpected.get()).isNull();
+    assertThat(t1Caught.get()).isInstanceOf(UncheckedExecutionException.class);
+    assertThat(t1Caught.get()).hasCauseThat().isSameInstanceAs(failure);
+    assertThat(t2Caught.get()).isInstanceOf(UncheckedExecutionException.class);
+    assertThat(t2Caught.get()).hasCauseThat().isSameInstanceAs(failure);
+    assertThat(t2RetryValue.get()).isEqualTo("recovered");
+    assertThat(attempts.get()).isEqualTo(2);
+    assertThat(cache.stats().loadExceptionCount()).isEqualTo(1);
+    assertThat(cache.stats().loadSuccessCount()).isEqualTo(1);
+    assertThat(cache.stats().missCount()).isEqualTo(3);
+  }
+
+  public void testWaitForLoadingValueDoesNotWakeBeforeNullLoadRemoved() throws Exception {
+    CountDownLatch loadStarted = new CountDownLatch(1);
+    CountDownLatch allowLoadFinish = new CountDownLatch(1);
+    AtomicInteger attempts = new AtomicInteger();
+
+    LoadingCache<String, String> cache =
+        CacheBuilder.newBuilder()
+            .concurrencyLevel(1)
+            .recordStats()
+            .build(
+                new CacheLoader<String, String>() {
+                  @Override
+                  @SuppressWarnings("CacheLoaderNull") // test of broken user implementation
+                  public @Nullable String load(String key) throws InterruptedException {
+                    if (attempts.incrementAndGet() == 1) {
+                      loadStarted.countDown();
+                      assertThat(allowLoadFinish.await(5, SECONDS)).isTrue();
+                      return null;
+                    }
+                    return "recovered";
+                  }
+                });
+
+    cache.put("seed", "seedVal");
+    Segment<String, String> segment = CacheTesting.toLocalCache(cache).segments[0];
+
+    AtomicReference<Throwable> t1Caught = new AtomicReference<>();
+    CountDownLatch t1Done = new CountDownLatch(1);
+    Thread t1 =
+        new Thread(() -> {
+          try {
+            cache.get("k");
+          } catch (Throwable t) {
+            t1Caught.set(t);
+          } finally {
+            t1Done.countDown();
+          }
+        });
+
+    AtomicReference<Throwable> t2Caught = new AtomicReference<>();
+    AtomicReference<String> t2RetryValue = new AtomicReference<>();
+    AtomicReference<Throwable> t2Unexpected = new AtomicReference<>();
+    CountDownLatch t2Done = new CountDownLatch(1);
+    Thread t2 =
+        new Thread(() -> {
+          try {
+            cache.get("k");
+          } catch (Throwable t) {
+            t2Caught.set(t);
+          }
+          try {
+            t2RetryValue.set(cache.get("k"));
+          } catch (Throwable t) {
+            t2Unexpected.set(t);
+          } finally {
+            t2Done.countDown();
+          }
+        });
+
+    try {
+      t1.start();
+      assertThat(loadStarted.await(5, SECONDS)).isTrue();
+
+      t2.start();
+      awaitWaiting(t2);
+
+      segment.lock();
+      try {
+        allowLoadFinish.countDown();
+
+        assertThat(t2Done.await(50, MILLISECONDS)).isFalse();
+      } finally {
+        segment.unlock();
+      }
+
+      assertThat(t1Done.await(5, SECONDS)).isTrue();
+      assertThat(t2Done.await(5, SECONDS)).isTrue();
+    } finally {
+      allowLoadFinish.countDown();
+      t1.join(5000);
+      t2.join(5000);
+    }
+
+    assertThat(t2Unexpected.get()).isNull();
+    assertThat(t1Caught.get()).isInstanceOf(InvalidCacheLoadException.class);
+    assertThat(t2Caught.get()).isInstanceOf(InvalidCacheLoadException.class);
+    assertThat(t2RetryValue.get()).isEqualTo("recovered");
+    assertThat(attempts.get()).isEqualTo(2);
+    assertThat(cache.stats().loadExceptionCount()).isEqualTo(1);
+    assertThat(cache.stats().loadSuccessCount()).isEqualTo(1);
+  }
+
+  public void testWaitForLoadingValueWhenStoreLoadedValueThrowsFromWeigher() throws Exception {
+    CountDownLatch loadStarted = new CountDownLatch(1);
+    CountDownLatch allowLoadFinish = new CountDownLatch(1);
+    AtomicInteger loadAttempts = new AtomicInteger();
+    RuntimeException weigherFailure = new RuntimeException("weigher boom");
+
+    LoadingCache<String, String> cache =
+        CacheBuilder.newBuilder()
+            .concurrencyLevel(1)
+            .maximumWeight(10)
+            .weigher((String key, String value) -> {
+              if (value.equals("v1")) {
+                throw weigherFailure;
+              }
+              return 1;
+            })
+            .build(
+                new CacheLoader<String, String>() {
+                  @Override
+                  public String load(String key) throws InterruptedException {
+                    if (loadAttempts.incrementAndGet() == 1) {
+                      loadStarted.countDown();
+                      assertThat(allowLoadFinish.await(5, SECONDS)).isTrue();
+                      return "v1";
+                    }
+                    return "v2";
+                  }
+                });
+
+    cache.put("seed", "seedVal");
+
+    AtomicReference<Throwable> t1Caught = new AtomicReference<>();
+    CountDownLatch t1Done = new CountDownLatch(1);
+    Thread t1 =
+        new Thread(() -> {
+          try {
+            cache.get("k");
+          } catch (Throwable t) {
+            t1Caught.set(t);
+          } finally {
+            t1Done.countDown();
+          }
+        });
+
+    AtomicReference<Throwable> t2Caught = new AtomicReference<>();
+    AtomicReference<String> t2RetryValue = new AtomicReference<>();
+    AtomicReference<Throwable> t2Unexpected = new AtomicReference<>();
+    CountDownLatch t2Done = new CountDownLatch(1);
+    Thread t2 =
+        new Thread(() -> {
+          try {
+            cache.get("k");
+          } catch (Throwable t) {
+            t2Caught.set(t);
+          }
+          try {
+            t2RetryValue.set(cache.get("k"));
+          } catch (Throwable t) {
+            t2Unexpected.set(t);
+          } finally {
+            t2Done.countDown();
+          }
+        });
+
+    try {
+      t1.start();
+      assertThat(loadStarted.await(5, SECONDS)).isTrue();
+
+      t2.start();
+      awaitWaiting(t2);
+
+      allowLoadFinish.countDown();
+      assertThat(t1Done.await(5, SECONDS)).isTrue();
+      assertThat(t2Done.await(5, SECONDS)).isTrue();
+    } finally {
+      allowLoadFinish.countDown();
+      t1.join(5000);
+      t2.join(5000);
+    }
+
+    assertThat(t2Unexpected.get()).isNull();
+    assertThat(t1Caught.get()).isSameInstanceAs(weigherFailure);
+    assertThat(t2Caught.get()).isInstanceOf(UncheckedExecutionException.class);
+    assertThat(t2Caught.get()).hasCauseThat().isSameInstanceAs(weigherFailure);
+    assertThat(t2RetryValue.get()).isEqualTo("v2");
+    assertThat(cache.getIfPresent("k")).isEqualTo("v2");
+    assertThat(loadAttempts.get()).isEqualTo(2);
+  }
+
+  public void testWaitForLoadingValueRacingWithPutOnEmptySegmentPublishesCount() throws Exception {
+    CountDownLatch loadStarted = new CountDownLatch(1);
+    CountDownLatch allowLoadFinish = new CountDownLatch(1);
+
+    LoadingCache<String, String> cache =
+        CacheBuilder.newBuilder()
+            .concurrencyLevel(1)
+            .build(
+                new CacheLoader<String, String>() {
+                  @Override
+                  public String load(String key) throws InterruptedException {
+                    loadStarted.countDown();
+                    assertThat(allowLoadFinish.await(5, SECONDS)).isTrue();
+                    return "fromLoad";
+                  }
+                });
+
+    AtomicReference<Throwable> t1Error = new AtomicReference<>();
+    CountDownLatch t1Done = new CountDownLatch(1);
+    Thread t1 =
+        new Thread(() -> {
+          try {
+            assertThat(cache.get("k")).isEqualTo("fromLoad");
+          } catch (Throwable t) {
+            t1Error.set(t);
+          } finally {
+            t1Done.countDown();
+          }
+        });
+
+    AtomicReference<String> t2Value = new AtomicReference<>();
+    AtomicReference<String> t2ImmediateGetIfPresent = new AtomicReference<>();
+    AtomicInteger t2ImmediateSize = new AtomicInteger(-1);
+    AtomicReference<Throwable> t2Error = new AtomicReference<>();
+    CountDownLatch t2Done = new CountDownLatch(1);
+    Thread t2 =
+        new Thread(() -> {
+          try {
+            t2Value.set(cache.get("k"));
+            t2ImmediateGetIfPresent.set(cache.getIfPresent("k"));
+            t2ImmediateSize.set((int) cache.size());
+          } catch (Throwable t) {
+            t2Error.set(t);
+          } finally {
+            t2Done.countDown();
+          }
+        });
+
+    try {
+      t1.start();
+      assertThat(loadStarted.await(5, SECONDS)).isTrue();
+
+      t2.start();
+      awaitWaiting(t2);
+
+      // Segment count is 0 while loading; putIfAbsent must increment count before unblocking t2.
+      assertThat(cache.asMap().putIfAbsent("k", "fromPut")).isNull();
+      assertThat(t2Done.await(5, SECONDS)).isTrue();
+
+      allowLoadFinish.countDown();
+      assertThat(t1Done.await(5, SECONDS)).isTrue();
+    } finally {
+      allowLoadFinish.countDown();
+      t1.join(5000);
+      t2.join(5000);
+    }
+
+    assertThat(t1Error.get()).isNull();
+    assertThat(t2Error.get()).isNull();
+    assertThat(t2Value.get()).isEqualTo("fromPut");
+    assertThat(t2ImmediateGetIfPresent.get()).isEqualTo("fromPut");
+    assertThat(t2ImmediateSize.get()).isEqualTo(1);
+    checkNothingLogged();
+  }
+
+  public void testWaitForLoadingValueRacingWithPutReturnsBeforeRemovalListener() throws Exception {
+    CountDownLatch loadStarted = new CountDownLatch(1);
+    CountDownLatch allowLoadFinish = new CountDownLatch(1);
+    CountDownLatch inRemovalListener = new CountDownLatch(1);
+    CountDownLatch allowRemovalListenerFinish = new CountDownLatch(1);
+
+    LoadingCache<String, String> cache =
+        CacheBuilder.newBuilder()
+            .concurrencyLevel(1)
+            .maximumSize(1)
+            .removalListener((RemovalNotification<String, String> notification) -> {
+              if (Objects.equals(notification.getKey(), "other")) {
+                inRemovalListener.countDown();
+                try {
+                  assertThat(allowRemovalListenerFinish.await(5, SECONDS)).isTrue();
+                } catch (InterruptedException e) {
+                  throw new AssertionError(e);
+                }
+              }
+            })
+            .build(
+                new CacheLoader<String, String>() {
+                  @Override
+                  public String load(String key) throws InterruptedException {
+                    loadStarted.countDown();
+                    assertThat(allowLoadFinish.await(5, SECONDS)).isTrue();
+                    return "fromLoad";
+                  }
+                });
+
+    AtomicReference<Throwable> t1Error = new AtomicReference<>();
+    CountDownLatch t1Done = new CountDownLatch(1);
+    Thread t1 =
+        new Thread(() -> {
+          try {
+            assertThat(cache.get("k")).isEqualTo("fromLoad");
+          } catch (Throwable t) {
+            t1Error.set(t);
+          } finally {
+            t1Done.countDown();
+          }
+        });
+
+    AtomicReference<String> t2Value = new AtomicReference<>();
+    AtomicReference<String> t2ImmediateGetIfPresent = new AtomicReference<>();
+    AtomicInteger t2ImmediateSize = new AtomicInteger(-1);
+    AtomicReference<Throwable> t2Error = new AtomicReference<>();
+    CountDownLatch t2Done = new CountDownLatch(1);
+    Thread t2 =
+        new Thread(() -> {
+          try {
+            t2Value.set(cache.get("k"));
+            t2ImmediateGetIfPresent.set(cache.getIfPresent("k"));
+            t2ImmediateSize.set((int) cache.size());
+          } catch (Throwable t) {
+            t2Error.set(t);
+          } finally {
+            t2Done.countDown();
+          }
+        });
+
+    try {
+      t1.start();
+      assertThat(loadStarted.await(5, SECONDS)).isTrue();
+
+      t2.start();
+      awaitWaiting(t2);
+
+      assertThat(cache.asMap().put("other", "otherVal")).isNull();
+
+      AtomicReference<Throwable> putError = new AtomicReference<>();
+      CountDownLatch putDone = new CountDownLatch(1);
+      Thread putThread =
+          new Thread(() -> {
+            try {
+              assertThat(cache.asMap().put("k", "fromPut")).isNull();
+            } catch (Throwable t) {
+              putError.set(t);
+            } finally {
+              putDone.countDown();
+            }
+          });
+      putThread.start();
+      try {
+        assertThat(inRemovalListener.await(5, SECONDS)).isTrue();
+
+        // Waiter unblocks after count/table publication even while RemovalListener is blocked.
+        assertThat(t2Done.await(5, SECONDS)).isTrue();
+        assertThat(t2Error.get()).isNull();
+        assertThat(t2Value.get()).isEqualTo("fromPut");
+        assertThat(t2ImmediateGetIfPresent.get()).isEqualTo("fromPut");
+        assertThat(t2ImmediateSize.get()).isEqualTo(1);
+
+        allowRemovalListenerFinish.countDown();
+        assertThat(putDone.await(5, SECONDS)).isTrue();
+        assertThat(putError.get()).isNull();
+
+        allowLoadFinish.countDown();
+        assertThat(t1Done.await(5, SECONDS)).isTrue();
+        assertThat(t1Error.get()).isNull();
+      } finally {
+        allowRemovalListenerFinish.countDown();
+        putThread.join(5000);
+      }
+    } finally {
+      allowLoadFinish.countDown();
+      allowRemovalListenerFinish.countDown();
+      t1.join(5000);
+      t2.join(5000);
+    }
+    checkNothingLogged();
+  }
+
+  public void testWeigherThrowingInPutDoesNotUnblockWaiterPrematurely() throws Exception {
+    CountDownLatch loadStarted = new CountDownLatch(1);
+    CountDownLatch allowLoadFinish = new CountDownLatch(1);
+    IllegalStateException weigherFailure = new IllegalStateException("bad weight");
+
+    LoadingCache<String, String> cache =
+        CacheBuilder.newBuilder()
+            .concurrencyLevel(1)
+            .maximumWeight(10)
+            .weigher((String key, String value) -> {
+              if (value.equals("badWeight")) {
+                throw weigherFailure;
+              }
+              return 1;
+            })
+            .build(
+                new CacheLoader<String, String>() {
+                  @Override
+                  public String load(String key) throws InterruptedException {
+                    loadStarted.countDown();
+                    assertThat(allowLoadFinish.await(5, SECONDS)).isTrue();
+                    return "fromLoad";
+                  }
+                });
+
+    AtomicReference<Throwable> t1Error = new AtomicReference<>();
+    CountDownLatch t1Done = new CountDownLatch(1);
+    Thread t1 =
+        new Thread(() -> {
+          try {
+            assertThat(cache.get("k")).isEqualTo("fromLoad");
+          } catch (Throwable t) {
+            t1Error.set(t);
+          } finally {
+            t1Done.countDown();
+          }
+        });
+
+    AtomicReference<String> t2Value = new AtomicReference<>();
+    AtomicReference<Throwable> t2Error = new AtomicReference<>();
+    CountDownLatch t2Done = new CountDownLatch(1);
+    Thread t2 =
+        new Thread(() -> {
+          try {
+            t2Value.set(cache.get("k"));
+          } catch (Throwable t) {
+            t2Error.set(t);
+          } finally {
+            t2Done.countDown();
+          }
+        });
+
+    try {
+      t1.start();
+      assertThat(loadStarted.await(5, SECONDS)).isTrue();
+
+      t2.start();
+      awaitWaiting(t2);
+
+      ConcurrentMap<String, String> map = cache.asMap();
+      IllegalStateException thrown =
+          assertThrows(IllegalStateException.class, () -> map.put("k", "badWeight"));
+      assertThat(thrown).isSameInstanceAs(weigherFailure);
+      assertThat(t2Done.await(50, MILLISECONDS)).isFalse();
+
+      allowLoadFinish.countDown();
+      assertThat(t1Done.await(5, SECONDS)).isTrue();
+      assertThat(t2Done.await(5, SECONDS)).isTrue();
+    } finally {
+      allowLoadFinish.countDown();
+      t1.join(5000);
+      t2.join(5000);
+    }
+
+    assertThat(t1Error.get()).isNull();
+    assertThat(t2Error.get()).isNull();
+    assertThat(t2Value.get()).isEqualTo("fromLoad");
+    assertThat(cache.getIfPresent("k")).isEqualTo("fromLoad");
+  }
+
+  public void testWaitForLoadingValueRacingWithReplaceReturnsBeforeRemovalListener()
+      throws Exception {
+    verifyReplaceUnblocksWaiterBeforeRemovalListener(/* conditional= */ true);
+    verifyReplaceUnblocksWaiterBeforeRemovalListener(/* conditional= */ false);
+  }
+
+  private void verifyReplaceUnblocksWaiterBeforeRemovalListener(boolean conditional)
+      throws Exception {
+    SettableFuture<String> reloadFuture = SettableFuture.create();
+    CountDownLatch inRemovalListener = new CountDownLatch(1);
+    CountDownLatch allowRemovalListenerFinish = new CountDownLatch(1);
+
+    LoadingCache<String, String> cache =
+        CacheBuilder.newBuilder()
+            .concurrencyLevel(1)
+            .removalListener((RemovalNotification<String, String> notification) -> {
+              if (notification.getCause() == RemovalCause.REPLACED
+                  && Objects.equals(notification.getValue(), "v0")) {
+                inRemovalListener.countDown();
+                try {
+                  assertThat(allowRemovalListenerFinish.await(5, SECONDS)).isTrue();
+                } catch (InterruptedException e) {
+                  throw new AssertionError(e);
+                }
+              }
+            })
+            .build(
+                new CacheLoader<String, String>() {
+                  @Override
+                  public String load(String key) {
+                    return "v0";
+                  }
+
+                  @Override
+                  public ListenableFuture<String> reload(String key, String oldValue) {
+                    return reloadFuture;
+                  }
+                });
+
+    assertThat(cache.get("k")).isEqualTo("v0");
+    cache.refresh("k");
+
+    LocalCache<String, String> localCache = CacheTesting.toLocalCache(cache);
+    Segment<String, String> segment = localCache.segments[0];
+    ReferenceEntry<String, String> entry = localCache.getEntry("k");
+    LocalCache.ValueReference<String, String> loadingRef = entry.getValueReference();
+    assertThat(loadingRef.isLoading()).isTrue();
+
+    AtomicReference<String> t2Value = new AtomicReference<>();
+    AtomicReference<String> t2ImmediateGetIfPresent = new AtomicReference<>();
+    AtomicReference<Throwable> t2Error = new AtomicReference<>();
+    CountDownLatch t2Done = new CountDownLatch(1);
+    Thread t2 =
+        new Thread(() -> {
+          try {
+            t2Value.set(segment.waitForLoadingValue(entry, "k", loadingRef));
+            t2ImmediateGetIfPresent.set(cache.getIfPresent("k"));
+          } catch (Throwable t) {
+            t2Error.set(t);
+          } finally {
+            t2Done.countDown();
+          }
+        });
+
+    AtomicReference<Throwable> replaceError = new AtomicReference<>();
+    CountDownLatch replaceDone = new CountDownLatch(1);
+    Thread replaceThread =
+        new Thread(() -> {
+          try {
+            if (conditional) {
+              assertThat(cache.asMap().replace("k", "v0", "v1")).isTrue();
+            } else {
+              assertThat(cache.asMap().replace("k", "v1")).isEqualTo("v0");
+            }
+          } catch (Throwable t) {
+            replaceError.set(t);
+          } finally {
+            replaceDone.countDown();
+          }
+        });
+
+    try {
+      t2.start();
+      awaitWaiting(t2);
+
+      replaceThread.start();
+      assertThat(inRemovalListener.await(5, SECONDS)).isTrue();
+
+      assertThat(t2Done.await(5, SECONDS)).isTrue();
+      assertThat(t2Error.get()).isNull();
+      assertThat(t2Value.get()).isEqualTo("v1");
+      assertThat(t2ImmediateGetIfPresent.get()).isEqualTo("v1");
+
+      allowRemovalListenerFinish.countDown();
+      assertThat(replaceDone.await(5, SECONDS)).isTrue();
+      assertThat(replaceError.get()).isNull();
+
+      reloadFuture.set("ignored");
+      assertThat(cache.getIfPresent("k")).isEqualTo("v1");
+    } finally {
+      allowRemovalListenerFinish.countDown();
+      if (!reloadFuture.isDone()) {
+        reloadFuture.set("ignored");
+      }
+      t2.join(5000);
+      replaceThread.join(5000);
+    }
+    checkNothingLogged();
+  }
+
+  public void testWaitForLoadingValueOnFailingRefreshWaitsForRemoval() throws Exception {
+    FakeTicker ticker = new FakeTicker();
+    SettableFuture<String> reloadFuture = SettableFuture.create();
+    IOException reloadFailure = new IOException("reload boom");
+    AtomicInteger loadCount = new AtomicInteger();
+
+    LoadingCache<String, String> cache =
+        CacheBuilder.newBuilder()
+            .concurrencyLevel(1)
+            .expireAfterWrite(Duration.ofMillis(10))
+            .ticker(ticker)
+            .build(
+                new CacheLoader<String, String>() {
+                  @Override
+                  public String load(String key) {
+                    if (loadCount.incrementAndGet() == 1) {
+                      return "v0";
+                    }
+                    return "reloaded";
+                  }
+
+                  @Override
+                  public ListenableFuture<String> reload(String key, String oldValue) {
+                    return reloadFuture;
+                  }
+                });
+
+    assertThat(cache.get("k")).isEqualTo("v0");
+    cache.refresh("k");
+
+    // Advance past expiration so get("k") skips the stale oldValue and enters waitForLoadingValue,
+    // and seed another live entry so count remains non-zero across refresh failure cleanup.
+    ticker.advance(20, MILLISECONDS);
+    cache.put("seed", "seedVal");
+    Segment<String, String> segment = CacheTesting.toLocalCache(cache).segments[0];
+
+    AtomicReference<Throwable> t2Caught = new AtomicReference<>();
+    AtomicReference<String> t2RetryValue = new AtomicReference<>();
+    AtomicReference<Throwable> t2Unexpected = new AtomicReference<>();
+    CountDownLatch t2Done = new CountDownLatch(1);
+    Thread t2 =
+        new Thread(() -> {
+          try {
+            cache.get("k");
+          } catch (Throwable t) {
+            t2Caught.set(t);
+          }
+          try {
+            t2RetryValue.set(cache.get("k"));
+          } catch (Throwable t) {
+            t2Unexpected.set(t);
+          } finally {
+            t2Done.countDown();
+          }
+        });
+
+    Thread completeThread = new Thread(() -> reloadFuture.setException(reloadFailure));
+    try {
+      t2.start();
+      awaitWaiting(t2);
+
+      segment.lock();
+      try {
+        completeThread.start();
+        awaitWaiting(completeThread);
+
+        assertThat(t2Caught.get()).isNull();
+        assertThat(t2Done.await(50, MILLISECONDS)).isFalse();
+      } finally {
+        segment.unlock();
+      }
+
+      completeThread.join(5000);
+      assertThat(t2Done.await(5, SECONDS)).isTrue();
+    } finally {
+      if (!reloadFuture.isDone()) {
+        reloadFuture.setException(reloadFailure);
+      }
+      completeThread.join(5000);
+      t2.join(5000);
+    }
+
+    checkLoggedCause(reloadFailure);
+    assertThat(t2Unexpected.get()).isNull();
+    assertThat(t2Caught.get()).isInstanceOf(ExecutionException.class);
+    assertThat(t2Caught.get()).hasCauseThat().isSameInstanceAs(reloadFailure);
+    assertThat(t2RetryValue.get()).isEqualTo("reloaded");
+    assertThat(cache.getIfPresent("k")).isEqualTo("reloaded");
+    assertThat(loadCount.get()).isEqualTo(2);
+  }
+
+  public void testStoreLoadedValueClobberingConcurrentLoadUnblocksNewWaiter() throws Exception {
+    CountDownLatch l1Started = new CountDownLatch(1);
+    SettableFuture<String> releaseL1 = SettableFuture.create();
+    CountDownLatch l2Started = new CountDownLatch(1);
+    SettableFuture<String> releaseL2 = SettableFuture.create();
+    AtomicInteger calls = new AtomicInteger();
+
+    LoadingCache<String, String> cache =
+        CacheBuilder.newBuilder()
+            .concurrencyLevel(1)
+            .build(
+                new CacheLoader<String, String>() {
+                  @Override
+                  public String load(String key) throws Exception {
+                    int call = calls.incrementAndGet();
+                    if (call == 1) {
+                      l1Started.countDown();
+                      return releaseL1.get();
+                    }
+                    l2Started.countDown();
+                    return releaseL2.get();
+                  }
+                });
+
+    AtomicReference<String> t1Result = new AtomicReference<>();
+    AtomicReference<Throwable> t1Error = new AtomicReference<>();
+    Thread t1 =
+        new Thread(() -> {
+          try {
+            t1Result.set(cache.get("k"));
+          } catch (Throwable t) {
+            t1Error.set(t);
+          }
+        });
+    AtomicReference<String> t3Result = new AtomicReference<>();
+    AtomicReference<Throwable> t3Error = new AtomicReference<>();
+    Thread t3 =
+        new Thread(() -> {
+          try {
+            t3Result.set(cache.get("k"));
+          } catch (Throwable t) {
+            t3Error.set(t);
+          }
+        });
+    AtomicReference<String> t4Result = new AtomicReference<>();
+    AtomicReference<String> t4IfPresent = new AtomicReference<>();
+    AtomicReference<Throwable> t4Error = new AtomicReference<>();
+    CountDownLatch t4Done = new CountDownLatch(1);
+    Thread t4 =
+        new Thread(() -> {
+          try {
+            t4Result.set(cache.get("k"));
+            t4IfPresent.set(cache.getIfPresent("k"));
+          } catch (Throwable t) {
+            t4Error.set(t);
+          } finally {
+            t4Done.countDown();
+          }
+        });
+
+    try {
+      // Populate another key in the single segment so count != 0 and invalidateAll() clears the
+      // table while L1 is still loading.
+      cache.put("dummy", "x");
+      t1.start();
+      assertThat(l1Started.await(5, SECONDS)).isTrue();
+
+      // Clear the table so a second concurrent initial load L2 inserts a new LoadingValueReference.
+      cache.invalidateAll();
+
+      t3.start();
+      assertThat(l2Started.await(5, SECONDS)).isTrue();
+
+      t4.start();
+      awaitWaiting(t4);
+
+      // L1 finishes first while L2 is still blocked; storeLoadedValue replaces L2 and must publish
+      // both L1 and L2 so t4 wakes up immediately before L2 finishes.
+      releaseL1.set("v1");
+      assertThat(t4Done.await(5, SECONDS)).isTrue();
+
+      releaseL2.set("v2");
+      t1.join(5000);
+      t3.join(5000);
+      t4.join(5000);
+    } finally {
+      if (!releaseL1.isDone()) {
+        releaseL1.set("v1");
+      }
+      if (!releaseL2.isDone()) {
+        releaseL2.set("v2");
+      }
+      t1.join(5000);
+      t3.join(5000);
+      t4.join(5000);
+    }
+
+    assertThat(t1Error.get()).isNull();
+    assertThat(t3Error.get()).isNull();
+    assertThat(t4Error.get()).isNull();
+    assertThat(t1Result.get()).isEqualTo("v1");
+    assertThat(t4Result.get()).isEqualTo("v1");
+    assertThat(t4IfPresent.get()).isEqualTo("v1");
+    assertThat(t3Result.get()).isEqualTo("v2");
+    assertThat(cache.getIfPresent("k")).isEqualTo("v1");
+  }
+
+  public void testActiveRefreshClobberingConcurrentLoadAfterInvalidateAll() throws Exception {
+    SettableFuture<String> reloadFuture = SettableFuture.create();
+    CountDownLatch l2Started = new CountDownLatch(1);
+    SettableFuture<String> releaseL2 = SettableFuture.create();
+    AtomicInteger loadCalls = new AtomicInteger();
+
+    LoadingCache<String, String> cache =
+        CacheBuilder.newBuilder()
+            .concurrencyLevel(1)
+            .maximumWeight(2)
+            .weigher((String k, String v) -> 1)
+            .build(
+                new CacheLoader<String, String>() {
+                  @Override
+                  public String load(String key) throws Exception {
+                    if (loadCalls.incrementAndGet() == 1) {
+                      return "v0";
+                    }
+                    l2Started.countDown();
+                    return releaseL2.get();
+                  }
+
+                  @Override
+                  public ListenableFuture<String> reload(String key, String oldValue) {
+                    return reloadFuture;
+                  }
+                });
+
+    assertThat(cache.get("k")).isEqualTo("v0");
+    cache.refresh("k");
+    // clear() removes "k" from table and subtracts its weight without unsetting L1's oldValue.
+    cache.invalidateAll();
+
+    AtomicReference<String> t3Result = new AtomicReference<>();
+    AtomicReference<Throwable> t3Error = new AtomicReference<>();
+    Thread t3 =
+        new Thread(() -> {
+          try {
+            t3Result.set(cache.get("k"));
+          } catch (Throwable t) {
+            t3Error.set(t);
+          }
+        });
+
+    AtomicReference<String> t4Result = new AtomicReference<>();
+    AtomicReference<String> t4IfPresent = new AtomicReference<>();
+    AtomicReference<Throwable> t4Error = new AtomicReference<>();
+    CountDownLatch t4Done = new CountDownLatch(1);
+    Thread t4 =
+        new Thread(() -> {
+          try {
+            t4Result.set(cache.get("k"));
+            t4IfPresent.set(cache.getIfPresent("k"));
+          } catch (Throwable t) {
+            t4Error.set(t);
+          } finally {
+            t4Done.countDown();
+          }
+        });
+
+    try {
+      t3.start();
+      assertThat(l2Started.await(5, SECONDS)).isTrue();
+
+      t4.start();
+      awaitWaiting(t4);
+
+      // L1 (an active refresh) finishes first and clobbers inactive L2; count and totalWeight must
+      // reflect L2 (0 -> 1) rather than double-counting L1's already-cleared weight.
+      reloadFuture.set("v1");
+      assertThat(t4Done.await(5, SECONDS)).isTrue();
+
+      releaseL2.set("v2");
+      t3.join(5000);
+      t4.join(5000);
+    } finally {
+      if (!reloadFuture.isDone()) {
+        reloadFuture.set("v1");
+      }
+      if (!releaseL2.isDone()) {
+        releaseL2.set("v2");
+      }
+      t3.join(5000);
+      t4.join(5000);
+    }
+
+    checkNothingLogged();
+    assertThat(t3Error.get()).isNull();
+    assertThat(t4Error.get()).isNull();
+    assertThat(t4Result.get()).isEqualTo("v1");
+    assertThat(t4IfPresent.get()).isEqualTo("v1");
+    assertThat(t3Result.get()).isEqualTo("v2");
+    assertThat(cache.size()).isEqualTo(1);
+    assertThat(cache.getIfPresent("k")).isEqualTo("v1");
+
+    // Adding two weight-1 entries (with maximumWeight 2) must evict "k" rather than skipping
+    // eviction due to negative totalWeight.
+    cache.put("a", "1");
+    cache.put("b", "2");
+    assertThat(cache.asMap()).containsExactly("a", "1", "b", "2");
+  }
+
+  public void testStoreLoadedValueClobberingConcurrentLoadUnblocksWaiterWhenEvictThrows()
+      throws Exception {
+    CountDownLatch l1Started = new CountDownLatch(1);
+    SettableFuture<String> releaseL1 = SettableFuture.create();
+    CountDownLatch l2Started = new CountDownLatch(1);
+    SettableFuture<String> releaseL2 = SettableFuture.create();
+    AtomicInteger calls = new AtomicInteger();
+    AtomicInteger evictCalls = new AtomicInteger();
+    SimpleStatsCounter delegate = new SimpleStatsCounter();
+    StatsCounter throwingStats =
+        new StatsCounter() {
+          @Override
+          public void recordHits(int count) {
+            delegate.recordHits(count);
+          }
+
+          @Override
+          public void recordMisses(int count) {
+            delegate.recordMisses(count);
+          }
+
+          @Override
+          public void recordLoadSuccess(long loadTime) {
+            delegate.recordLoadSuccess(loadTime);
+          }
+
+          @Override
+          public void recordLoadException(long loadTime) {
+            delegate.recordLoadException(loadTime);
+          }
+
+          @Override
+          public void recordEviction() {
+            delegate.recordEviction();
+            if (evictCalls.incrementAndGet() == 1) {
+              throw new IllegalStateException("evict boom");
+            }
+          }
+
+          @Override
+          public CacheStats snapshot() {
+            return delegate.snapshot();
+          }
+        };
+
+    CacheBuilder<Object, Object> builder =
+        CacheBuilder.newBuilder().concurrencyLevel(1).maximumSize(1);
+    builder.statsCounterSupplier = () -> throwingStats;
+    LoadingCache<String, String> cache =
+        builder.build(
+            new CacheLoader<String, String>() {
+              @Override
+              public String load(String key) throws Exception {
+                int call = calls.incrementAndGet();
+                if (call == 1) {
+                  l1Started.countDown();
+                  return releaseL1.get();
+                }
+                l2Started.countDown();
+                return releaseL2.get();
+              }
+            });
+
+    AtomicReference<Throwable> t1Error = new AtomicReference<>();
+    Thread t1 =
+        new Thread(() -> {
+          try {
+            cache.get("k");
+          } catch (Throwable t) {
+            t1Error.set(t);
+          }
+        });
+    AtomicReference<String> t1WaiterResult = new AtomicReference<>();
+    AtomicReference<Throwable> t1WaiterError = new AtomicReference<>();
+    CountDownLatch t1WaiterDone = new CountDownLatch(1);
+    Thread t1Waiter =
+        new Thread(() -> {
+          try {
+            t1WaiterResult.set(cache.get("k"));
+          } catch (Throwable t) {
+            t1WaiterError.set(t);
+          } finally {
+            t1WaiterDone.countDown();
+          }
+        });
+    AtomicReference<String> t3Result = new AtomicReference<>();
+    AtomicReference<Throwable> t3Error = new AtomicReference<>();
+    Thread t3 =
+        new Thread(() -> {
+          try {
+            t3Result.set(cache.get("k"));
+          } catch (Throwable t) {
+            t3Error.set(t);
+          }
+        });
+    AtomicReference<String> t4Result = new AtomicReference<>();
+    AtomicReference<String> t4IfPresent = new AtomicReference<>();
+    AtomicReference<Throwable> t4Error = new AtomicReference<>();
+    CountDownLatch t4Done = new CountDownLatch(1);
+    Thread t4 =
+        new Thread(() -> {
+          try {
+            t4Result.set(cache.get("k"));
+            t4IfPresent.set(cache.getIfPresent("k"));
+          } catch (Throwable t) {
+            t4Error.set(t);
+          } finally {
+            t4Done.countDown();
+          }
+        });
+
+    try {
+      cache.put("dummy", "x");
+      t1.start();
+      assertThat(l1Started.await(5, SECONDS)).isTrue();
+
+      t1Waiter.start();
+      awaitWaiting(t1Waiter);
+
+      cache.invalidateAll();
+
+      t3.start();
+      assertThat(l2Started.await(5, SECONDS)).isTrue();
+
+      t4.start();
+      awaitWaiting(t4);
+
+      // Populate another entry so L1's storeLoadedValue triggers evictEntries and recordEviction().
+      cache.put("other", "y");
+      releaseL1.set("v1");
+      assertThat(t1WaiterDone.await(5, SECONDS)).isTrue();
+      assertThat(t4Done.await(5, SECONDS)).isTrue();
+
+      releaseL2.set("v2");
+      t1.join(5000);
+      t1Waiter.join(5000);
+      t3.join(5000);
+      t4.join(5000);
+    } finally {
+      if (!releaseL1.isDone()) {
+        releaseL1.set("v1");
+      }
+      if (!releaseL2.isDone()) {
+        releaseL2.set("v2");
+      }
+      t1.join(5000);
+      t1Waiter.join(5000);
+      t3.join(5000);
+      t4.join(5000);
+    }
+
+    assertThat(t1Error.get()).isInstanceOf(IllegalStateException.class);
+    assertThat(t1WaiterError.get()).isNull();
+    assertThat(t1WaiterResult.get()).isEqualTo("v1");
+    assertThat(t3Error.get()).isNull();
+    assertThat(t4Error.get()).isNull();
+    assertThat(t4Result.get()).isEqualTo("v1");
+    assertThat(t4IfPresent.get()).isEqualTo("v1");
+    assertThat(t3Result.get()).isEqualTo("v2");
+    assertThat(cache.getIfPresent("k")).isEqualTo("v1");
+  }
+
+  public void testWeigherReadingConcurrentlyLoadingKeyInSameSegmentDoesNotDeadlock()
+      throws Exception {
+    CountDownLatch k2Started = new CountDownLatch(1);
+    SettableFuture<String> allowK2Finish = SettableFuture.create();
+    CountDownLatch inWeigher = new CountDownLatch(1);
+    AtomicReference<LoadingCache<String, String>> cacheRef = new AtomicReference<>();
+    AtomicReference<Throwable> weigherError = new AtomicReference<>();
+    AtomicReference<String> weigherReadK2 = new AtomicReference<>();
+
+    LoadingCache<String, String> cache =
+        CacheBuilder.newBuilder()
+            .concurrencyLevel(1)
+            .maximumWeight(100)
+            .weigher((String key, String value) -> {
+              if (key.equals("k1")) {
+                inWeigher.countDown();
+                try {
+                  weigherReadK2.set(cacheRef.get().get("k2"));
+                } catch (Throwable t) {
+                  weigherError.set(t);
+                }
+              }
+              return 1;
+            })
+            .build(
+                new CacheLoader<String, String>() {
+                  @Override
+                  public String load(String key) throws Exception {
+                    if (key.equals("k2")) {
+                      k2Started.countDown();
+                      return allowK2Finish.get();
+                    }
+                    return "v1";
+                  }
+                });
+    cacheRef.set(cache);
+
+    AtomicReference<String> t1Result = new AtomicReference<>();
+    AtomicReference<Throwable> t1Error = new AtomicReference<>();
+    CountDownLatch t1Done = new CountDownLatch(1);
+    Thread t1 =
+        new Thread(() -> {
+          try {
+            t1Result.set(cache.get("k2"));
+          } catch (Throwable t) {
+            t1Error.set(t);
+          } finally {
+            t1Done.countDown();
+          }
+        });
+
+    AtomicReference<Throwable> t2Error = new AtomicReference<>();
+    CountDownLatch t2Done = new CountDownLatch(1);
+    Thread t2 =
+        new Thread(() -> {
+          try {
+            cache.put("k1", "v1");
+          } catch (Throwable t) {
+            t2Error.set(t);
+          } finally {
+            t2Done.countDown();
+          }
+        });
+
+    try {
+      t1.start();
+      assertThat(k2Started.await(5, SECONDS)).isTrue();
+
+      t2.start();
+      assertThat(inWeigher.await(5, SECONDS)).isTrue();
+      awaitWaiting(t2);
+
+      allowK2Finish.set("v2");
+      assertThat(t2Done.await(5, SECONDS)).isTrue();
+      assertThat(t1Done.await(5, SECONDS)).isTrue();
+    } finally {
+      if (!allowK2Finish.isDone()) {
+        allowK2Finish.set("v2");
+      }
+      t1.join(5000);
+      t2.join(5000);
+    }
+
+    assertThat(t1Error.get()).isNull();
+    assertThat(t2Error.get()).isNull();
+    assertThat(weigherError.get()).isNull();
+    assertThat(t1Result.get()).isEqualTo("v2");
+    assertThat(weigherReadK2.get()).isEqualTo("v2");
+    assertThat(cache.asMap()).containsExactly("k1", "v1", "k2", "v2");
+  }
+
+  public void testWeigherThrowingDuringRefreshRollsBackWithoutRemovalNotification()
+      throws Exception {
+    IllegalStateException weigherFailure = new IllegalStateException("bad weight");
+    CountingRemovalListener<String, String> removalListener = countingRemovalListener();
+    AtomicReference<String> nextReload = new AtomicReference<>("badWeight");
+
+    LoadingCache<String, String> cache =
+        CacheBuilder.newBuilder()
+            .concurrencyLevel(1)
+            .maximumWeight(10)
+            .weigher((String key, String value) -> {
+              if (value.equals("badWeight")) {
+                throw weigherFailure;
+              }
+              return 1;
+            })
+            .removalListener(removalListener)
+            .build(
+                new CacheLoader<String, String>() {
+                  @Override
+                  public String load(String key) {
+                    return "initial";
+                  }
+
+                  @Override
+                  public ListenableFuture<String> reload(String key, String oldValue) {
+                    return immediateFuture(nextReload.get());
+                  }
+                });
+
+    assertThat(cache.get("k")).isEqualTo("initial");
+    cache.refresh("k");
+    assertThat(popLoggedThrowable()).isSameInstanceAs(weigherFailure);
+    assertThat(removalListener.getCount()).isEqualTo(0);
+    assertThat(cache.getIfPresent("k")).isEqualTo("initial");
+    assertThat(cache.size()).isEqualTo(1);
+
+    nextReload.set("refreshed");
+    cache.refresh("k");
+    checkNothingLogged();
+    assertThat(removalListener.getCount()).isEqualTo(1);
+    assertThat(cache.getIfPresent("k")).isEqualTo("refreshed");
+  }
+
+  public void testWeigherThrowingDuringInitialLoadUnblocksWaiterAndRemovesEntry() throws Exception {
+    CountDownLatch loadStarted = new CountDownLatch(1);
+    CountDownLatch allowLoadFinish = new CountDownLatch(1);
+    IllegalStateException weigherFailure = new IllegalStateException("bad weight");
+    AtomicReference<String> nextLoad = new AtomicReference<>("badWeight");
+
+    LoadingCache<String, String> cache =
+        CacheBuilder.newBuilder()
+            .concurrencyLevel(1)
+            .maximumWeight(10)
+            .weigher((String key, String value) -> {
+              if (value.equals("badWeight")) {
+                throw weigherFailure;
+              }
+              return 1;
+            })
+            .build(
+                new CacheLoader<String, String>() {
+                  @Override
+                  public String load(String key) throws InterruptedException {
+                    String loaded = nextLoad.getAndSet("good");
+                    if (loaded.equals("badWeight")) {
+                      loadStarted.countDown();
+                      assertThat(allowLoadFinish.await(5, SECONDS)).isTrue();
+                    }
+                    return loaded;
+                  }
+                });
+
+    AtomicReference<Throwable> t1Error = new AtomicReference<>();
+    CountDownLatch t1Done = new CountDownLatch(1);
+    Thread t1 =
+        new Thread(() -> {
+          try {
+            cache.get("k");
+          } catch (Throwable t) {
+            t1Error.set(t);
+          } finally {
+            t1Done.countDown();
+          }
+        });
+
+    AtomicReference<Throwable> t2Error = new AtomicReference<>();
+    CountDownLatch t2Done = new CountDownLatch(1);
+    Thread t2 =
+        new Thread(() -> {
+          try {
+            cache.get("k");
+          } catch (Throwable t) {
+            t2Error.set(t);
+          } finally {
+            t2Done.countDown();
+          }
+        });
+
+    try {
+      t1.start();
+      assertThat(loadStarted.await(5, SECONDS)).isTrue();
+
+      t2.start();
+      awaitWaiting(t2);
+
+      allowLoadFinish.countDown();
+      assertThat(t1Done.await(5, SECONDS)).isTrue();
+      assertThat(t2Done.await(5, SECONDS)).isTrue();
+    } finally {
+      allowLoadFinish.countDown();
+      t1.join(5000);
+      t2.join(5000);
+    }
+
+    assertThat(t1Error.get()).isSameInstanceAs(weigherFailure);
+    assertThat(t2Error.get()).isInstanceOf(UncheckedExecutionException.class);
+    assertThat(t2Error.get()).hasCauseThat().isSameInstanceAs(weigherFailure);
+    assertThat(cache.getIfPresent("k")).isNull();
+    assertThat(cache.get("k")).isEqualTo("good");
+    checkNothingLogged();
+  }
+
+  public void testRecordLoadSuccessThrowingUnblocksWaiterAndRemovesEntry() throws Exception {
+    CountDownLatch loadStarted = new CountDownLatch(1);
+    CountDownLatch allowLoadFinish = new CountDownLatch(1);
+    IllegalStateException statsFailure = new IllegalStateException("load stats boom");
+    AtomicInteger loadSuccessCalls = new AtomicInteger();
+    AtomicReference<String> nextLoad = new AtomicReference<>("first");
+    SimpleStatsCounter delegate = new SimpleStatsCounter();
+    StatsCounter throwingStats =
+        new StatsCounter() {
+          @Override
+          public void recordHits(int count) {
+            delegate.recordHits(count);
+          }
+
+          @Override
+          public void recordMisses(int count) {
+            delegate.recordMisses(count);
+          }
+
+          @Override
+          public void recordLoadSuccess(long loadTime) {
+            delegate.recordLoadSuccess(loadTime);
+            if (loadSuccessCalls.incrementAndGet() == 1) {
+              throw statsFailure;
+            }
+          }
+
+          @Override
+          public void recordLoadException(long loadTime) {
+            delegate.recordLoadException(loadTime);
+          }
+
+          @Override
+          public void recordEviction() {
+            delegate.recordEviction();
+          }
+
+          @Override
+          public CacheStats snapshot() {
+            return delegate.snapshot();
+          }
+        };
+
+    CacheBuilder<Object, Object> builder = CacheBuilder.newBuilder().concurrencyLevel(1);
+    builder.statsCounterSupplier = () -> throwingStats;
+    LoadingCache<String, String> cache =
+        builder.build(
+            new CacheLoader<String, String>() {
+              @Override
+              public String load(String key) throws InterruptedException {
+                String loaded = nextLoad.getAndSet("second");
+                if (loaded.equals("first")) {
+                  loadStarted.countDown();
+                  assertThat(allowLoadFinish.await(5, SECONDS)).isTrue();
+                }
+                return loaded;
+              }
+            });
+
+    AtomicReference<Throwable> t1Error = new AtomicReference<>();
+    CountDownLatch t1Done = new CountDownLatch(1);
+    Thread t1 =
+        new Thread(() -> {
+          try {
+            cache.get("k");
+          } catch (Throwable t) {
+            t1Error.set(t);
+          } finally {
+            t1Done.countDown();
+          }
+        });
+
+    AtomicReference<Throwable> t2Error = new AtomicReference<>();
+    CountDownLatch t2Done = new CountDownLatch(1);
+    Thread t2 =
+        new Thread(() -> {
+          try {
+            cache.get("k");
+          } catch (Throwable t) {
+            t2Error.set(t);
+          } finally {
+            t2Done.countDown();
+          }
+        });
+
+    try {
+      t1.start();
+      assertThat(loadStarted.await(5, SECONDS)).isTrue();
+
+      t2.start();
+      awaitWaiting(t2);
+
+      allowLoadFinish.countDown();
+      assertThat(t1Done.await(5, SECONDS)).isTrue();
+      assertThat(t2Done.await(5, SECONDS)).isTrue();
+    } finally {
+      allowLoadFinish.countDown();
+      t1.join(5000);
+      t2.join(5000);
+    }
+
+    assertThat(t1Error.get()).isSameInstanceAs(statsFailure);
+    assertThat(t2Error.get()).isInstanceOf(UncheckedExecutionException.class);
+    assertThat(t2Error.get()).hasCauseThat().isSameInstanceAs(statsFailure);
+    assertThat(delegate.snapshot().loadExceptionCount()).isEqualTo(0);
+    assertThat(cache.getIfPresent("k")).isNull();
+    assertThat(cache.get("k")).isEqualTo("second");
+    checkNothingLogged();
+  }
+
+  @SuppressWarnings("ThreadPriorityCheck")
+  private static void awaitWaiting(Thread thread) throws InterruptedException {
+    long deadlineNanos = System.nanoTime() + SECONDS.toNanos(5);
+    while (thread.getState() != Thread.State.WAITING) {
+      assertThat(thread.isAlive()).isTrue();
+      assertThat(System.nanoTime() - deadlineNanos).isLessThan(0L);
+      Thread.yield();
+    }
   }
 
   static <T> Callable<T> throwing(Exception exception) {
