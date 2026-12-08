@@ -2552,7 +2552,13 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
         }
         loadingValueReference.set(value);
         statsCounter.recordLoadSuccess(loadingValueReference.elapsedNanos());
-        storeLoadedValue(key, hash, loadingValueReference, value);
+        try {
+          storeLoadedValue(key, hash, loadingValueReference, value);
+        } catch (RuntimeException | Error e) {
+          // For example, the Weigher threw. Don't leave the entry stuck in the loading state.
+          removeLoadingValue(key, hash, loadingValueReference);
+          throw e;
+        }
         return value;
       } catch (Throwable t) {
         if (value == null) {
