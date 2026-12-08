@@ -34,6 +34,7 @@ import com.google.errorprone.annotations.DoNotMock;
 import java.io.InvalidObjectException;
 import java.io.ObjectInputStream;
 import java.io.Serializable;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.Iterator;
@@ -142,6 +143,61 @@ public abstract class ImmutableMultimap<K, V> extends BaseImmutableMultimap<K, V
   }
 
   /**
+   * Package-private final multi-value slot for {@link ImmutableMultimap.Builder} and {@link
+   * ImmutableListMultimap.Builder}. Being a package-private {@code final} class guarantees that
+   * user-supplied values {@code V} stored inline in {@code builderMap} can never be mistaken for a
+   * multi-value slot.
+   */
+  static final class ListValuesSlot<V> {
+    @Nullable Object[] contents;
+    int size;
+    boolean copyOnWrite;
+
+    ListValuesSlot(int initialCapacity, V firstValue) {
+      this.contents = new @Nullable Object[max(initialCapacity, 2)];
+      this.contents[0] = firstValue;
+      this.size = 1;
+    }
+
+    ListValuesSlot(int initialCapacity, V firstValue, V secondValue) {
+      this.contents = new @Nullable Object[max(initialCapacity, 2)];
+      this.contents[0] = firstValue;
+      this.contents[1] = secondValue;
+      this.size = 2;
+    }
+
+    void ensureRoomFor(int newElements) {
+      @Nullable Object[] contents = this.contents;
+      int newCapacity =
+          ImmutableCollection.Builder.expandedCapacity(contents.length, size + newElements);
+      if (contents.length < newCapacity || copyOnWrite) {
+        this.contents = Arrays.copyOf(contents, newCapacity);
+        copyOnWrite = false;
+      }
+    }
+
+    void add(V value) {
+      ensureRoomFor(1);
+      contents[size++] = value;
+    }
+
+    ImmutableList<V> build() {
+      copyOnWrite = true;
+      return ImmutableList.asImmutableList(contents, size);
+    }
+
+    @SuppressWarnings("unchecked") // contents[0..size) only holds V instances
+    ImmutableList<V> buildSorted(Comparator<? super V> comparator) {
+      if (copyOnWrite) {
+        contents = Arrays.copyOf(contents, size);
+      }
+      copyOnWrite = true;
+      Arrays.sort((V[]) contents, 0, size, comparator);
+      return ImmutableList.asImmutableList(contents, size);
+    }
+  }
+
+  /**
    * A builder for creating immutable multimap instances, especially {@code public static final}
    * multimaps ("constant multimaps"). Example:
    *
@@ -162,7 +218,10 @@ public abstract class ImmutableMultimap<K, V> extends BaseImmutableMultimap<K, V
    */
   @DoNotMock
   public static class Builder<K, V> {
-    @Nullable Map<K, ImmutableCollection.Builder<V>> builderMap;
+    // Each value in builderMap is either a raw single value V or a package-private final
+    // multi-value slot (ListValuesSlot for ListMultimap; UnsortedSetSlot / SortedSetSlot for
+    // SetMultimap).
+    @Nullable Map<K, Object> builderMap;
     @Nullable Comparator<? super K> keyComparator;
     @Nullable Comparator<? super V> valueComparator;
     int expectedValuesPerKey = ImmutableCollection.Builder.DEFAULT_INITIAL_CAPACITY;
@@ -181,17 +240,13 @@ public abstract class ImmutableMultimap<K, V> extends BaseImmutableMultimap<K, V
       // otherwise, leave it null to be constructed lazily
     }
 
-    final Map<K, ImmutableCollection.Builder<V>> ensureBuilderMapNonNull() {
-      Map<K, ImmutableCollection.Builder<V>> result = builderMap;
+    final Map<K, Object> ensureBuilderMapNonNull() {
+      Map<K, Object> result = builderMap;
       if (result == null) {
         result = Platform.preservesInsertionOrderOnPutsMap();
         builderMap = result;
       }
       return result;
-    }
-
-    ImmutableCollection.Builder<V> newValueCollectionBuilderWithExpectedSize(int expectedSize) {
-      return ImmutableList.builderWithExpectedSize(expectedSize);
     }
 
     /**
@@ -236,13 +291,28 @@ public abstract class ImmutableMultimap<K, V> extends BaseImmutableMultimap<K, V
     @CanIgnoreReturnValue
     public Builder<K, V> put(K key, V value) {
       checkEntryNotNull(key, value);
-      ImmutableCollection.Builder<V> valuesBuilder = ensureBuilderMapNonNull().get(key);
-      if (valuesBuilder == null) {
-        valuesBuilder = newValueCollectionBuilderWithExpectedSize(expectedValuesPerKey);
-        ensureBuilderMapNonNull().put(key, valuesBuilder);
+      Map<K, Object> map = ensureBuilderMapNonNull();
+      Object existing = map.putIfAbsent(key, value);
+      if (existing != null) {
+        putExisting(map, key, existing, value);
       }
-      valuesBuilder.add(value);
       return this;
+    }
+
+    /**
+     * Handles inserting a second or subsequent value for {@code key}. Outlined from {@link #put} so
+     * the common single-value fast path stays small enough for C2 inlining.
+     */
+    void putExisting(Map<K, Object> map, K key, Object existing, V value) {
+      if (existing instanceof ListValuesSlot) {
+        @SuppressWarnings("unchecked") // builderMap only stores ListValuesSlot<V> or V
+        ListValuesSlot<V> slot = (ListValuesSlot<V>) existing;
+        slot.add(value);
+      } else {
+        @SuppressWarnings("unchecked") // builderMap only stores ListValuesSlot<V> or V
+        V firstValue = (V) existing;
+        map.put(key, new ListValuesSlot<>(expectedValuesPerKey, firstValue, value));
+      }
     }
 
     /**
@@ -279,23 +349,47 @@ public abstract class ImmutableMultimap<K, V> extends BaseImmutableMultimap<K, V
       if (key == null) {
         throw new NullPointerException("null key in entry: null=" + Iterables.toString(values));
       }
+      if (values instanceof Collection && ((Collection<?>) values).isEmpty()) {
+        return this;
+      }
       Iterator<? extends V> valuesItr = values.iterator();
       if (!valuesItr.hasNext()) {
         return this;
       }
-      ImmutableCollection.Builder<V> valuesBuilder = ensureBuilderMapNonNull().get(key);
-      if (valuesBuilder == null) {
-        valuesBuilder =
-            newValueCollectionBuilderWithExpectedSize(
-                expectedValueCollectionSize(expectedValuesPerKey, values));
-        ensureBuilderMapNonNull().put(key, valuesBuilder);
+      V first = valuesItr.next();
+      if (!valuesItr.hasNext()) {
+        return put(key, first);
       }
-      while (valuesItr.hasNext()) {
-        V value = valuesItr.next();
-        checkEntryNotNull(key, value);
-        valuesBuilder.add(value);
-      }
+      checkEntryNotNull(key, first);
+      putAllMultiple(
+          key, first, valuesItr, expectedValueCollectionSize(expectedValuesPerKey, values));
       return this;
+    }
+
+    void putAllMultiple(K key, V first, Iterator<? extends V> rest, int expectedSize) {
+      Map<K, Object> map = ensureBuilderMapNonNull();
+      Object existing = map.get(key);
+      ListValuesSlot<V> slot;
+      if (existing instanceof ListValuesSlot) {
+        @SuppressWarnings("unchecked") // builderMap only stores ListValuesSlot<V> or V
+        ListValuesSlot<V> existingSlot = (ListValuesSlot<V>) existing;
+        slot = existingSlot;
+        slot.add(first);
+      } else if (existing != null) {
+        @SuppressWarnings("unchecked") // builderMap only stores ListValuesSlot<V> or V
+        V firstValue = (V) existing;
+        int cap = (expectedSize < Integer.MAX_VALUE) ? expectedSize + 1 : expectedSize;
+        slot = new ListValuesSlot<>(cap, firstValue, first);
+        map.put(key, slot);
+      } else {
+        slot = new ListValuesSlot<>(expectedSize, first);
+        map.put(key, slot);
+      }
+      while (rest.hasNext()) {
+        V value = rest.next();
+        checkEntryNotNull(key, value);
+        slot.add(value);
+      }
     }
 
     /**
@@ -348,14 +442,41 @@ public abstract class ImmutableMultimap<K, V> extends BaseImmutableMultimap<K, V
       return this;
     }
 
+    /**
+     * Combines {@code other} into {@code this}. {@code other} must match this builder's multimap
+     * subtype and is consumed by this call (it must not be mutated or reused afterward, since its
+     * internal map or slots may be adopted directly).
+     */
     @CanIgnoreReturnValue
     Builder<K, V> combine(Builder<K, V> other) {
-      if (other.builderMap != null) {
-        for (Map.Entry<K, ImmutableCollection.Builder<V>> entry : other.builderMap.entrySet()) {
-          putAll(entry.getKey(), entry.getValue().build());
+      if (other.builderMap == null) {
+        return this;
+      }
+      if (this.builderMap == null) {
+        this.builderMap = other.builderMap;
+        return this;
+      }
+      Map<K, Object> map = this.builderMap;
+      for (Map.Entry<K, Object> entry : other.builderMap.entrySet()) {
+        K key = entry.getKey();
+        Object otherVal = entry.getValue();
+        if (map.putIfAbsent(key, otherVal) != null) {
+          combineExisting(key, otherVal);
         }
       }
       return this;
+    }
+
+    void combineExisting(K key, Object otherVal) {
+      if (otherVal instanceof ListValuesSlot) {
+        @SuppressWarnings("unchecked") // other.builderMap only stores ListValuesSlot<V> or V
+        ListValuesSlot<V> otherSlot = (ListValuesSlot<V>) otherVal;
+        putAll(key, otherSlot.build());
+      } else {
+        @SuppressWarnings("unchecked") // other.builderMap only stores ListValuesSlot<V> or V
+        V value = (V) otherVal;
+        put(key, value);
+      }
     }
 
     /** Returns a newly-created immutable multimap. */
@@ -363,7 +484,7 @@ public abstract class ImmutableMultimap<K, V> extends BaseImmutableMultimap<K, V
       if (builderMap == null) {
         return ImmutableListMultimap.of();
       }
-      Collection<Map.Entry<K, ImmutableCollection.Builder<V>>> mapEntries = builderMap.entrySet();
+      Collection<Map.Entry<K, Object>> mapEntries = builderMap.entrySet();
       if (keyComparator != null) {
         mapEntries = Ordering.from(keyComparator).<K>onKeys().immutableSortedCopy(mapEntries);
       }

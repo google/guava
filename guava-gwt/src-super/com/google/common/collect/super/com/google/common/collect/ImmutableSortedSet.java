@@ -230,6 +230,12 @@ public abstract class ImmutableSortedSet<E> extends ForwardingImmutableSet<E>
         : new RegularImmutableSortedSet<E>(delegate, isSubset);
   }
 
+  static <E> ImmutableSortedSet<E> singleton(Comparator<? super E> comparator, E element) {
+    SortedSet<E> delegate = new TreeSet<E>(comparator);
+    delegate.add(checkNotNull(element));
+    return new RegularImmutableSortedSet<E>(delegate, false);
+  }
+
   private final transient SortedSet<E> sortedDelegate;
 
   /**

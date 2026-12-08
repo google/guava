@@ -410,9 +410,9 @@ public class ImmutableListMultimap<K, V> extends ImmutableMultimap<K, V>
     return new ImmutableListMultimap<>(builder.buildOrThrow(), size);
   }
 
-  /** Creates an ImmutableListMultimap from an asMap.entrySet. */
+  /** Creates an ImmutableListMultimap from builder map entries. */
   static <K, V> ImmutableListMultimap<K, V> fromMapBuilderEntries(
-      Collection<? extends Map.Entry<K, ImmutableCollection.Builder<V>>> mapEntries,
+      Collection<? extends Map.Entry<K, Object>> mapEntries,
       @Nullable Comparator<? super V> valueComparator) {
     if (mapEntries.isEmpty()) {
       return of();
@@ -421,11 +421,19 @@ public class ImmutableListMultimap<K, V> extends ImmutableMultimap<K, V>
         new ImmutableMap.Builder<>(mapEntries.size());
     int size = 0;
 
-    for (Entry<K, ImmutableCollection.Builder<V>> entry : mapEntries) {
+    for (Entry<K, Object> entry : mapEntries) {
       K key = entry.getKey();
-      ImmutableList.Builder<V> values = (ImmutableList.Builder<V>) entry.getValue();
-      ImmutableList<V> list =
-          (valueComparator == null) ? values.build() : values.buildSorted(valueComparator);
+      Object rawSlot = entry.getValue();
+      ImmutableList<V> list;
+      if (rawSlot instanceof ListValuesSlot) {
+        @SuppressWarnings("unchecked") // builderMap only stores ListValuesSlot<V> or V
+        ListValuesSlot<V> values = (ListValuesSlot<V>) rawSlot;
+        list = (valueComparator == null) ? values.build() : values.buildSorted(valueComparator);
+      } else {
+        @SuppressWarnings("unchecked") // builderMap only stores ListValuesSlot<V> or V
+        V singleValue = (V) rawSlot;
+        list = ImmutableList.of(singleValue);
+      }
       builder.put(key, list);
       size += list.size();
     }

@@ -190,6 +190,26 @@ public abstract class ImmutableList<E> extends ImmutableCollection<E>
     }
   }
 
+  /**
+   * Views the first {@code length} elements of {@code elements} as an immutable list. The first
+   * {@code length} elements must be non-null {@code E} instances.
+   */
+  @SuppressWarnings("nullness") // caller guarantees the first `length` elements are non-null
+  static <E> ImmutableList<E> asImmutableList(@Nullable Object[] elements, int length) {
+    switch (length) {
+      case 0:
+        return of();
+      case 1:
+        @SuppressWarnings("unchecked") // caller is responsible for getting this right
+        E element = (E) elements[0];
+        return of(element);
+      default:
+        Object[] trimmed =
+            (length == elements.length) ? (Object[]) elements : Arrays.copyOf(elements, length);
+        return asImmutableList(trimmed);
+    }
+  }
+
   public static <E extends Comparable<? super E>> ImmutableList<E> sortedCopyOf(
       Iterable<? extends E> elements) {
     Comparable<?>[] array = Iterables.toArray(elements, new Comparable<?>[0]);
@@ -341,11 +361,6 @@ public abstract class ImmutableList<E> extends ImmutableCollection<E>
 
     @Override
     public ImmutableList<E> build() {
-      return copyOf(contents);
-    }
-
-    ImmutableList<E> buildSorted(Comparator<? super E> comparator) {
-      Collections.sort(contents, comparator);
       return copyOf(contents);
     }
   }

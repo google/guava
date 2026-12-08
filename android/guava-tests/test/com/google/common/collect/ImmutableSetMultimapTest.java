@@ -189,6 +189,210 @@ public class ImmutableSetMultimapTest extends TestCase {
     assertThat(builder.build().entries()).hasSize(2);
   }
 
+  static class HashAndEqualsHostileComparable
+      implements Comparable<HashAndEqualsHostileComparable> {
+    final String string;
+
+    HashAndEqualsHostileComparable(String string) {
+      this.string = string;
+    }
+
+    @Override
+    public int hashCode() {
+      throw new UnsupportedOperationException("hashCode must not be called");
+    }
+
+    @Override
+    public boolean equals(@Nullable Object obj) {
+      throw new UnsupportedOperationException("equals must not be called");
+    }
+
+    @Override
+    public int compareTo(HashAndEqualsHostileComparable o) {
+      return string.compareTo(o.string);
+    }
+  }
+
+  public void testSortedBuilderNeverCallsEqualsOrHashCode() {
+    HashAndEqualsHostileComparable a1 = new HashAndEqualsHostileComparable("a");
+    HashAndEqualsHostileComparable a2 = new HashAndEqualsHostileComparable("a");
+    HashAndEqualsHostileComparable b = new HashAndEqualsHostileComparable("b");
+    HashAndEqualsHostileComparable c = new HashAndEqualsHostileComparable("c");
+
+    ImmutableSetMultimap<String, HashAndEqualsHostileComparable> single =
+        ImmutableSetMultimap.<String, HashAndEqualsHostileComparable>builder()
+            .orderValuesBy(Ordering.natural())
+            .put("k", a1)
+            .build();
+    assertThat(single.get("k")).hasSize(1);
+    assertThat(single.get("k")).isInstanceOf(ImmutableSortedSet.class);
+    assertThat(single.get("k").iterator().next()).isSameInstanceAs(a1);
+
+    ImmutableSetMultimap<String, HashAndEqualsHostileComparable> multi =
+        ImmutableSetMultimap.<String, HashAndEqualsHostileComparable>builder()
+            .orderValuesBy(Ordering.natural())
+            .put("k", a1)
+            .put("k", a2)
+            .put("k", b)
+            .putAll("k2", Arrays.asList(c, a1))
+            .build();
+    assertThat(multi.get("k")).hasSize(2);
+    assertThat(multi.get("k").iterator().next()).isSameInstanceAs(a1);
+    assertThat(multi.get("k2")).hasSize(2);
+
+    ImmutableSetMultimap<String, String> caseInsensitive =
+        ImmutableSetMultimap.<String, String>builder()
+            .orderValuesBy(String.CASE_INSENSITIVE_ORDER)
+            .put("k", "a")
+            .put("k", "A")
+            .put("k", "b")
+            .build();
+    assertThat(caseInsensitive.get("k")).containsExactly("a", "b").inOrder();
+  }
+
+  public void testBuilderOrderValuesByCalledAfterPuts() {
+    ImmutableSetMultimap.Builder<String, String> builder = ImmutableSetMultimap.builder();
+    builder.put("single", "z");
+    builder.put("multi", "b");
+    builder.put("multi", "a");
+    builder.orderValuesBy(String.CASE_INSENSITIVE_ORDER);
+    builder.put("multi", "A");
+    ImmutableSetMultimap<String, String> multimap = builder.build();
+    assertThat(multimap.get("single")).isInstanceOf(ImmutableSortedSet.class);
+    assertThat(multimap.get("single")).containsExactly("z").inOrder();
+    assertThat(multimap.get("multi")).isInstanceOf(ImmutableSortedSet.class);
+    assertThat(multimap.get("multi")).containsExactly("a", "b").inOrder();
+  }
+
+  public void testBuilderReuseAndOrderValuesByAfterBuild() {
+    ImmutableSetMultimap.Builder<String, Integer> builder = ImmutableSetMultimap.builder();
+    builder.put("a", 2);
+    builder.put("a", 1);
+    builder.put("b", 3);
+    ImmutableSetMultimap<String, Integer> first = builder.build();
+    assertThat(first.get("a")).containsExactly(2, 1).inOrder();
+    assertThat(first.get("b")).containsExactly(3).inOrder();
+
+    builder.put("a", 0);
+    builder.put("b", 1);
+    ImmutableSetMultimap<String, Integer> second = builder.build();
+    assertThat(first.get("a")).containsExactly(2, 1).inOrder();
+    assertThat(first.get("b")).containsExactly(3).inOrder();
+    assertThat(second.get("a")).containsExactly(2, 1, 0).inOrder();
+    assertThat(second.get("b")).containsExactly(3, 1).inOrder();
+
+    builder.orderValuesBy(Ordering.natural());
+    ImmutableSetMultimap<String, Integer> third = builder.build();
+    assertThat(first.get("a")).containsExactly(2, 1).inOrder();
+    assertThat(second.get("a")).containsExactly(2, 1, 0).inOrder();
+    assertThat(third.get("a")).isInstanceOf(ImmutableSortedSet.class);
+    assertThat(third.get("a")).containsExactly(0, 1, 2).inOrder();
+    assertThat(third.get("b")).containsExactly(1, 3).inOrder();
+  }
+
+  public void testBuilderWithCollectionAndBuilderValues() {
+    Object listVal = ImmutableList.of("x");
+    Object setVal = ImmutableSet.of("y");
+    Object listBuilderVal = ImmutableList.builder().add("z");
+    Object setBuilderVal = ImmutableSet.builder().add("w");
+    Object sortedBuilderVal = ImmutableSortedSet.<String>naturalOrder().add("s");
+    Object arrayVal = new Object[] {"arr"};
+
+    ImmutableSetMultimap<String, Object> multimap =
+        ImmutableSetMultimap.<String, Object>builder()
+            .put("list", listVal)
+            .put("set", setVal)
+            .put("listBuilder", listBuilderVal)
+            .put("setBuilder", setBuilderVal)
+            .put("sortedBuilder", sortedBuilderVal)
+            .put("array", arrayVal)
+            .put("list", setVal)
+            .put("setBuilder", arrayVal)
+            .build();
+    assertThat(multimap.get("list")).containsExactly(listVal, setVal).inOrder();
+    assertThat(multimap.get("set")).containsExactly(setVal).inOrder();
+    assertThat(multimap.get("listBuilder")).containsExactly(listBuilderVal).inOrder();
+    assertThat(multimap.get("setBuilder")).containsExactly(setBuilderVal, arrayVal).inOrder();
+    assertThat(multimap.get("sortedBuilder")).containsExactly(sortedBuilderVal).inOrder();
+    assertThat(multimap.get("array")).containsExactly(arrayVal).inOrder();
+  }
+
+  public void testBuilderPutAllEdgeCases() {
+    ImmutableSetMultimap.Builder<String, String> builder = ImmutableSetMultimap.builder();
+    assertThrows(
+        NullPointerException.class, () -> builder.putAll(null, Collections.<String>emptyList()));
+    assertThrows(NullPointerException.class, () -> builder.putAll("k", (Iterable<String>) null));
+
+    Iterable<String> emptyIterable = () -> Collections.<String>emptyList().iterator();
+    Iterable<String> singletonIterable = () -> Collections.singletonList("s1").iterator();
+    Iterable<String> multiIterable = () -> Arrays.asList("m1", "m2", "m1").iterator();
+
+    builder.putAll("emptyList", Collections.<String>emptyList());
+    builder.putAll("emptyIter", emptyIterable);
+    builder.putAll("singleSet", Collections.singleton("a"));
+    builder.putAll("singleIter", singletonIterable);
+    builder.putAll("singleSet", ImmutableSet.of("a", "b"));
+    builder.putAll("immMulti", ImmutableSet.of("x", "y"));
+    builder.putAll("iterMulti", multiIterable);
+
+    ImmutableSetMultimap<String, String> result = builder.build();
+    assertThat(result.containsKey("emptyList")).isFalse();
+    assertThat(result.containsKey("emptyIter")).isFalse();
+    assertThat(result.get("singleSet")).containsExactly("a", "b").inOrder();
+    assertThat(result.get("singleIter")).containsExactly("s1").inOrder();
+    assertThat(result.get("immMulti")).containsExactly("x", "y").inOrder();
+    assertThat(result.get("iterMulti")).containsExactly("m1", "m2").inOrder();
+
+    ImmutableSetMultimap.Builder<String, @Nullable String> nullBuilder =
+        ImmutableSetMultimap.builder();
+    assertThrows(
+        NullPointerException.class,
+        () -> nullBuilder.putAll("k", Arrays.<@Nullable String>asList("a", null)));
+  }
+
+  public void testBuilderCombine() {
+    ImmutableSetMultimap.Builder<String, Integer> emptyLeft = ImmutableSetMultimap.builder();
+    ImmutableSetMultimap.Builder<String, Integer> nonEmptyRight =
+        ImmutableSetMultimap.<String, Integer>builder().put("a", 1).putAll("b", 2, 3);
+    assertThat(emptyLeft.combine(nonEmptyRight).build())
+        .isEqualTo(ImmutableSetMultimap.of("a", 1, "b", 2, "b", 3));
+
+    ImmutableSetMultimap.Builder<String, Integer> left =
+        ImmutableSetMultimap.<String, Integer>builder()
+            .put("singleDup", 1)
+            .put("singleSingle", 1)
+            .put("singleMulti", 10)
+            .putAll("multiSingle", 20, 21)
+            .putAll("multiMulti", 30, 31)
+            .put("leftOnly", 40);
+    ImmutableSetMultimap.Builder<String, Integer> right =
+        ImmutableSetMultimap.<String, Integer>builder()
+            .put("singleDup", 1)
+            .put("singleSingle", 2)
+            .putAll("singleMulti", 11, 10, 12)
+            .put("multiSingle", 22)
+            .putAll("multiMulti", 31, 32, 33)
+            .put("rightOnly", 50);
+    ImmutableSetMultimap<String, Integer> combined = left.combine(right).build();
+    assertThat(combined.keySet())
+        .containsExactly(
+            "singleDup",
+            "singleSingle",
+            "singleMulti",
+            "multiSingle",
+            "multiMulti",
+            "leftOnly",
+            "rightOnly")
+        .inOrder();
+    assertThat(combined.get("singleDup")).containsExactly(1).inOrder();
+    assertThat(combined.get("singleSingle")).containsExactly(1, 2).inOrder();
+    assertThat(combined.get("singleMulti")).containsExactly(10, 11, 12).inOrder();
+    assertThat(combined.get("multiSingle")).containsExactly(20, 21, 22).inOrder();
+    assertThat(combined.get("multiMulti")).containsExactly(30, 31, 32, 33).inOrder();
+    assertThat(combined.get("leftOnly")).containsExactly(40).inOrder();
+    assertThat(combined.get("rightOnly")).containsExactly(50).inOrder();
+  }
+
   public void testBuilder_withImmutableEntry() {
     ImmutableSetMultimap<String, Integer> multimap =
         new Builder<String, Integer>().put(immutableEntry("one", 1)).build();
