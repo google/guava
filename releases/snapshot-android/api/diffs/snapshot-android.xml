@@ -1927,7 +1927,7 @@
       deprecated="not deprecated">
       <param name="object" type="Object"/>
       <doc>
-      <![CDATA[<i>May</i> return {@code true} if {@code object} is a {@code Equivalence} that behaves
+      <![CDATA[<i>May</i> return {@code true} if {@code object} is an {@code Equivalence} that behaves
  identically to this equivalence.
 
  <p><b>Warning: do not depend</b> on the behavior of this method.
@@ -6751,7 +6751,7 @@
       abstract="false" native="false" synchronized="false"
       static="true" final="false" visibility="public"
       deprecated="Use a combination of {@link #throwIfInstanceOf} and {@link #throwIfUnchecked},
-     which togther provide the same behavior except that they reject {@code null}.">
+     which together provide the same behavior except that they reject {@code null}.">
       <param name="throwable" type="Throwable"/>
       <param name="declaredType" type="java.lang.Class&lt;X&gt;"/>
       <exception name="Throwable" type="java.lang.Throwable"/>
@@ -6765,14 +6765,14 @@
  @param throwable the Throwable to possibly propagate
  @param declaredType the single checked exception type declared by the calling method
  @deprecated Use a combination of {@link #throwIfInstanceOf} and {@link #throwIfUnchecked},
-     which togther provide the same behavior except that they reject {@code null}.]]>
+     which together provide the same behavior except that they reject {@code null}.]]>
       </doc>
     </method>
     <method name="propagateIfPossible"
       abstract="false" native="false" synchronized="false"
       static="true" final="false" visibility="public"
       deprecated="Use a combination of two calls to {@link #throwIfInstanceOf} and one call to {@link
-     #throwIfUnchecked}, which togther provide the same behavior except that they reject {@code
+     #throwIfUnchecked}, which together provide the same behavior except that they reject {@code
      null}.">
       <param name="throwable" type="Throwable"/>
       <param name="declaredType1" type="java.lang.Class&lt;X1&gt;"/>
@@ -6787,7 +6787,7 @@
  @param declaredType1 any checked exception type declared by the calling method
  @param declaredType2 any other checked exception type declared by the calling method
  @deprecated Use a combination of two calls to {@link #throwIfInstanceOf} and one call to {@link
-     #throwIfUnchecked}, which togther provide the same behavior except that they reject {@code
+     #throwIfUnchecked}, which together provide the same behavior except that they reject {@code
      null}.]]>
       </doc>
     </method>
@@ -21852,7 +21852,7 @@
  detailed at {@link ImmutableCollection}.
 
  <p><b>Warning:</b> As in all {@link SetMultimap}s, do not modify either a key <i>or a value</i>
- of a {@code ImmutableSetMultimap} in a way that affects its {@link Object#equals} behavior.
+ of an {@code ImmutableSetMultimap} in a way that affects its {@link Object#equals} behavior.
  Undefined behavior and bugs will result.
 
  <p>See the Guava User Guide article on <a href=
@@ -22492,8 +22492,8 @@
       deprecated="not deprecated">
       <param name="toKey" type="K"/>
       <doc>
-      <![CDATA[This method returns a {@code ImmutableSortedMap}, consisting of the entries whose keys are less
- than {@code toKey}.
+      <![CDATA[This method returns an {@code ImmutableSortedMap}, consisting of the entries whose keys are
+ less than {@code toKey}.
 
  <p>The {@link SortedMap#headMap} documentation states that a submap of a submap throws an
  {@link IllegalArgumentException} if passed a {@code toKey} greater than an earlier {@code
@@ -22508,8 +22508,8 @@
       <param name="toKey" type="K"/>
       <param name="inclusive" type="boolean"/>
       <doc>
-      <![CDATA[This method returns a {@code ImmutableSortedMap}, consisting of the entries whose keys are less
- than (or equal to, if {@code inclusive}) {@code toKey}.
+      <![CDATA[This method returns an {@code ImmutableSortedMap}, consisting of the entries whose keys are
+ less than (or equal to, if {@code inclusive}) {@code toKey}.
 
  <p>The {@link SortedMap#headMap} documentation states that a submap of a submap throws an
  {@link IllegalArgumentException} if passed a {@code toKey} greater than an earlier {@code
@@ -22526,7 +22526,7 @@
       <param name="fromKey" type="K"/>
       <param name="toKey" type="K"/>
       <doc>
-      <![CDATA[This method returns a {@code ImmutableSortedMap}, consisting of the entries whose keys ranges
+      <![CDATA[This method returns an {@code ImmutableSortedMap}, consisting of the entries whose keys range
  from {@code fromKey}, inclusive, to {@code toKey}, exclusive.
 
  <p>The {@link SortedMap#subMap} documentation states that a submap of a submap throws an {@link
@@ -22545,7 +22545,7 @@
       <param name="toKey" type="K"/>
       <param name="toInclusive" type="boolean"/>
       <doc>
-      <![CDATA[This method returns a {@code ImmutableSortedMap}, consisting of the entries whose keys ranges
+      <![CDATA[This method returns an {@code ImmutableSortedMap}, consisting of the entries whose keys range
  from {@code fromKey} to {@code toKey}, inclusive or exclusive as indicated by the boolean
  flags.
 
@@ -22564,8 +22564,8 @@
       deprecated="not deprecated">
       <param name="fromKey" type="K"/>
       <doc>
-      <![CDATA[This method returns a {@code ImmutableSortedMap}, consisting of the entries whose keys are
- greater than or equals to {@code fromKey}.
+      <![CDATA[This method returns an {@code ImmutableSortedMap}, consisting of the entries whose keys are
+ greater than or equal to {@code fromKey}.
 
  <p>The {@link SortedMap#tailMap} documentation states that a submap of a submap throws an
  {@link IllegalArgumentException} if passed a {@code fromKey} less than an earlier {@code
@@ -22580,7 +22580,7 @@
       <param name="fromKey" type="K"/>
       <param name="inclusive" type="boolean"/>
       <doc>
-      <![CDATA[This method returns a {@code ImmutableSortedMap}, consisting of the entries whose keys are
+      <![CDATA[This method returns an {@code ImmutableSortedMap}, consisting of the entries whose keys are
  greater than (or equal to, if {@code inclusive}) {@code fromKey}.
 
  <p>The {@link SortedMap#tailMap} documentation states that a submap of a submap throws an
@@ -29172,7 +29172,7 @@
  iterators that don't support {@code remove()}, but all other methods are supported by the bimap
  and its views. When given a value that doesn't satisfy the predicate, the bimap's {@code
  put()}, {@code forcePut()} and {@code putAll()} methods throw an {@link
- IllegalArgumentException}. Similarly, the map's entries have a {@link Entry#setValue} method
+ IllegalArgumentException}. Similarly, the map's entries have an {@link Entry#setValue} method
  that throws an {@link IllegalArgumentException} when the provided value doesn't satisfy the
  predicate.
 
@@ -29206,7 +29206,7 @@
  iterators that don't support {@code remove()}, but all other methods are supported by the map
  and its views. When given a key/value pair that doesn't satisfy the predicate, the map's {@code
  put()} and {@code putAll()} methods throw an {@link IllegalArgumentException}. Similarly, the
- map's entries have a {@link Entry#setValue} method that throws an {@link
+ map's entries have an {@link Entry#setValue} method that throws an {@link
  IllegalArgumentException} when the existing key and the provided value don't satisfy the
  predicate.
 
@@ -29237,7 +29237,7 @@
  iterators that don't support {@code remove()}, but all other methods are supported by the map
  and its views. When given a key/value pair that doesn't satisfy the predicate, the map's {@code
  put()} and {@code putAll()} methods throw an {@link IllegalArgumentException}. Similarly, the
- map's entries have a {@link Entry#setValue} method that throws an {@link
+ map's entries have an {@link Entry#setValue} method that throws an {@link
  IllegalArgumentException} when the existing key and the provided value don't satisfy the
  predicate.
 
@@ -29270,7 +29270,7 @@
  iterators that don't support {@code remove()}, but all other methods are supported by the map
  and its views. When given a key/value pair that doesn't satisfy the predicate, the map's {@code
  put()} and {@code putAll()} methods throw an {@link IllegalArgumentException}. Similarly, the
- map's entries have a {@link Entry#setValue} method that throws an {@link
+ map's entries have an {@link Entry#setValue} method that throws an {@link
  IllegalArgumentException} when the existing key and the provided value don't satisfy the
  predicate.
 
@@ -42395,7 +42395,7 @@
  }
 
  <p>If you have some other mechanism for returning the predecessors of a node, or one that doesn't
- return a {@code Iterable<? extends N>}, then you can use a lambda to perform a more general
+ return an {@code Iterable<? extends N>}, then you can use a lambda to perform a more general
  transformation:
 
  {@snippet :
@@ -46721,7 +46721,7 @@
       <param name="in" type="java.io.InputStream"/>
       <param name="limit" type="long"/>
       <doc>
-      <![CDATA[Wraps a {@link InputStream}, limiting the number of bytes which can be read.
+      <![CDATA[Wraps an {@link InputStream}, limiting the number of bytes which can be read.
 
  @param in the input stream to be wrapped
  @param limit the maximum number of bytes to be read
@@ -50608,7 +50608,7 @@
       <param name="n" type="int"/>
       <doc>
       <![CDATA[Returns {@code n!}, that is, the product of the first {@code n} positive integers, {@code 1} if
- {@code n == 0}, or {@link Integer#MAX_VALUE} if the result does not fit in a {@code int}.
+ {@code n == 0}, or {@link Integer#MAX_VALUE} if the result does not fit in an {@code int}.
 
  @throws IllegalArgumentException if {@code n < 0}]]>
       </doc>
@@ -53115,7 +53115,7 @@
  and pattern-based checks are performed.
 
  <p>If you know that a given string represents a numeric IP address, use {@link InetAddresses} to
- obtain and manipulate a {@link InetAddress} instance from it rather than using this class.
+ obtain and manipulate an {@link InetAddress} instance from it rather than using this class.
  Similarly, if you know that a given string represents a domain name, use {@link
  InternetDomainName} rather than this class.
 
@@ -61644,7 +61644,7 @@
       deprecated="not deprecated">
       <param name="collection" type="java.util.Collection&lt;? extends java.lang.Number&gt;"/>
       <doc>
-      <![CDATA[Returns an array containing each value of {@code collection}, converted to a {@code int} value
+      <![CDATA[Returns an array containing each value of {@code collection}, converted to an {@code int} value
  in the manner of {@link Number#intValue}.
 
  <p>Elements are copied from the argument collection as if by {@code collection.toArray()}.
@@ -63414,7 +63414,7 @@
       deprecated="not deprecated">
       <param name="value" type="java.math.BigInteger"/>
       <doc>
-      <![CDATA[Returns a {@code UnsignedInteger} representing the same value as the specified {@link
+      <![CDATA[Returns an {@code UnsignedInteger} representing the same value as the specified {@link
  BigInteger}. This is the inverse operation of {@link #bigIntegerValue()}.
 
  @throws IllegalArgumentException if {@code value} is negative or {@code value >= 2^32}]]>
@@ -63996,8 +63996,8 @@
       deprecated="not deprecated">
       <param name="value" type="java.math.BigInteger"/>
       <doc>
-      <![CDATA[Returns a {@code UnsignedLong} representing the same value as the specified {@code BigInteger}.
- This is the inverse operation of {@link #bigIntegerValue()}.
+      <![CDATA[Returns an {@code UnsignedLong} representing the same value as the specified {@code
+ BigInteger}. This is the inverse operation of {@link #bigIntegerValue()}.
 
  @throws IllegalArgumentException if {@code value} is negative or {@code value >= 2^64}]]>
       </doc>
@@ -74683,8 +74683,8 @@
  during {@code Executor.execute} (e.g., a {@code RejectedExecutionException}) will be caught and
  logged.
 
- @param listener the listener to run when the service changes state is complete
- @param executor the executor in which the listeners callback methods will be run. For fast,
+ @param listener the listener to run when the service changes state
+ @param executor the executor in which the listener's callback methods will be run. For fast,
      lightweight listeners that would be safe to execute in any thread, consider {@link
      MoreExecutors#directExecutor}.
  @since 13.0]]>
@@ -74883,7 +74883,7 @@
  documentation.
 
  @param listener the listener to run when the manager changes state
- @param executor the executor in which the listeners callback methods will be run.]]>
+ @param executor the executor in which the listener's callback methods will be run.]]>
       </doc>
     </method>
     <method name="startAsync" return="com.google.common.util.concurrent.ServiceManager"
@@ -75235,7 +75235,7 @@
  case the call may even time out before the target method is ever invoked.
 
  @param executor the ExecutorService that will execute the method calls on the target objects;
-     for example, a {@link Executors#newCachedThreadPool()}.
+     for example, an {@link Executors#newCachedThreadPool()}.
  @since 22.0]]>
       </doc>
     </method>
