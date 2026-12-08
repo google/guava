@@ -158,8 +158,8 @@ public interface Service {
    * during {@code Executor.execute} (e.g., a {@code RejectedExecutionException}) will be caught and
    * logged.
    *
-   * @param listener the listener to run when the service changes state is complete
-   * @param executor the executor in which the listeners callback methods will be run. For fast,
+   * @param listener the listener to run when the service changes state
+   * @param executor the executor in which the listener's callback methods will be run. For fast,
    *     lightweight listeners that would be safe to execute in any thread, consider {@link
    *     MoreExecutors#directExecutor}.
    * @since 13.0

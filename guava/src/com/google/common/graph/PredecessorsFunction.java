@@ -53,7 +53,7 @@ import com.google.errorprone.annotations.DoNotMock;
  * }
  *
  * <p>If you have some other mechanism for returning the predecessors of a node, or one that doesn't
- * return a {@code Iterable<? extends N>}, then you can use a lambda to perform a more general
+ * return an {@code Iterable<? extends N>}, then you can use a lambda to perform a more general
  * transformation:
  *
  * {@snippet :

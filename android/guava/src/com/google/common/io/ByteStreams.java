@@ -701,7 +701,7 @@ public final class ByteStreams {
   }
 
   /**
-   * Wraps a {@link InputStream}, limiting the number of bytes which can be read.
+   * Wraps an {@link InputStream}, limiting the number of bytes which can be read.
    *
    * @param in the input stream to be wrapped
    * @param limit the maximum number of bytes to be read

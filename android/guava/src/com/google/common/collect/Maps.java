@@ -2486,7 +2486,7 @@ public final class Maps {
    * iterators that don't support {@code remove()}, but all other methods are supported by the bimap
    * and its views. When given a value that doesn't satisfy the predicate, the bimap's {@code
    * put()}, {@code forcePut()} and {@code putAll()} methods throw an {@link
-   * IllegalArgumentException}. Similarly, the map's entries have a {@link Entry#setValue} method
+   * IllegalArgumentException}. Similarly, the map's entries have an {@link Entry#setValue} method
    * that throws an {@link IllegalArgumentException} when the provided value doesn't satisfy the
    * predicate.
    *
@@ -2518,7 +2518,7 @@ public final class Maps {
    * iterators that don't support {@code remove()}, but all other methods are supported by the map
    * and its views. When given a key/value pair that doesn't satisfy the predicate, the map's {@code
    * put()} and {@code putAll()} methods throw an {@link IllegalArgumentException}. Similarly, the
-   * map's entries have a {@link Entry#setValue} method that throws an {@link
+   * map's entries have an {@link Entry#setValue} method that throws an {@link
    * IllegalArgumentException} when the existing key and the provided value don't satisfy the
    * predicate.
    *
@@ -2550,7 +2550,7 @@ public final class Maps {
    * iterators that don't support {@code remove()}, but all other methods are supported by the map
    * and its views. When given a key/value pair that doesn't satisfy the predicate, the map's {@code
    * put()} and {@code putAll()} methods throw an {@link IllegalArgumentException}. Similarly, the
-   * map's entries have a {@link Entry#setValue} method that throws an {@link
+   * map's entries have an {@link Entry#setValue} method that throws an {@link
    * IllegalArgumentException} when the existing key and the provided value don't satisfy the
    * predicate.
    *
@@ -2585,7 +2585,7 @@ public final class Maps {
    * iterators that don't support {@code remove()}, but all other methods are supported by the map
    * and its views. When given a key/value pair that doesn't satisfy the predicate, the map's {@code
    * put()} and {@code putAll()} methods throw an {@link IllegalArgumentException}. Similarly, the
-   * map's entries have a {@link Entry#setValue} method that throws an {@link
+   * map's entries have an {@link Entry#setValue} method that throws an {@link
    * IllegalArgumentException} when the existing key and the provided value don't satisfy the
    * predicate.
    *

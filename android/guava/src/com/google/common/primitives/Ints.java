@@ -647,7 +647,7 @@ public final class Ints extends IntsMethodsForWeb {
   }
 
   /**
-   * Returns an array containing each value of {@code collection}, converted to a {@code int} value
+   * Returns an array containing each value of {@code collection}, converted to an {@code int} value
    * in the manner of {@link Number#intValue}.
    *
    * <p>Elements are copied from the argument collection as if by {@code collection.toArray()}.

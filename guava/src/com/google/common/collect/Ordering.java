@@ -994,7 +994,7 @@ public abstract class Ordering<T extends @Nullable Object> implements Comparator
   }
 
   /**
-   * Exception thrown by a {@link Ordering#explicit(List)} or {@link Ordering#explicit(Object,
+   * Exception thrown by an {@link Ordering#explicit(List)} or {@link Ordering#explicit(Object,
    * Object[])} comparator when comparing a value outside the set of values it can compare.
    * Extending {@link ClassCastException} may seem odd, but it is required.
    */

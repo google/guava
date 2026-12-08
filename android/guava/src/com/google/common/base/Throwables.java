@@ -163,7 +163,7 @@ public final class Throwables {
    * @param throwable the Throwable to possibly propagate
    * @param declaredType the single checked exception type declared by the calling method
    * @deprecated Use a combination of {@link #throwIfInstanceOf} and {@link #throwIfUnchecked},
-   *     which togther provide the same behavior except that they reject {@code null}.
+   *     which together provide the same behavior except that they reject {@code null}.
    */
   @Deprecated
   @J2ktIncompatible
@@ -182,7 +182,7 @@ public final class Throwables {
    * @param declaredType1 any checked exception type declared by the calling method
    * @param declaredType2 any other checked exception type declared by the calling method
    * @deprecated Use a combination of two calls to {@link #throwIfInstanceOf} and one call to {@link
-   *     #throwIfUnchecked}, which togther provide the same behavior except that they reject {@code
+   *     #throwIfUnchecked}, which together provide the same behavior except that they reject {@code
    *     null}.
    */
   @Deprecated

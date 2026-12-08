@@ -49,7 +49,7 @@ import org.jspecify.annotations.Nullable;
  * detailed at {@link ImmutableCollection}.
  *
  * <p><b>Warning:</b> As in all {@link SetMultimap}s, do not modify either a key <i>or a value</i>
- * of a {@code ImmutableSetMultimap} in a way that affects its {@link Object#equals} behavior.
+ * of an {@code ImmutableSetMultimap} in a way that affects its {@link Object#equals} behavior.
  * Undefined behavior and bugs will result.
  *
  * <p>See the Guava User Guide article on <a href=

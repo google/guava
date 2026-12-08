@@ -2287,7 +2287,7 @@ public final class ClosingFuture<V extends @Nullable Object> {
     }
 
     /**
-     * Returns a latch that reaches zero when this objects' deferred closeables have been closed.
+     * Returns a latch that reaches zero when this object's deferred closeables have been closed.
      */
     CountDownLatch whenClosedCountDown() {
       if (closed) {
@@ -2305,7 +2305,7 @@ public final class ClosingFuture<V extends @Nullable Object> {
   }
 
   /**
-   * Returns an object that can be used to wait until this objects' deferred closeables have all had
+   * Returns an object that can be used to wait until this object's deferred closeables have all had
    * {@link Runnable}s that close them submitted to each one's closing {@link Executor}.
    */
   @VisibleForTesting

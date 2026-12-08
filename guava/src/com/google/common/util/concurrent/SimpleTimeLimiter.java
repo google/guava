@@ -65,7 +65,7 @@ public final class SimpleTimeLimiter implements TimeLimiter {
    * case the call may even time out before the target method is ever invoked.
    *
    * @param executor the ExecutorService that will execute the method calls on the target objects;
-   *     for example, a {@link Executors#newCachedThreadPool()}.
+   *     for example, an {@link Executors#newCachedThreadPool()}.
    * @since 22.0
    */
   public static SimpleTimeLimiter create(ExecutorService executor) {

@@ -86,7 +86,7 @@ public final class UnsignedInteger extends Number implements Comparable<Unsigned
   }
 
   /**
-   * Returns a {@code UnsignedInteger} representing the same value as the specified {@link
+   * Returns an {@code UnsignedInteger} representing the same value as the specified {@link
    * BigInteger}. This is the inverse operation of {@link #bigIntegerValue()}.
    *
    * @throws IllegalArgumentException if {@code value} is negative or {@code value >= 2^32}
