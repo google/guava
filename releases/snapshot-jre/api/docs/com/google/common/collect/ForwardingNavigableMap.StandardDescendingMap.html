@@ -419,7 +419,8 @@ method of <a href="ForwardingMap.html#entrySet()"><code>ForwardingMap.entrySet()
 <div class="col-first odd-row-color"><code>protected <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/String.html" title="class in java.lang" class="external-link">String</a></code></div>
 <div class="col-second odd-row-color"><code><a href="ForwardingMap.html#standardToString()" class="member-name-link">standardToString</a>()</code></div>
 <div class="col-last odd-row-color">
-<div class="block">A sensible definition of <a href="ForwardingObject.html#toString()"><code>ForwardingObject.toString()</code></a> in terms of the <code>iterator</code> method of <a href="ForwardingMap.html#entrySet()"><code>ForwardingMap.entrySet()</code></a>.</div>
+<div class="block">A sensible definition of <a href="ForwardingObject.html#toString()"><code>ForwardingObject.toString()</code></a> in terms of <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.html#forEach(java.util.function.BiConsumer)" class="external-link"><code>Map.forEach(BiConsumer)</code></a> (and thus the <code>
+iterator</code> method of <a href="ForwardingMap.html#entrySet()"><code>ForwardingMap.entrySet()</code></a> unless <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.html#forEach(java.util.function.BiConsumer)" class="external-link"><code>Map.forEach(BiConsumer)</code></a> is overridden).</div>
 </div>
 </div>
 </div>

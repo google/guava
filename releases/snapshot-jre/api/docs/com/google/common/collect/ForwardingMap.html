@@ -320,7 +320,8 @@ method of <a href="#entrySet()"><code>entrySet()</code></a>.</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>protected <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/String.html" title="class in java.lang" class="external-link">String</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#standardToString()" class="member-name-link">standardToString</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">A sensible definition of <a href="ForwardingObject.html#toString()"><code>ForwardingObject.toString()</code></a> in terms of the <code>iterator</code> method of <a href="#entrySet()"><code>entrySet()</code></a>.</div>
+<div class="block">A sensible definition of <a href="ForwardingObject.html#toString()"><code>ForwardingObject.toString()</code></a> in terms of <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.html#forEach(java.util.function.BiConsumer)" class="external-link"><code>Map.forEach(BiConsumer)</code></a> (and thus the <code>
+iterator</code> method of <a href="#entrySet()"><code>entrySet()</code></a> unless <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.html#forEach(java.util.function.BiConsumer)" class="external-link"><code>Map.forEach(BiConsumer)</code></a> is overridden).</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Collection.html" title="interface in java.util" class="external-link">Collection</a><wbr>&lt;<a href="#type-param-V" title="type parameter in ForwardingMap">V</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#values()" class="member-name-link">values</a>()</code></div>
@@ -690,8 +691,10 @@ forward to this implementation.</div>
 <h3>standardToString</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">protected</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/String.html" title="class in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">standardToString</span>()</div>
-<div class="block">A sensible definition of <a href="ForwardingObject.html#toString()"><code>ForwardingObject.toString()</code></a> in terms of the <code>iterator</code> method of <a href="#entrySet()"><code>entrySet()</code></a>. If you override <a href="#entrySet()"><code>entrySet()</code></a>, you may wish to override <a href="ForwardingObject.html#toString()"><code>ForwardingObject.toString()</code></a> to
-forward to this implementation.</div>
+<div class="block">A sensible definition of <a href="ForwardingObject.html#toString()"><code>ForwardingObject.toString()</code></a> in terms of <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.html#forEach(java.util.function.BiConsumer)" class="external-link"><code>Map.forEach(BiConsumer)</code></a> (and thus the <code>
+iterator</code> method of <a href="#entrySet()"><code>entrySet()</code></a> unless <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.html#forEach(java.util.function.BiConsumer)" class="external-link"><code>Map.forEach(BiConsumer)</code></a> is overridden). If you override
+<a href="#entrySet()"><code>entrySet()</code></a> or <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.html#forEach(java.util.function.BiConsumer)" class="external-link"><code>Map.forEach(BiConsumer)</code></a>, you may wish to override <a href="ForwardingObject.html#toString()"><code>ForwardingObject.toString()</code></a> to forward to
+this implementation.</div>
 <dl class="notes">
 <dt>Since:</dt>
 <dd>7.0</dd>

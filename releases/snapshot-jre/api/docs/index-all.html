@@ -20058,7 +20058,8 @@ and <a href="com/google/common/collect/ForwardingMultiset.html#setCount(E,int)">
 </dd>
 <dt><a href="com/google/common/collect/ForwardingMap.html#standardToString()" class="member-name-link">standardToString()</a> - Method in class com.google.common.collect.<a href="com/google/common/collect/ForwardingMap.html" title="class in com.google.common.collect">ForwardingMap</a></dt>
 <dd>
-<div class="block">A sensible definition of <a href="com/google/common/collect/ForwardingObject.html#toString()"><code>ForwardingObject.toString()</code></a> in terms of the <code>iterator</code> method of <a href="com/google/common/collect/ForwardingMap.html#entrySet()"><code>ForwardingMap.entrySet()</code></a>.</div>
+<div class="block">A sensible definition of <a href="com/google/common/collect/ForwardingObject.html#toString()"><code>ForwardingObject.toString()</code></a> in terms of <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.html#forEach(java.util.function.BiConsumer)" class="external-link"><code>Map.forEach(BiConsumer)</code></a> (and thus the <code>
+iterator</code> method of <a href="com/google/common/collect/ForwardingMap.html#entrySet()"><code>ForwardingMap.entrySet()</code></a> unless <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.html#forEach(java.util.function.BiConsumer)" class="external-link"><code>Map.forEach(BiConsumer)</code></a> is overridden).</div>
 </dd>
 <dt><a href="com/google/common/collect/ForwardingMapEntry.html#standardToString()" class="member-name-link">standardToString()</a> - Method in class com.google.common.collect.<a href="com/google/common/collect/ForwardingMapEntry.html" title="class in com.google.common.collect">ForwardingMapEntry</a></dt>
 <dd>
