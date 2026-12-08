@@ -3880,16 +3880,17 @@ public final class Maps {
   }
 
   /** An implementation of {@code Map.toString()}. */
+  @SuppressWarnings("ReferenceEquality") // using == to detect direct infinite recursion
   static String toStringImpl(Map<?, ?> map) {
     StringBuilder sb = newStringBuilderForCollection(map.size()).append('{');
-    boolean first = true;
-    for (Entry<?, ?> entry : map.entrySet()) {
-      if (!first) {
+    map.forEach((key, value) -> {
+      if (sb.length() > 1) {
         sb.append(", ");
       }
-      first = false;
-      sb.append(entry.getKey()).append('=').append(entry.getValue());
-    }
+      sb.append(key == map ? "(this Map)" : key)
+          .append('=')
+          .append(value == map ? "(this Map)" : value);
+    });
     return sb.append('}').toString();
   }
 

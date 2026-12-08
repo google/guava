@@ -296,9 +296,10 @@ public abstract class ForwardingMap<K extends @Nullable Object, V extends @Nulla
   }
 
   /**
-   * A sensible definition of {@link #toString} in terms of the {@code iterator} method of {@link
-   * #entrySet}. If you override {@link #entrySet}, you may wish to override {@link #toString} to
-   * forward to this implementation.
+   * A sensible definition of {@link #toString} in terms of {@link #forEach} (and thus the {@code
+   * iterator} method of {@link #entrySet} unless {@link #forEach} is overridden). If you override
+   * {@link #entrySet} or {@link #forEach}, you may wish to override {@link #toString} to forward to
+   * this implementation.
    *
    * @since 7.0
    */

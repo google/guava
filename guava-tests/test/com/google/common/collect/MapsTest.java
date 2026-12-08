@@ -408,6 +408,68 @@ public class MapsTest extends TestCase {
     assertThat(Maps.toStringImpl(hashmap)).isEqualTo(hashmap.toString());
   }
 
+  public void testToStringImplWithSelfReference() {
+    Map<Object, Object> selfKeyMap = new HashMap<>();
+    selfKeyMap.put(selfKeyMap, "value");
+    assertThat(Maps.toStringImpl(selfKeyMap)).isEqualTo("{(this Map)=value}");
+
+    Map<Object, Object> selfValueMap = new HashMap<>();
+    selfValueMap.put("key", selfValueMap);
+    assertThat(Maps.toStringImpl(selfValueMap)).isEqualTo("{key=(this Map)}");
+
+    Map<Object, Object> delegateSelfKey = new HashMap<>();
+    Map<Object, Object> forwardingSelfKey =
+        new ForwardingMap<Object, Object>() {
+          @Override
+          protected Map<Object, Object> delegate() {
+            return delegateSelfKey;
+          }
+
+          @Override
+          public String toString() {
+            return standardToString();
+          }
+        };
+    delegateSelfKey.put(forwardingSelfKey, "value");
+    assertThat(forwardingSelfKey.toString()).isEqualTo("{(this Map)=value}");
+
+    Map<Object, Object> delegateSelfValue = new HashMap<>();
+    Map<Object, Object> forwardingSelfValue =
+        new ForwardingMap<Object, Object>() {
+          @Override
+          protected Map<Object, Object> delegate() {
+            return delegateSelfValue;
+          }
+
+          @Override
+          public String toString() {
+            return standardToString();
+          }
+        };
+    delegateSelfValue.put("key", forwardingSelfValue);
+    assertThat(forwardingSelfValue.toString()).isEqualTo("{key=(this Map)}");
+  }
+
+  @GwtIncompatible // CompactHashMap
+  public void testToStringImplWithSelfReference_compactHashMap() {
+    Map<Object, Object> compactSelfKeyMap = CompactHashMap.create();
+    compactSelfKeyMap.put(compactSelfKeyMap, "value");
+    assertThat(compactSelfKeyMap.toString()).isEqualTo("{(this Map)=value}");
+
+    Map<Object, Object> compactSelfValueMap = CompactHashMap.create();
+    compactSelfValueMap.put("key", compactSelfValueMap);
+    assertThat(compactSelfValueMap.toString()).isEqualTo("{key=(this Map)}");
+  }
+
+  public void testToStringImplEmptyAndEmptyStrings() {
+    assertThat(Maps.toStringImpl(new HashMap<>())).isEqualTo("{}");
+
+    Map<String, String> emptyStringMap = new LinkedHashMap<>();
+    emptyStringMap.put("", "");
+    emptyStringMap.put("a", "b");
+    assertThat(Maps.toStringImpl(emptyStringMap)).isEqualTo("{=, a=b}");
+  }
+
   @J2ktIncompatible
   @GwtIncompatible // NullPointerTester
   public void testNullPointerExceptions() {
