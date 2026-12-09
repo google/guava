@@ -31,6 +31,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
 import static com.google.common.util.concurrent.MoreExecutors.listeningDecorator;
 import static java.lang.Math.max;
+import static java.lang.Thread.State.TERMINATED;
 import static java.lang.Thread.State.WAITING;
 import static java.util.concurrent.Executors.newSingleThreadExecutor;
 import static java.util.concurrent.TimeUnit.MILLISECONDS;
@@ -83,6 +84,8 @@ import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 import java.util.logging.LogRecord;
 import junit.framework.Test;
@@ -1941,6 +1944,221 @@ public class LocalCacheTest extends TestCase {
     assertThat(segment.count).isEqualTo(0);
     assertThat(segment.totalWeight).isEqualTo(0);
     assertNotified(listener, key, value, RemovalCause.EXPLICIT);
+  }
+
+  @SuppressWarnings("ThreadPriorityCheck") // TODO(b/175898629): Consider onSpinWait.
+  private static void awaitWaitingOrTerminated(Thread thread) {
+    long deadlineNanos = System.nanoTime() + SECONDS.toNanos(5);
+    while (thread.getState() != WAITING && thread.getState() != TERMINATED) {
+      if (System.nanoTime() - deadlineNanos >= 0L) {
+        fail("Timed out waiting for thread to block or terminate: state=" + thread.getState());
+      }
+      Thread.yield();
+    }
+  }
+
+  public void testClear_waitsForConcurrentPutBetweenTableSetAndCountIncrement() throws Exception {
+    LocalCache<String, String> map = makeLocalCache(createCacheBuilder().concurrencyLevel(1));
+    Segment<String, String> segment = map.segments[0];
+    String key = "k";
+    String value = "v";
+    int hash = map.hash(key);
+    int index = hash & (segment.table.length() - 1);
+    ReferenceEntry<String, String> entry = map.newEntry(key, hash, null);
+
+    CountDownLatch tableSet = new CountDownLatch(1);
+    CountDownLatch allowCountIncrement = new CountDownLatch(1);
+    AtomicReference<Throwable> threadError = new AtomicReference<>();
+
+    Thread putThread =
+        new Thread(() -> {
+          segment.lock();
+          try {
+            segment.setValue(entry, key, value, map.ticker.read());
+            segment.table.set(index, entry);
+            tableSet.countDown();
+            assertThat(allowCountIncrement.await(5, SECONDS)).isTrue();
+            incrementCount(segment);
+          } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            threadError.compareAndSet(null, e);
+          } catch (Throwable t) {
+            threadError.compareAndSet(null, t);
+          } finally {
+            tableSet.countDown();
+            segment.unlock();
+          }
+        });
+    Thread clearThread =
+        new Thread(() -> {
+          try {
+            map.clear();
+          } catch (Throwable t) {
+            threadError.compareAndSet(null, t);
+          }
+        });
+
+    putThread.start();
+    try {
+      assertThat(tableSet.await(5, SECONDS)).isTrue();
+      clearThread.start();
+      awaitWaitingOrTerminated(clearThread);
+    } finally {
+      allowCountIncrement.countDown();
+      putThread.join(5000);
+      clearThread.join(5000);
+    }
+
+    assertThat(threadError.get()).isNull();
+    assertThat(putThread.isAlive()).isFalse();
+    assertThat(clearThread.isAlive()).isFalse();
+    assertThat(map.get(key)).isNull();
+    CacheTesting.checkEmpty(map);
+  }
+
+  public void testInvalidateAll_concurrentWithStoreLoadedValue() throws Exception {
+    CountDownLatch weighStarted = new CountDownLatch(1);
+    CountDownLatch allowWeighToFinish = new CountDownLatch(1);
+    AtomicReference<Throwable> threadError = new AtomicReference<>();
+
+    LoadingCache<String, String> cache =
+        CacheBuilder.newBuilder()
+            .concurrencyLevel(1)
+            .maximumWeight(10)
+            .weigher((String key, String value) -> {
+              weighStarted.countDown();
+              try {
+                assertThat(allowWeighToFinish.await(5, SECONDS)).isTrue();
+              } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new RuntimeException(e);
+              }
+              return 1;
+            })
+            .build(
+                new CacheLoader<String, String>() {
+                  @Override
+                  public String load(String key) {
+                    return "v1";
+                  }
+                });
+
+    Thread loaderThread =
+        new Thread(() -> {
+          try {
+            assertThat(cache.getUnchecked("k")).isEqualTo("v1");
+          } catch (Throwable t) {
+            threadError.compareAndSet(null, t);
+          }
+        });
+    Thread clearThread =
+        new Thread(() -> {
+          try {
+            cache.invalidateAll();
+          } catch (Throwable t) {
+            threadError.compareAndSet(null, t);
+          }
+        });
+
+    loaderThread.start();
+    try {
+      assertThat(weighStarted.await(5, SECONDS)).isTrue();
+      clearThread.start();
+      awaitWaitingOrTerminated(clearThread);
+    } finally {
+      allowWeighToFinish.countDown();
+      loaderThread.join(5000);
+      clearThread.join(5000);
+    }
+
+    assertThat(threadError.get()).isNull();
+    assertThat(loaderThread.isAlive()).isFalse();
+    assertThat(clearThread.isAlive()).isFalse();
+    assertThat(cache.getIfPresent("k")).isNull();
+    CacheTesting.checkEmpty(cache);
+  }
+
+  public void testClear_emptySegmentDoesNotIncrementModCountOrReadTicker() {
+    AtomicInteger tickerReads = new AtomicInteger();
+    Ticker countingTicker =
+        new Ticker() {
+          @Override
+          public long read() {
+            tickerReads.incrementAndGet();
+            return 0L;
+          }
+        };
+    LocalCache<String, String> map =
+        makeLocalCache(createCacheBuilder().concurrencyLevel(1).ticker(countingTicker));
+    Segment<String, String> segment = map.segments[0];
+
+    map.put("k", "v");
+    map.remove("k");
+    assertThat(segment.count).isEqualTo(0);
+    int modCountBeforeClear = segment.modCount;
+    assertThat(modCountBeforeClear).isGreaterThan(0);
+    int tickerReadsBeforeClear = tickerReads.get();
+
+    map.clear();
+
+    assertThat(segment.modCount).isEqualTo(modCountBeforeClear);
+    assertThat(tickerReads.get()).isEqualTo(tickerReadsBeforeClear);
+    assertThat(map.isEmpty()).isTrue();
+    CacheTesting.checkEmpty(map);
+
+    map.put("k2", "v2");
+    int tickerReadsBeforeNonEmptyClear = tickerReads.get();
+    map.clear();
+    assertThat(tickerReads.get()).isGreaterThan(tickerReadsBeforeNonEmptyClear);
+    CacheTesting.checkEmpty(map);
+  }
+
+  public void testInvalidateAll_duringInitialLoadOnEmptySegment() throws Exception {
+    CountDownLatch loadStarted = new CountDownLatch(1);
+    CountDownLatch allowLoadToFinish = new CountDownLatch(1);
+    AtomicReference<Throwable> threadError = new AtomicReference<>();
+    QueuingRemovalListener<String, String> listener = queuingRemovalListener();
+
+    LoadingCache<String, String> cache =
+        CacheBuilder.newBuilder()
+            .concurrencyLevel(1)
+            .removalListener(listener)
+            .build(
+                new CacheLoader<String, String>() {
+                  @Override
+                  public String load(String key) throws Exception {
+                    loadStarted.countDown();
+                    assertThat(allowLoadToFinish.await(5, SECONDS)).isTrue();
+                    return "v1";
+                  }
+                });
+
+    Thread loaderThread =
+        new Thread(() -> {
+          try {
+            assertThat(cache.getUnchecked("k")).isEqualTo("v1");
+          } catch (Throwable t) {
+            threadError.compareAndSet(null, t);
+          }
+        });
+
+    loaderThread.start();
+    try {
+      assertThat(loadStarted.await(5, SECONDS)).isTrue();
+      // The pending LoadingValueReference is in the table while count is still 0.
+      // Locking clear() must not block on load() or treat the pending entry as an active value.
+      cache.invalidateAll();
+      assertThat(listener).isEmpty();
+    } finally {
+      allowLoadToFinish.countDown();
+      loaderThread.join(5000);
+    }
+
+    assertThat(threadError.get()).isNull();
+    assertThat(loaderThread.isAlive()).isFalse();
+    assertThat(cache.getIfPresent("k")).isEqualTo("v1");
+    assertThat(listener).isEmpty();
+    CacheTesting.checkValidState(cache);
   }
 
   public void testRemoveEntry() {

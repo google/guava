@@ -3746,9 +3746,11 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
     }
 
     void clear() {
-      if (count != 0) { // read-volatile
-        lock();
-        try {
+      // Lock before checking count so a concurrent write updating table before count cannot slip
+      // past an unlocked count == 0 check.
+      lock();
+      try {
+        if (count != 0) {
           long now = map.ticker.read();
           preWriteCleanup(now);
 
@@ -3782,10 +3784,10 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
 
           ++modCount;
           count = 0; // write-volatile
-        } finally {
-          unlock();
-          postWriteCleanup();
         }
+      } finally {
+        unlock();
+        postWriteCleanup();
       }
     }
 
