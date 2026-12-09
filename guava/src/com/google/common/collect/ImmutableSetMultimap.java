@@ -34,8 +34,11 @@ import java.io.IOException;
 import java.io.InvalidObjectException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
@@ -704,10 +707,12 @@ public class ImmutableSetMultimap<K, V> extends ImmutableMultimap<K, V>
       throw new InvalidObjectException("Invalid key count " + keyCount);
     }
     ImmutableMap.Builder<Object, ImmutableSet<Object>> builder = ImmutableMap.builder();
+    List<Object> keys = new ArrayList<>();
     int tmpSize = 0;
 
     for (int i = 0; i < keyCount; i++) {
       Object key = requireNonNull(stream.readObject());
+      keys.add(key);
       int valueCount = stream.readInt();
       if (valueCount <= 0) {
         throw new InvalidObjectException("Invalid value count " + valueCount);
@@ -719,10 +724,17 @@ public class ImmutableSetMultimap<K, V> extends ImmutableMultimap<K, V>
       }
       ImmutableSet<Object> valueSet = valuesBuilder.build();
       if (valueSet.size() != valueCount) {
-        throw new InvalidObjectException("Duplicate key-value pairs exist for key " + key);
+        throw new InvalidObjectException("Duplicate key-value pairs exist for key #" + i);
       }
       builder.put(key, valueSet);
       tmpSize += valueCount;
+    }
+
+    // Check for duplicates after all stream.readObject() calls complete so backreference mutations
+    // cannot bypass this check before builder.buildOrThrow() formats key/value strings.
+    Set<Object> uniqueKeys = new HashSet<>(keys);
+    if (uniqueKeys.size() != keys.size()) {
+      throw new InvalidObjectException("Serialized form has multiple value sets for the same key");
     }
 
     ImmutableMap<Object, ImmutableSet<Object>> tmpMap;

@@ -41,6 +41,8 @@ import com.google.common.testing.CollectorTester;
 import com.google.common.testing.EqualsTester;
 import com.google.common.testing.NullPointerTester;
 import com.google.common.testing.SerializableTester;
+import java.io.InvalidObjectException;
+import java.io.Serializable;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -661,6 +663,58 @@ public class ImmutableSetMultimapTest extends TestCase {
   public void testEmptySerialization() {
     Multimap<String, Integer> multimap = ImmutableSetMultimap.of();
     assertThat(SerializableTester.reserialize(multimap)).isSameInstanceAs(multimap);
+  }
+
+  private static final class ConstantObject implements Serializable {
+    private final int id;
+
+    ConstantObject(int id) {
+      this.id = id;
+    }
+
+    @Override
+    public int hashCode() {
+      return id;
+    }
+
+    @Override
+    public boolean equals(@Nullable Object obj) {
+      return obj instanceof ConstantObject && ((ConstantObject) obj).id == id;
+    }
+
+    private Object readResolve() {
+      return "dup";
+    }
+  }
+
+  private static final class NoToStringObject implements Serializable {
+    @Override
+    public String toString() {
+      throw new AssertionError("toString() should not be called");
+    }
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // SerializableTester
+  public void testSerializationDuplicateKeysDoNotCallToString() {
+    ImmutableSetMultimap<Object, Object> multimap =
+        ImmutableSetMultimap.of(
+            new ConstantObject(1), new NoToStringObject(),
+            new ConstantObject(2), new NoToStringObject());
+    RuntimeException expected =
+        assertThrows(RuntimeException.class, () -> SerializableTester.reserialize(multimap));
+    assertThat(expected).hasCauseThat().isInstanceOf(InvalidObjectException.class);
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // SerializableTester
+  public void testSerializationDuplicateValuesDoNotCallToString() {
+    NoToStringObject key = new NoToStringObject();
+    ImmutableSetMultimap<Object, Object> multimap =
+        ImmutableSetMultimap.of(key, new ConstantObject(1), key, new ConstantObject(2));
+    RuntimeException expected =
+        assertThrows(RuntimeException.class, () -> SerializableTester.reserialize(multimap));
+    assertThat(expected).hasCauseThat().isInstanceOf(InvalidObjectException.class);
   }
 
   @J2ktIncompatible
