@@ -20,6 +20,7 @@ import static java.nio.ByteOrder.LITTLE_ENDIAN;
 import static java.util.Objects.requireNonNull;
 
 import com.google.common.annotations.VisibleForTesting;
+import com.google.common.primitives.Ints;
 import com.google.common.primitives.Longs;
 import com.google.j2objc.annotations.J2ObjCIncompatible;
 import java.lang.invoke.VarHandle;
@@ -98,14 +99,10 @@ final class LittleEndianByteArray {
    *
    * @param source the input bytes
    * @param offset the offset into the array at which to start
-   * @return the value found in the array in the form of a long
+   * @return the value found in the array in the form of an int
    */
   static int load32(byte[] source, int offset) {
-    // TODO(user): Measure the benefit of delegating this to LittleEndianBytes also.
-    return (source[offset] & 0xFF)
-        | ((source[offset + 1] & 0xFF) << 8)
-        | ((source[offset + 2] & 0xFF) << 16)
-        | ((source[offset + 3] & 0xFF) << 24);
+    return byteArray.getIntLittleEndian(source, offset);
   }
 
   /**
@@ -118,16 +115,18 @@ final class LittleEndianByteArray {
   }
 
   /**
-   * Common interface for retrieving a 64-bit long from a little-endian byte array.
+   * Common interface for retrieving 32-bit and 64-bit values from a little-endian byte array.
    *
    * <p>This abstraction allows us to use single-instruction load and put when available, or fall
-   * back on the slower approach of using Longs.fromBytes(byte...).
+   * back on the slower approach of using Ints.fromBytes/Longs.fromBytes.
    */
   @VisibleForTesting
   interface LittleEndianBytes {
     long getLongLittleEndian(byte[] array, int offset);
 
     void putLongLittleEndian(byte[] array, int offset, long value);
+
+    int getIntLittleEndian(byte[] array, int offset);
 
     boolean usesFastPath();
   }
@@ -141,12 +140,17 @@ final class LittleEndianByteArray {
     INSTANCE {
       @Override
       public long getLongLittleEndian(byte[] array, int offset) {
-        return (long) HANDLE.get(array, offset);
+        return (long) LONG_HANDLE.get(array, offset);
       }
 
       @Override
       public void putLongLittleEndian(byte[] array, int offset, long value) {
-        HANDLE.set(array, offset, value);
+        LONG_HANDLE.set(array, offset, value);
+      }
+
+      @Override
+      public int getIntLittleEndian(byte[] array, int offset) {
+        return (int) INT_HANDLE.get(array, offset);
       }
     };
 
@@ -159,7 +163,8 @@ final class LittleEndianByteArray {
      * non-private so that our `-source 8` build doesn't need to generate a synthetic accessor
      * method, whose mention of VarHandle would upset WriteReplaceOverridesTest under Java 8.
      */
-    static final VarHandle HANDLE = byteArrayViewVarHandle(long[].class, LITTLE_ENDIAN);
+    static final VarHandle LONG_HANDLE = byteArrayViewVarHandle(long[].class, LITTLE_ENDIAN);
+    static final VarHandle INT_HANDLE = byteArrayViewVarHandle(int[].class, LITTLE_ENDIAN);
   }
 
   /**
@@ -209,6 +214,13 @@ final class LittleEndianByteArray {
         theUnsafe.putLong(array, (long) offset + BYTE_ARRAY_BASE_OFFSET, littleEndianValue);
       }
     };
+
+    @Override
+    public int getIntLittleEndian(byte[] array, int offset) {
+      // Avoid introducing a new call to Unsafe.getInt, which is deprecated for removal; JDK 9+
+      // uses VarHandleLittleEndianBytes.
+      return JavaLittleEndianBytes.INSTANCE.getIntLittleEndian(array, offset);
+    }
 
     private static String outOfBoundsMessage(int offset, int length) {
       return "offset (" + offset + ") out of bounds for array of length " + length;
@@ -279,7 +291,8 @@ final class LittleEndianByteArray {
    * Fallback implementation for when VarHandle and Unsafe are not available in our current
    * environment.
    */
-  private enum JavaLittleEndianBytes implements LittleEndianBytes {
+  @VisibleForTesting
+  enum JavaLittleEndianBytes implements LittleEndianBytes {
     INSTANCE {
       @Override
       public long getLongLittleEndian(byte[] source, int offset) {
@@ -300,6 +313,12 @@ final class LittleEndianByteArray {
         for (int i = 0; i < 8; mask <<= 8, i++) {
           sink[offset + i] = (byte) ((value & mask) >> (i * 8));
         }
+      }
+
+      @Override
+      public int getIntLittleEndian(byte[] source, int offset) {
+        return Ints.fromBytes(
+            source[offset + 3], source[offset + 2], source[offset + 1], source[offset]);
       }
 
       @Override
