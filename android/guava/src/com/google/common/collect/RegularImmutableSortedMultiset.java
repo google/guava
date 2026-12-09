@@ -64,7 +64,7 @@ final class RegularImmutableSortedMultiset<E> extends ImmutableSortedMultiset<E>
 
   @Override
   Entry<E> getEntry(int index) {
-    return Multisets.immutableEntry(elementSet.asList().get(index), getCount(index));
+    return Multisets.immutableEntry(elementSet.elements.get(index), getCount(index));
   }
 
   @Override

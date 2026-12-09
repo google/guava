@@ -813,7 +813,7 @@ public final class ImmutableSortedMap<K, V> extends ImmutableMap<K, V>
   @Override
   public void forEach(BiConsumer<? super K, ? super V> action) {
     checkNotNull(action);
-    ImmutableList<K> keyList = keySet.asList();
+    ImmutableList<K> keyList = keySet.elements;
     for (int i = 0; i < size(); i++) {
       action.accept(keyList.get(i), valueList.get(i));
     }
@@ -858,7 +858,7 @@ public final class ImmutableSortedMap<K, V> extends ImmutableMap<K, V>
         @Override
         public Entry<K, V> get(int index) {
           return new AbstractMap.SimpleImmutableEntry<>(
-              keySet.asList().get(index), valueList.get(index));
+              keySet.elements.get(index), valueList.get(index));
         }
 
         @Override

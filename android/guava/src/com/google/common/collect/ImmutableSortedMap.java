@@ -890,7 +890,7 @@ public final class ImmutableSortedMap<K, V> extends ImmutableMap<K, V>
         @Override
         public Entry<K, V> get(int index) {
           return new AbstractMap.SimpleImmutableEntry<>(
-              keySet.asList().get(index), valueList.get(index));
+              keySet.elements.get(index), valueList.get(index));
         }
 
         @Override
