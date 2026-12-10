@@ -44,15 +44,19 @@ import static com.google.common.util.concurrent.Futures.transform;
 import static com.google.common.util.concurrent.Futures.transformAsync;
 import static com.google.common.util.concurrent.Futures.whenAllComplete;
 import static com.google.common.util.concurrent.Futures.whenAllSucceed;
+import static com.google.common.util.concurrent.Futures.withTimeout;
 import static com.google.common.util.concurrent.MoreExecutors.directExecutor;
 import static com.google.common.util.concurrent.TestPlatform.clearInterrupt;
 import static com.google.common.util.concurrent.TestPlatform.getDoneFromTimeoutOverload;
 import static com.google.common.util.concurrent.Uninterruptibles.awaitUninterruptibly;
 import static com.google.common.util.concurrent.Uninterruptibles.getUninterruptibly;
+import static com.google.common.util.concurrent.Uninterruptibles.sleepUninterruptibly;
 import static com.google.common.util.concurrent.testing.TestingExecutors.noOpScheduledExecutor;
+import static com.google.common.util.concurrent.testing.TestingExecutors.sameThreadScheduledExecutor;
 import static java.util.Arrays.asList;
 import static java.util.concurrent.Executors.newSingleThreadExecutor;
 import static java.util.concurrent.Executors.newSingleThreadScheduledExecutor;
+import static java.util.concurrent.TimeUnit.HOURS;
 import static java.util.concurrent.TimeUnit.MILLISECONDS;
 import static java.util.concurrent.TimeUnit.NANOSECONDS;
 import static java.util.concurrent.TimeUnit.SECONDS;
@@ -68,6 +72,7 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.testing.ClassSanityTester;
 import com.google.common.testing.GcFinalization;
+import com.google.common.testing.TearDownStack;
 import com.google.common.testing.TestLogHandler;
 import com.google.common.util.concurrent.ForwardingListenableFuture.SimpleForwardingListenableFuture;
 import com.google.common.util.concurrent.TestExceptions.SomeError;
@@ -88,6 +93,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
+import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -109,6 +116,7 @@ public class FuturesTest extends TestCase {
   private static final Logger aggregateFutureLogger =
       Logger.getLogger(AggregateFuture.class.getName());
   private final TestLogHandler aggregateFutureLogHandler = new TestLogHandler();
+  private final TearDownStack tearDownStack = new TearDownStack();
 
   private static final String DATA1 = "data";
   private static final String DATA2 = "more data";
@@ -130,6 +138,7 @@ public class FuturesTest extends TestCase {
      */
     clearInterrupt();
     aggregateFutureLogger.removeHandler(aggregateFutureLogHandler);
+    tearDownStack.runTearDown();
     super.tearDown();
   }
 
@@ -1752,6 +1761,26 @@ public class FuturesTest extends TestCase {
     return () -> returnValue;
   }
 
+  @J2ktIncompatible
+  @GwtIncompatible // scheduling
+  public void testScheduleAsync_doesNotUnnecessarilyRetainReferencesUponCompletion() {
+    ScheduledExecutorService exec = registerForClosing(newSingleThreadScheduledExecutor());
+    SettableFuture<Object> returnValue = SettableFuture.create();
+    AsyncCallable<Object> callable = constantAsyncCallable(returnValue);
+
+    WeakReference<?> returnValueReference = new WeakReference<>(returnValue);
+    WeakReference<?> callableReference = new WeakReference<>(callable);
+
+    Future<?> result = scheduleAsync(callable, 1, HOURS, exec);
+    result.cancel(true);
+    result = null;
+    callable = null;
+    returnValue = null;
+
+    GcFinalization.awaitClear(callableReference);
+    GcFinalization.awaitClear(returnValueReference);
+  }
+
   /** Runnable which can be called a single time, and only after {@link #expectCall} is called. */
   // TODO(cpovirk): top-level class?
   private static class SingleCallListener implements Runnable {
@@ -3341,16 +3370,253 @@ public class FuturesTest extends TestCase {
         .testNulls();
   }
 
+  @J2ktIncompatible
+  @GwtIncompatible // withTimeout
+  public void testWithTimeout_complete() throws Exception {
+    ScheduledExecutorService exec = new ScheduledThreadPoolExecutor(0, THROWING_THREAD_FACTORY);
+    ListenableFuture<String> future = withTimeout(immediateFuture("hi"), 100, MILLISECONDS, exec);
+
+    assertThat(getDone(future)).isEqualTo("hi");
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // withTimeout
+  public void testWithTimeout_toString() {
+    ScheduledExecutorService exec = registerForClosing(newSingleThreadScheduledExecutor());
+    AbstractFuture<String> innerFuture =
+        new AbstractFuture<String>() {
+          @Override
+          public String toString() {
+            return "innerFuture";
+          }
+        };
+    ListenableFuture<String> future = withTimeout(innerFuture, 2, HOURS, exec);
+    String unfinishedToString = future.toString();
+    assertThat(unfinishedToString).containsMatch("remaining delay=\\[7\\d{6} ms\\]");
+    assertThat(unfinishedToString).contains("innerFuture");
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // withTimeout
+  public void testWithTimeout_timeout() throws Exception {
+    ScheduledExecutorService exec = registerForClosing(newSingleThreadScheduledExecutor());
+    AbstractFuture<String> innerFuture =
+        new AbstractFuture<String>() {
+          @Override
+          public String toString() {
+            return "innerFuture";
+          }
+        };
+    ListenableFuture<String> future = withTimeout(innerFuture, 1, MILLISECONDS, exec);
+
+    exec.shutdown();
+    assertTrue(exec.awaitTermination(10, SECONDS));
+    assertTrue(innerFuture.isCancelled());
+    assertTrue(innerFuture.wasInterruptedInternal());
+
+    ExecutionException expected = assertThrows(ExecutionException.class, () -> getDone(future));
+    assertThat(expected).hasCauseThat().isInstanceOf(TimeoutException.class);
+    assertThat(expected).hasCauseThat().hasMessageThat().startsWith("Timed out");
+    assertThat(expected).hasCauseThat().hasMessageThat().endsWith("innerFuture");
+    assertThat(expected.getCause().getStackTrace()).hasLength(0);
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // withTimeout
+  public void testWithTimeout_delayedTimeoutMessage() throws Exception {
+    ScheduledExecutorService exec = registerForClosing(newSingleThreadScheduledExecutor());
+    CountDownLatch blockExecutor = new CountDownLatch(1);
+    tearDownStack.addTearDown(blockExecutor::countDown);
+    exec.execute(() -> awaitUninterruptibly(blockExecutor));
+    AbstractFuture<String> innerFuture =
+        new AbstractFuture<String>() {
+          @Override
+          public String toString() {
+            return "innerFuture";
+          }
+        };
+    ListenableFuture<String> future = withTimeout(innerFuture, 1, MILLISECONDS, exec);
+
+    sleepUninterruptibly(50, MILLISECONDS);
+    String unfinishedToString = future.toString();
+    assertThat(unfinishedToString).contains("innerFuture");
+    assertThat(unfinishedToString).doesNotContain("remaining delay");
+
+    blockExecutor.countDown();
+    exec.shutdown();
+    assertTrue(exec.awaitTermination(10, SECONDS));
+    assertTrue(innerFuture.isCancelled());
+    assertTrue(innerFuture.wasInterruptedInternal());
+
+    ExecutionException expected = assertThrows(ExecutionException.class, () -> getDone(future));
+    assertThat(expected).hasCauseThat().isInstanceOf(TimeoutException.class);
+    assertThat(expected)
+        .hasCauseThat()
+        .hasMessageThat()
+        .containsMatch(
+            "^Timed out \\(timeout delayed by \\d+ ms after scheduled time\\): innerFuture$");
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // withTimeout
+  public void testWithTimeout_cancelBeforeCompletion() {
+    ScheduledExecutorService exec = registerForClosing(newSingleThreadScheduledExecutor());
+    ListenableFuture<?> future = withTimeout(SettableFuture.create(), 1, HOURS, exec);
+    assertTrue(future.cancel(false));
+    assertFalse(future.cancel(false));
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // withTimeout
+  public void testWithTimeout_cancelAfterCompletion() {
+    ScheduledExecutorService exec = new ScheduledThreadPoolExecutor(0, THROWING_THREAD_FACTORY);
+    ListenableFuture<?> future = withTimeout(immediateVoidFuture(), 100, MILLISECONDS, exec);
+    assertFalse(future.cancel(false));
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // withTimeout
+  public void testWithTimeout_cancelOfDelegate() {
+    ScheduledExecutorService exec = registerForClosing(newSingleThreadScheduledExecutor());
+    SettableFuture<?> future = SettableFuture.create();
+    ListenableFuture<?> timeoutFuture = withTimeout(future, 1, HOURS, exec);
+    future.cancel(false);
+    assertThrows(CancellationException.class, () -> getDone(timeoutFuture));
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // withTimeout
+  public void testWithTimeout_runtimeExceptionFromDelegate() {
+    ScheduledExecutorService exec = registerForClosing(newSingleThreadScheduledExecutor());
+    UncheckedThrowingFuture<String> future = UncheckedThrowingFuture.incomplete();
+    ListenableFuture<?> timeoutFuture = withTimeout(future, 1, HOURS, exec);
+    future.complete(new RuntimeException());
+    assertThrows(ExecutionException.class, () -> getDone(timeoutFuture));
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // withTimeout
+  @SuppressWarnings("CheckReturnValue") // GC test: don't switch to 'unused'!
+  // (storing the value in a local appears to be discouraging the VM from reclaiming it)
+  public void testWithTimeout_doesNotUnnecessarilyRetainReferencesUponCompletion() {
+    ScheduledExecutorService exec = registerForClosing(newSingleThreadScheduledExecutor());
+    Object returnValue = new Object();
+    SettableFuture<Object> delegate = SettableFuture.create();
+
+    WeakReference<?> returnValueReference = new WeakReference<>(returnValue);
+    WeakReference<?> delegateReference = new WeakReference<>(delegate);
+
+    @SuppressWarnings("unused") // https://errorprone.info/bugpattern/FutureReturnValueIgnored
+    Future<?> possiblyIgnoredError = withTimeout(delegate, 1, HOURS, exec);
+    possiblyIgnoredError = null;
+
+    delegate.set(returnValue);
+
+    returnValue = null;
+    delegate = null;
+
+    GcFinalization.awaitClear(delegateReference);
+    GcFinalization.awaitClear(returnValueReference);
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // withTimeout
+  @SuppressWarnings("CheckReturnValue") // GC test: don't switch to 'unused'!
+  // (storing the value in a local appears to be discouraging the VM from reclaiming it)
+  public void testWithTimeout_doesNotRetainUnnecesaryReferencesUponTimeout() {
+    ScheduledExecutorService exec = registerForClosing(newSingleThreadScheduledExecutor());
+    SettableFuture<?> delegate = SettableFuture.create();
+    WeakReference<?> delegateReference = new WeakReference<>(delegate);
+
+    @SuppressWarnings("unused") // https://errorprone.info/bugpattern/FutureReturnValueIgnored
+    Future<?> possiblyIgnoredError = withTimeout(delegate, 1, MILLISECONDS, exec);
+
+    delegate = null;
+
+    GcFinalization.awaitClear(delegateReference);
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // withTimeout
+  public void testWithTimeout_notifiesListenersEvenIfForgotten() {
+    ScheduledExecutorService exec = registerForClosing(newSingleThreadScheduledExecutor());
+    SettableFuture<Object> delegate = SettableFuture.create();
+
+    ListenableFuture<Object> timeoutFuture = withTimeout(delegate, 1, HOURS, exec);
+
+    AtomicBoolean listenerCalled = new AtomicBoolean();
+    timeoutFuture.addListener(() -> listenerCalled.set(true), directExecutor());
+
+    // We've got a listener on the timeout future. Now lose the strong reference.
+    // Our listener still better get called once the delegate completes.
+    timeoutFuture = null;
+    System.gc();
+
+    delegate.set(new Object());
+    assertEquals(true, listenerCalled.get());
+  }
+
   // This test covers a bug where an Error thrown from a callback could cause the TimeoutFuture to
   // never complete when timing out.  Notably, nothing would get logged since the Error would get
   // stuck in the ScheduledFuture inside of TimeoutFuture and nothing ever calls get on it.
+  @J2ktIncompatible
+  @GwtIncompatible // withTimeout
+  public void testWithTimeout_errorThrownFromDelegateListener() throws Exception {
+    ScheduledExecutorService exec = registerForClosing(newSingleThreadScheduledExecutor());
+    SettableFuture<Object> delegate = SettableFuture.create();
+    delegate.addListener(
+        () -> {
+          throw new SomeError();
+        },
+        directExecutor());
+
+    ListenableFuture<Object> timeoutFuture = withTimeout(delegate, 1, MILLISECONDS, exec);
+
+    exec.shutdown();
+    assertTrue(exec.awaitTermination(10, SECONDS));
+    assertTrue(delegate.isCancelled());
+    ExecutionException expected =
+        assertThrows(ExecutionException.class, () -> getDone(timeoutFuture));
+    assertThat(expected).hasCauseThat().isInstanceOf(TimeoutException.class);
+  }
 
   // Simulate a timeout that fires before the call the SES.schedule returns but the future is
   // already completed.
+  @J2ktIncompatible
+  @GwtIncompatible // withTimeout
+  public void testWithTimeout_timerWriteNotVisibleToScheduledTask() throws Exception {
+    ListenableFuture<Object> delegate = immediateFuture(null);
+    ScheduledExecutorService service = sameThreadScheduledExecutor();
+    ListenableFuture<Object> timeoutFuture = withTimeout(delegate, 0, MILLISECONDS, service);
+    // should complete when the timer task notices that the delegate is done.
+    timeoutFuture.get(1, SECONDS);
+  }
 
   // This test covers a bug where an Error thrown from a callback could cause the TimeoutFuture to
   // never complete when timing out.  Notably, nothing would get logged since the Error would get
   // stuck in the ScheduledFuture inside of TimeoutFuture and nothing ever calls get on it.
+  @J2ktIncompatible
+  @GwtIncompatible // withTimeout
+  public void testWithTimeout_errorThrownFromDelegateToString() throws Exception {
+    ScheduledExecutorService exec = registerForClosing(newSingleThreadScheduledExecutor());
+    AbstractFuture<Object> delegate =
+        new AbstractFuture<Object>() {
+          @Override
+          public String toString() {
+            throw new StackOverflowError();
+          }
+        };
+
+    ListenableFuture<Object> timeoutFuture = withTimeout(delegate, 1, MILLISECONDS, exec);
+
+    exec.shutdown();
+    assertTrue(exec.awaitTermination(10, SECONDS));
+    assertTrue(delegate.isCancelled());
+    assertThat(timeoutFuture.isDone()).isTrue();
+    ExecutionException expected =
+        assertThrows(ExecutionException.class, () -> getDone(timeoutFuture));
+    assertThat(expected).hasCauseThat().isInstanceOf(TimeoutException.class);
+  }
 
   private static final Executor REJECTING_EXECUTOR =
       new Executor() {
@@ -3391,4 +3657,17 @@ public class FuturesTest extends TestCase {
       }
     };
   }
+
+  @J2ktIncompatible
+  @GwtIncompatible
+  private <E extends ExecutorService> E registerForClosing(E executor) {
+    tearDownStack.addTearDown(executor::shutdownNow);
+    return executor;
+  }
+
+  @J2ktIncompatible @GwtIncompatible // ExecutorService
+  private static final ThreadFactory THROWING_THREAD_FACTORY =
+      runnable -> {
+        throw new AssertionError();
+      };
 }
