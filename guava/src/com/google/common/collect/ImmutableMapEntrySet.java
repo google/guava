@@ -37,7 +37,7 @@ import org.jspecify.annotations.Nullable;
  */
 @GwtCompatible
 abstract class ImmutableMapEntrySet<K, V> extends ImmutableSet.CachingAsList<Entry<K, V>> {
-  private static final int SPLITERATOR_CHARACTERISTICS =
+  static final int SPLITERATOR_CHARACTERISTICS =
       Spliterator.ORDERED | Spliterator.DISTINCT | Spliterator.NONNULL | Spliterator.IMMUTABLE;
 
   static final class RegularEntrySet<K, V> extends ImmutableMapEntrySet<K, V> {
