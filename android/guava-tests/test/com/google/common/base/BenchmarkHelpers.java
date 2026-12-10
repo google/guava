@@ -23,7 +23,9 @@ import org.jspecify.annotations.NullUnmarked;
  * @author Louis Wasserman
  */
 @NullUnmarked
-final class BenchmarkHelpers {
+// Public so JMH-generated harness classes in com.google.common.base.jmh_generated can access
+// SampleMatcherConfig.
+public final class BenchmarkHelpers {
   private static final String WHITESPACE_CHARACTERS =
       "\u00a0\u180e\u202f\t\n\013\f\r \u0085"
           + "\u1680\u2028\u2029\u205f\u3000\u2000\u2001\u2002\u2003\u2004\u2005"
