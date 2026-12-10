@@ -53,33 +53,32 @@ import org.jspecify.annotations.Nullable;
  *
  * <h2>Building a {@code Network}</h2>
  *
- * <p>The implementation classes that {@code common.graph} provides are not public, by design. To
- * create an instance of one of the built-in implementations of {@code Network}, use the {@link
- * NetworkBuilder} class:
+ * <h3>Building immutable networks</h3>
+ *
+ * <p>You can build an {@link ImmutableNetwork} using {@link NetworkBuilder#immutable()}. Or, to
+ * create an immutable copy of an existing {@code Network}, use {@link
+ * ImmutableNetwork#copyOf(Network)}.
+ *
+ * <p>Instances of {@link ImmutableNetwork} are contractually guaranteed to be unmodifiable and
+ * thread-safe.
+ *
+ * <h3>Building mutable networks</h3>
+ *
+ * <p>The classes that {@code common.graph} uses for mutable network implementations are not public,
+ * by design. To create an instance, use methods on {@link NetworkBuilder} or {@link Graphs}. For an
+ * empty instance, use {@link NetworkBuilder}:
  *
  * {@snippet :
  * MutableNetwork<Integer, MyEdge> network = NetworkBuilder.directed().build();
  * }
  *
- * <p>{@link NetworkBuilder#build()} returns an instance of {@link MutableNetwork}, which is a
- * subtype of {@code Network} that provides methods for adding and removing nodes and edges. If you
- * do not need to mutate a network (e.g. if you write a method than runs a read-only algorithm on
- * the network), you should use the non-mutating {@link Network} interface, or an {@link
- * ImmutableNetwork}.
+ * <p>Or, to create a copy of an existing {@code Network}, use {@link Graphs#copyOf(Network)}.
  *
- * <p>You can create an immutable copy of an existing {@code Network} using {@link
- * ImmutableNetwork#copyOf(Network)}:
- *
- * {@snippet :
- * ImmutableNetwork<Integer, MyEdge> immutableGraph = ImmutableNetwork.copyOf(network);
- * }
- *
- * <p>Instances of {@link ImmutableNetwork} do not implement {@link MutableNetwork} (obviously!) and
- * are contractually guaranteed to be unmodifiable and thread-safe.
- *
- * <p>The Guava User Guide has <a
- * href="https://github.com/google/guava/wiki/GraphsExplained#building-graph-instances">more
- * information on (and examples of) building graphs</a>.
+ * <p>Both {@link NetworkBuilder#build()} and {@link Graphs#copyOf(Network)} return an instance of
+ * {@link MutableNetwork}, which is a subtype of {@code Network} that provides methods for adding
+ * and removing nodes and edges. If you do not need to mutate a network (e.g. if you write a method
+ * that runs a read-only algorithm on the network), you should use the non-mutating {@link Network}
+ * interface or an {@link ImmutableNetwork}.
  *
  * <h2>Additional documentation</h2>
  *
@@ -88,6 +87,9 @@ import org.jspecify.annotations.Nullable;
  * additional documentation, including:
  *
  * <ul>
+ *   <li><a
+ *       href="https://github.com/google/guava/wiki/GraphsExplained#building-graph-instances">More
+ *       information on (and examples of) building graphs</a>
  *   <li><a
  *       href="https://github.com/google/guava/wiki/GraphsExplained#equals-hashcode-and-graph-equivalence">
  *       {@code equals()}, {@code hashCode()}, and graph equivalence</a>

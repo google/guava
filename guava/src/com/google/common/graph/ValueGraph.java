@@ -56,33 +56,32 @@ import org.jspecify.annotations.Nullable;
  *
  * <h2>Building a {@code ValueGraph}</h2>
  *
- * <p>The implementation classes that {@code common.graph} provides are not public, by design. To
- * create an instance of one of the built-in implementations of {@code ValueGraph}, use the {@link
- * ValueGraphBuilder} class:
+ * <h3>Building immutable graphs</h3>
+ *
+ * <p>You can build an {@link ImmutableValueGraph} using {@link ValueGraphBuilder#immutable()}. Or,
+ * to create an immutable copy of an existing {@code ValueGraph}, use {@link
+ * ImmutableValueGraph#copyOf(ValueGraph)}.
+ *
+ * <p>Instances of {@link ImmutableValueGraph} are contractually guaranteed to be unmodifiable and
+ * thread-safe.
+ *
+ * <h3>Building mutable graphs</h3>
+ *
+ * <p>The classes that {@code common.graph} uses for mutable graph implementations are not public,
+ * by design. To create an instance, use methods on {@link ValueGraphBuilder} or {@link Graphs}. For
+ * an empty instance, use {@link ValueGraphBuilder}:
  *
  * {@snippet :
  * MutableValueGraph<Integer, Double> graph = ValueGraphBuilder.directed().build();
  * }
  *
- * <p>{@link ValueGraphBuilder#build()} returns an instance of {@link MutableValueGraph}, which is a
- * subtype of {@code ValueGraph} that provides methods for adding and removing nodes and edges. If
- * you do not need to mutate a graph (e.g. if you write a method than runs a read-only algorithm on
- * the graph), you should use the non-mutating {@link ValueGraph} interface, or an {@link
- * ImmutableValueGraph}.
+ * <p>Or, to create a copy of an existing {@code ValueGraph}, use {@link Graphs#copyOf(ValueGraph)}.
  *
- * <p>You can create an immutable copy of an existing {@code ValueGraph} using {@link
- * ImmutableValueGraph#copyOf(ValueGraph)}:
- *
- * {@snippet :
- * ImmutableValueGraph<Integer, Double> immutableGraph = ImmutableValueGraph.copyOf(graph);
- * }
- *
- * <p>Instances of {@link ImmutableValueGraph} do not implement {@link MutableValueGraph}
- * (obviously!) and are contractually guaranteed to be unmodifiable and thread-safe.
- *
- * <p>The Guava User Guide has <a
- * href="https://github.com/google/guava/wiki/GraphsExplained#building-graph-instances">more
- * information on (and examples of) building graphs</a>.
+ * <p>Both {@link ValueGraphBuilder#build()} and {@link Graphs#copyOf(ValueGraph)} return an
+ * instance of {@link MutableValueGraph}, which is a subtype of {@code ValueGraph} that provides
+ * methods for adding and removing nodes and edges. If you do not need to mutate a graph (e.g. if
+ * you write a method that runs a read-only algorithm on the graph), you should use the non-mutating
+ * {@link ValueGraph} interface or an {@link ImmutableValueGraph}.
  *
  * <h2>Additional documentation</h2>
  *
@@ -91,6 +90,9 @@ import org.jspecify.annotations.Nullable;
  * additional documentation, including:
  *
  * <ul>
+ *   <li><a
+ *       href="https://github.com/google/guava/wiki/GraphsExplained#building-graph-instances">More
+ *       information on (and examples of) building graphs</a>
  *   <li><a
  *       href="https://github.com/google/guava/wiki/GraphsExplained#equals-hashcode-and-graph-equivalence">
  *       {@code equals()}, {@code hashCode()}, and graph equivalence</a>

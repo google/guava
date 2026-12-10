@@ -94,6 +94,10 @@ public final class ValueGraphBuilder<N, V> extends AbstractGraphBuilder<N> {
    * <p>The "queryable" properties are those that are exposed through the {@link ValueGraph}
    * interface, such as {@link ValueGraph#isDirected()}. Other properties, such as {@link
    * #expectedNodeCount(int)}, are not set in the new builder.
+   *
+   * <p>This copies only the graph's properties, not its nodes, edges, or edge values. To copy the
+   * graph's contents as well, use {@link Graphs#copyOf(ValueGraph)} (for a mutable copy) or {@link
+   * ImmutableValueGraph#copyOf(ValueGraph)} (for an immutable copy).
    */
   public static <N, V> ValueGraphBuilder<N, V> from(ValueGraph<N, V> graph) {
     return new ValueGraphBuilder<N, V>(graph.isDirected())

@@ -52,32 +52,31 @@ import org.jspecify.annotations.Nullable;
  *
  * <h2>Building a {@code Graph}</h2>
  *
- * <p>The implementation classes that {@code common.graph} provides are not public, by design. To
- * create an instance of one of the built-in implementations of {@code Graph}, use the {@link
- * GraphBuilder} class:
+ * <h3>Building immutable graphs</h3>
+ *
+ * <p>You can build an {@link ImmutableGraph} using {@link GraphBuilder#immutable()}. Or, to create
+ * an immutable copy of an existing {@code Graph}, use {@link ImmutableGraph#copyOf(Graph)}.
+ *
+ * <p>Instances of {@link ImmutableGraph} are contractually guaranteed to be unmodifiable and
+ * thread-safe.
+ *
+ * <h3>Building mutable graphs</h3>
+ *
+ * <p>The classes that {@code common.graph} uses for mutable graph implementations are not public,
+ * by design. To create an instance, use methods on {@link GraphBuilder} or {@link Graphs}. For an
+ * empty instance, use {@link GraphBuilder}:
  *
  * {@snippet :
  * MutableGraph<Integer> graph = GraphBuilder.undirected().build();
  * }
  *
- * <p>{@link GraphBuilder#build()} returns an instance of {@link MutableGraph}, which is a subtype
- * of {@code Graph} that provides methods for adding and removing nodes and edges. If you do not
- * need to mutate a graph (e.g. if you write a method than runs a read-only algorithm on the graph),
- * you should use the non-mutating {@link Graph} interface, or an {@link ImmutableGraph}.
+ * <p>Or, to create a copy of an existing {@code Graph}, use {@link Graphs#copyOf(Graph)}.
  *
- * <p>You can create an immutable copy of an existing {@code Graph} using {@link
- * ImmutableGraph#copyOf(Graph)}:
- *
- * {@snippet :
- * ImmutableGraph<Integer> immutableGraph = ImmutableGraph.copyOf(graph);
- * }
- *
- * <p>Instances of {@link ImmutableGraph} do not implement {@link MutableGraph} (obviously!) and are
- * contractually guaranteed to be unmodifiable and thread-safe.
- *
- * <p>The Guava User Guide has <a
- * href="https://github.com/google/guava/wiki/GraphsExplained#building-graph-instances">more
- * information on (and examples of) building graphs</a>.
+ * <p>Both {@link GraphBuilder#build()} and {@link Graphs#copyOf(Graph)} return an instance of
+ * {@link MutableGraph}, which is a subtype of {@code Graph} that provides methods for adding and
+ * removing nodes and edges. If you do not need to mutate a graph (e.g. if you write a method that
+ * runs a read-only algorithm on the graph), you should use the non-mutating {@link Graph} interface
+ * or an {@link ImmutableGraph}.
  *
  * <h2>Additional documentation</h2>
  *
@@ -86,6 +85,9 @@ import org.jspecify.annotations.Nullable;
  * additional documentation, including:
  *
  * <ul>
+ *   <li><a
+ *       href="https://github.com/google/guava/wiki/GraphsExplained#building-graph-instances">More
+ *       information on (and examples of) building graphs</a>
  *   <li><a
  *       href="https://github.com/google/guava/wiki/GraphsExplained#equals-hashcode-and-graph-equivalence">
  *       {@code equals()}, {@code hashCode()}, and graph equivalence</a>

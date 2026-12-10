@@ -91,6 +91,10 @@ public final class GraphBuilder<N> extends AbstractGraphBuilder<N> {
    * <p>The "queryable" properties are those that are exposed through the {@link Graph} interface,
    * such as {@link Graph#isDirected()}. Other properties, such as {@link #expectedNodeCount(int)},
    * are not set in the new builder.
+   *
+   * <p>This copies only the graph's properties, not its nodes or edges. To copy the graph's
+   * contents as well, use {@link Graphs#copyOf(Graph)} (for a mutable copy) or {@link
+   * ImmutableGraph#copyOf(Graph)} (for an immutable copy).
    */
   public static <N> GraphBuilder<N> from(Graph<N> graph) {
     return new GraphBuilder<N>(graph.isDirected())

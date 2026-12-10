@@ -98,6 +98,10 @@ public final class NetworkBuilder<N, E> extends AbstractGraphBuilder<N> {
    * <p>The "queryable" properties are those that are exposed through the {@link Network} interface,
    * such as {@link Network#isDirected()}. Other properties, such as {@link
    * #expectedNodeCount(int)}, are not set in the new builder.
+   *
+   * <p>This copies only the network's properties, not its nodes or edges. To copy the network's
+   * contents as well, use {@link Graphs#copyOf(Network)} (for a mutable copy) or {@link
+   * ImmutableNetwork#copyOf(Network)} (for an immutable copy).
    */
   public static <N, E> NetworkBuilder<N, E> from(Network<N, E> network) {
     return new NetworkBuilder<N, E>(network.isDirected())
