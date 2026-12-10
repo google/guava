@@ -23,7 +23,6 @@ import static java.util.stream.Collectors.toMap;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
-import com.google.common.base.Preconditions;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -374,12 +373,14 @@ final class CollectCollectors {
           Function<? super T, ? extends Stream<? extends V>> valuesFunction) {
     checkNotNull(keyFunction);
     checkNotNull(valuesFunction);
-    return collectingAndThen(
-        flatteningToMultimap(
-            input -> checkNotNull(keyFunction.apply(input)),
-            input -> valuesFunction.apply(input).peek(Preconditions::checkNotNull),
-            MultimapBuilder.linkedHashKeys().arrayListValues()::<K, V>build),
-        ImmutableListMultimap::copyOf);
+    return Collector.of(
+        ImmutableListMultimap::<K, V>builder,
+        (builder, input) -> {
+          K key = checkNotNull(keyFunction.apply(input));
+          valuesFunction.apply(input).forEachOrdered(value -> builder.put(key, value));
+        },
+        ImmutableListMultimap.Builder::combine,
+        ImmutableListMultimap.Builder::build);
   }
 
   static <T extends @Nullable Object, K, V>
@@ -401,12 +402,14 @@ final class CollectCollectors {
           Function<? super T, ? extends Stream<? extends V>> valuesFunction) {
     checkNotNull(keyFunction);
     checkNotNull(valuesFunction);
-    return collectingAndThen(
-        flatteningToMultimap(
-            input -> checkNotNull(keyFunction.apply(input)),
-            input -> valuesFunction.apply(input).peek(Preconditions::checkNotNull),
-            MultimapBuilder.linkedHashKeys().linkedHashSetValues()::<K, V>build),
-        ImmutableSetMultimap::copyOf);
+    return Collector.of(
+        ImmutableSetMultimap::<K, V>builder,
+        (builder, input) -> {
+          K key = checkNotNull(keyFunction.apply(input));
+          valuesFunction.apply(input).forEachOrdered(value -> builder.put(key, value));
+        },
+        ImmutableSetMultimap.Builder::combine,
+        ImmutableSetMultimap.Builder::build);
   }
 
   static <
