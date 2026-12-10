@@ -72,7 +72,12 @@ initTheme();
 <li><a href="#" tabindex="0">Description</a>
 <ol class="toc-list">
 <li><a href="#capabilities-heading" tabindex="0">Capabilities</a></li>
-<li><a href="#building-a-network-heading" tabindex="0">Building a Network</a></li>
+<li><a href="#building-a-network-heading" tabindex="0">Building a Network</a>
+<ol class="toc-list">
+<li><a href="#building-immutable-networks-heading" tabindex="0">Building immutable networks</a></li>
+<li><a href="#building-mutable-networks-heading" tabindex="0">Building mutable networks</a></li>
+</ol>
+</li>
 <li><a href="#additional-documentation-heading" tabindex="0">Additional documentation</a></li>
 </ol>
 </li>
@@ -163,8 +168,19 @@ terms</a>):
 
 <h2 id="building-a-network-heading">Building a <code>Network</code></h2>
 
-<p>The implementation classes that <code>common.graph</code> provides are not public, by design. To
-create an instance of one of the built-in implementations of <code>Network</code>, use the <a href="NetworkBuilder.html" title="class in com.google.common.graph"><code>NetworkBuilder</code></a> class:
+<h3 id="building-immutable-networks-heading">Building immutable networks</h3>
+
+<p>You can build an <a href="ImmutableNetwork.html" title="class in com.google.common.graph"><code>ImmutableNetwork</code></a> using <a href="NetworkBuilder.html#immutable()"><code>NetworkBuilder.immutable()</code></a>. Or, to
+create an immutable copy of an existing <code>Network</code>, use <a href="ImmutableNetwork.html#copyOf(com.google.common.graph.Network)"><code>ImmutableNetwork.copyOf(Network)</code></a>.
+
+<p>Instances of <a href="ImmutableNetwork.html" title="class in com.google.common.graph"><code>ImmutableNetwork</code></a> are contractually guaranteed to be unmodifiable and
+thread-safe.
+
+<h3 id="building-mutable-networks-heading">Building mutable networks</h3>
+
+<p>The classes that <code>common.graph</code> uses for mutable network implementations are not public,
+by design. To create an instance, use methods on <a href="NetworkBuilder.html" title="class in com.google.common.graph"><code>NetworkBuilder</code></a> or <a href="Graphs.html" title="class in com.google.common.graph"><code>Graphs</code></a>. For an
+empty instance, use <a href="NetworkBuilder.html" title="class in com.google.common.graph"><code>NetworkBuilder</code></a>:
 
 <div class="snippet-container"><button class="copy snippet-copy" aria-label="Copy snippet" onclick="copySnippet(this)"><span data-copied="Copied!">Copy</span><img src="../../../../resource-files/copy.svg" alt="Copy snippet"></button>
 <pre class="snippet" id="snippet-com.google.common.graph.Network1"><code class="language-java">MutableNetwork&lt;Integer, MyEdge&gt; network = NetworkBuilder.directed().build();
@@ -172,24 +188,13 @@ create an instance of one of the built-in implementations of <code>Network</code
 </div>
 
 
-<p><a href="NetworkBuilder.html#build()"><code>NetworkBuilder.build()</code></a> returns an instance of <a href="MutableNetwork.html" title="interface in com.google.common.graph"><code>MutableNetwork</code></a>, which is a
-subtype of <code>Network</code> that provides methods for adding and removing nodes and edges. If you
-do not need to mutate a network (e.g. if you write a method than runs a read-only algorithm on
-the network), you should use the non-mutating <a href="Network.html" title="interface in com.google.common.graph"><code>Network</code></a> interface, or an <a href="ImmutableNetwork.html" title="class in com.google.common.graph"><code>ImmutableNetwork</code></a>.
+<p>Or, to create a copy of an existing <code>Network</code>, use <a href="Graphs.html#copyOf(com.google.common.graph.Network)"><code>Graphs.copyOf(Network)</code></a>.
 
-<p>You can create an immutable copy of an existing <code>Network</code> using <a href="ImmutableNetwork.html#copyOf(com.google.common.graph.Network)"><code>ImmutableNetwork.copyOf(Network)</code></a>:
-
-<div class="snippet-container"><button class="copy snippet-copy" aria-label="Copy snippet" onclick="copySnippet(this)"><span data-copied="Copied!">Copy</span><img src="../../../../resource-files/copy.svg" alt="Copy snippet"></button>
-<pre class="snippet" id="snippet-com.google.common.graph.Network2"><code class="language-java">ImmutableNetwork&lt;Integer, MyEdge&gt; immutableGraph = ImmutableNetwork.copyOf(network);
-</code></pre>
-</div>
-
-
-<p>Instances of <a href="ImmutableNetwork.html" title="class in com.google.common.graph"><code>ImmutableNetwork</code></a> do not implement <a href="MutableNetwork.html" title="interface in com.google.common.graph"><code>MutableNetwork</code></a> (obviously!) and
-are contractually guaranteed to be unmodifiable and thread-safe.
-
-<p>The Guava User Guide has <a href="https://github.com/google/guava/wiki/GraphsExplained#building-graph-instances">more
-information on (and examples of) building graphs</a>.
+<p>Both <a href="NetworkBuilder.html#build()"><code>NetworkBuilder.build()</code></a> and <a href="Graphs.html#copyOf(com.google.common.graph.Network)"><code>Graphs.copyOf(Network)</code></a> return an instance of
+<a href="MutableNetwork.html" title="interface in com.google.common.graph"><code>MutableNetwork</code></a>, which is a subtype of <code>Network</code> that provides methods for adding
+and removing nodes and edges. If you do not need to mutate a network (e.g. if you write a method
+that runs a read-only algorithm on the network), you should use the non-mutating <a href="Network.html" title="interface in com.google.common.graph"><code>Network</code></a>
+interface or an <a href="ImmutableNetwork.html" title="class in com.google.common.graph"><code>ImmutableNetwork</code></a>.
 
 <h2 id="additional-documentation-heading">Additional documentation</h2>
 
@@ -197,6 +202,8 @@ information on (and examples of) building graphs</a>.
 additional documentation, including:
 
 <ul>
+  <li><a href="https://github.com/google/guava/wiki/GraphsExplained#building-graph-instances">More
+      information on (and examples of) building graphs</a>
   <li><a href="https://github.com/google/guava/wiki/GraphsExplained#equals-hashcode-and-graph-equivalence">
       <code>equals()</code>, <code>hashCode()</code>, and graph equivalence</a>
   <li><a href="https://github.com/google/guava/wiki/GraphsExplained#synchronization">

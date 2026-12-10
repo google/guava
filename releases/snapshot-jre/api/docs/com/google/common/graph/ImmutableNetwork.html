@@ -127,7 +127,8 @@ initTheme();
 </span><span class="modifiers">public final class </span><span class="element-name type-name-label">ImmutableNetwork&lt;N,<wbr>E&gt;</span>
 <span class="extends-implements">extends <a href="AbstractNetwork.html" title="class in com.google.common.graph">AbstractNetwork</a>&lt;N,<wbr>E&gt;</span></div>
 <div class="block">A <a href="Network.html" title="interface in com.google.common.graph"><code>Network</code></a> whose elements and structural relationships will never change. Instances of
-this class may be obtained with <a href="#copyOf(com.google.common.graph.Network)"><code>copyOf(Network)</code></a>.
+this class may be obtained with a <a href="ImmutableNetwork.Builder.html" title="class in com.google.common.graph"><code>ImmutableNetwork.Builder</code></a> (via <a href="NetworkBuilder.html#immutable()"><code>NetworkBuilder.immutable()</code></a>) or
+<a href="#copyOf(com.google.common.graph.Network)"><code>copyOf(Network)</code></a>.
 
 <p>See the Guava User's Guide's <a href="https://github.com/google/guava/wiki/GraphsExplained#immutable-implementations">discussion
 of the <code>Immutable*</code> types</a> for more information on the properties and guarantees

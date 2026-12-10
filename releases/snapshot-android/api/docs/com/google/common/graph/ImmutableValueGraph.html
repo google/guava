@@ -136,7 +136,8 @@ initTheme();
 </span><span class="modifiers">public final class </span><span class="element-name type-name-label">ImmutableValueGraph&lt;N,<wbr>V&gt;</span>
 <span class="extends-implements">extends <a href="AbstractValueGraph.html" title="class in com.google.common.graph">AbstractValueGraph</a>&lt;N,<wbr>V&gt;</span></div>
 <div class="block">A <a href="ValueGraph.html" title="interface in com.google.common.graph"><code>ValueGraph</code></a> whose elements and structural relationships will never change. Instances of
-this class may be obtained with <a href="#copyOf(com.google.common.graph.ValueGraph)"><code>copyOf(ValueGraph)</code></a>.
+this class may be obtained with a <a href="ImmutableValueGraph.Builder.html" title="class in com.google.common.graph"><code>ImmutableValueGraph.Builder</code></a> (via <a href="ValueGraphBuilder.html#immutable()"><code>ValueGraphBuilder.immutable()</code></a>) or
+<a href="#copyOf(com.google.common.graph.ValueGraph)"><code>copyOf(ValueGraph)</code></a>.
 
 <p>See the Guava User's Guide's <a href="https://github.com/google/guava/wiki/GraphsExplained#immutable-implementations">discussion
 of the <code>Immutable*</code> types</a> for more information on the properties and guarantees

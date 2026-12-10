@@ -255,7 +255,10 @@ graph</code>.</div>
 graph</code>.
 
 <p>The "queryable" properties are those that are exposed through the <a href="ValueGraph.html" title="interface in com.google.common.graph"><code>ValueGraph</code></a>
-interface, such as <a href="ValueGraph.html#isDirected()"><code>ValueGraph.isDirected()</code></a>. Other properties, such as <a href="#expectedNodeCount(int)"><code>expectedNodeCount(int)</code></a>, are not set in the new builder.</div>
+interface, such as <a href="ValueGraph.html#isDirected()"><code>ValueGraph.isDirected()</code></a>. Other properties, such as <a href="#expectedNodeCount(int)"><code>expectedNodeCount(int)</code></a>, are not set in the new builder.
+
+<p>This copies only the graph's properties, not its nodes, edges, or edge values. To copy the
+graph's contents as well, use <a href="Graphs.html#copyOf(com.google.common.graph.ValueGraph)"><code>Graphs.copyOf(ValueGraph)</code></a> (for a mutable copy) or <a href="ImmutableValueGraph.html#copyOf(com.google.common.graph.ValueGraph)"><code>ImmutableValueGraph.copyOf(ValueGraph)</code></a> (for an immutable copy).</div>
 </div>
 </section>
 </li>

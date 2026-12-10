@@ -72,7 +72,12 @@ initTheme();
 <li><a href="#" tabindex="0">Description</a>
 <ol class="toc-list">
 <li><a href="#capabilities-heading" tabindex="0">Capabilities</a></li>
-<li><a href="#building-a-valuegraph-heading" tabindex="0">Building a ValueGraph</a></li>
+<li><a href="#building-a-valuegraph-heading" tabindex="0">Building a ValueGraph</a>
+<ol class="toc-list">
+<li><a href="#building-immutable-graphs-heading" tabindex="0">Building immutable graphs</a></li>
+<li><a href="#building-mutable-graphs-heading" tabindex="0">Building mutable graphs</a></li>
+</ol>
+</li>
 <li><a href="#additional-documentation-heading" tabindex="0">Additional documentation</a></li>
 </ol>
 </li>
@@ -163,8 +168,19 @@ interpretation of the edge value as its multiplicity.)
 
 <h2 id="building-a-valuegraph-heading">Building a <code>ValueGraph</code></h2>
 
-<p>The implementation classes that <code>common.graph</code> provides are not public, by design. To
-create an instance of one of the built-in implementations of <code>ValueGraph</code>, use the <a href="ValueGraphBuilder.html" title="class in com.google.common.graph"><code>ValueGraphBuilder</code></a> class:
+<h3 id="building-immutable-graphs-heading">Building immutable graphs</h3>
+
+<p>You can build an <a href="ImmutableValueGraph.html" title="class in com.google.common.graph"><code>ImmutableValueGraph</code></a> using <a href="ValueGraphBuilder.html#immutable()"><code>ValueGraphBuilder.immutable()</code></a>. Or,
+to create an immutable copy of an existing <code>ValueGraph</code>, use <a href="ImmutableValueGraph.html#copyOf(com.google.common.graph.ValueGraph)"><code>ImmutableValueGraph.copyOf(ValueGraph)</code></a>.
+
+<p>Instances of <a href="ImmutableValueGraph.html" title="class in com.google.common.graph"><code>ImmutableValueGraph</code></a> are contractually guaranteed to be unmodifiable and
+thread-safe.
+
+<h3 id="building-mutable-graphs-heading">Building mutable graphs</h3>
+
+<p>The classes that <code>common.graph</code> uses for mutable graph implementations are not public,
+by design. To create an instance, use methods on <a href="ValueGraphBuilder.html" title="class in com.google.common.graph"><code>ValueGraphBuilder</code></a> or <a href="Graphs.html" title="class in com.google.common.graph"><code>Graphs</code></a>. For
+an empty instance, use <a href="ValueGraphBuilder.html" title="class in com.google.common.graph"><code>ValueGraphBuilder</code></a>:
 
 <div class="snippet-container"><button class="copy snippet-copy" aria-label="Copy snippet" onclick="copySnippet(this)"><span data-copied="Copied!">Copy</span><img src="../../../../resource-files/copy.svg" alt="Copy snippet"></button>
 <pre class="snippet" id="snippet-com.google.common.graph.ValueGraph1"><code class="language-java">MutableValueGraph&lt;Integer, Double&gt; graph = ValueGraphBuilder.directed().build();
@@ -172,24 +188,13 @@ create an instance of one of the built-in implementations of <code>ValueGraph</c
 </div>
 
 
-<p><a href="ValueGraphBuilder.html#build()"><code>ValueGraphBuilder.build()</code></a> returns an instance of <a href="MutableValueGraph.html" title="interface in com.google.common.graph"><code>MutableValueGraph</code></a>, which is a
-subtype of <code>ValueGraph</code> that provides methods for adding and removing nodes and edges. If
-you do not need to mutate a graph (e.g. if you write a method than runs a read-only algorithm on
-the graph), you should use the non-mutating <a href="ValueGraph.html" title="interface in com.google.common.graph"><code>ValueGraph</code></a> interface, or an <a href="ImmutableValueGraph.html" title="class in com.google.common.graph"><code>ImmutableValueGraph</code></a>.
+<p>Or, to create a copy of an existing <code>ValueGraph</code>, use <a href="Graphs.html#copyOf(com.google.common.graph.ValueGraph)"><code>Graphs.copyOf(ValueGraph)</code></a>.
 
-<p>You can create an immutable copy of an existing <code>ValueGraph</code> using <a href="ImmutableValueGraph.html#copyOf(com.google.common.graph.ValueGraph)"><code>ImmutableValueGraph.copyOf(ValueGraph)</code></a>:
-
-<div class="snippet-container"><button class="copy snippet-copy" aria-label="Copy snippet" onclick="copySnippet(this)"><span data-copied="Copied!">Copy</span><img src="../../../../resource-files/copy.svg" alt="Copy snippet"></button>
-<pre class="snippet" id="snippet-com.google.common.graph.ValueGraph2"><code class="language-java">ImmutableValueGraph&lt;Integer, Double&gt; immutableGraph = ImmutableValueGraph.copyOf(graph);
-</code></pre>
-</div>
-
-
-<p>Instances of <a href="ImmutableValueGraph.html" title="class in com.google.common.graph"><code>ImmutableValueGraph</code></a> do not implement <a href="MutableValueGraph.html" title="interface in com.google.common.graph"><code>MutableValueGraph</code></a>
-(obviously!) and are contractually guaranteed to be unmodifiable and thread-safe.
-
-<p>The Guava User Guide has <a href="https://github.com/google/guava/wiki/GraphsExplained#building-graph-instances">more
-information on (and examples of) building graphs</a>.
+<p>Both <a href="ValueGraphBuilder.html#build()"><code>ValueGraphBuilder.build()</code></a> and <a href="Graphs.html#copyOf(com.google.common.graph.ValueGraph)"><code>Graphs.copyOf(ValueGraph)</code></a> return an
+instance of <a href="MutableValueGraph.html" title="interface in com.google.common.graph"><code>MutableValueGraph</code></a>, which is a subtype of <code>ValueGraph</code> that provides
+methods for adding and removing nodes and edges. If you do not need to mutate a graph (e.g. if
+you write a method that runs a read-only algorithm on the graph), you should use the non-mutating
+<a href="ValueGraph.html" title="interface in com.google.common.graph"><code>ValueGraph</code></a> interface or an <a href="ImmutableValueGraph.html" title="class in com.google.common.graph"><code>ImmutableValueGraph</code></a>.
 
 <h2 id="additional-documentation-heading">Additional documentation</h2>
 
@@ -197,6 +202,8 @@ information on (and examples of) building graphs</a>.
 additional documentation, including:
 
 <ul>
+  <li><a href="https://github.com/google/guava/wiki/GraphsExplained#building-graph-instances">More
+      information on (and examples of) building graphs</a>
   <li><a href="https://github.com/google/guava/wiki/GraphsExplained#equals-hashcode-and-graph-equivalence">
       <code>equals()</code>, <code>hashCode()</code>, and graph equivalence</a>
   <li><a href="https://github.com/google/guava/wiki/GraphsExplained#synchronization">
