@@ -36,6 +36,8 @@ import com.google.common.collect.testing.google.UnmodifiableCollectionTests;
 import com.google.common.testing.EqualsTester;
 import com.google.common.testing.NullPointerTester;
 import com.google.common.testing.SerializableTester;
+import java.io.InvalidObjectException;
+import java.io.Serializable;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -577,6 +579,47 @@ public class ImmutableListMultimapTest extends TestCase {
   public void testEmptySerialization() {
     Multimap<String, Integer> multimap = ImmutableListMultimap.of();
     assertThat(SerializableTester.reserialize(multimap)).isSameInstanceAs(multimap);
+  }
+
+  private static final class ConstantKey implements Serializable {
+    private final int id;
+
+    ConstantKey(int id) {
+      this.id = id;
+    }
+
+    @Override
+    public int hashCode() {
+      return id;
+    }
+
+    @Override
+    public boolean equals(@Nullable Object obj) {
+      return obj instanceof ConstantKey && ((ConstantKey) obj).id == id;
+    }
+
+    private Object readResolve() {
+      return "dup";
+    }
+  }
+
+  private static final class NoToStringValue implements Serializable {
+    @Override
+    public String toString() {
+      throw new AssertionError("toString() should not be called");
+    }
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // SerializableTester
+  public void testSerializationDuplicateKeysDoNotCallToString() {
+    ImmutableListMultimap<Object, Object> multimap =
+        ImmutableListMultimap.of(
+            new ConstantKey(1), new NoToStringValue(),
+            new ConstantKey(2), new NoToStringValue());
+    RuntimeException expected =
+        assertThrows(RuntimeException.class, () -> SerializableTester.reserialize(multimap));
+    assertThat(expected).hasCauseThat().isInstanceOf(InvalidObjectException.class);
   }
 
   @J2ktIncompatible

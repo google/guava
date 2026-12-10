@@ -30,8 +30,11 @@ import java.io.IOException;
 import java.io.InvalidObjectException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.function.Function;
@@ -537,10 +540,12 @@ public class ImmutableListMultimap<K, V> extends ImmutableMultimap<K, V>
       throw new InvalidObjectException("Invalid key count " + keyCount);
     }
     ImmutableMap.Builder<Object, ImmutableList<Object>> builder = ImmutableMap.builder();
+    List<Object> keys = new ArrayList<>();
     int tmpSize = 0;
 
     for (int i = 0; i < keyCount; i++) {
       Object key = requireNonNull(stream.readObject());
+      keys.add(key);
       int valueCount = stream.readInt();
       if (valueCount <= 0) {
         throw new InvalidObjectException("Invalid value count " + valueCount);
@@ -552,6 +557,12 @@ public class ImmutableListMultimap<K, V> extends ImmutableMultimap<K, V>
       }
       builder.put(key, valuesBuilder.build());
       tmpSize += valueCount;
+    }
+
+    // Check for duplicates after all stream.readObject() calls complete so backreference mutations
+    // cannot bypass this check before builder.buildOrThrow() formats key/value strings.
+    if (new HashSet<>(keys).size() != keys.size()) {
+      throw new InvalidObjectException("Duplicate key");
     }
 
     ImmutableMap<Object, ImmutableList<Object>> tmpMap;
