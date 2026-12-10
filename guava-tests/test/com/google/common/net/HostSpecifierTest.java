@@ -60,7 +60,10 @@ public final class HostSpecifierTest extends TestCase {
           "[fe80::1%]",
           "[fe80::1%eth0/1]",
           "1.2.3.4%eth0",
-          "[::ffff:1.2.3.4%eth0]");
+          "[::ffff:1.2.3.4%eth0]",
+          // InetAddresses rejects a scope ID on an address written with a trailing dotted quad.
+          "[fe80::1.2.3.4%eth0]",
+          "7::0.128.0.127%eth0");
 
   private static final ImmutableList<String> GOOD_DOMAINS =
       ImmutableList.of("com", "google.com", "foo.co.uk");

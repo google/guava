@@ -118,12 +118,15 @@ public final class HostSpecifier {
         return new HostSpecifier(InetAddresses.toUriString(addr));
       }
       if (addr instanceof Inet6Address
+          // InetAddresses rejects a scope ID on an address written with a trailing dotted quad,
+          // like fe80::1.2.3.4%eth0, so reject it here too.
+          && ipString.indexOf('.') == -1
           && !scopeId.isEmpty()
           && SCOPE_ID_MATCHER.matchesAllOf(scopeId)) {
         return new HostSpecifier("[" + InetAddresses.toAddrString(addr) + "%" + scopeId + "]");
       }
-      // An IPv4 address with a scope ID, or an invalid scope ID. Fall through to the domain name
-      // check, which rejects the '%'.
+      // An IPv4 address with a scope ID, a dotted quad with a scope ID, or an invalid scope ID.
+      // Fall through to the domain name check, which rejects the '%'.
     }
 
     // It is not any kind of IP address; must be a domain name or invalid.
