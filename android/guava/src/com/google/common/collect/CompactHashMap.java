@@ -25,6 +25,7 @@ import static java.lang.Math.max;
 import static java.lang.Math.min;
 import static java.util.Objects.requireNonNull;
 
+import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.annotations.VisibleForTesting;
@@ -75,7 +76,7 @@ import org.jspecify.annotations.Nullable;
  * @author Louis Wasserman
  * @author Jon Noack
  */
-@GwtIncompatible // not worth using in GWT for now
+@GwtCompatible
 class CompactHashMap<K extends @Nullable Object, V extends @Nullable Object>
     implements Map<K, V>, Serializable {
   /*
@@ -994,6 +995,7 @@ class CompactHashMap<K extends @Nullable Object, V extends @Nullable Object>
     }
   }
 
+  @GwtIncompatible
   @J2ktIncompatible
   private void writeObject(ObjectOutputStream stream) throws IOException {
     stream.defaultWriteObject();
@@ -1007,6 +1009,7 @@ class CompactHashMap<K extends @Nullable Object, V extends @Nullable Object>
   }
 
   @SuppressWarnings("unchecked")
+  @GwtIncompatible
   @J2ktIncompatible
   private void readObject(ObjectInputStream stream) throws IOException, ClassNotFoundException {
     stream.defaultReadObject();
@@ -1022,7 +1025,7 @@ class CompactHashMap<K extends @Nullable Object, V extends @Nullable Object>
     }
   }
 
-  @J2ktIncompatible private static final long serialVersionUID = -1932773068922399442L;
+  @GwtIncompatible @J2ktIncompatible   private static final long serialVersionUID = -1932773068922399442L;
 
   /*
    * The following methods are safe to call as long as both of the following hold:

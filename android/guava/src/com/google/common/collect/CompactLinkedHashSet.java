@@ -18,6 +18,7 @@ package com.google.common.collect;
 
 import static java.util.Objects.requireNonNull;
 
+import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
@@ -48,7 +49,7 @@ import org.jspecify.annotations.Nullable;
  *
  * @author Louis Wasserman
  */
-@GwtIncompatible // not worth using in GWT for now
+@GwtCompatible
 final class CompactLinkedHashSet<E extends @Nullable Object> extends CompactHashSet<E> {
 
   /** Creates an empty {@code CompactLinkedHashSet} instance. */
@@ -232,6 +233,7 @@ final class CompactLinkedHashSet<E extends @Nullable Object> extends CompactHash
     return ObjectArrays.toArrayImpl(this);
   }
 
+  @CanIgnoreReturnValue
   @Override
   @SuppressWarnings("nullness") // b/192354773 in our checker affects toArray declarations
   public <T extends @Nullable Object> T[] toArray(T[] a) {
@@ -272,5 +274,5 @@ final class CompactLinkedHashSet<E extends @Nullable Object> extends CompactHash
    * in the predecessor/successor arrays and the indexes in the elements array that they identify.
    */
 
-  @J2ktIncompatible private static final long serialVersionUID = -3537819119711266145L;
+  @GwtIncompatible @J2ktIncompatible   private static final long serialVersionUID = -3537819119711266145L;
 }

@@ -24,6 +24,7 @@ import static java.lang.Math.max;
 import static java.lang.Math.min;
 import static java.util.Objects.requireNonNull;
 
+import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.annotations.VisibleForTesting;
@@ -77,7 +78,7 @@ import org.jspecify.annotations.Nullable;
  * @author Dimitris Andreou
  * @author Jon Noack
  */
-@GwtIncompatible // not worth using in GWT for now
+@GwtCompatible
 class CompactHashSet<E extends @Nullable Object> extends AbstractSet<E> implements Serializable {
   // TODO(user): cache all field accesses in local vars
 
@@ -695,6 +696,7 @@ class CompactHashSet<E extends @Nullable Object> extends AbstractSet<E> implemen
     }
   }
 
+  @GwtIncompatible
   @J2ktIncompatible
   private void writeObject(ObjectOutputStream stream) throws IOException {
     stream.defaultWriteObject();
@@ -705,6 +707,7 @@ class CompactHashSet<E extends @Nullable Object> extends AbstractSet<E> implemen
   }
 
   @SuppressWarnings("unchecked")
+  @GwtIncompatible
   @J2ktIncompatible
   private void readObject(ObjectInputStream stream) throws IOException, ClassNotFoundException {
     stream.defaultReadObject();
@@ -719,7 +722,7 @@ class CompactHashSet<E extends @Nullable Object> extends AbstractSet<E> implemen
     }
   }
 
-  @J2ktIncompatible private static final long serialVersionUID = -6187423658046915740L;
+  @GwtIncompatible @J2ktIncompatible   private static final long serialVersionUID = -6187423658046915740L;
 
   /*
    * For discussion of the safety of the following methods, see the comments near the end of

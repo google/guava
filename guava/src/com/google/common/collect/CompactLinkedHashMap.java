@@ -18,6 +18,7 @@ package com.google.common.collect;
 
 import static java.util.Objects.requireNonNull;
 
+import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.annotations.VisibleForTesting;
@@ -52,7 +53,7 @@ import org.jspecify.annotations.Nullable;
  * @author Louis Wasserman
  */
 @J2ktIncompatible // no support for access-order mode in LinkedHashMap delegate
-@GwtIncompatible // not worth using in GWT for now
+@GwtCompatible
 final class CompactLinkedHashMap<K extends @Nullable Object, V extends @Nullable Object>
     extends CompactHashMap<K, V> {
   // TODO(lowasser): implement removeEldestEntry so this can be used as a drop-in replacement
@@ -317,5 +318,5 @@ final class CompactLinkedHashMap<K extends @Nullable Object, V extends @Nullable
    * in the predecessor/successor arrays and the indexes in the elements array that they identify.
    */
 
-  private static final long serialVersionUID = 2360971274758481122L;
+  @GwtIncompatible private static final long serialVersionUID = 2360971274758481122L;
 }
