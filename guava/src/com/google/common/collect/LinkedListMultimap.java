@@ -20,7 +20,6 @@ import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.base.Preconditions.checkPositionIndex;
 import static com.google.common.base.Preconditions.checkState;
 import static com.google.common.collect.Lists.newArrayList;
-import static com.google.common.collect.Sets.newHashSetWithExpectedSize;
 import static java.util.Collections.unmodifiableList;
 import static java.util.Objects.requireNonNull;
 
@@ -38,7 +37,6 @@ import java.util.AbstractSequentialList;
 import java.util.Collection;
 import java.util.ConcurrentModificationException;
 import java.util.Iterator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.ListIterator;
 import java.util.Map;
@@ -313,7 +311,7 @@ public final class LinkedListMultimap<K extends @Nullable Object, V extends @Nul
     NodeIterator(int index) {
       int size = size();
       checkPositionIndex(index, size);
-      if (index >= (size / 2)) {
+      if (index > (size / 2)) {
         previous = tail;
         nextIndex = size;
         while (index++ < size) {
@@ -415,7 +413,6 @@ public final class LinkedListMultimap<K extends @Nullable Object, V extends @Nul
 
   /** An {@code Iterator} over distinct keys in key head order. */
   private final class DistinctKeyIterator implements Iterator<K> {
-    final Set<K> seenKeys = newHashSetWithExpectedSize(keySet().size());
     @Nullable Node<K, V> next = head;
     @Nullable Node<K, V> current;
     int expectedModCount = modCount;
@@ -440,10 +437,9 @@ public final class LinkedListMultimap<K extends @Nullable Object, V extends @Nul
         throw new NoSuchElementException();
       }
       current = next;
-      seenKeys.add(current.getKey());
       do { // skip ahead to next unseen key
         next = next.next;
-      } while ((next != null) && !seenKeys.add(next.getKey()));
+      } while (next != null && next.previousSibling != null);
       return current.getKey();
     }
 
@@ -484,7 +480,7 @@ public final class LinkedListMultimap<K extends @Nullable Object, V extends @Nul
       KeyList<K, V> keyList = keyToKeyList.get(key);
       int size = (keyList == null) ? 0 : keyList.count;
       checkPositionIndex(index, size);
-      if (index >= (size / 2)) {
+      if (index > (size / 2)) {
         previous = (keyList == null) ? null : keyList.tail;
         nextIndex = size;
         while (index++ < size) {
@@ -845,7 +841,7 @@ public final class LinkedListMultimap<K extends @Nullable Object, V extends @Nul
   @J2ktIncompatible
     private void readObject(ObjectInputStream stream) throws IOException, ClassNotFoundException {
     stream.defaultReadObject();
-    keyToKeyList = new LinkedHashMap<>();
+    keyToKeyList = Platform.newHashMapWithExpectedSize(12);
     int size = stream.readInt();
     for (int i = 0; i < size; i++) {
       @SuppressWarnings("unchecked") // reading data stored by writeObject
