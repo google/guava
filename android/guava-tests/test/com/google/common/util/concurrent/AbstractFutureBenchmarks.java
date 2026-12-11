@@ -34,7 +34,7 @@ import org.jspecify.annotations.Nullable;
 @NullUnmarked
 @GwtIncompatible
 @J2ktIncompatible
-final class AbstractFutureBenchmarks {
+public final class AbstractFutureBenchmarks {
   private AbstractFutureBenchmarks() {}
 
   interface Facade<T> extends ListenableFuture<T> {
@@ -74,7 +74,7 @@ final class AbstractFutureBenchmarks {
     }
   }
 
-  enum Impl {
+  public enum Impl {
     NEW {
       @Override
       <T> Facade<T> newFacade() {
