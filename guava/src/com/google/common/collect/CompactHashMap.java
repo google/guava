@@ -690,7 +690,7 @@ class CompactHashMap<K extends @Nullable Object, V extends @Nullable Object>
       expectedMetadata += CompactHashing.MODIFICATION_COUNT_INCREMENT;
     }
 
-    private void checkForConcurrentModification() {
+    final void checkForConcurrentModification() {
       if (metadata != expectedMetadata) {
         throw new ConcurrentModificationException();
       }
@@ -895,6 +895,55 @@ class CompactHashMap<K extends @Nullable Object, V extends @Nullable Object>
         return new MapEntry(entry);
       }
     };
+  }
+
+  /**
+   * Returns an iterator over entries that may reuse a single mutable {@link Entry} instance across
+   * calls to {@link Iterator#next()}, avoiding per-entry allocations. Because the returned {@link
+   * Entry} mutates in place on subsequent calls to {@link Iterator#next()} (and becomes invalid
+   * after {@link Iterator#remove()} or concurrent map modifications), callers must extract the key
+   * and value before advancing or modifying the iterator and must not retain a reference to a
+   * returned entry across steps.
+   */
+  final Iterator<Entry<K, V>> entryReusingIterator() {
+    Map<K, V> delegate = delegateOrNull();
+    if (delegate != null) {
+      return delegate.entrySet().iterator();
+    }
+    return new EntryReusingIterator();
+  }
+
+  private final class EntryReusingIterator extends Itr<Entry<K, V>> implements Entry<K, V> {
+    @Override
+    Entry<K, V> getOutput(int entry) {
+      return this;
+    }
+
+    @Override
+    @ParametricNullness
+    public K getKey() {
+      checkForConcurrentModification();
+      if (indexToRemove < 0) {
+        throw new IllegalStateException();
+      }
+      return key(indexToRemove);
+    }
+
+    @Override
+    @ParametricNullness
+    public V getValue() {
+      checkForConcurrentModification();
+      if (indexToRemove < 0) {
+        throw new IllegalStateException();
+      }
+      return value(indexToRemove);
+    }
+
+    @Override
+    @ParametricNullness
+    public V setValue(@ParametricNullness V value) {
+      throw new UnsupportedOperationException();
+    }
   }
 
   final class MapEntry extends AbstractMapEntry<K, V> {
