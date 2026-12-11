@@ -20,11 +20,13 @@ import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
 import static java.lang.Math.max;
 import static java.util.concurrent.TimeUnit.MILLISECONDS;
+import static java.util.concurrent.TimeUnit.NANOSECONDS;
+import static java.util.concurrent.TimeUnit.SECONDS;
 
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.base.Preconditions;
-import com.google.common.cache.LocalCache.LocalLoadingCache;
+import com.google.common.cache.LocalCache.LocalManualCache;
 import com.google.common.cache.LocalCache.Segment;
 import com.google.common.cache.LocalCache.ValueReference;
 import com.google.common.collect.ImmutableList;
@@ -32,6 +34,7 @@ import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.testing.EqualsTester;
 import com.google.common.testing.FakeTicker;
+import com.google.common.util.concurrent.ListenableFuture;
 import java.lang.ref.Reference;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -76,6 +79,19 @@ final class CacheTesting {
   }
 
   /**
+   * Enqueues a previously cleared weak/soft {@link ValueReference} into its reference queue so a
+   * subsequent {@link Cache#cleanUp()} deterministically reclaims the entry.
+   */
+  static <K, V> void enqueueValueReference(Cache<K, V> cache, K key) {
+    ReferenceEntry<K, V> entry = getReferenceEntry(cache, key);
+    Preconditions.checkState(entry != null);
+    ValueReference<K, V> valueRef = entry.getValueReference();
+    Preconditions.checkState(valueRef instanceof Reference);
+    Reference<?> ref = (Reference<?>) valueRef;
+    assertThat(ref.enqueue()).isTrue();
+  }
+
+  /**
    * Poke into the Cache internals to simulate garbage collection of the given key. This assumes
    * that the given entry is a weak or soft reference, and throws an IllegalStateException if that
    * assumption does not hold.
@@ -114,8 +130,8 @@ final class CacheTesting {
    * IllegalArgumentException if this is a Cache type that doesn't have a LocalCache.
    */
   static <K, V> LocalCache<K, V> toLocalCache(Cache<K, V> cache) {
-    if (cache instanceof LocalLoadingCache) {
-      return ((LocalLoadingCache<K, V>) cache).localCache;
+    if (cache instanceof LocalManualCache) {
+      return ((LocalManualCache<K, V>) cache).localCache;
     }
     throw new IllegalArgumentException(
         "Cache of type " + cache.getClass() + " doesn't have a LocalCache.");
@@ -126,7 +142,136 @@ final class CacheTesting {
    * without throwing an exception.
    */
   static boolean hasLocalCache(Cache<?, ?> cache) {
-    return checkNotNull(cache) instanceof LocalLoadingCache;
+    return checkNotNull(cache) instanceof LocalManualCache;
+  }
+
+  static <K, V> Segment<K, V> singleSegment(Cache<K, V> cache) {
+    LocalCache<K, V> localCache = toLocalCache(cache);
+    assertThat(localCache.segments).hasLength(1);
+    return localCache.segments[0];
+  }
+
+  static void assertSegmentTotalWeight(Segment<?, ?> segment, long expectedWeight) {
+    segment.lock();
+    try {
+      assertWithMessage("segment.totalWeight").that(segment.totalWeight).isEqualTo(expectedWeight);
+    } finally {
+      segment.unlock();
+    }
+  }
+
+  static <K, V> void assertSegmentConsistent(Cache<K, V> cache) {
+    LocalCache<K, V> localCache = toLocalCache(cache);
+    for (Segment<K, V> segment : localCache.segments) {
+      segment.lock();
+      try {
+        AtomicReferenceArray<ReferenceEntry<K, V>> table = segment.table;
+        int tableEntries = 0;
+        long tableWeight = 0;
+        for (int i = 0; i < table.length(); i++) {
+          for (ReferenceEntry<K, V> e = table.get(i); e != null; e = e.getNext()) {
+            ValueReference<K, V> valueRef = e.getValueReference();
+            assertWithMessage("entry %s should not be loading", e.getKey())
+                .that(valueRef.isLoading())
+                .isFalse();
+            assertWithMessage("entry %s should be active", e.getKey())
+                .that(valueRef.isActive())
+                .isTrue();
+            tableEntries++;
+            tableWeight += valueRef.getWeight();
+            if (localCache.usesAccessQueue()) {
+              assertWithMessage("accessQueue missing entry %s", e.getKey())
+                  .that(segment.accessQueue)
+                  .contains(e);
+            }
+            if (localCache.usesWriteQueue()) {
+              assertWithMessage("writeQueue missing entry %s", e.getKey())
+                  .that(segment.writeQueue)
+                  .contains(e);
+            }
+          }
+        }
+        assertWithMessage("segment.count").that(segment.count).isEqualTo(tableEntries);
+        assertWithMessage("segment.totalWeight").that(segment.totalWeight).isEqualTo(tableWeight);
+        if (localCache.usesAccessQueue()) {
+          assertWithMessage("segment.accessQueue size")
+              .that(segment.accessQueue)
+              .hasSize(tableEntries);
+        }
+        if (localCache.usesWriteQueue()) {
+          assertWithMessage("segment.writeQueue size")
+              .that(segment.writeQueue)
+              .hasSize(tableEntries);
+        }
+      } finally {
+        segment.unlock();
+      }
+    }
+  }
+
+  static void awaitWaiting(Thread thread) throws InterruptedException {
+    long deadline = System.nanoTime() + SECONDS.toNanos(5);
+    while (thread.getState() != Thread.State.WAITING) {
+      assertWithMessage("thread %s terminated before entering WAITING", thread.getName())
+          .that(thread.isAlive())
+          .isTrue();
+      assertWithMessage(
+              "timed out waiting for %s to enter WAITING (state=%s)",
+              thread.getName(), thread.getState())
+          .that(System.nanoTime())
+          .isLessThan(deadline);
+      Thread.sleep(1);
+    }
+  }
+
+  static void awaitSegmentLocked(Segment<?, ?> segment) throws InterruptedException {
+    long deadline = System.nanoTime() + SECONDS.toNanos(5);
+    while (!segment.isLocked()) {
+      assertWithMessage("timed out waiting for segment lock")
+          .that(System.nanoTime())
+          .isLessThan(deadline);
+      Thread.sleep(1);
+    }
+  }
+
+  /**
+   * Sets {@code expiredKey}'s access time to {@code 0} and advances {@code ticker} by {@code 1ns}
+   * so {@code expiredKey} expires while an access-queue head inserted at {@code t=1ns} with a
+   * {@code 2ns} TTL remains live (causing {@code preWriteCleanup} to stop at the head).
+   */
+  static <K> void expireEntryWhileKeepingHeadLive(
+      Cache<K, ?> cache, FakeTicker ticker, K expiredKey) {
+    checkNotNull(cache);
+    checkNotNull(ticker);
+    checkNotNull(expiredKey);
+    getReferenceEntry(cache, expiredKey).setAccessTime(0);
+    ticker.advance(1, NANOSECONDS);
+  }
+
+  static LoadingCache<String, String> createRefreshableWeightedCache(
+      RemovalListener<? super String, ? super String> listener,
+      ListenableFuture<String> reloadFuture,
+      Weigher<? super String, ? super String> weigher) {
+    checkNotNull(listener);
+    checkNotNull(reloadFuture);
+    checkNotNull(weigher);
+    return CacheBuilder.newBuilder()
+        .concurrencyLevel(1)
+        .maximumWeight(100)
+        .weigher(weigher)
+        .removalListener(listener)
+        .build(
+            new CacheLoader<String, String>() {
+              @Override
+              public String load(String key) {
+                return "initial";
+              }
+
+              @Override
+              public ListenableFuture<String> reload(String key, String oldValue) {
+                return reloadFuture;
+              }
+            });
   }
 
   static void drainRecencyQueues(Cache<?, ?> cache) {

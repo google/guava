@@ -674,7 +674,10 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
      */
     @Nullable V waitForValue() throws ExecutionException;
 
-    /** Returns the weight of this entry. This is assumed to be static between calls to setValue. */
+    /**
+     * Returns the weight of this entry. This is assumed to be static between calls to {@link
+     * Segment#setValueWithReference}.
+     */
     int getWeight();
 
     /**
@@ -1811,7 +1814,8 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
   }
 
   /**
-   * This method is a convenience for testing. Code should call {@link Segment#setValue} instead.
+   * This method is a convenience for testing. Production code should call {@link
+   * Strength#referenceValue} directly.
    */
   // Guarded By Segment.this
   @VisibleForTesting
@@ -2133,15 +2137,14 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
       return weight;
     }
 
-    /** Sets a new value of an entry. Adds newly created entries at the end of the access queue. */
-    @GuardedBy("this")
-    void setValue(ReferenceEntry<K, V> entry, K key, V value, long now) {
-      int weight = weighValue(key, value);
-      ValueReference<K, V> valueReference =
-          map.valueStrength.referenceValue(this, entry, value, weight);
-      setValueWithReference(entry, value, weight, valueReference, now);
-    }
-
+    /**
+     * Sets a new value of an entry using a weight already computed by {@link #weighValue} and a
+     * {@link ValueReference} already allocated via {@link Strength#referenceValue}. Callers must
+     * weigh and allocate the entry and value reference before mutating {@code modCount}, calling
+     * {@link #enqueueNotification}, or superseding a {@link LoadingValueReference} so a throwing
+     * {@link Weigher} or reference allocation leaves segment state intact. Adds newly created
+     * entries at the end of the access queue.
+     */
     @GuardedBy("this")
     void setValueWithReference(
         ReferenceEntry<K, V> entry,
@@ -2435,35 +2438,36 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
         e = getEntry(key, hash);
       }
 
-      if (loadingValueReference != null) {
-        loadingValueReference.markSuperseded();
-      }
-
       if (newValue == null) {
+        if (loadingValueReference != null) {
+          // Mark superseded unconditionally before removeComputedEntry's e == null check so a
+          // racing storeLoadedValue cannot resurrect a key removed during function.apply.
+          loadingValueReference.markSuperseded();
+        }
         removeComputedEntry(
             e, hash, entryKey, entryValue, loadingValueReference, previousValue, loadedNewValue);
         return null;
-      }
-
-      now = map.ticker.read();
-      if (loadingValueReference == null) {
-        putComputedValue(
-            e, key, hash, entryKey, previousValue, valueReference, newValue, now, stopwatch);
       } else {
-        putComputedValueAfterLoading(
-            e,
-            key,
-            hash,
-            entryKey,
-            entryValue,
-            loadingValueReference,
-            previousValue,
-            loadedNewValue,
-            newValue,
-            now,
-            stopwatch);
+        now = map.ticker.read();
+        if (loadingValueReference == null) {
+          putComputedValue(
+              e, key, hash, entryKey, previousValue, valueReference, newValue, now, stopwatch);
+        } else {
+          putComputedValueAfterLoading(
+              e,
+              key,
+              hash,
+              entryKey,
+              entryValue,
+              loadingValueReference,
+              previousValue,
+              loadedNewValue,
+              newValue,
+              now,
+              stopwatch);
+        }
+        return newValue;
       }
-      return newValue;
     }
 
     @SuppressWarnings("ReferenceEquality") // identity check against target ReferenceEntry node
@@ -2536,34 +2540,45 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
       if (e != null) {
         if (newValue == previousValue) {
           recordWrite(e, 0, now); // no change in weight
-          return;
+        } else {
+          // Weigh and allocate the value reference before mutating modCount or totalWeight so a
+          // throwing weigher or reference allocation leaves e intact.
+          int weight = weighValue(key, newValue);
+          ValueReference<K, V> newValueReference =
+              map.valueStrength.referenceValue(this, e, newValue, weight);
+          ++modCount;
+          enqueueNotification(
+              entryKey, hash, previousValue, valueReference.getWeight(), RemovalCause.REPLACED);
+          setValueWithReference(e, newValue, weight, newValueReference, now);
+          evictEntries(e);
+          statsCounter.recordLoadSuccess(stopwatch.elapsed(NANOSECONDS));
         }
+      } else {
+        int weight = weighValue(key, newValue);
+        int newCount = this.count + 1;
+        if (newCount > this.threshold) { // ensure capacity
+          expand();
+          newCount = this.count + 1;
+        }
+        AtomicReferenceArray<ReferenceEntry<K, V>> table = this.table;
+        int index = hash & (table.length() - 1);
+        ReferenceEntry<K, V> first = table.get(index);
+        ReferenceEntry<K, V> newEntry = newEntry(key, hash, first);
+        ValueReference<K, V> newValueReference =
+            map.valueStrength.referenceValue(this, newEntry, newValue, weight);
         ++modCount;
-        enqueueNotification(
-            entryKey, hash, previousValue, valueReference.getWeight(), RemovalCause.REPLACED);
-        setValue(e, key, newValue, now);
-        evictEntries(e);
+        setValueWithReference(newEntry, newValue, weight, newValueReference, now);
+        table.set(index, newEntry);
+        this.count = newCount; // write-volatile
+        evictEntries(newEntry);
         statsCounter.recordLoadSuccess(stopwatch.elapsed(NANOSECONDS));
-        return;
       }
-      int newCount = this.count + 1;
-      if (newCount > this.threshold) { // ensure capacity
-        expand();
-        newCount = this.count + 1;
-      }
-      AtomicReferenceArray<ReferenceEntry<K, V>> table = this.table;
-      int index = hash & (table.length() - 1);
-      ReferenceEntry<K, V> first = table.get(index);
-      ++modCount;
-      ReferenceEntry<K, V> newEntry = newEntry(key, hash, first);
-      setValue(newEntry, key, newValue, now);
-      table.set(index, newEntry);
-      this.count = newCount; // write-volatile
-      evictEntries(newEntry);
-      statsCounter.recordLoadSuccess(stopwatch.elapsed(NANOSECONDS));
     }
 
-    // `function` returned non-null after superseding a concurrent load or refresh.
+    // `function` returned non-null while a concurrent load or refresh was in progress. Weighs
+    // `newValue` and allocates the target entry and value reference before marking
+    // `loadingValueReference` superseded so a throwing weigher or reference allocation leaves the
+    // pending load intact to store or clean up.
     @SuppressWarnings("ReferenceEquality") // identity checks for unchanged computed values
     @GuardedBy("this")
     private void putComputedValueAfterLoading(
@@ -2578,52 +2593,59 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
         V newValue,
         long now,
         Stopwatch stopwatch) {
-      if (loadingValueReference.isActive() && e != null) {
-        if (!loadedNewValue && newValue == previousValue) {
-          // Refresh failed and compute kept the existing active value; unwrap the
-          // LoadingValueReference.
-          e.setValueReference(loadingValueReference.getOldValue());
-          recordWrite(e, 0, now); // no change in weight
-          return;
+      if (loadingValueReference.isActive()
+          && e != null
+          && !loadedNewValue
+          && newValue == previousValue) {
+        // Refresh failed and compute kept the existing active value; supersede and unwrap the
+        // LoadingValueReference without re-weighing.
+        loadingValueReference.markSuperseded();
+        e.setValueReference(loadingValueReference.getOldValue());
+        recordWrite(e, 0, now); // no change in weight
+      } else {
+        // Weigh and allocate the target entry/reference before marking superseded or enqueuing
+        // notifications so a throwing weigher or reference allocation leaves totalWeight intact and
+        // lets the pending loader finish storing or cleaning up.
+        int weight = weighValue(key, newValue);
+        if (loadingValueReference.isActive() && e != null) {
+          ValueReference<K, V> newValueReference =
+              map.valueStrength.referenceValue(this, e, newValue, weight);
+          loadingValueReference.markSuperseded();
+          int oldWeight = loadingValueReference.getWeight();
+          enqueueNotification(entryKey, hash, entryValue, oldWeight, RemovalCause.REPLACED);
+          if (loadedNewValue && newValue != previousValue) {
+            enqueueNotification(entryKey, hash, previousValue, 0, RemovalCause.REPLACED);
+          }
+          ++modCount;
+          setValueWithReference(e, newValue, weight, newValueReference, now);
+          evictEntries(e);
+        } else {
+          int newCount = this.count + 1;
+          if (newCount > this.threshold) { // ensure capacity
+            expand();
+            newCount = this.count + 1;
+            e = getEntry(key, hash);
+          }
+          AtomicReferenceArray<ReferenceEntry<K, V>> table = this.table;
+          int index = hash & (table.length() - 1);
+          ReferenceEntry<K, V> target = (e == null) ? newEntry(key, hash, table.get(index)) : e;
+          ValueReference<K, V> newValueReference =
+              map.valueStrength.referenceValue(this, target, newValue, weight);
+          loadingValueReference.markSuperseded();
+          if (loadedNewValue && newValue != previousValue) {
+            enqueueNotification(entryKey, hash, previousValue, 0, RemovalCause.REPLACED);
+          }
+          ++modCount;
+          setValueWithReference(target, newValue, weight, newValueReference, now);
+          if (e == null) {
+            table.set(index, target);
+          }
+          this.count = newCount; // write-volatile
+          evictEntries(target);
         }
-        int oldWeight = loadingValueReference.getWeight();
-        enqueueNotification(entryKey, hash, entryValue, oldWeight, RemovalCause.REPLACED);
-        if (loadedNewValue && newValue != previousValue) {
-          enqueueNotification(entryKey, hash, previousValue, 0, RemovalCause.REPLACED);
-        }
-        ++modCount;
-        setValue(e, key, newValue, now);
-        evictEntries(e);
         if (!loadedNewValue || newValue != previousValue) {
           statsCounter.recordLoadSuccess(stopwatch.elapsed(NANOSECONDS));
         }
-        return;
-      }
-      int newCount = this.count + 1;
-      if (newCount > this.threshold) { // ensure capacity
-        expand();
-        newCount = this.count + 1;
-        e = getEntry(key, hash);
-      }
-      if (loadedNewValue && newValue != previousValue) {
-        enqueueNotification(entryKey, hash, previousValue, 0, RemovalCause.REPLACED);
-      }
-      ++modCount;
-      if (e == null) {
-        AtomicReferenceArray<ReferenceEntry<K, V>> table = this.table;
-        int index = hash & (table.length() - 1);
-        ReferenceEntry<K, V> newEntry = newEntry(key, hash, table.get(index));
-        setValue(newEntry, key, newValue, now);
-        table.set(index, newEntry);
-        this.count = newCount; // write-volatile
-        evictEntries(newEntry);
-      } else {
-        setValue(e, key, newValue, now);
-        this.count = newCount; // write-volatile
-        evictEntries(e);
-      }
-      if (!loadedNewValue || newValue != previousValue) {
-        statsCounter.recordLoadSuccess(stopwatch.elapsed(NANOSECONDS));
       }
     }
 
@@ -2816,9 +2838,9 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
           }
         }
 
-        ++modCount;
         LoadingValueReference<K, V> loadingValueReference = new LoadingValueReference<>();
         e = newEntry(key, hash, first);
+        ++modCount;
         e.setValueReference(loadingValueReference);
         table.set(index, e);
         return loadingValueReference;
@@ -3207,18 +3229,7 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
             V entryValue = valueReference.get();
 
             if (entryValue == null) {
-              ++modCount;
-              int newCount;
-              if (valueReference.isActive()) {
-                enqueueNotification(
-                    key, hash, entryValue, valueReference.getWeight(), RemovalCause.COLLECTED);
-                setValue(e, key, value, now);
-                newCount = this.count; // count remains unchanged
-              } else {
-                setValue(e, key, value, now);
-                newCount = this.count + 1;
-              }
-              this.count = newCount; // write-volatile
+              replaceEntryLocked(e, key, hash, /* entryValue= */ null, valueReference, value, now);
               if (valueReference instanceof LoadingValueReference) {
                 clobberedLoadingRef = (LoadingValueReference<K, V>) valueReference;
               }
@@ -3240,10 +3251,7 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
               return entryValue;
             } else {
               // clobber existing entry, count remains unchanged
-              ++modCount;
-              enqueueNotification(
-                  key, hash, entryValue, valueReference.getWeight(), RemovalCause.REPLACED);
-              setValue(e, key, value, now);
+              replaceLiveEntryLocked(e, key, hash, entryValue, valueReference, value, now);
               if (valueReference instanceof LoadingValueReference) {
                 clobberedLoadingRef = (LoadingValueReference<K, V>) valueReference;
               }
@@ -3254,11 +3262,8 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
         }
 
         // Create a new entry.
-        ++modCount;
-        ReferenceEntry<K, V> newEntry = newEntry(key, hash, first);
-        setValue(newEntry, key, value, now);
-        table.set(index, newEntry);
-        this.count++; // write-volatile
+        ReferenceEntry<K, V> newEntry =
+            insertNewEntryLocked(table, index, first, key, hash, value, now);
         if (expiredLoadingRef != null) {
           expiredLoadingRef.notifyNewValue(value);
           if (expiredLoadingRef instanceof LoadingValueReference) {
@@ -3274,6 +3279,70 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
         }
         postWriteCleanup();
       }
+    }
+
+    @GuardedBy("this")
+    private void replaceEntryLocked(
+        ReferenceEntry<K, V> entry,
+        K key,
+        int hash,
+        @Nullable V entryValue,
+        ValueReference<K, V> valueReference,
+        V newValue,
+        long now) {
+      // Weigh and allocate the value reference before mutating modCount or totalWeight so a
+      // throwing weigher or reference allocation leaves entry intact.
+      int weight = weighValue(key, newValue);
+      ValueReference<K, V> newValueReference =
+          map.valueStrength.referenceValue(this, entry, newValue, weight);
+      ++modCount;
+      int newCount = this.count;
+      if (valueReference.isActive()) {
+        RemovalCause cause = (entryValue == null) ? RemovalCause.COLLECTED : RemovalCause.REPLACED;
+        enqueueNotification(key, hash, entryValue, valueReference.getWeight(), cause);
+      } else {
+        newCount++;
+      }
+      setValueWithReference(entry, newValue, weight, newValueReference, now);
+      this.count = newCount; // write-volatile
+    }
+
+    @GuardedBy("this")
+    private void replaceLiveEntryLocked(
+        ReferenceEntry<K, V> entry,
+        K key,
+        int hash,
+        V oldValue,
+        ValueReference<K, V> oldValueReference,
+        V newValue,
+        long now) {
+      int weight = weighValue(key, newValue);
+      ValueReference<K, V> newValueReference =
+          map.valueStrength.referenceValue(this, entry, newValue, weight);
+      ++modCount;
+      enqueueNotification(
+          key, hash, oldValue, oldValueReference.getWeight(), RemovalCause.REPLACED);
+      setValueWithReference(entry, newValue, weight, newValueReference, now);
+    }
+
+    @GuardedBy("this")
+    private ReferenceEntry<K, V> insertNewEntryLocked(
+        AtomicReferenceArray<ReferenceEntry<K, V>> table,
+        int index,
+        @Nullable ReferenceEntry<K, V> first,
+        K key,
+        int hash,
+        V value,
+        long now) {
+      int weight = weighValue(key, value);
+      ReferenceEntry<K, V> newEntry = newEntry(key, hash, first);
+      ValueReference<K, V> newValueReference =
+          map.valueStrength.referenceValue(this, newEntry, value, weight);
+      ++modCount;
+      setValueWithReference(newEntry, value, weight, newValueReference, now);
+      table.set(index, newEntry);
+      this.count++; // write-volatile
+      return newEntry;
     }
 
     @GuardedBy("this")
@@ -3415,10 +3484,7 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
             }
 
             if (map.valueEquivalence.equivalent(oldValue, entryValue)) {
-              ++modCount;
-              enqueueNotification(
-                  key, hash, entryValue, valueReference.getWeight(), RemovalCause.REPLACED);
-              setValue(e, key, newValue, now);
+              replaceLiveEntryLocked(e, key, hash, entryValue, valueReference, newValue, now);
               if (valueReference instanceof LoadingValueReference) {
                 clobberedLoadingRef = (LoadingValueReference<K, V>) valueReference;
               }
@@ -3488,10 +3554,7 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
               return null;
             }
 
-            ++modCount;
-            enqueueNotification(
-                key, hash, entryValue, valueReference.getWeight(), RemovalCause.REPLACED);
-            setValue(e, key, newValue, now);
+            replaceLiveEntryLocked(e, key, hash, entryValue, valueReference, newValue, now);
             if (valueReference instanceof LoadingValueReference) {
               clobberedLoadingRef = (LoadingValueReference<K, V>) valueReference;
             }
@@ -3638,10 +3701,8 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
         long now = map.ticker.read();
         preWriteCleanup(now);
 
-        int newCount = this.count + 1;
-        if (newCount > this.threshold) { // ensure capacity
+        if (this.count + 1 > this.threshold) { // ensure capacity
           expand();
-          newCount = this.count + 1;
         }
 
         AtomicReferenceArray<ReferenceEntry<K, V>> table = this.table;
@@ -3659,8 +3720,7 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
             // perform a putIfAbsent
             if (oldValueReference == valueReference
                 || (entryValue == null && valueReference != UNSET)) {
-              replaceLoadedEntryLocked(
-                  e, key, hash, newValue, valueReference, entryValue, newCount, now);
+              replaceEntryLocked(e, key, hash, entryValue, valueReference, newValue, now);
               completed = true;
               if (valueReference != oldValueReference
                   && valueReference instanceof LoadingValueReference) {
@@ -3678,7 +3738,7 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
         }
 
         ReferenceEntry<K, V> newEntry =
-            insertLoadedEntryLocked(key, hash, first, index, newValue, newCount, now);
+            insertNewEntryLocked(table, index, first, key, hash, newValue, now);
         completed = true;
         evictEntries(newEntry);
         return true;
@@ -3700,49 +3760,6 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
         }
         postWriteCleanup();
       }
-    }
-
-    @GuardedBy("this")
-    private void replaceLoadedEntryLocked(
-        ReferenceEntry<K, V> entry,
-        K key,
-        int hash,
-        V newValue,
-        ValueReference<K, V> valueReference,
-        @Nullable V entryValue,
-        int newCount,
-        long now) {
-      int weight = weighValue(key, newValue);
-      ValueReference<K, V> newValueReference =
-          map.valueStrength.referenceValue(this, entry, newValue, weight);
-      ++modCount;
-      if (valueReference.isActive()) {
-        RemovalCause cause = (entryValue == null) ? RemovalCause.COLLECTED : RemovalCause.REPLACED;
-        enqueueNotification(key, hash, entryValue, valueReference.getWeight(), cause);
-        newCount--;
-      }
-      setValueWithReference(entry, newValue, weight, newValueReference, now);
-      this.count = newCount; // write-volatile
-    }
-
-    @GuardedBy("this")
-    private ReferenceEntry<K, V> insertLoadedEntryLocked(
-        K key,
-        int hash,
-        @Nullable ReferenceEntry<K, V> first,
-        int index,
-        V newValue,
-        int newCount,
-        long now) {
-      int weight = weighValue(key, newValue);
-      ReferenceEntry<K, V> newEntry = newEntry(key, hash, first);
-      ValueReference<K, V> newValueReference =
-          map.valueStrength.referenceValue(this, newEntry, newValue, weight);
-      ++modCount;
-      setValueWithReference(newEntry, newValue, weight, newValueReference, now);
-      table.set(index, newEntry);
-      this.count = newCount; // write-volatile
-      return newEntry;
     }
 
     void clear() {
@@ -4062,9 +4079,11 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
     final Stopwatch stopwatch = Stopwatch.createUnstarted();
 
     /**
-     * Guarded by the owning segment lock. Set when {@link Segment#compute} has already observed
-     * this load's outcome and updated or removed the entry, so {@link Segment#storeLoadedValue} and
-     * {@link Segment#removeLoadingValue} become no-ops and do not resurrect the entry.
+     * Guarded by the owning segment lock. Set only after {@link Segment#compute} has run its
+     * remapping function and (when storing a new value) {@link Segment#weighValue} and
+     * entry/value-reference allocation without throwing, right before updating or removing the
+     * entry, so {@link Segment#storeLoadedValue} and {@link Segment#removeLoadingValue} become
+     * no-ops and do not resurrect the entry.
      */
     private boolean superseded;
 

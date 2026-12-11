@@ -1974,7 +1974,13 @@ public class LocalCacheTest extends TestCase {
         new Thread(() -> {
           segment.lock();
           try {
-            segment.setValue(entry, key, value, map.ticker.read());
+            int weight = segment.weighValue(key, value);
+            segment.setValueWithReference(
+                entry,
+                value,
+                weight,
+                map.newValueReference(entry, value, weight),
+                map.ticker.read());
             segment.table.set(index, entry);
             tableSet.countDown();
             assertThat(allowCountIncrement.await(5, SECONDS)).isTrue();

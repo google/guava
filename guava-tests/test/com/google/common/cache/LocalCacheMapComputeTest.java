@@ -16,8 +16,22 @@
 
 package com.google.common.cache;
 
+import static com.google.common.cache.CacheTesting.assertSegmentConsistent;
+import static com.google.common.cache.CacheTesting.assertSegmentTotalWeight;
+import static com.google.common.cache.CacheTesting.awaitSegmentLocked;
+import static com.google.common.cache.CacheTesting.awaitWaiting;
+import static com.google.common.cache.CacheTesting.createRefreshableWeightedCache;
+import static com.google.common.cache.CacheTesting.expireEntryWhileKeepingHeadLive;
+import static com.google.common.cache.CacheTesting.singleSegment;
+import static com.google.common.cache.TestingRemovalListeners.queuingRemovalListener;
+import static com.google.common.cache.TestingWeighers.constantWeigher;
+import static com.google.common.cache.TestingWeighers.countingWeigher;
+import static com.google.common.cache.TestingWeighers.negativeOrWeightedWeigher;
+import static com.google.common.cache.TestingWeighers.throwingOrMappedWeigher;
+import static com.google.common.cache.TestingWeighers.throwingOrWeightedWeigher;
 import static com.google.common.collect.Maps.immutableEntry;
 import static com.google.common.truth.Truth.assertThat;
+import static com.google.common.truth.Truth.assertWithMessage;
 import static java.util.concurrent.TimeUnit.MILLISECONDS;
 import static java.util.concurrent.TimeUnit.NANOSECONDS;
 import static java.util.concurrent.TimeUnit.SECONDS;
@@ -25,27 +39,31 @@ import static org.junit.Assert.assertThrows;
 
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
+import com.google.common.cache.LocalCache.LoadingValueReference;
 import com.google.common.cache.LocalCache.LocalManualCache;
 import com.google.common.cache.LocalCache.Segment;
-import com.google.common.cache.LocalCache.ValueReference;
+import com.google.common.cache.TestingRemovalListeners.QueuingRemovalListener;
+import com.google.common.collect.ImmutableMap;
 import com.google.common.testing.FakeTicker;
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.SettableFuture;
 import com.google.common.util.concurrent.UncheckedExecutionException;
+import com.google.common.util.concurrent.Uninterruptibles;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Queue;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.concurrent.atomic.AtomicReferenceArray;
 import java.util.function.BiFunction;
 import java.util.function.IntConsumer;
 import java.util.stream.IntStream;
@@ -1417,73 +1435,988 @@ public class LocalCacheMapComputeTest extends TestCase {
     assertSegmentConsistent(localCache);
   }
 
-  private static void awaitWaiting(Thread thread) throws InterruptedException {
-    long deadline = System.nanoTime() + SECONDS.toNanos(5);
-    while (thread.getState() != Thread.State.WAITING) {
-      assertThat(thread.isAlive()).isTrue();
-      assertThat(System.nanoTime()).isLessThan(deadline);
-      Thread.sleep(1);
-    }
+  public void testCompute_liveReplacement_weigherThrows_preservesStateAndWeight() {
+    QueuingRemovalListener<String, String> listener = queuingRemovalListener();
+    Cache<String, String> localCache =
+        createWeightedCache(throwingOrWeightedWeigher("bad", 5), listener);
+    Segment<String, String> segment = singleSegment(localCache);
+
+    localCache.put("k", "v1");
+    int modCountBefore = segment.modCount;
+    long loadSuccessBefore = localCache.stats().loadSuccessCount();
+
+    ConcurrentMap<String, String> map = localCache.asMap();
+    IllegalArgumentException thrown =
+        assertThrows(IllegalArgumentException.class, () -> map.compute("k", (k, old) -> "bad"));
+    assertThat(thrown).hasMessageThat().isEqualTo("weigh failed");
+
+    assertThat(localCache.getIfPresent("k")).isEqualTo("v1");
+    assertThat(segment.count).isEqualTo(1);
+    assertThat(segment.modCount).isEqualTo(modCountBefore);
+    assertThat(localCache.stats().loadSuccessCount()).isEqualTo(loadSuccessBefore);
+    assertSegmentTotalWeight(segment, 5);
+    assertThat(listener).isEmpty();
+    assertSegmentConsistent(localCache);
+    CacheTesting.checkValidState(localCache);
   }
 
-  private static void assertSegmentTotalWeight(Segment<?, ?> segment, long expectedWeight) {
-    segment.lock();
+  public void testCompute_liveReplacement_negativeWeight_preservesStateAndWeight() {
+    QueuingRemovalListener<String, String> listener = queuingRemovalListener();
+    Cache<String, String> localCache =
+        createWeightedCache(negativeOrWeightedWeigher("neg", 5), listener);
+    Segment<String, String> segment = singleSegment(localCache);
+
+    localCache.put("k", "v1");
+    int modCountBefore = segment.modCount;
+    long loadSuccessBefore = localCache.stats().loadSuccessCount();
+
+    ConcurrentMap<String, String> map = localCache.asMap();
+    IllegalStateException thrown =
+        assertThrows(IllegalStateException.class, () -> map.compute("k", (k, old) -> "neg"));
+    assertThat(thrown).hasMessageThat().contains("non-negative");
+
+    assertThat(localCache.getIfPresent("k")).isEqualTo("v1");
+    assertThat(segment.count).isEqualTo(1);
+    assertThat(segment.modCount).isEqualTo(modCountBefore);
+    assertThat(localCache.stats().loadSuccessCount()).isEqualTo(loadSuccessBefore);
+    assertSegmentTotalWeight(segment, 5);
+    assertThat(listener).isEmpty();
+    assertSegmentConsistent(localCache);
+    CacheTesting.checkValidState(localCache);
+  }
+
+  public void testComputeIfPresent_liveReplacement_weigherThrows_preservesStateAndWeight() {
+    QueuingRemovalListener<String, String> listener = queuingRemovalListener();
+    Cache<String, String> localCache =
+        createWeightedCache(throwingOrWeightedWeigher("bad", 5), listener);
+    Segment<String, String> segment = singleSegment(localCache);
+
+    localCache.put("k", "v1");
+    int modCountBefore = segment.modCount;
+    long loadSuccessBefore = localCache.stats().loadSuccessCount();
+
+    ConcurrentMap<String, String> map = localCache.asMap();
+    IllegalArgumentException thrown =
+        assertThrows(
+            IllegalArgumentException.class, () -> map.computeIfPresent("k", (k, old) -> "bad"));
+    assertThat(thrown).hasMessageThat().isEqualTo("weigh failed");
+
+    assertThat(localCache.getIfPresent("k")).isEqualTo("v1");
+    assertThat(segment.count).isEqualTo(1);
+    assertThat(segment.modCount).isEqualTo(modCountBefore);
+    assertThat(localCache.stats().loadSuccessCount()).isEqualTo(loadSuccessBefore);
+    assertSegmentTotalWeight(segment, 5);
+    assertThat(listener).isEmpty();
+    assertSegmentConsistent(localCache);
+    CacheTesting.checkValidState(localCache);
+  }
+
+  public void testMerge_liveReplacement_weigherThrows_preservesStateAndWeight() {
+    QueuingRemovalListener<String, String> listener = queuingRemovalListener();
+    Cache<String, String> localCache =
+        createWeightedCache(throwingOrWeightedWeigher("bad", 5), listener);
+    Segment<String, String> segment = singleSegment(localCache);
+
+    localCache.put("k", "v1");
+    int modCountBefore = segment.modCount;
+    long loadSuccessBefore = localCache.stats().loadSuccessCount();
+
+    ConcurrentMap<String, String> map = localCache.asMap();
+    IllegalArgumentException thrown =
+        assertThrows(
+            IllegalArgumentException.class, () -> map.merge("k", "v2", (oldVal, newVal) -> "bad"));
+    assertThat(thrown).hasMessageThat().isEqualTo("weigh failed");
+
+    assertThat(localCache.getIfPresent("k")).isEqualTo("v1");
+    assertThat(segment.count).isEqualTo(1);
+    assertThat(segment.modCount).isEqualTo(modCountBefore);
+    assertThat(localCache.stats().loadSuccessCount()).isEqualTo(loadSuccessBefore);
+    assertSegmentTotalWeight(segment, 5);
+    assertThat(listener).isEmpty();
+    assertSegmentConsistent(localCache);
+    CacheTesting.checkValidState(localCache);
+  }
+
+  public void testCompute_absentKey_weigherThrows_leavesCacheEmpty() {
+    QueuingRemovalListener<String, String> listener = queuingRemovalListener();
+    Cache<String, String> localCache =
+        createWeightedCache(throwingOrWeightedWeigher("bad", 5), listener);
+    Segment<String, String> segment = singleSegment(localCache);
+    int modCountBefore = segment.modCount;
+
+    ConcurrentMap<String, String> map = localCache.asMap();
+    IllegalArgumentException thrown =
+        assertThrows(IllegalArgumentException.class, () -> map.compute("k", (k, old) -> "bad"));
+    assertThat(thrown).hasMessageThat().isEqualTo("weigh failed");
+
+    assertThat(localCache.getIfPresent("k")).isNull();
+    assertThat(segment.count).isEqualTo(0);
+    assertThat(segment.modCount).isEqualTo(modCountBefore);
+    assertThat(localCache.stats().loadSuccessCount()).isEqualTo(0);
+    assertSegmentTotalWeight(segment, 0);
+    assertThat(listener).isEmpty();
+    assertSegmentConsistent(localCache);
+    CacheTesting.checkValidState(localCache);
+  }
+
+  public void testCompute_absentKey_negativeWeight_leavesCacheEmpty() {
+    QueuingRemovalListener<String, String> listener = queuingRemovalListener();
+    Cache<String, String> localCache =
+        createWeightedCache(negativeOrWeightedWeigher("neg", 5), listener);
+    Segment<String, String> segment = singleSegment(localCache);
+    int modCountBefore = segment.modCount;
+
+    ConcurrentMap<String, String> map = localCache.asMap();
+    IllegalStateException thrown =
+        assertThrows(IllegalStateException.class, () -> map.compute("k", (k, old) -> "neg"));
+    assertThat(thrown).hasMessageThat().contains("non-negative");
+
+    assertThat(localCache.getIfPresent("k")).isNull();
+    assertThat(segment.count).isEqualTo(0);
+    assertThat(segment.modCount).isEqualTo(modCountBefore);
+    assertThat(localCache.stats().loadSuccessCount()).isEqualTo(0);
+    assertSegmentTotalWeight(segment, 0);
+    assertThat(listener).isEmpty();
+    assertSegmentConsistent(localCache);
+    CacheTesting.checkValidState(localCache);
+  }
+
+  public void testCompute_absentKeyAtExpandThreshold_weigherThrows_doesNotExpandOrMutate() {
+    QueuingRemovalListener<String, String> listener = queuingRemovalListener();
+    Cache<String, String> localCache =
+        CacheBuilder.newBuilder()
+            .concurrencyLevel(1)
+            .initialCapacity(4)
+            .maximumWeight(100)
+            .recordStats()
+            .weigher(throwingOrWeightedWeigher("bad", 2))
+            .removalListener(listener)
+            .build();
+    Segment<String, String> segment = singleSegment(localCache);
+
+    int filler = 0;
+    while (segment.count < segment.threshold) {
+      localCache.put("filler-" + filler++, "v");
+    }
+    int tableLenBefore = segment.table.length();
+    int modCountBefore = segment.modCount;
+    long expectedWeight = 2L * filler;
+
+    ConcurrentMap<String, String> map = localCache.asMap();
+    IllegalArgumentException thrown =
+        assertThrows(
+            IllegalArgumentException.class, () -> map.compute("trigger-expand", (k, old) -> "bad"));
+    assertThat(thrown).hasMessageThat().isEqualTo("weigh failed");
+
+    assertThat(segment.table.length()).isEqualTo(tableLenBefore);
+    assertThat(segment.count).isEqualTo(filler);
+    assertThat(segment.modCount).isEqualTo(modCountBefore);
+    assertThat(localCache.stats().loadSuccessCount()).isEqualTo(0);
+    assertSegmentTotalWeight(segment, expectedWeight);
+    assertThat(listener).isEmpty();
+    assertSegmentConsistent(localCache);
+    CacheTesting.checkValidState(localCache);
+  }
+
+  public void testCompute_unchangedIdentityValue_doesNotInvokeWeigher() {
+    AtomicInteger weighCalls = new AtomicInteger();
+    QueuingRemovalListener<String, String> listener = queuingRemovalListener();
+    Cache<String, String> localCache =
+        createWeightedCache(countingWeigher(weighCalls, 5), listener);
+    Segment<String, String> segment = singleSegment(localCache);
+
+    localCache.put("k", "v1");
+    weighCalls.set(0);
+    int modCountBefore = segment.modCount;
+
+    assertThat(localCache.asMap().compute("k", (k, old) -> old)).isEqualTo("v1");
+    assertThat(weighCalls.get()).isEqualTo(0);
+    assertThat(segment.modCount).isEqualTo(modCountBefore);
+    assertSegmentTotalWeight(segment, 5);
+    assertThat(listener).isEmpty();
+    assertSegmentConsistent(localCache);
+  }
+
+  public void testComputeIfAbsent_liveEntryHit_doesNotInvokeWeigher() {
+    AtomicInteger weighCalls = new AtomicInteger();
+    QueuingRemovalListener<String, String> listener = queuingRemovalListener();
+    Cache<String, String> localCache =
+        createWeightedCache(countingWeigher(weighCalls, 5), listener);
+    Segment<String, String> segment = singleSegment(localCache);
+
+    localCache.put("k", "v1");
+    weighCalls.set(0);
+    int modCountBefore = segment.modCount;
+
+    assertThat(localCache.asMap().computeIfAbsent("k", k -> "v2")).isEqualTo("v1");
+    assertThat(weighCalls.get()).isEqualTo(0);
+    assertThat(segment.modCount).isEqualTo(modCountBefore);
+    assertSegmentTotalWeight(segment, 5);
+    assertThat(listener).isEmpty();
+    assertSegmentConsistent(localCache);
+  }
+
+  public void testCompute_returningNullRemovesEntry_doesNotInvokeWeigher() {
+    AtomicInteger weighCalls = new AtomicInteger();
+    QueuingRemovalListener<String, String> listener = queuingRemovalListener();
+    Cache<String, String> localCache =
+        createWeightedCache(countingWeigher(weighCalls, 5), listener);
+    Segment<String, String> segment = singleSegment(localCache);
+
+    localCache.put("k", "v1");
+    weighCalls.set(0);
+
+    assertThat(localCache.asMap().compute("k", (k, old) -> null)).isNull();
+    assertThat(weighCalls.get()).isEqualTo(0);
+    assertSegmentTotalWeight(segment, 0);
+    RemovalNotification<String, String> removed = listener.poll();
+    assertThat(removed.getKey()).isEqualTo("k");
+    assertThat(removed.getValue()).isEqualTo("v1");
+    assertThat(removed.getCause()).isEqualTo(RemovalCause.EXPLICIT);
+    assertThat(listener).isEmpty();
+    assertSegmentConsistent(localCache);
+  }
+
+  public void
+      testCompute_duringInitialLoadSucceeds_weigherThrowsForComputed_loaderStoresAndWaiterUnblocks()
+          throws Exception {
+    QueuingRemovalListener<String, String> listener = queuingRemovalListener();
+    Cache<String, String> localCache =
+        createWeightedCache(throwingOrWeightedWeigher("bad", 4), listener);
+    Segment<String, String> segment = singleSegment(localCache);
+
+    CountDownLatch loadStarted = new CountDownLatch(1);
+    CountDownLatch allowLoadReturn = new CountDownLatch(1);
+    AsyncCall<String> loadCall =
+        AsyncCall.create(
+            "load",
+            () ->
+                localCache.get(
+                    "k",
+                    () -> {
+                      loadStarted.countDown();
+                      allowLoadReturn.await();
+                      return "v1";
+                    }));
+    AsyncCall<String> waiterCall =
+        AsyncCall.create("waiter", () -> localCache.get("k", () -> "unexpected"));
+    AsyncCall<String> computeCall =
+        AsyncCall.create("compute", () -> localCache.asMap().compute("k", (k, old) -> "bad"));
+
     try {
-      assertThat(segment.totalWeight).isEqualTo(expectedWeight);
+      loadCall.start();
+      assertWithMessage("timed out waiting for load to start")
+          .that(loadStarted.await(5, SECONDS))
+          .isTrue();
+
+      waiterCall.start();
+      awaitWaiting(waiterCall.thread);
+
+      computeCall.start();
+      awaitSegmentLocked(segment);
+
+      allowLoadReturn.countDown();
+      computeCall.awaitDone();
+      loadCall.awaitDone();
+      waiterCall.awaitDone();
     } finally {
-      segment.unlock();
+      allowLoadReturn.countDown();
+      loadCall.joinUninterruptibly();
+      waiterCall.joinUninterruptibly();
+      computeCall.joinUninterruptibly();
     }
+
+    assertThat(loadCall.error.get()).isNull();
+    assertThat(waiterCall.error.get()).isNull();
+    assertThat(computeCall.error.get()).isInstanceOf(IllegalArgumentException.class);
+    assertThat(computeCall.error.get()).hasMessageThat().isEqualTo("weigh failed");
+    assertThat(loadCall.result.get()).isEqualTo("v1");
+    assertThat(waiterCall.result.get()).isEqualTo("v1");
+    assertThat(localCache.getIfPresent("k")).isEqualTo("v1");
+    assertThat(listener).isEmpty();
+    assertSegmentTotalWeight(segment, 4);
+    assertSegmentConsistent(localCache);
+    CacheTesting.checkValidState(localCache);
   }
 
-  private static <K, V> Segment<K, V> singleSegment(Cache<K, V> cache) {
-    LocalCache<K, V> localCache = ((LocalManualCache<K, V>) cache).localCache;
-    assertThat(localCache.segments).hasLength(1);
-    return localCache.segments[0];
-  }
+  public void
+      testCompute_duringInitialLoadSucceeds_negativeWeightForComputed_loaderStoresAndWaiterUnblocks()
+          throws Exception {
+    QueuingRemovalListener<String, String> listener = queuingRemovalListener();
+    Cache<String, String> localCache =
+        createWeightedCache(negativeOrWeightedWeigher("neg", 4), listener);
+    Segment<String, String> segment = singleSegment(localCache);
 
-  private static void awaitSegmentLocked(Segment<?, ?> segment) throws InterruptedException {
-    long deadline = System.nanoTime() + SECONDS.toNanos(5);
-    while (!segment.isLocked()) {
-      assertThat(System.nanoTime()).isLessThan(deadline);
-      Thread.sleep(1);
+    CountDownLatch loadStarted = new CountDownLatch(1);
+    CountDownLatch allowLoadReturn = new CountDownLatch(1);
+    AsyncCall<String> loadCall =
+        AsyncCall.create(
+            "load",
+            () ->
+                localCache.get(
+                    "k",
+                    () -> {
+                      loadStarted.countDown();
+                      allowLoadReturn.await();
+                      return "v1";
+                    }));
+    AsyncCall<String> waiterCall =
+        AsyncCall.create("waiter", () -> localCache.get("k", () -> "unexpected"));
+    AsyncCall<String> computeCall =
+        AsyncCall.create("compute", () -> localCache.asMap().compute("k", (k, old) -> "neg"));
+
+    try {
+      loadCall.start();
+      assertWithMessage("timed out waiting for load to start")
+          .that(loadStarted.await(5, SECONDS))
+          .isTrue();
+
+      waiterCall.start();
+      awaitWaiting(waiterCall.thread);
+
+      computeCall.start();
+      awaitSegmentLocked(segment);
+
+      allowLoadReturn.countDown();
+      computeCall.awaitDone();
+      loadCall.awaitDone();
+      waiterCall.awaitDone();
+    } finally {
+      allowLoadReturn.countDown();
+      loadCall.joinUninterruptibly();
+      waiterCall.joinUninterruptibly();
+      computeCall.joinUninterruptibly();
     }
+
+    assertThat(loadCall.error.get()).isNull();
+    assertThat(waiterCall.error.get()).isNull();
+    assertThat(computeCall.error.get()).isInstanceOf(IllegalStateException.class);
+    assertThat(computeCall.error.get()).hasMessageThat().contains("non-negative");
+    assertThat(loadCall.result.get()).isEqualTo("v1");
+    assertThat(waiterCall.result.get()).isEqualTo("v1");
+    assertThat(localCache.getIfPresent("k")).isEqualTo("v1");
+    assertThat(listener).isEmpty();
+    assertSegmentTotalWeight(segment, 4);
+    assertSegmentConsistent(localCache);
+    CacheTesting.checkValidState(localCache);
   }
 
-  @SuppressWarnings("GuardedBy")
-  private static <K, V> void assertSegmentConsistent(Cache<K, V> cache) {
-    LocalCache<K, V> localCache = ((LocalManualCache<K, V>) cache).localCache;
-    for (Segment<K, V> segment : localCache.segments) {
-      segment.lock();
-      try {
-        AtomicReferenceArray<ReferenceEntry<K, V>> table = segment.table;
-        int tableEntries = 0;
-        long tableWeight = 0;
-        for (int i = 0; i < table.length(); i++) {
-          for (ReferenceEntry<K, V> e = table.get(i); e != null; e = e.getNext()) {
-            ValueReference<K, V> valueRef = e.getValueReference();
-            assertThat(valueRef.isLoading()).isFalse();
-            assertThat(valueRef.isActive()).isTrue();
-            tableEntries++;
-            tableWeight += valueRef.getWeight();
-            if (localCache.usesAccessQueue()) {
-              assertThat(segment.accessQueue.contains(e)).isTrue();
-            }
-            if (localCache.usesWriteQueue()) {
-              assertThat(segment.writeQueue.contains(e)).isTrue();
-            }
-          }
-        }
-        assertThat(segment.count).isEqualTo(tableEntries);
-        assertThat(segment.totalWeight).isEqualTo(tableWeight);
-        if (localCache.usesAccessQueue()) {
-          assertThat(segment.accessQueue).hasSize(tableEntries);
-        }
-        if (localCache.usesWriteQueue()) {
-          assertThat(segment.writeQueue).hasSize(tableEntries);
-        }
-      } finally {
-        segment.unlock();
-      }
+  public void
+      testCompute_duringInitialLoadSucceeds_weigherThrowsForBoth_loaderCleansUpAndWaiterFails()
+          throws Exception {
+    QueuingRemovalListener<String, String> listener = queuingRemovalListener();
+    Cache<String, String> localCache =
+        createWeightedCache(
+            (String k, String v) -> {
+              throw new IllegalArgumentException("weigh failed for " + v);
+            },
+            listener);
+    Segment<String, String> segment = singleSegment(localCache);
+    int modCountBefore = segment.modCount;
+
+    CountDownLatch loadStarted = new CountDownLatch(1);
+    CountDownLatch allowLoadReturn = new CountDownLatch(1);
+    AsyncCall<String> loadCall =
+        AsyncCall.create(
+            "load",
+            () ->
+                localCache.get(
+                    "k",
+                    () -> {
+                      loadStarted.countDown();
+                      allowLoadReturn.await();
+                      return "v1";
+                    }));
+    AsyncCall<String> waiterCall =
+        AsyncCall.create("waiter", () -> localCache.get("k", () -> "unexpected"));
+    AsyncCall<String> computeCall =
+        AsyncCall.create("compute", () -> localCache.asMap().compute("k", (k, old) -> "v2"));
+
+    try {
+      loadCall.start();
+      assertWithMessage("timed out waiting for load to start")
+          .that(loadStarted.await(5, SECONDS))
+          .isTrue();
+
+      waiterCall.start();
+      awaitWaiting(waiterCall.thread);
+
+      computeCall.start();
+      awaitSegmentLocked(segment);
+
+      allowLoadReturn.countDown();
+      computeCall.awaitDone();
+      loadCall.awaitDone();
+      waiterCall.awaitDone();
+    } finally {
+      allowLoadReturn.countDown();
+      loadCall.joinUninterruptibly();
+      waiterCall.joinUninterruptibly();
+      computeCall.joinUninterruptibly();
+    }
+
+    assertThat(computeCall.error.get()).isInstanceOf(IllegalArgumentException.class);
+    assertThat(computeCall.error.get()).hasMessageThat().isEqualTo("weigh failed for v2");
+    assertThat(loadCall.error.get()).isInstanceOf(IllegalArgumentException.class);
+    assertThat(loadCall.error.get()).hasMessageThat().isEqualTo("weigh failed for v1");
+    assertThat(waiterCall.error.get()).isInstanceOf(UncheckedExecutionException.class);
+    assertThat(waiterCall.error.get()).hasCauseThat().isInstanceOf(IllegalArgumentException.class);
+    assertThat(localCache.getIfPresent("k")).isNull();
+    assertThat(segment.modCount).isEqualTo(modCountBefore);
+    assertThat(listener).isEmpty();
+    assertSegmentTotalWeight(segment, 0);
+    assertSegmentConsistent(localCache);
+    CacheTesting.checkValidState(localCache);
+  }
+
+  public void testCompute_duringInitialLoadFails_weigherThrowsForComputed_loaderCleansUp()
+      throws Exception {
+    QueuingRemovalListener<String, String> listener = queuingRemovalListener();
+    Cache<String, String> localCache =
+        createWeightedCache(throwingOrWeightedWeigher("bad", 4), listener);
+    Segment<String, String> segment = singleSegment(localCache);
+    int modCountBefore = segment.modCount;
+
+    CountDownLatch loadStarted = new CountDownLatch(1);
+    CountDownLatch allowLoadFail = new CountDownLatch(1);
+    AsyncCall<String> loadCall =
+        AsyncCall.create(
+            "load",
+            () ->
+                localCache.get(
+                    "k",
+                    () -> {
+                      loadStarted.countDown();
+                      allowLoadFail.await();
+                      throw new IOException("load failed");
+                    }));
+    AsyncCall<String> waiterCall =
+        AsyncCall.create("waiter", () -> localCache.get("k", () -> "unexpected"));
+    AtomicReference<String> observedOld = new AtomicReference<>("unset");
+    AsyncCall<String> computeCall =
+        AsyncCall.create(
+            "compute",
+            () ->
+                localCache
+                    .asMap()
+                    .compute(
+                        "k",
+                        (k, old) -> {
+                          observedOld.set(old);
+                          return "bad";
+                        }));
+
+    try {
+      loadCall.start();
+      assertWithMessage("timed out waiting for load to start")
+          .that(loadStarted.await(5, SECONDS))
+          .isTrue();
+
+      waiterCall.start();
+      awaitWaiting(waiterCall.thread);
+
+      computeCall.start();
+      awaitSegmentLocked(segment);
+
+      allowLoadFail.countDown();
+      computeCall.awaitDone();
+      loadCall.awaitDone();
+      waiterCall.awaitDone();
+    } finally {
+      allowLoadFail.countDown();
+      loadCall.joinUninterruptibly();
+      waiterCall.joinUninterruptibly();
+      computeCall.joinUninterruptibly();
+    }
+
+    assertThat(observedOld.get()).isNull();
+    assertThat(computeCall.error.get()).isInstanceOf(IllegalArgumentException.class);
+    assertThat(computeCall.error.get()).hasMessageThat().isEqualTo("weigh failed");
+    assertThat(loadCall.error.get()).isInstanceOf(ExecutionException.class);
+    assertThat(loadCall.error.get()).hasCauseThat().isInstanceOf(IOException.class);
+    assertThat(waiterCall.error.get()).isInstanceOf(ExecutionException.class);
+    assertThat(waiterCall.error.get()).hasCauseThat().isInstanceOf(IOException.class);
+    assertThat(localCache.getIfPresent("k")).isNull();
+    assertThat(segment.modCount).isEqualTo(modCountBefore);
+    assertThat(listener).isEmpty();
+    assertSegmentTotalWeight(segment, 0);
+    assertSegmentConsistent(localCache);
+    CacheTesting.checkValidState(localCache);
+  }
+
+  public void
+      testCompute_duringActiveRefreshSucceeds_weigherThrowsForComputed_refreshStoresReloadedValue()
+          throws Exception {
+    QueuingRemovalListener<String, String> listener = queuingRemovalListener();
+    SettableFuture<String> reloadFuture = SettableFuture.create();
+    LoadingCache<String, String> loadingCache =
+        createRefreshableWeightedCache(
+            listener,
+            reloadFuture,
+            throwingOrMappedWeigher("bad", ImmutableMap.of("v0", 3, "v1", 7), 1));
+    Segment<String, String> segment = singleSegment(loadingCache);
+
+    loadingCache.put("k", "v0");
+    loadingCache.refresh("k");
+
+    AsyncCall<String> computeCall =
+        AsyncCall.create("compute", () -> loadingCache.asMap().compute("k", (k, old) -> "bad"));
+    try {
+      computeCall.start();
+      awaitSegmentLocked(segment);
+      reloadFuture.set("v1");
+      computeCall.awaitDone();
+    } finally {
+      reloadFuture.set("v1");
+      computeCall.joinUninterruptibly();
+    }
+
+    assertThat(computeCall.error.get()).isInstanceOf(IllegalArgumentException.class);
+    assertThat(computeCall.error.get()).hasMessageThat().isEqualTo("weigh failed");
+    assertThat(loadingCache.getIfPresent("k")).isEqualTo("v1");
+    assertSegmentTotalWeight(segment, 7);
+    RemovalNotification<String, String> replaced = listener.poll();
+    assertThat(replaced.getKey()).isEqualTo("k");
+    assertThat(replaced.getValue()).isEqualTo("v0");
+    assertThat(replaced.getCause()).isEqualTo(RemovalCause.REPLACED);
+    assertThat(listener).isEmpty();
+    assertSegmentConsistent(loadingCache);
+    CacheTesting.checkValidState(loadingCache);
+  }
+
+  public void
+      testCompute_duringActiveRefreshSucceeds_negativeWeightForComputed_refreshStoresReloadedValue()
+          throws Exception {
+    QueuingRemovalListener<String, String> listener = queuingRemovalListener();
+    SettableFuture<String> reloadFuture = SettableFuture.create();
+    LoadingCache<String, String> loadingCache =
+        createRefreshableWeightedCache(
+            listener,
+            reloadFuture,
+            (String k, String v) -> {
+              if (v.equals("neg")) {
+                return -1;
+              } else if (v.equals("v0")) {
+                return 3;
+              } else if (v.equals("v1")) {
+                return 7;
+              } else {
+                return 1;
+              }
+            });
+    Segment<String, String> segment = singleSegment(loadingCache);
+
+    loadingCache.put("k", "v0");
+    loadingCache.refresh("k");
+
+    AsyncCall<String> computeCall =
+        AsyncCall.create("compute", () -> loadingCache.asMap().compute("k", (k, old) -> "neg"));
+    try {
+      computeCall.start();
+      awaitSegmentLocked(segment);
+      reloadFuture.set("v1");
+      computeCall.awaitDone();
+    } finally {
+      reloadFuture.set("v1");
+      computeCall.joinUninterruptibly();
+    }
+
+    assertThat(computeCall.error.get()).isInstanceOf(IllegalStateException.class);
+    assertThat(computeCall.error.get()).hasMessageThat().contains("non-negative");
+    assertThat(loadingCache.getIfPresent("k")).isEqualTo("v1");
+    assertSegmentTotalWeight(segment, 7);
+    RemovalNotification<String, String> replaced = listener.poll();
+    assertThat(replaced.getKey()).isEqualTo("k");
+    assertThat(replaced.getValue()).isEqualTo("v0");
+    assertThat(replaced.getCause()).isEqualTo(RemovalCause.REPLACED);
+    assertThat(listener).isEmpty();
+    assertSegmentConsistent(loadingCache);
+    CacheTesting.checkValidState(loadingCache);
+  }
+
+  public void testCompute_duringActiveRefreshSucceeds_weigherThrowsForBoth_refreshUnwrapsOldValue()
+      throws Exception {
+    QueuingRemovalListener<String, String> listener = queuingRemovalListener();
+    SettableFuture<String> reloadFuture = SettableFuture.create();
+    LoadingCache<String, String> loadingCache =
+        createRefreshableWeightedCache(
+            listener,
+            reloadFuture,
+            (String k, String v) -> {
+              if (v.equals("v0")) {
+                return 3;
+              } else {
+                throw new IllegalArgumentException("weigh failed for " + v);
+              }
+            });
+    Segment<String, String> segment = singleSegment(loadingCache);
+
+    loadingCache.put("k", "v0");
+    loadingCache.refresh("k");
+    int modCountBefore = segment.modCount;
+
+    AsyncCall<String> computeCall =
+        AsyncCall.create("compute", () -> loadingCache.asMap().compute("k", (k, old) -> "v2"));
+    try {
+      computeCall.start();
+      awaitSegmentLocked(segment);
+      reloadFuture.set("v1");
+      computeCall.awaitDone();
+    } finally {
+      reloadFuture.set("v1");
+      computeCall.joinUninterruptibly();
+    }
+
+    assertThat(computeCall.error.get()).isInstanceOf(IllegalArgumentException.class);
+    assertThat(computeCall.error.get()).hasMessageThat().isEqualTo("weigh failed for v2");
+    assertThat(loadingCache.getIfPresent("k")).isEqualTo("v0");
+    assertThat(segment.modCount).isEqualTo(modCountBefore);
+    assertThat(listener).isEmpty();
+    assertSegmentTotalWeight(segment, 3);
+    assertSegmentConsistent(loadingCache);
+    CacheTesting.checkValidState(loadingCache);
+  }
+
+  public void testCompute_duringActiveRefreshFails_weigherThrowsForComputed_refreshUnwrapsOldValue()
+      throws Exception {
+    QueuingRemovalListener<String, String> listener = queuingRemovalListener();
+    SettableFuture<String> reloadFuture = SettableFuture.create();
+    LoadingCache<String, String> loadingCache =
+        createRefreshableWeightedCache(listener, reloadFuture, throwingOrWeightedWeigher("bad", 3));
+    Segment<String, String> segment = singleSegment(loadingCache);
+
+    loadingCache.put("k", "v0");
+    loadingCache.refresh("k");
+    int modCountBefore = segment.modCount;
+
+    AtomicReference<String> observedOld = new AtomicReference<>();
+    AsyncCall<String> computeCall =
+        AsyncCall.create(
+            "compute",
+            () ->
+                loadingCache
+                    .asMap()
+                    .compute(
+                        "k",
+                        (k, old) -> {
+                          observedOld.set(old);
+                          return "bad";
+                        }));
+    try {
+      computeCall.start();
+      awaitSegmentLocked(segment);
+      reloadFuture.setException(new IOException("reload failed"));
+      computeCall.awaitDone();
+    } finally {
+      reloadFuture.setException(new IOException("cleanup"));
+      computeCall.joinUninterruptibly();
+    }
+
+    assertThat(observedOld.get()).isEqualTo("v0");
+    assertThat(computeCall.error.get()).isInstanceOf(IllegalArgumentException.class);
+    assertThat(computeCall.error.get()).hasMessageThat().isEqualTo("weigh failed");
+    assertThat(loadingCache.getIfPresent("k")).isEqualTo("v0");
+    assertThat(segment.modCount).isEqualTo(modCountBefore);
+    assertThat(listener).isEmpty();
+    assertSegmentTotalWeight(segment, 3);
+    assertSegmentConsistent(loadingCache);
+    CacheTesting.checkValidState(loadingCache);
+  }
+
+  public void testCompute_duringActiveRefreshFails_identityUnwrap_supersedesAndPreservesOldValue()
+      throws Exception {
+    QueuingRemovalListener<String, String> listener = queuingRemovalListener();
+    SettableFuture<String> reloadFuture = SettableFuture.create();
+    AtomicInteger weighCalls = new AtomicInteger();
+    LoadingCache<String, String> loadingCache =
+        createRefreshableWeightedCache(listener, reloadFuture, countingWeigher(weighCalls, 3));
+    Segment<String, String> segment = singleSegment(loadingCache);
+
+    loadingCache.put("k", "v0");
+    loadingCache.refresh("k");
+    LoadingValueReference<String, String> loadingRef =
+        (LoadingValueReference<String, String>)
+            CacheTesting.getReferenceEntry(loadingCache, "k").getValueReference();
+    weighCalls.set(0);
+
+    AsyncCall<String> computeCall =
+        AsyncCall.create("compute", () -> loadingCache.asMap().compute("k", (k, old) -> old));
+    try {
+      computeCall.start();
+      awaitSegmentLocked(segment);
+      reloadFuture.setException(new IOException("reload failed"));
+      computeCall.awaitDone();
+    } finally {
+      reloadFuture.setException(new IOException("cleanup"));
+      computeCall.joinUninterruptibly();
+    }
+
+    assertThat(computeCall.error.get()).isNull();
+    assertThat(computeCall.result.get()).isEqualTo("v0");
+    assertThat(loadingRef.isSuperseded()).isTrue();
+    assertThat(weighCalls.get()).isEqualTo(0);
+    assertThat(loadingCache.getIfPresent("k")).isEqualTo("v0");
+    assertThat(listener).isEmpty();
+    assertSegmentTotalWeight(segment, 3);
+    assertSegmentConsistent(loadingCache);
+    CacheTesting.checkValidState(loadingCache);
+  }
+
+  public void
+      testCompute_duringMissedExpiredActiveRefreshSucceeds_weigherThrows_refreshStoresReloadedValue()
+          throws Exception {
+    FakeTicker ticker = new FakeTicker();
+    QueuingRemovalListener<String, String> listener = queuingRemovalListener();
+    SettableFuture<String> reloadFuture = SettableFuture.create();
+    LoadingCache<String, String> loadingCache =
+        createExpiringRefreshableWeightedCache(
+            ticker,
+            listener,
+            reloadFuture,
+            throwingOrMappedWeigher("bad", ImmutableMap.of("v1", 3, "v1-reloaded", 5), 1));
+    Segment<String, String> segment = singleSegment(loadingCache);
+
+    ticker.advance(1, NANOSECONDS);
+    loadingCache.put("k2", "v2"); // default weight 1
+    loadingCache.put("k1", "v1"); // weight 3
+    loadingCache.refresh("k1");
+    expireEntryWhileKeepingHeadLive(loadingCache, ticker, "k1");
+    LoadingValueReference<String, String> loadingRef =
+        (LoadingValueReference<String, String>)
+            CacheTesting.getReferenceEntry(loadingCache, "k1").getValueReference();
+
+    AsyncCall<String> computeCall =
+        AsyncCall.create("compute", () -> loadingCache.asMap().compute("k1", (k, old) -> "bad"));
+    try {
+      computeCall.start();
+      awaitSegmentLocked(segment);
+      reloadFuture.set("v1-reloaded");
+      computeCall.awaitDone();
+    } finally {
+      reloadFuture.set("v1-reloaded");
+      computeCall.joinUninterruptibly();
+    }
+
+    assertThat(computeCall.error.get()).isInstanceOf(IllegalArgumentException.class);
+    assertThat(computeCall.error.get()).hasMessageThat().isEqualTo("weigh failed");
+    assertThat(loadingRef.isSuperseded()).isFalse();
+    assertThat(loadingCache.getIfPresent("k1")).isEqualTo("v1-reloaded");
+    assertThat(loadingCache.getIfPresent("k2")).isEqualTo("v2");
+    assertSegmentTotalWeight(segment, 6); // k2 (weight 1) + k1-reloaded (weight 5)
+    RemovalNotification<String, String> expired = listener.poll();
+    assertThat(expired.getKey()).isEqualTo("k1");
+    assertThat(expired.getValue()).isEqualTo("v1");
+    assertThat(expired.getCause()).isEqualTo(RemovalCause.EXPIRED);
+    assertThat(listener).isEmpty();
+    assertSegmentConsistent(loadingCache);
+    CacheTesting.checkValidState(loadingCache);
+  }
+
+  public void testCompute_duringMissedExpiredActiveRefreshFails_weigherThrows_refreshUnlinksEntry()
+      throws Exception {
+    FakeTicker ticker = new FakeTicker();
+    QueuingRemovalListener<String, String> listener = queuingRemovalListener();
+    SettableFuture<String> reloadFuture = SettableFuture.create();
+    LoadingCache<String, String> loadingCache =
+        createExpiringRefreshableWeightedCache(
+            ticker, listener, reloadFuture, throwingOrWeightedWeigher("bad", 3));
+    Segment<String, String> segment = singleSegment(loadingCache);
+
+    ticker.advance(1, NANOSECONDS);
+    loadingCache.put("k2", "v2");
+    loadingCache.put("k1", "v1");
+    loadingCache.refresh("k1");
+    expireEntryWhileKeepingHeadLive(loadingCache, ticker, "k1");
+    LoadingValueReference<String, String> loadingRef =
+        (LoadingValueReference<String, String>)
+            CacheTesting.getReferenceEntry(loadingCache, "k1").getValueReference();
+
+    AtomicReference<String> observedOld = new AtomicReference<>("unset");
+    AsyncCall<String> computeCall =
+        AsyncCall.create(
+            "compute",
+            () ->
+                loadingCache
+                    .asMap()
+                    .compute(
+                        "k1",
+                        (k, old) -> {
+                          observedOld.set(old);
+                          return "bad";
+                        }));
+    try {
+      computeCall.start();
+      awaitSegmentLocked(segment);
+      reloadFuture.setException(new IOException("reload failed"));
+      computeCall.awaitDone();
+    } finally {
+      reloadFuture.setException(new IOException("cleanup"));
+      computeCall.joinUninterruptibly();
+    }
+
+    assertThat(observedOld.get()).isNull();
+    assertThat(computeCall.error.get()).isInstanceOf(IllegalArgumentException.class);
+    assertThat(computeCall.error.get()).hasMessageThat().isEqualTo("weigh failed");
+    assertThat(loadingRef.isSuperseded()).isFalse();
+    assertThat(loadingCache.getIfPresent("k1")).isNull();
+    assertThat(loadingCache.getIfPresent("k2")).isEqualTo("v2");
+    assertSegmentTotalWeight(segment, 3);
+    RemovalNotification<String, String> expired = listener.poll();
+    assertThat(expired.getKey()).isEqualTo("k1");
+    assertThat(expired.getValue()).isEqualTo("v1");
+    assertThat(expired.getCause()).isEqualTo(RemovalCause.EXPIRED);
+    assertThat(listener).isEmpty();
+    assertSegmentConsistent(loadingCache);
+    CacheTesting.checkValidState(loadingCache);
+  }
+
+  public void
+      testCompute_duringInitialLoad_entryDisappearsDuringFunctionReturningNull_supersedesAndDoesNotResurrect()
+          throws Exception {
+    QueuingRemovalListener<String, String> listener = queuingRemovalListener();
+    Cache<String, String> localCache = createWeightedCache(constantWeigher(3), listener);
+    Segment<String, String> segment = singleSegment(localCache);
+
+    // Populate an unrelated entry so invalidateAll() inside function.apply sees count != 0 and
+    // clears all table buckets (including "k"'s LoadingValueReference), forcing e == null on
+    // re-fetch in computeLocked.
+    localCache.put("other", "o");
+
+    CountDownLatch loadStarted = new CountDownLatch(1);
+    CountDownLatch allowLoadReturn = new CountDownLatch(1);
+    AsyncCall<String> loadCall =
+        AsyncCall.create(
+            "load",
+            () ->
+                localCache.get(
+                    "k",
+                    () -> {
+                      loadStarted.countDown();
+                      allowLoadReturn.await();
+                      return "v1";
+                    }));
+    AsyncCall<String> computeCall =
+        AsyncCall.create(
+            "compute",
+            () ->
+                localCache
+                    .asMap()
+                    .compute(
+                        "k",
+                        (k, old) -> {
+                          localCache.invalidateAll();
+                          return null;
+                        }));
+
+    LoadingValueReference<String, String> loadingRef;
+    try {
+      loadCall.start();
+      assertWithMessage("timed out waiting for load to start")
+          .that(loadStarted.await(5, SECONDS))
+          .isTrue();
+      loadingRef =
+          (LoadingValueReference<String, String>)
+              CacheTesting.getReferenceEntry(localCache, "k").getValueReference();
+
+      computeCall.start();
+      awaitSegmentLocked(segment);
+
+      allowLoadReturn.countDown();
+      computeCall.awaitDone();
+      loadCall.awaitDone();
+    } finally {
+      allowLoadReturn.countDown();
+      loadCall.joinUninterruptibly();
+      computeCall.joinUninterruptibly();
+    }
+
+    assertThat(loadCall.error.get()).isNull();
+    assertThat(computeCall.error.get()).isNull();
+    assertThat(loadCall.result.get()).isEqualTo("v1");
+    assertThat(computeCall.result.get()).isNull();
+    assertThat(loadingRef.isSuperseded()).isTrue();
+    assertThat(localCache.getIfPresent("k")).isNull();
+    assertThat(localCache.getIfPresent("other")).isNull();
+    assertSegmentTotalWeight(segment, 0);
+    assertSegmentConsistent(localCache);
+    CacheTesting.checkValidState(localCache);
+  }
+
+  private static Cache<String, String> createWeightedCache(
+      Weigher<? super String, ? super String> weigher,
+      QueuingRemovalListener<String, String> listener) {
+    return CacheBuilder.newBuilder()
+        .concurrencyLevel(1)
+        .maximumWeight(100)
+        .recordStats()
+        .weigher(weigher)
+        .removalListener(listener)
+        .build();
+  }
+
+  private static LoadingCache<String, String> createExpiringRefreshableWeightedCache(
+      FakeTicker ticker,
+      QueuingRemovalListener<String, String> listener,
+      SettableFuture<String> reloadFuture,
+      Weigher<? super String, ? super String> weigher) {
+    return CacheBuilder.newBuilder()
+        .concurrencyLevel(1)
+        .maximumWeight(100)
+        .weigher(weigher)
+        .expireAfterAccess(Duration.ofNanos(2))
+        .ticker(ticker)
+        .removalListener(listener)
+        .build(
+            new CacheLoader<String, String>() {
+              @Override
+              public String load(String k) {
+                return "initial";
+              }
+
+              @Override
+              public ListenableFuture<String> reload(String k, String oldValue) {
+                return reloadFuture;
+              }
+            });
+  }
+
+  private static final class AsyncCall<T> {
+    final AtomicReference<T> result = new AtomicReference<>();
+    final AtomicReference<Throwable> error = new AtomicReference<>();
+    final CountDownLatch done = new CountDownLatch(1);
+    final Thread thread;
+
+    private AsyncCall(String name, Callable<T> action) {
+      this.thread =
+          new Thread(
+              () -> {
+                try {
+                  result.set(action.call());
+                } catch (Throwable t) {
+                  error.set(t);
+                } finally {
+                  done.countDown();
+                }
+              },
+              name);
+    }
+
+    static <T> AsyncCall<T> create(String name, Callable<T> action) {
+      return new AsyncCall<>(name, action);
+    }
+
+    void start() {
+      thread.start();
+    }
+
+    void awaitDone() throws InterruptedException {
+      assertWithMessage("timed out waiting for %s thread", thread.getName())
+          .that(done.await(5, SECONDS))
+          .isTrue();
+    }
+
+    void joinUninterruptibly() {
+      Uninterruptibles.joinUninterruptibly(thread, 5, SECONDS);
     }
   }
 }
