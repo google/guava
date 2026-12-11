@@ -21,6 +21,7 @@ import static com.google.common.base.Preconditions.checkNotNull;
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
@@ -154,7 +155,17 @@ final class RegularImmutableSortedSet<E> extends ImmutableSortedSet<E> {
   }
 
   private int unsafeBinarySearch(Object key) {
-    return Collections.binarySearch(elements, key, unsafeComparator());
+    Object[] array = elements.internalArray();
+    @SuppressWarnings("unchecked") // Checked at runtime via CCE, caught by callers where specified.
+    Comparator<Object> cmp = (@Nullable Comparator<Object>) jdkSearchComparator(comparator);
+    if (array != null) {
+      int start = elements.internalArrayStart();
+      int index = Arrays.binarySearch(array, start, elements.internalArrayEnd(), key, cmp);
+      // If `index < 0`, `-(ins + start) - 1` is `start` too negative, so adding `start` yields
+      // `-(ins) - 1`.
+      return (index >= 0) ? index - start : index + start;
+    }
+    return Collections.binarySearch(elements, key, cmp);
   }
 
   @Override
@@ -250,7 +261,7 @@ final class RegularImmutableSortedSet<E> extends ImmutableSortedSet<E> {
   }
 
   int headIndex(E toElement, boolean inclusive) {
-    int index = Collections.binarySearch(elements, checkNotNull(toElement), comparator());
+    int index = unsafeBinarySearch(checkNotNull(toElement));
     if (index >= 0) {
       return inclusive ? index + 1 : index;
     } else {
@@ -270,20 +281,12 @@ final class RegularImmutableSortedSet<E> extends ImmutableSortedSet<E> {
   }
 
   int tailIndex(E fromElement, boolean inclusive) {
-    int index = Collections.binarySearch(elements, checkNotNull(fromElement), comparator());
+    int index = unsafeBinarySearch(checkNotNull(fromElement));
     if (index >= 0) {
       return inclusive ? index : index + 1;
     } else {
       return ~index;
     }
-  }
-
-  // Pretend the comparator can compare anything. If it turns out it can't
-  // compare two elements, it'll throw a CCE. Only methods that are specified to
-  // throw CCE should call this.
-  @SuppressWarnings("unchecked")
-  Comparator<Object> unsafeComparator() {
-    return (Comparator<Object>) comparator;
   }
 
   RegularImmutableSortedSet<E> getSubSet(int newFromIndex, int newToIndex) {
@@ -304,7 +307,7 @@ final class RegularImmutableSortedSet<E> extends ImmutableSortedSet<E> {
     }
     int position;
     try {
-      position = Collections.binarySearch(elements, target, unsafeComparator());
+      position = unsafeBinarySearch(target);
     } catch (ClassCastException e) {
       return -1;
     }

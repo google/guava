@@ -54,6 +54,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Iterator;
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.SortedSet;
@@ -1215,6 +1216,240 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     ImmutableSortedSet<Integer> unused = builder.build();
     assertThat(compares[0]).isAtMost(10000);
     // hopefully something quadratic would have more digits
+  }
+
+  @GwtIncompatible // internalArray, indexOf, Comparator.naturalOrder
+  @SuppressWarnings("CollectionIncompatibleType") // testing incompatible lookup types
+  public void testSubSet_binarySearchOffsets() {
+    ImmutableSortedSet<String> naturalFull =
+        ImmutableSortedSet.of("b", "d", "f", "h", "j", "l", "n", "p");
+    ImmutableSortedSet<String> naturalOrderFull =
+        ImmutableSortedSet.copyOf(
+            Comparator.<String>naturalOrder(), asList("b", "d", "f", "h", "j", "l", "n", "p"));
+    for (ImmutableSortedSet<String> full : asList(naturalFull, naturalOrderFull)) {
+      ImmutableSortedSet<String> sub = full.subSet("f", true, "n", false); // ["f", "h", "j", "l"]
+      assertThat(sub).containsExactly("f", "h", "j", "l").inOrder();
+      assertThat(sub.internalArrayStart()).isEqualTo(2);
+      assertThat(sub.internalArrayEnd()).isEqualTo(6);
+
+      // Hits at start boundary, middle, and end boundary
+      assertThat(sub.contains("f")).isTrue();
+      assertThat(sub.contains("j")).isTrue();
+      assertThat(sub.contains("l")).isTrue();
+      assertThat(sub.indexOf("f")).isEqualTo(0);
+      assertThat(sub.indexOf("j")).isEqualTo(2);
+      assertThat(sub.indexOf("l")).isEqualTo(3);
+
+      // Misses: before parent, parent below subSet, interior gap, parent upper bound, after parent
+      for (String missing : asList("a", "d", "g", "n", "z")) {
+        assertThat(sub.contains(missing)).isFalse();
+        assertThat(sub.indexOf(missing)).isEqualTo(-1);
+      }
+      assertThat(sub.contains(null)).isFalse();
+      assertThat(sub.indexOf(null)).isEqualTo(-1);
+      assertThat(sub.contains(42)).isFalse();
+      assertThat(sub.indexOf(42)).isEqualTo(-1);
+
+      // Navigation (headIndex / tailIndex negative insertion points + start offset)
+      assertThat(sub.lower("f")).isNull();
+      assertThat(sub.lower("h")).isEqualTo("f");
+      assertThat(sub.lower("n")).isEqualTo("l");
+      assertThat(sub.floor("e")).isNull();
+      assertThat(sub.floor("f")).isEqualTo("f");
+      assertThat(sub.floor("g")).isEqualTo("f");
+      assertThat(sub.floor("n")).isEqualTo("l");
+
+      assertThat(sub.ceiling("d")).isEqualTo("f");
+      assertThat(sub.ceiling("f")).isEqualTo("f");
+      assertThat(sub.ceiling("g")).isEqualTo("h");
+      assertThat(sub.ceiling("m")).isNull();
+      assertThat(sub.higher("d")).isEqualTo("f");
+      assertThat(sub.higher("f")).isEqualTo("h");
+      assertThat(sub.higher("l")).isNull();
+
+      // headSet / tailSet / nested subSet on subSet
+      assertThat(sub.headSet("f", false)).isEmpty();
+      assertThat(sub.headSet("f", true)).containsExactly("f");
+      assertThat(sub.headSet("i", false)).containsExactly("f", "h").inOrder();
+      assertThat(sub.headSet("p", true)).containsExactly("f", "h", "j", "l").inOrder();
+
+      assertThat(sub.tailSet("a", true)).containsExactly("f", "h", "j", "l").inOrder();
+      assertThat(sub.tailSet("h", true)).containsExactly("h", "j", "l").inOrder();
+      assertThat(sub.tailSet("h", false)).containsExactly("j", "l").inOrder();
+      assertThat(sub.tailSet("l", false)).isEmpty();
+
+      ImmutableSortedSet<String> nested = sub.subSet("h", true, "l", true);
+      assertThat(nested).containsExactly("h", "j", "l").inOrder();
+      assertThat(nested.internalArrayStart()).isEqualTo(3);
+      assertThat(nested.internalArrayEnd()).isEqualTo(6);
+      assertThat(nested.indexOf("h")).isEqualTo(0);
+      assertThat(nested.indexOf("f")).isEqualTo(-1);
+
+      assertThrows(NullPointerException.class, () -> sub.headSet(null));
+      assertThrows(NullPointerException.class, () -> sub.tailSet(null));
+    }
+  }
+
+  @GwtIncompatible // jdkSearchComparator, jdkSortComparator, Comparator.naturalOrder
+  public void testNaturalOrderVsOrderingNatural() {
+    assertThat(ImmutableSortedSet.jdkSearchComparator(Ordering.natural())).isNull();
+    assertThat(ImmutableSortedSet.jdkSearchComparator(Comparator.<String>naturalOrder())).isNull();
+    assertThat(ImmutableSortedSet.jdkSearchComparator(LENGTH_COMPARATOR))
+        .isSameInstanceAs(LENGTH_COMPARATOR);
+    assertThat(ImmutableSortedSet.jdkSortComparator(Ordering.natural())).isNull();
+    assertThat(ImmutableSortedSet.jdkSortComparator(Comparator.<String>naturalOrder()))
+        .isSameInstanceAs(Comparator.<String>naturalOrder());
+    assertThat(ImmutableSortedSet.jdkSortComparator(LENGTH_COMPARATOR))
+        .isSameInstanceAs(LENGTH_COMPARATOR);
+
+    ImmutableSortedSet<String> emptyNaturalOrder =
+        ImmutableSortedSet.copyOf(
+            Comparator.<String>naturalOrder(), Collections.<String>emptyList());
+    assertThat(emptyNaturalOrder.comparator()).isSameInstanceAs(Comparator.<String>naturalOrder());
+    assertThat(emptyNaturalOrder).isEmpty();
+
+    ImmutableSortedSet<String> singleNaturalOrder =
+        ImmutableSortedSet.copyOf(Comparator.<String>naturalOrder(), asList("m"));
+    assertThat(singleNaturalOrder.comparator()).isSameInstanceAs(Comparator.<String>naturalOrder());
+    assertThat(singleNaturalOrder.contains("m")).isTrue();
+    assertThat(singleNaturalOrder.indexOf("m")).isEqualTo(0);
+
+    ImmutableSortedSet<String> builtNaturalOrder =
+        new ImmutableSortedSet.Builder<String>(Comparator.<String>naturalOrder())
+            .add("d", "b", "d", "a", "c", "b")
+            .build();
+    assertThat(builtNaturalOrder.comparator()).isSameInstanceAs(Comparator.<String>naturalOrder());
+    assertThat(builtNaturalOrder).containsExactly("a", "b", "c", "d").inOrder();
+    assertThat(builtNaturalOrder.subSet("b", true, "d", false).comparator())
+        .isSameInstanceAs(Comparator.<String>naturalOrder());
+
+    // reverseOrder().descendingSet() uses ReverseImmutableList (internalArray() == null)
+    ImmutableSortedSet<String> revDesc =
+        ImmutableSortedSet.<String>reverseOrder()
+            .add("e", "a", "c", "d", "b")
+            .build()
+            .descendingSet();
+    assertThat(revDesc).containsExactly("a", "b", "c", "d", "e").inOrder();
+    assertThat(revDesc.internalArray()).isNull();
+    assertThat(revDesc.contains("c")).isTrue();
+    assertThat(revDesc.contains("f")).isFalse();
+    assertThat(revDesc.indexOf("d")).isEqualTo(3);
+    assertThat(revDesc.floor("c")).isEqualTo("c");
+    assertThat(revDesc.higher("c")).isEqualTo("d");
+  }
+
+  @GwtIncompatible // indexOf, internalArray
+  public void testInconsistentWithEqualsComparator_subSetAndDuplicates() {
+    ImmutableSortedSet<String> viaCopyOf =
+        ImmutableSortedSet.copyOf(
+            LENGTH_COMPARATOR,
+            asList("in", "the", "quick", "brown", "fox", "jumped", "over", "a", "lazy", "dog"));
+    assertThat(viaCopyOf).containsExactly("a", "in", "the", "over", "quick", "jumped").inOrder();
+
+    ImmutableSortedSet<String> sub = viaCopyOf.subSet("in", true, "quick", true);
+    assertThat(sub).containsExactly("in", "the", "over", "quick").inOrder();
+    assertThat(sub.internalArrayStart()).isEqualTo(1);
+    assertThat(sub.contains("cat")).isTrue(); // length 3 matches "the"
+    assertThat(sub.indexOf("cat")).isEqualTo(1);
+    assertThat(sub.asList().indexOf("cat")).isEqualTo(-1); // asList checks equals()
+    assertThat(sub.contains("a")).isFalse(); // length 1 is outside subSet
+    assertThat(sub.contains("jumped")).isFalse(); // length 6 is outside subSet
+    assertThat(sub.floor("four")).isEqualTo("over");
+    assertThat(sub.higher("12345")).isNull();
+  }
+
+  @J2ktIncompatible // https://youtrack.jetbrains.com/issue/KT-58242/ undefined behavior (crash)
+  @GwtIncompatible // indexOf
+  @SuppressWarnings({"unchecked", "rawtypes", "CollectionIncompatibleType"})
+  public void testNonComparable_classCastException() {
+    // n == 1: matches baseline Arrays.sort behavior (no comparison needed during construction)
+    Object obj1 = new Object();
+    Object obj2 = new Object();
+    ImmutableSortedSet<Object> singleNatural = ImmutableSortedSet.copyOf(asList(obj1));
+    assertThat(singleNatural).containsExactly(obj1);
+    assertThat(singleNatural.contains(obj2)).isFalse();
+    assertThrows(ClassCastException.class, () -> singleNatural.headSet(obj2));
+    assertThrows(ClassCastException.class, () -> singleNatural.tailSet(obj2));
+
+    Comparator<Object> rawNaturalOrder = (Comparator) Comparator.<Comparable<Object>>naturalOrder();
+    ImmutableSortedSet<Object> singleJdkNatural =
+        ImmutableSortedSet.copyOf(rawNaturalOrder, asList(obj1));
+    assertThat(singleJdkNatural).containsExactly(obj1);
+    assertThrows(ClassCastException.class, () -> singleJdkNatural.headSet(obj2));
+
+    ImmutableSortedSet<Object> singleBuilder =
+        new ImmutableSortedSet.Builder<Object>((Comparator) Ordering.natural()).add(obj1).build();
+    assertThat(singleBuilder).containsExactly(obj1);
+
+    // n >= 2: non-Comparable or mutually incomparable elements must throw ClassCastException
+    List<Object> incomparableObjs = asList(obj1, obj2);
+    List<Object> mixedTypes = asList("a", 1);
+    assertThrows(ClassCastException.class, () -> ImmutableSortedSet.copyOf(incomparableObjs));
+    assertThrows(
+        ClassCastException.class,
+        () -> ImmutableSortedSet.copyOf(rawNaturalOrder, incomparableObjs));
+    assertThrows(ClassCastException.class, () -> ImmutableSortedSet.copyOf(mixedTypes));
+    ImmutableSortedSet.Builder<Object> naturalBuilder =
+        new ImmutableSortedSet.Builder<Object>((Comparator) Ordering.natural()).add(obj1, obj2);
+    assertThrows(ClassCastException.class, naturalBuilder::build);
+    ImmutableSortedSet.Builder<Object> jdkNaturalBuilder =
+        new ImmutableSortedSet.Builder<Object>(rawNaturalOrder).add("a", 1);
+    assertThrows(ClassCastException.class, jdkNaturalBuilder::build);
+
+    // Incompatible lookup key on headSet/tailSet throws CCE, while contains/indexOf do not
+    ImmutableSortedSet rawSet = ImmutableSortedSet.of("a", "b", "c", "d");
+    ImmutableSortedSet rawSubSet = rawSet.subSet("b", true, "d", true);
+    assertThat(rawSet.contains(123)).isFalse();
+    assertThat(rawSubSet.contains(123)).isFalse();
+    assertThat(rawSubSet.indexOf(123)).isEqualTo(-1);
+    assertThrows(ClassCastException.class, () -> rawSet.headSet(123));
+    assertThrows(ClassCastException.class, () -> rawSubSet.headSet(123));
+    assertThrows(ClassCastException.class, () -> rawSubSet.tailSet(123));
+  }
+
+  public void testDuplicatesAndBuilderReuse() {
+    // All-unique (exercises zero-self-write fast path in dedup loop)
+    ImmutableSortedSet<String> allUnique =
+        ImmutableSortedSet.copyOf(asList("a", "b", "c", "d", "e"));
+    assertThat(allUnique).containsExactly("a", "b", "c", "d", "e").inOrder();
+
+    // All-same collapses to singleton
+    ImmutableSortedSet<String> allSame = ImmutableSortedSet.copyOf(asList("x", "x", "x", "x"));
+    assertThat(allSame).containsExactly("x");
+    assertThat(allSame.contains("y")).isFalse();
+
+    // Unique prefix followed by duplicates and then more uniques
+    ImmutableSortedSet<String> mixed =
+        ImmutableSortedSet.copyOf(asList("a", "b", "c", "c", "c", "d", "e", "e", "f"));
+    assertThat(mixed).containsExactly("a", "b", "c", "d", "e", "f").inOrder();
+
+    // Builder reuse across multiple builds with duplicates (verifies trailing slots stay clean)
+    ImmutableSortedSet.Builder<String> builder = ImmutableSortedSet.naturalOrder();
+    builder.add("c", "a", "c", "b", "a");
+    ImmutableSortedSet<String> first = builder.build();
+    assertThat(first).containsExactly("a", "b", "c").inOrder();
+    builder.add("d", "b", "e", "d");
+    ImmutableSortedSet<String> second = builder.build();
+    assertThat(second).containsExactly("a", "b", "c", "d", "e").inOrder();
+    // First built set must remain unaffected by subsequent builder mutations
+    assertThat(first).containsExactly("a", "b", "c").inOrder();
+  }
+
+  @GwtIncompatible // GWT/J2CL emulation uses TreeSet instead of sortAndDedup()
+  public void testBuilder_contractViolatingComparatorThrowsAssertionError() {
+    int[] calls = {0};
+    Comparator<Integer> alternating =
+        (a, b) -> (++calls[0] & 1) == 0 ? Integer.compare(a, b) : Integer.compare(b, a);
+    assertThrows(AssertionError.class, () -> addAndBuildMod17(alternating));
+  }
+
+  private static void addAndBuildMod17(Comparator<Integer> comparator) {
+    ImmutableSortedSet.Builder<Integer> builder =
+        new ImmutableSortedSet.Builder<Integer>(comparator);
+    for (int i = 0; i < 100; i++) {
+      builder.add(i % 17);
+    }
+    ImmutableSortedSet<Integer> unused = builder.build();
   }
 
   private static <E extends @Nullable Object> SortedSet<E> newTreeSetWithComparator(

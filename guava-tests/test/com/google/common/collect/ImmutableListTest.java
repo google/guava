@@ -602,6 +602,28 @@ public class ImmutableListTest extends TestCase {
     assertThat(list.asList()).isSameInstanceAs(list);
   }
 
+  @GwtIncompatible // internalArray
+  public void testSubList_internalArray() {
+    ImmutableList<String> list = ImmutableList.of("a", "b", "c", "d", "e", "f");
+    ImmutableList<String> sub = list.subList(2, 5); // ["c", "d", "e"]
+    assertThat(sub.internalArray()).isSameInstanceAs(list.internalArray());
+    assertThat(sub.internalArrayStart()).isEqualTo(2);
+    assertThat(sub.internalArrayEnd()).isEqualTo(5);
+    assertThat(sub.toArray()).asList().containsExactly("c", "d", "e").inOrder();
+    assertThat(sub.toArray(new String[0])).asList().containsExactly("c", "d", "e").inOrder();
+
+    ImmutableList<String> nested = sub.subList(1, 3); // ["d", "e"]
+    assertThat(nested.internalArray()).isSameInstanceAs(list.internalArray());
+    assertThat(nested.internalArrayStart()).isEqualTo(3);
+    assertThat(nested.internalArrayEnd()).isEqualTo(5);
+    assertThat(nested.toArray()).asList().containsExactly("d", "e").inOrder();
+
+    // ReverseImmutableList does not expose internalArray()
+    ImmutableList<String> reversedSub = list.reverse().subList(1, 4);
+    assertThat(reversedSub.internalArray()).isNull();
+    assertThat(reversedSub).containsExactly("e", "d", "c").inOrder();
+  }
+
   @SuppressWarnings("ModifiedButNotUsed")
   @GwtIncompatible // actually allocates nCopies
   @J2ktIncompatible // actually allocates nCopies

@@ -356,10 +356,35 @@ public abstract class ImmutableSortedSet<E> extends ImmutableSet.CachingAsList<E
   }
 
   /**
+   * Returns {@code null} when {@code comparator} represents natural ordering (allowing JDK {@link
+   * Arrays#binarySearch} and {@link Collections#binarySearch} to dispatch to their direct {@link
+   * Comparable} implementations), or {@code comparator} otherwise.
+   */
+  @SuppressWarnings("ReferenceEquality")
+  static <T extends @Nullable Object> @Nullable Comparator<T> jdkSearchComparator(
+      Comparator<T> comparator) {
+    return (comparator == Ordering.natural()
+            || comparator == Comparator.<Comparable<Object>>naturalOrder())
+        ? null
+        : comparator;
+  }
+
+  /**
+   * Returns {@code null} for {@link Ordering#natural()} so {@link Arrays#sort} dispatches to {@code
+   * ComparableTimSort} (avoiding {@code NaturalOrdering}'s explicit null checks), while keeping
+   * {@link Comparator#naturalOrder()} and custom comparators unchanged. Unlike {@link
+   * Ordering#natural()}, {@code Comparator.naturalOrder()} already avoids explicit null checks, and
+   * JMH benchmarks showed {@code TimSort} with {@code Comparator.naturalOrder()} running ~2.5%
+   * faster than {@code ComparableTimSort} on 256 {@code String}s.
+   */
+  @SuppressWarnings("ReferenceEquality")
+  static <T extends @Nullable Object> @Nullable Comparator<T> jdkSortComparator(
+      Comparator<T> comparator) {
+    return (comparator == Ordering.natural()) ? null : comparator;
+  }
+
+  /**
    * Constructs an {@code ImmutableSortedSet} from the first {@code n} elements of {@code contents}.
-   * If {@code k} is the size of the returned {@code ImmutableSortedSet}, then the sorted unique
-   * elements are in the first {@code k} positions of {@code contents}, and {@code contents[i] ==
-   * null} for {@code k <= i < n}.
    *
    * <p>This method takes ownership of {@code contents}; do not modify {@code contents} after this
    * returns.
@@ -372,16 +397,36 @@ public abstract class ImmutableSortedSet<E> extends ImmutableSet.CachingAsList<E
       return emptySet(comparator);
     }
     checkElementsNotNull(contents, n);
-    sort(contents, 0, n, comparator);
+    sort(contents, 0, n, jdkSortComparator(comparator));
     int uniques = 1;
-    for (int i = 1; i < n; i++) {
-      E cur = contents[i];
-      E prev = contents[uniques - 1];
-      if (comparator.compare(cur, prev) != 0) {
-        contents[uniques++] = cur;
+    E prev = contents[0];
+    if (jdkSearchComparator(comparator) == null) {
+      // Avoid NaturalOrdering.compare() bridge/checkcast/null-check overhead in the hot dedup loop
+      // (~12-23% faster copyOf in JMH benchmarks).
+      for (int i = 1; i < n; i++) {
+        E cur = contents[i];
+        @SuppressWarnings("unchecked") // Elements are Comparable when jdkSearchComparator is null.
+        Comparable<Object> curComparable = (Comparable<Object>) cur;
+        if (curComparable.compareTo(prev) != 0) {
+          if (uniques != i) {
+            contents[uniques] = cur;
+          }
+          uniques++;
+          prev = cur;
+        }
+      }
+    } else {
+      for (int i = 1; i < n; i++) {
+        E cur = contents[i];
+        if (comparator.compare(cur, prev) != 0) {
+          if (uniques != i) {
+            contents[uniques] = cur;
+          }
+          uniques++;
+          prev = cur;
+        }
       }
     }
-    Arrays.fill(contents, uniques, n, null);
     return new RegularImmutableSortedSet<>(asImmutableList(contents, uniques), comparator);
   }
 
@@ -470,18 +515,48 @@ public abstract class ImmutableSortedSet<E> extends ImmutableSet.CachingAsList<E
       if (n == 0) {
         return;
       }
-      sort(elements, 0, n, comparator);
+      sort(elements, 0, n, jdkSortComparator(comparator));
       int unique = 1;
-      for (int i = 1; i < n; i++) {
-        int cmp = comparator.compare(elements[unique - 1], elements[i]);
-        if (cmp < 0) {
-          elements[unique++] = elements[i];
-        } else if (cmp > 0) {
-          throw new AssertionError(
-              "Comparator " + comparator + " compare method violates its contract");
+      E prev = elements[0];
+      if (jdkSearchComparator(comparator) == null) {
+        // Avoid NaturalOrdering.compare() bridge/checkcast/null-check overhead in the hot dedup
+        // loop (~15-20% faster Builder builds in JMH benchmarks).
+        for (int i = 1; i < n; i++) {
+          E cur = elements[i];
+          @SuppressWarnings(
+              "unchecked") // Elements are Comparable when jdkSearchComparator is null.
+          Comparable<Object> prevComparable = (Comparable<Object>) prev;
+          int cmp = prevComparable.compareTo(cur);
+          if (cmp < 0) {
+            if (unique != i) {
+              elements[unique] = cur;
+            }
+            unique++;
+            prev = cur;
+          } else if (cmp > 0) {
+            throw new AssertionError(
+                "Comparator " + comparator + " compare method violates its contract");
+          }
+        }
+      } else {
+        for (int i = 1; i < n; i++) {
+          E cur = elements[i];
+          int cmp = comparator.compare(prev, cur);
+          if (cmp < 0) {
+            if (unique != i) {
+              elements[unique] = cur;
+            }
+            unique++;
+            prev = cur;
+          } else if (cmp > 0) {
+            throw new AssertionError(
+                "Comparator " + comparator + " compare method violates its contract");
+          }
         }
       }
-      Arrays.fill(elements, unique, n, null);
+      if (unique < n) {
+        Arrays.fill(elements, unique, n, null);
+      }
       n = unique;
     }
 
