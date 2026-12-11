@@ -520,7 +520,7 @@ public abstract class ImmutableCollection<E> extends AbstractCollection<E> imple
 
     @CanIgnoreReturnValue
     @Override
-    public ArrayBasedBuilder<E> add(E element) {
+    public Builder<E> add(E element) {
       checkNotNull(element);
       ensureRoomFor(1);
       contents[size++] = element;
