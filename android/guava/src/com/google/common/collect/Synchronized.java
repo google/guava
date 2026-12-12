@@ -574,35 +574,35 @@ final class Synchronized {
     }
 
     @Override
-    public int size() {
+    public final int size() {
       synchronized (mutex) {
         return delegate().size();
       }
     }
 
     @Override
-    public boolean isEmpty() {
+    public final boolean isEmpty() {
       synchronized (mutex) {
         return delegate().isEmpty();
       }
     }
 
     @Override
-    public boolean containsKey(@Nullable Object key) {
+    public final boolean containsKey(@Nullable Object key) {
       synchronized (mutex) {
         return delegate().containsKey(key);
       }
     }
 
     @Override
-    public boolean containsValue(@Nullable Object value) {
+    public final boolean containsValue(@Nullable Object value) {
       synchronized (mutex) {
         return delegate().containsValue(value);
       }
     }
 
     @Override
-    public boolean containsEntry(@Nullable Object key, @Nullable Object value) {
+    public final boolean containsEntry(@Nullable Object key, @Nullable Object value) {
       synchronized (mutex) {
         return delegate().containsEntry(key, value);
       }
@@ -616,21 +616,21 @@ final class Synchronized {
     }
 
     @Override
-    public boolean put(@ParametricNullness K key, @ParametricNullness V value) {
+    public final boolean put(@ParametricNullness K key, @ParametricNullness V value) {
       synchronized (mutex) {
         return delegate().put(key, value);
       }
     }
 
     @Override
-    public boolean putAll(@ParametricNullness K key, Iterable<? extends V> values) {
+    public final boolean putAll(@ParametricNullness K key, Iterable<? extends V> values) {
       synchronized (mutex) {
         return delegate().putAll(key, values);
       }
     }
 
     @Override
-    public boolean putAll(Multimap<? extends K, ? extends V> multimap) {
+    public final boolean putAll(Multimap<? extends K, ? extends V> multimap) {
       synchronized (mutex) {
         return delegate().putAll(multimap);
       }
@@ -644,7 +644,7 @@ final class Synchronized {
     }
 
     @Override
-    public boolean remove(@Nullable Object key, @Nullable Object value) {
+    public final boolean remove(@Nullable Object key, @Nullable Object value) {
       synchronized (mutex) {
         return delegate().remove(key, value);
       }
@@ -658,14 +658,14 @@ final class Synchronized {
     }
 
     @Override
-    public void clear() {
+    public final void clear() {
       synchronized (mutex) {
         delegate().clear();
       }
     }
 
     @Override
-    public Set<K> keySet() {
+    public final Set<K> keySet() {
       synchronized (mutex) {
         if (keySet == null) {
           keySet = typePreservingSet(delegate().keySet(), mutex);
@@ -675,7 +675,7 @@ final class Synchronized {
     }
 
     @Override
-    public Collection<V> values() {
+    public final Collection<V> values() {
       synchronized (mutex) {
         if (valuesCollection == null) {
           valuesCollection = collection(delegate().values(), mutex);
@@ -695,7 +695,7 @@ final class Synchronized {
     }
 
     @Override
-    public Map<K, Collection<V>> asMap() {
+    public final Map<K, Collection<V>> asMap() {
       synchronized (mutex) {
         if (asMap == null) {
           asMap = new SynchronizedAsMap<>(delegate().asMap(), mutex);
@@ -705,7 +705,7 @@ final class Synchronized {
     }
 
     @Override
-    public Multiset<K> keys() {
+    public final Multiset<K> keys() {
       synchronized (mutex) {
         if (keys == null) {
           keys = multiset(delegate().keys(), mutex);
@@ -825,7 +825,7 @@ final class Synchronized {
     }
 
     @Override
-    public Set<Map.Entry<K, V>> entries() {
+    public final Set<Map.Entry<K, V>> entries() {
       synchronized (mutex) {
         if (entrySet == null) {
           entrySet = set(delegate().entries(), mutex);

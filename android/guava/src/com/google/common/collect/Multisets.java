@@ -149,7 +149,7 @@ public final class Multisets {
 
     @SuppressWarnings("unchecked")
     @Override
-    public Set<Entry<E>> entrySet() {
+    public final Set<Entry<E>> entrySet() {
       // Safe because the returned set is made unmodifiable and Entry
       // itself is readonly
       return (Set) unmodifiableSet(delegate.entrySet());
@@ -166,7 +166,7 @@ public final class Multisets {
     }
 
     @Override
-    public int add(@ParametricNullness E element, int occurrences) {
+    public final int add(@ParametricNullness E element, int occurrences) {
       throw new UnsupportedOperationException();
     }
 
@@ -181,7 +181,7 @@ public final class Multisets {
     }
 
     @Override
-    public int remove(@Nullable Object element, int occurrences) {
+    public final int remove(@Nullable Object element, int occurrences) {
       throw new UnsupportedOperationException();
     }
 
@@ -201,12 +201,12 @@ public final class Multisets {
     }
 
     @Override
-    public int setCount(@ParametricNullness E element, int count) {
+    public final int setCount(@ParametricNullness E element, int count) {
       throw new UnsupportedOperationException();
     }
 
     @Override
-    public boolean setCount(@ParametricNullness E element, int oldCount, int newCount) {
+    public final boolean setCount(@ParametricNullness E element, int oldCount, int newCount) {
       throw new UnsupportedOperationException();
     }
 
@@ -1054,7 +1054,7 @@ public final class Multisets {
     }
 
     @Override
-    public boolean remove(@Nullable Object object) {
+    public final boolean remove(@Nullable Object object) {
       if (object instanceof Multiset.Entry) {
         Entry<?> entry = (Entry<?>) object;
         Object element = entry.getElement();

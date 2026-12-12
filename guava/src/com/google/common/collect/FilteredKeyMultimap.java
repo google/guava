@@ -62,7 +62,7 @@ class FilteredKeyMultimap<K extends @Nullable Object, V extends @Nullable Object
   }
 
   @Override
-  public int size() {
+  public final int size() {
     int size = 0;
     for (Collection<V> collection : asMap().values()) {
       size += collection.size();
@@ -95,12 +95,12 @@ class FilteredKeyMultimap<K extends @Nullable Object, V extends @Nullable Object
   }
 
   @Override
-  public void clear() {
+  public final void clear() {
     keySet().clear();
   }
 
   @Override
-  public Set<K> keySet() {
+  public final Set<K> keySet() {
     return filter(unfiltered.keySet(), keyPredicate);
   }
 
@@ -183,7 +183,7 @@ class FilteredKeyMultimap<K extends @Nullable Object, V extends @Nullable Object
   }
 
   @Override
-  Iterator<Entry<K, V>> entryIterator() {
+  final Iterator<Entry<K, V>> entryIterator() {
     throw new AssertionError("should never be called");
   }
 
@@ -213,17 +213,17 @@ class FilteredKeyMultimap<K extends @Nullable Object, V extends @Nullable Object
   }
 
   @Override
-  public Collection<V> values() {
+  public final Collection<V> values() {
     return new FilteredMultimapValues<>(this);
   }
 
   @Override
-  public Map<K, Collection<V>> asMap() {
+  public final Map<K, Collection<V>> asMap() {
     return filterKeys(unfiltered.asMap(), keyPredicate);
   }
 
   @Override
-  public Multiset<K> keys() {
+  public final Multiset<K> keys() {
     return Multisets.filter(unfiltered.keys(), keyPredicate);
   }
 }

@@ -76,7 +76,7 @@ class FilteredEntryMultimap<K extends @Nullable Object, V extends @Nullable Obje
   }
 
   @Override
-  public int size() {
+  public final int size() {
     return entries().size();
   }
 
@@ -107,7 +107,7 @@ class FilteredEntryMultimap<K extends @Nullable Object, V extends @Nullable Obje
   }
 
   @Override
-  public boolean containsKey(@Nullable Object key) {
+  public final boolean containsKey(@Nullable Object key) {
     return asMap().get(key) != null;
   }
 
@@ -175,22 +175,22 @@ class FilteredEntryMultimap<K extends @Nullable Object, V extends @Nullable Obje
   }
 
   @Override
-  public Collection<V> values() {
+  public final Collection<V> values() {
     return new FilteredMultimapValues<>(this);
   }
 
   @Override
-  Iterator<Entry<K, V>> entryIterator() {
+  final Iterator<Entry<K, V>> entryIterator() {
     throw new AssertionError("should never be called");
   }
 
   @Override
-  public Map<K, Collection<V>> asMap() {
+  public final Map<K, Collection<V>> asMap() {
     return new AsMap();
   }
 
   @Override
-  public Set<K> keySet() {
+  public final Set<K> keySet() {
     return asMap().keySet();
   }
 
@@ -387,7 +387,7 @@ class FilteredEntryMultimap<K extends @Nullable Object, V extends @Nullable Obje
   }
 
   @Override
-  public Multiset<K> keys() {
+  public final Multiset<K> keys() {
     return new Keys();
   }
 

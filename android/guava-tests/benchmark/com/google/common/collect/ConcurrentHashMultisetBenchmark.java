@@ -521,17 +521,6 @@ public class ConcurrentHashMultisetBenchmark {
         return list;
       }
 
-      @Override
-      public boolean remove(Object object) {
-        if (object instanceof Multiset.Entry) {
-          Multiset.Entry<?> entry = (Multiset.Entry<?>) object;
-          Object element = entry.getElement();
-          int entryCount = entry.getCount();
-          return countMap.remove(element, entryCount);
-        }
-        return false;
-      }
-
       /** The hash code is the same as countMap's, though the objects aren't equal. */
       @Override
       public int hashCode() {

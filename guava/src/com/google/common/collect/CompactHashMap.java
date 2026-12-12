@@ -819,7 +819,7 @@ class CompactHashMap<K extends @Nullable Object, V extends @Nullable Object>
 
   class EntrySetView extends Maps.EntrySet<K, V> {
     @Override
-    Map<K, V> map() {
+    final Map<K, V> map() {
       return CompactHashMap.this;
     }
 

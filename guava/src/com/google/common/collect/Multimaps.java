@@ -702,12 +702,12 @@ public final class Multimaps {
     }
 
     @Override
-    public void clear() {
+    public final void clear() {
       throw new UnsupportedOperationException();
     }
 
     @Override
-    public Map<K, Collection<V>> asMap() {
+    public final Map<K, Collection<V>> asMap() {
       return unmodifiableMap(
           Maps.transformValues(delegate.asMap(), Multimaps::unmodifiableValueCollection));
     }
@@ -718,7 +718,7 @@ public final class Multimaps {
     }
 
     @Override
-    public void forEach(BiConsumer<? super K, ? super V> consumer) {
+    public final void forEach(BiConsumer<? super K, ? super V> consumer) {
       delegate.forEach(checkNotNull(consumer));
     }
 
@@ -728,32 +728,32 @@ public final class Multimaps {
     }
 
     @Override
-    public Multiset<K> keys() {
+    public final Multiset<K> keys() {
       return unmodifiableMultiset(delegate.keys());
     }
 
     @Override
-    public Set<K> keySet() {
+    public final Set<K> keySet() {
       return unmodifiableSet(delegate.keySet());
     }
 
     @Override
-    public boolean put(@ParametricNullness K key, @ParametricNullness V value) {
+    public final boolean put(@ParametricNullness K key, @ParametricNullness V value) {
       throw new UnsupportedOperationException();
     }
 
     @Override
-    public boolean putAll(@ParametricNullness K key, Iterable<? extends V> values) {
+    public final boolean putAll(@ParametricNullness K key, Iterable<? extends V> values) {
       throw new UnsupportedOperationException();
     }
 
     @Override
-    public boolean putAll(Multimap<? extends K, ? extends V> multimap) {
+    public final boolean putAll(Multimap<? extends K, ? extends V> multimap) {
       throw new UnsupportedOperationException();
     }
 
     @Override
-    public boolean remove(@Nullable Object key, @Nullable Object value) {
+    public final boolean remove(@Nullable Object key, @Nullable Object value) {
       throw new UnsupportedOperationException();
     }
 
@@ -768,7 +768,7 @@ public final class Multimaps {
     }
 
     @Override
-    public Collection<V> values() {
+    public final Collection<V> values() {
       return unmodifiableCollection(delegate.values());
     }
 
@@ -827,7 +827,7 @@ public final class Multimaps {
     }
 
     @Override
-    public Set<Map.Entry<K, V>> entries() {
+    public final Set<Map.Entry<K, V>> entries() {
       return unmodifiableEntrySet(delegate().entries());
     }
 
@@ -1485,12 +1485,12 @@ public final class Multimaps {
     }
 
     @Override
-    public void clear() {
+    public final void clear() {
       fromMultimap.clear();
     }
 
     @Override
-    public boolean containsKey(@Nullable Object key) {
+    public final boolean containsKey(@Nullable Object key) {
       return fromMultimap.containsKey(key);
     }
 
@@ -1500,7 +1500,7 @@ public final class Multimaps {
     }
 
     @Override
-    Iterator<Entry<K, V2>> entryIterator() {
+    final Iterator<Entry<K, V2>> entryIterator() {
       return Iterators.transform(
           fromMultimap.entries().iterator(), asEntryToEntryFunction(transformer));
     }
@@ -1511,7 +1511,7 @@ public final class Multimaps {
     }
 
     @Override
-    public boolean isEmpty() {
+    public final boolean isEmpty() {
       return fromMultimap.isEmpty();
     }
 
@@ -1526,23 +1526,23 @@ public final class Multimaps {
     }
 
     @Override
-    public boolean put(@ParametricNullness K key, @ParametricNullness V2 value) {
+    public final boolean put(@ParametricNullness K key, @ParametricNullness V2 value) {
       throw new UnsupportedOperationException();
     }
 
     @Override
-    public boolean putAll(@ParametricNullness K key, Iterable<? extends V2> values) {
+    public final boolean putAll(@ParametricNullness K key, Iterable<? extends V2> values) {
       throw new UnsupportedOperationException();
     }
 
     @Override
-    public boolean putAll(Multimap<? extends K, ? extends V2> multimap) {
+    public final boolean putAll(Multimap<? extends K, ? extends V2> multimap) {
       throw new UnsupportedOperationException();
     }
 
     @SuppressWarnings("unchecked")
     @Override
-    public boolean remove(@Nullable Object key, @Nullable Object value) {
+    public final boolean remove(@Nullable Object key, @Nullable Object value) {
       return get((K) key).remove(value);
     }
 
@@ -1558,7 +1558,7 @@ public final class Multimaps {
     }
 
     @Override
-    public int size() {
+    public final int size() {
       return fromMultimap.size();
     }
 

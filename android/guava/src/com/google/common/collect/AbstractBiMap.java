@@ -72,7 +72,7 @@ abstract class AbstractBiMap<K extends @Nullable Object, V extends @Nullable Obj
   }
 
   @Override
-  protected Map<K, V> delegate() {
+  protected final Map<K, V> delegate() {
     return delegate;
   }
 
