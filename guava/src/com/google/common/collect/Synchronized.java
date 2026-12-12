@@ -52,6 +52,7 @@ import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.ObjIntConsumer;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
@@ -573,6 +574,13 @@ final class Synchronized {
           entrySet = typePreservingSet(delegate().entrySet(), mutex);
         }
         return entrySet;
+      }
+    }
+
+    @Override
+    public void forEachEntry(ObjIntConsumer<? super E> action) {
+      synchronized (mutex) {
+        delegate().forEachEntry(action);
       }
     }
 

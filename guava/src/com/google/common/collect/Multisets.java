@@ -49,6 +49,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.Spliterator;
 import java.util.function.Function;
+import java.util.function.ObjIntConsumer;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
 import java.util.stream.Collector;
@@ -160,6 +161,11 @@ public final class Multisets {
     @Override
     public final Iterator<E> iterator() {
       return unmodifiableIterator(delegate.iterator());
+    }
+
+    @Override
+    public final void forEachEntry(ObjIntConsumer<? super E> action) {
+      delegate.forEachEntry(checkNotNull(action));
     }
 
     @Override
@@ -348,6 +354,16 @@ public final class Multisets {
     @Override
     Iterator<Entry<E>> internalEntryIterator() {
       throw new AssertionError("should never be called");
+    }
+
+    @Override
+    public void forEachEntry(ObjIntConsumer<? super E> action) {
+      checkNotNull(action);
+      unfiltered.forEachEntry((e, count) -> {
+        if (predicate.apply(e)) {
+          action.accept(e, count);
+        }
+      });
     }
 
     @Override

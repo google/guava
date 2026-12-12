@@ -41,6 +41,7 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Spliterator;
 import java.util.function.BiConsumer;
+import java.util.function.ObjIntConsumer;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -722,6 +723,12 @@ public abstract class ImmutableMultimap<K, V> extends BaseImmutableMultimap<K, V
     Multiset.Entry<K> getEntry(int index) {
       Map.Entry<K, ? extends Collection<V>> entry = map.entrySet().asList().get(index);
       return Multisets.immutableEntry(entry.getKey(), entry.getValue().size());
+    }
+
+    @Override
+    public void forEachEntry(ObjIntConsumer<? super K> action) {
+      checkNotNull(action);
+      map.forEach((key, values) -> action.accept(key, values.size()));
     }
 
     @Override

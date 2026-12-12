@@ -1219,8 +1219,22 @@ abstract class AbstractMapBasedMultimap<K extends @Nullable Object, V extends @N
   }
 
   @Override
-  public Multiset<K> keys() {
-    return new Multimaps.Keys<K, V>(this);
+  public final Multiset<K> keys() {
+    return new Keys<>(this);
+  }
+
+  private static final class Keys<K extends @Nullable Object, V extends @Nullable Object>
+      extends Multimaps.Keys<K, V> {
+    final AbstractMapBasedMultimap<K, V> multimap;
+
+    Keys(AbstractMapBasedMultimap<K, V> multimap) {
+      this.multimap = multimap;
+    }
+
+    @Override
+    Multimap<K, V> multimap() {
+      return multimap;
+    }
   }
 
   /*

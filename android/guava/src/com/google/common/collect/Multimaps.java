@@ -1242,7 +1242,7 @@ public final class Multimaps {
 
     @Override
     public Multiset<K> keys() {
-      return new Keys<>(this);
+      return new SimpleKeys<>(this);
     }
 
     @Override
@@ -1677,18 +1677,15 @@ public final class Multimaps {
     return builder.build();
   }
 
-  static class Keys<K extends @Nullable Object, V extends @Nullable Object>
+  /** A skeleton implementation of {@link Multimap#keys()}. */
+  abstract static class Keys<K extends @Nullable Object, V extends @Nullable Object>
       extends AbstractMultiset<K> {
-    final Multimap<K, V> multimap;
-
-    Keys(Multimap<K, V> multimap) {
-      this.multimap = multimap;
-    }
+    abstract Multimap<K, V> multimap();
 
     @Override
     final Iterator<Multiset.Entry<K>> internalEntryIterator() {
       return new TransformedIterator<Map.Entry<K, Collection<V>>, Multiset.Entry<K>>(
-          multimap.asMap().entrySet().iterator()) {
+          multimap().asMap().entrySet().iterator()) {
         @Override
         Multiset.Entry<K> transform(Map.Entry<K, Collection<V>> backingEntry) {
           return new Multisets.AbstractEntry<K>() {
@@ -1708,28 +1705,28 @@ public final class Multimaps {
     }
 
     @Override
-    int internalDistinctElements() {
-      return multimap.asMap().size();
+    final int internalDistinctElements() {
+      return multimap().asMap().size();
     }
 
     @Override
     public final int size() {
-      return multimap.size();
+      return multimap().size();
     }
 
     @Override
     public final boolean contains(@Nullable Object element) {
-      return multimap.containsKey(element);
+      return multimap().containsKey(element);
     }
 
     @Override
     public final Iterator<K> iterator() {
-      return keyIterator(multimap.entries().iterator());
+      return keyIterator(multimap().entries().iterator());
     }
 
     @Override
     public final int count(@Nullable Object element) {
-      Collection<V> values = safeGet(multimap.asMap(), element);
+      Collection<V> values = safeGet(multimap().asMap(), element);
       return (values == null) ? 0 : values.size();
     }
 
@@ -1740,7 +1737,7 @@ public final class Multimaps {
         return count(element);
       }
 
-      Collection<V> values = safeGet(multimap.asMap(), element);
+      Collection<V> values = safeGet(multimap().asMap(), element);
 
       if (values == null) {
         return 0;
@@ -1761,17 +1758,31 @@ public final class Multimaps {
 
     @Override
     public final void clear() {
-      multimap.clear();
+      multimap().clear();
     }
 
     @Override
-    public Set<K> elementSet() {
-      return multimap.keySet();
+    public final Set<K> elementSet() {
+      return multimap().keySet();
     }
 
     @Override
-    Iterator<K> elementIterator() {
+    final Iterator<K> elementIterator() {
       throw new AssertionError("should never be called");
+    }
+  }
+
+  static final class SimpleKeys<K extends @Nullable Object, V extends @Nullable Object>
+      extends Keys<K, V> {
+    private final Multimap<K, V> multimap;
+
+    SimpleKeys(Multimap<K, V> multimap) {
+      this.multimap = multimap;
+    }
+
+    @Override
+    Multimap<K, V> multimap() {
+      return multimap;
     }
   }
 

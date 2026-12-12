@@ -26,6 +26,7 @@ import static java.util.Objects.requireNonNull;
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
+import com.google.common.collect.Multimaps.SimpleKeys;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.j2objc.annotations.Weak;
 import java.io.IOException;
@@ -732,7 +733,7 @@ public final class LinkedListMultimap<K extends @Nullable Object, V extends @Nul
 
   @Override
   public Multiset<K> keys() {
-    return new Multimaps.Keys<K, V>(this);
+    return new SimpleKeys<>(this);
   }
 
   /**

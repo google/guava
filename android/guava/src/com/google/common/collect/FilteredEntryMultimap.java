@@ -392,8 +392,9 @@ class FilteredEntryMultimap<K extends @Nullable Object, V extends @Nullable Obje
   }
 
   final class Keys extends Multimaps.Keys<K, V> {
-    Keys() {
-      super(FilteredEntryMultimap.this);
+    @Override
+    Multimap<K, V> multimap() {
+      return FilteredEntryMultimap.this;
     }
 
     @Override

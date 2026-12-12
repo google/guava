@@ -46,6 +46,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.ObjIntConsumer;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -564,6 +565,17 @@ public final class ConcurrentHashMultiset<E> extends AbstractMultiset<E> impleme
         last = null;
       }
     };
+  }
+
+  @Override
+  public void forEachEntry(ObjIntConsumer<? super E> action) {
+    checkNotNull(action);
+    countMap.forEach((element, atomicCount) -> {
+      int count = atomicCount.get();
+      if (count != 0) {
+        action.accept(element, count);
+      }
+    });
   }
 
   @Override
