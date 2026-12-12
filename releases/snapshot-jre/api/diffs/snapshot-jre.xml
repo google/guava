@@ -11691,6 +11691,12 @@
       static="false" final="false" visibility="public"
       deprecated="not deprecated">
     </method>
+    <method name="forEachEntry"
+      abstract="false" native="false" synchronized="false"
+      static="false" final="false" visibility="public"
+      deprecated="not deprecated">
+      <param name="action" type="java.util.function.ObjIntConsumer&lt;? super E&gt;"/>
+    </method>
     <method name="iterator" return="java.util.Iterator&lt;E&gt;"
       abstract="false" native="false" synchronized="false"
       static="false" final="false" visibility="public"
