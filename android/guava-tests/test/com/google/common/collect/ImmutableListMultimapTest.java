@@ -41,6 +41,7 @@ import java.io.Serializable;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.LinkedList;
 import java.util.Map.Entry;
 import junit.framework.Test;
 import junit.framework.TestCase;
@@ -348,6 +349,125 @@ public class ImmutableListMultimapTest extends TestCase {
     assertThat(multimap.values()).containsExactly(2, 4, 6, 3, 5, 2).inOrder();
     assertThat(multimap.get("a")).containsExactly(5, 2).inOrder();
     assertThat(multimap.get("b")).containsExactly(6, 3).inOrder();
+  }
+
+  public void testBuilderReuseAndOrderValuesByAfterBuild() {
+    ImmutableListMultimap.Builder<String, Integer> builder = ImmutableListMultimap.builder();
+    builder.put("a", 2);
+    builder.put("a", 1);
+    builder.put("b", 3);
+    ImmutableListMultimap<String, Integer> first = builder.build();
+    assertThat(first.get("a")).containsExactly(2, 1).inOrder();
+    assertThat(first.get("b")).containsExactly(3).inOrder();
+
+    builder.orderValuesBy(Ordering.natural());
+    ImmutableListMultimap<String, Integer> second = builder.build();
+    // First multimap must not be mutated by sorting the builder's internal array.
+    assertThat(first.get("a")).containsExactly(2, 1).inOrder();
+    assertThat(second.get("a")).containsExactly(1, 2).inOrder();
+    assertThat(second.get("b")).containsExactly(3).inOrder();
+
+    builder.put("a", 0);
+    builder.put("b", 1);
+    ImmutableListMultimap<String, Integer> third = builder.build();
+    assertThat(first.get("a")).containsExactly(2, 1).inOrder();
+    assertThat(second.get("a")).containsExactly(1, 2).inOrder();
+    assertThat(second.get("b")).containsExactly(3).inOrder();
+    assertThat(third.get("a")).containsExactly(0, 1, 2).inOrder();
+    assertThat(third.get("b")).containsExactly(1, 3).inOrder();
+  }
+
+  public void testBuilderWithCollectionAndBuilderValues() {
+    Object listVal = ImmutableList.of("x");
+    Object setVal = ImmutableSet.of("y");
+    Object listBuilderVal = ImmutableList.builder().add("z");
+    Object setBuilderVal = ImmutableSet.builder().add("w");
+    Object arrayVal = new Object[] {"arr"};
+
+    ImmutableListMultimap<String, Object> multimap =
+        ImmutableListMultimap.<String, Object>builder()
+            .put("list", listVal)
+            .put("set", setVal)
+            .put("listBuilder", listBuilderVal)
+            .put("setBuilder", setBuilderVal)
+            .put("array", arrayVal)
+            .put("list", setVal)
+            .put("listBuilder", arrayVal)
+            .build();
+    assertThat(multimap.get("list")).containsExactly(listVal, setVal).inOrder();
+    assertThat(multimap.get("set")).containsExactly(setVal).inOrder();
+    assertThat(multimap.get("listBuilder")).containsExactly(listBuilderVal, arrayVal).inOrder();
+    assertThat(multimap.get("setBuilder")).containsExactly(setBuilderVal).inOrder();
+    assertThat(multimap.get("array")).containsExactly(arrayVal).inOrder();
+  }
+
+  public void testBuilderPutAllEdgeCases() {
+    ImmutableListMultimap.Builder<String, String> builder = ImmutableListMultimap.builder();
+    assertThrows(
+        NullPointerException.class, () -> builder.putAll(null, Collections.<String>emptyList()));
+    assertThrows(NullPointerException.class, () -> builder.putAll("k", (Iterable<String>) null));
+
+    Iterable<String> emptyIterable = () -> Collections.<String>emptyList().iterator();
+    Iterable<String> singletonIterable = () -> Collections.singletonList("s1").iterator();
+    Iterable<String> multiIterable = () -> Arrays.asList("m1", "m2").iterator();
+
+    builder.putAll("emptyList", Collections.<String>emptyList());
+    builder.putAll("emptyIter", emptyIterable);
+    builder.putAll("singleList", Collections.singletonList("a"));
+    builder.putAll("singleIter", singletonIterable);
+    builder.putAll("singleList", ImmutableList.of("b", "c"));
+    builder.putAll("immMulti", ImmutableList.of("x", "y"));
+    builder.putAll("linked", new LinkedList<>(Arrays.asList("l1", "l2")));
+    builder.putAll("iterMulti", multiIterable);
+
+    ImmutableListMultimap<String, String> result = builder.build();
+    assertThat(result.containsKey("emptyList")).isFalse();
+    assertThat(result.containsKey("emptyIter")).isFalse();
+    assertThat(result.get("singleList")).containsExactly("a", "b", "c").inOrder();
+    assertThat(result.get("singleIter")).containsExactly("s1").inOrder();
+    assertThat(result.get("immMulti")).containsExactly("x", "y").inOrder();
+    assertThat(result.get("linked")).containsExactly("l1", "l2").inOrder();
+    assertThat(result.get("iterMulti")).containsExactly("m1", "m2").inOrder();
+
+    ImmutableListMultimap.Builder<String, @Nullable String> nullBuilder =
+        ImmutableListMultimap.builder();
+    assertThrows(
+        NullPointerException.class,
+        () -> nullBuilder.putAll("k", Arrays.<@Nullable String>asList("a", null)));
+  }
+
+  public void testBuilderCombine() {
+    ImmutableListMultimap.Builder<String, Integer> emptyLeft = ImmutableListMultimap.builder();
+    ImmutableListMultimap.Builder<String, Integer> nonEmptyRight =
+        ImmutableListMultimap.<String, Integer>builder().put("a", 1).putAll("b", 2, 3);
+    assertThat(emptyLeft.combine(nonEmptyRight).build())
+        .isEqualTo(ImmutableListMultimap.of("a", 1, "b", 2, "b", 3));
+
+    ImmutableListMultimap.Builder<String, Integer> left =
+        ImmutableListMultimap.<String, Integer>builder()
+            .put("singleSingle", 1)
+            .put("singleMulti", 10)
+            .putAll("multiSingle", 20, 21)
+            .putAll("multiMulti", 30, 31)
+            .put("leftOnly", 40);
+    ImmutableListMultimap.Builder<String, Integer> right =
+        ImmutableListMultimap.<String, Integer>builder()
+            .put("singleSingle", 2)
+            .putAll("singleMulti", 11, 12)
+            .put("multiSingle", 22)
+            .putAll("multiMulti", 32, 33)
+            .put("rightOnly", 50);
+    ImmutableListMultimap<String, Integer> combined = left.combine(right).build();
+    assertThat(combined.keySet())
+        .containsExactly(
+            "singleSingle", "singleMulti", "multiSingle", "multiMulti", "leftOnly", "rightOnly")
+        .inOrder();
+    assertThat(combined.get("singleSingle")).containsExactly(1, 2).inOrder();
+    assertThat(combined.get("singleMulti")).containsExactly(10, 11, 12).inOrder();
+    assertThat(combined.get("multiSingle")).containsExactly(20, 21, 22).inOrder();
+    assertThat(combined.get("multiMulti")).containsExactly(30, 31, 32, 33).inOrder();
+    assertThat(combined.get("leftOnly")).containsExactly(40).inOrder();
+    assertThat(combined.get("rightOnly")).containsExactly(50).inOrder();
   }
 
   public void testCopyOf() {

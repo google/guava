@@ -17,6 +17,7 @@
 package com.google.common.collect;
 
 import static com.google.common.base.Preconditions.checkNotNull;
+import static com.google.common.collect.CollectPreconditions.checkEntryNotNull;
 import static com.google.common.collect.CollectPreconditions.checkNonnegative;
 import static java.lang.Math.max;
 import static java.util.Arrays.asList;
@@ -38,6 +39,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -239,6 +241,42 @@ public class ImmutableSetMultimap<K, V> extends ImmutableMultimap<K, V>
   }
 
   /**
+   * Package-private final multi-value slot for unsorted {@link ImmutableSetMultimap.Builder}.
+   * Extending {@link ImmutableSet.Builder} avoids an extra wrapper object while still guaranteeing
+   * that user-supplied values {@code V} stored inline in {@code builderMap} can never collide with
+   * this slot type.
+   */
+  static final class UnsortedSetSlot<V> extends ImmutableSet.Builder<V> {
+    UnsortedSetSlot(int expectedSize) {
+      super(expectedSize);
+    }
+  }
+
+  /**
+   * Package-private final multi-value slot for {@link ImmutableSetMultimap.Builder} when {@link
+   * ImmutableSetMultimap.Builder#orderValuesBy} is set.
+   */
+  static final class SortedSetSlot<V> {
+    final ImmutableSortedSet.Builder<V> builder;
+
+    SortedSetSlot(Comparator<? super V> comparator, int expectedSize) {
+      this.builder = new ImmutableSortedSet.Builder<>(comparator, expectedSize);
+    }
+
+    void add(V value) {
+      builder.add(value);
+    }
+
+    void addAll(Iterable<? extends V> values) {
+      builder.addAll(values);
+    }
+
+    ImmutableSortedSet<V> build() {
+      return builder.build();
+    }
+  }
+
+  /**
    * A builder for creating immutable {@code SetMultimap} instances, especially {@code public static
    * final} multimaps ("constant multimaps"). Example:
    *
@@ -266,13 +304,6 @@ public class ImmutableSetMultimap<K, V> extends ImmutableMultimap<K, V>
 
     Builder(int expectedKeys) {
       super(expectedKeys);
-    }
-
-    @Override
-    ImmutableCollection.Builder<V> newValueCollectionBuilderWithExpectedSize(int expectedSize) {
-      return (valueComparator == null)
-          ? ImmutableSet.builderWithExpectedSize(expectedSize)
-          : new ImmutableSortedSet.Builder<V>(valueComparator, expectedSize);
     }
 
     @Override
@@ -309,6 +340,46 @@ public class ImmutableSetMultimap<K, V> extends ImmutableMultimap<K, V>
       return this;
     }
 
+    @Override
+    void putExisting(Map<K, Object> map, K key, Object existing, V value) {
+      if (existing instanceof UnsortedSetSlot) {
+        @SuppressWarnings("unchecked") // builderMap only stores Set slots or V
+        UnsortedSetSlot<V> slot = (UnsortedSetSlot<V>) existing;
+        if (valueComparator == null) {
+          slot.add(value);
+        } else {
+          SortedSetSlot<V> sorted =
+              new SortedSetSlot<>(valueComparator, max(expectedValuesPerKey, 2));
+          sorted.addAll(slot.build());
+          sorted.add(value);
+          map.put(key, sorted);
+        }
+      } else if (existing instanceof SortedSetSlot) {
+        @SuppressWarnings("unchecked") // builderMap only stores Set slots or V
+        SortedSetSlot<V> slot = (SortedSetSlot<V>) existing;
+        slot.add(value);
+      } else {
+        @SuppressWarnings("unchecked") // builderMap only stores Set slots or V
+        V firstValue = (V) existing;
+        if (valueComparator == null) {
+          if (firstValue.equals(value)) {
+            return;
+          }
+          UnsortedSetSlot<V> slot = new UnsortedSetSlot<>(max(expectedValuesPerKey, 2));
+          slot.add(firstValue);
+          slot.add(value);
+          map.put(key, slot);
+        } else {
+          // Never call firstValue.equals/hashCode when valueComparator is set.
+          SortedSetSlot<V> slot =
+              new SortedSetSlot<>(valueComparator, max(expectedValuesPerKey, 2));
+          slot.add(firstValue);
+          slot.add(value);
+          map.put(key, slot);
+        }
+      }
+    }
+
     /**
      * Adds an entry to the built multimap if it is not already present.
      *
@@ -340,6 +411,57 @@ public class ImmutableSetMultimap<K, V> extends ImmutableMultimap<K, V>
       return this;
     }
 
+    @Override
+    void putAllMultiple(K key, V first, Iterator<? extends V> rest, int expectedSize) {
+      Map<K, Object> map = ensureBuilderMapNonNull();
+      Object existing = map.get(key);
+      int expected = max(expectedSize, 2);
+      ImmutableCollection.Builder<V> slot;
+      if (valueComparator == null) {
+        if (existing instanceof UnsortedSetSlot) {
+          @SuppressWarnings("unchecked") // builderMap only stores Set slots or V
+          UnsortedSetSlot<V> existingSlot = (UnsortedSetSlot<V>) existing;
+          slot = existingSlot;
+        } else if (existing instanceof SortedSetSlot) {
+          @SuppressWarnings("unchecked") // builderMap only stores Set slots or V
+          SortedSetSlot<V> existingSlot = (SortedSetSlot<V>) existing;
+          slot = existingSlot.builder;
+        } else {
+          UnsortedSetSlot<V> newSlot = new UnsortedSetSlot<>(expected);
+          if (existing != null) {
+            @SuppressWarnings("unchecked") // builderMap only stores Set slots or V
+            V firstValue = (V) existing;
+            newSlot.add(firstValue);
+          }
+          map.put(key, newSlot);
+          slot = newSlot;
+        }
+      } else if (existing instanceof SortedSetSlot) {
+        @SuppressWarnings("unchecked") // builderMap only stores Set slots or V
+        SortedSetSlot<V> existingSlot = (SortedSetSlot<V>) existing;
+        slot = existingSlot.builder;
+      } else {
+        SortedSetSlot<V> newSlot = new SortedSetSlot<>(valueComparator, expected);
+        if (existing instanceof UnsortedSetSlot) {
+          @SuppressWarnings("unchecked") // builderMap only stores Set slots or V
+          UnsortedSetSlot<V> oldSlot = (UnsortedSetSlot<V>) existing;
+          newSlot.addAll(oldSlot.build());
+        } else if (existing != null) {
+          @SuppressWarnings("unchecked") // builderMap only stores Set slots or V
+          V firstValue = (V) existing;
+          newSlot.add(firstValue);
+        }
+        map.put(key, newSlot);
+        slot = newSlot.builder;
+      }
+      slot.add(first);
+      while (rest.hasNext()) {
+        V value = rest.next();
+        checkEntryNotNull(key, value);
+        slot.add(value);
+      }
+    }
+
     @CanIgnoreReturnValue
     @Override
     public Builder<K, V> putAll(K key, V... values) {
@@ -361,6 +483,23 @@ public class ImmutableSetMultimap<K, V> extends ImmutableMultimap<K, V>
     Builder<K, V> combine(ImmutableMultimap.Builder<K, V> other) {
       super.combine(other);
       return this;
+    }
+
+    @Override
+    void combineExisting(K key, Object otherVal) {
+      if (otherVal instanceof UnsortedSetSlot) {
+        @SuppressWarnings("unchecked") // other.builderMap only stores Set slots or V
+        UnsortedSetSlot<V> otherSlot = (UnsortedSetSlot<V>) otherVal;
+        putAll(key, otherSlot.build());
+      } else if (otherVal instanceof SortedSetSlot) {
+        @SuppressWarnings("unchecked") // other.builderMap only stores Set slots or V
+        SortedSetSlot<V> otherSlot = (SortedSetSlot<V>) otherVal;
+        putAll(key, otherSlot.build());
+      } else {
+        @SuppressWarnings("unchecked") // other.builderMap only stores Set slots or V
+        V value = (V) otherVal;
+        put(key, value);
+      }
     }
 
     /**
@@ -399,7 +538,7 @@ public class ImmutableSetMultimap<K, V> extends ImmutableMultimap<K, V>
       if (builderMap == null) {
         return of();
       }
-      Collection<Map.Entry<K, ImmutableCollection.Builder<V>>> mapEntries = builderMap.entrySet();
+      Collection<Map.Entry<K, Object>> mapEntries = builderMap.entrySet();
       if (keyComparator != null) {
         mapEntries = Ordering.from(keyComparator).<K>onKeys().immutableSortedCopy(mapEntries);
       }
@@ -488,9 +627,9 @@ public class ImmutableSetMultimap<K, V> extends ImmutableMultimap<K, V>
     return new ImmutableSetMultimap<>(builder.buildOrThrow(), size, valueComparator);
   }
 
-  /** Creates an ImmutableSetMultimap from a map to builders. */
+  /** Creates an ImmutableSetMultimap from builder map entries. */
   static <K, V> ImmutableSetMultimap<K, V> fromMapBuilderEntries(
-      Collection<? extends Map.Entry<K, ImmutableCollection.Builder<V>>> mapEntries,
+      Collection<? extends Map.Entry<K, Object>> mapEntries,
       @Nullable Comparator<? super V> valueComparator) {
     if (mapEntries.isEmpty()) {
       return of();
@@ -499,12 +638,27 @@ public class ImmutableSetMultimap<K, V> extends ImmutableMultimap<K, V>
         new ImmutableMap.Builder<>(mapEntries.size());
     int size = 0;
 
-    for (Entry<K, ImmutableCollection.Builder<V>> entry : mapEntries) {
+    for (Entry<K, Object> entry : mapEntries) {
       K key = entry.getKey();
-      ImmutableSet.Builder<? extends V> values = (ImmutableSet.Builder<V>) entry.getValue();
-      // If orderValuesBy got called at the very end, we may need to do the ImmutableSet to
-      // ImmutableSortedSet copy for each of these.
-      ImmutableSet<V> set = valueSet(valueComparator, values.build());
+      Object rawSlot = entry.getValue();
+      ImmutableSet<V> set;
+      if (rawSlot instanceof UnsortedSetSlot) {
+        @SuppressWarnings("unchecked") // builderMap only stores Set slots or V
+        UnsortedSetSlot<V> slot = (UnsortedSetSlot<V>) rawSlot;
+        ImmutableSet<V> built = slot.build();
+        set = (valueComparator == null) ? built : ImmutableSortedSet.copyOf(valueComparator, built);
+      } else if (rawSlot instanceof SortedSetSlot) {
+        @SuppressWarnings("unchecked") // builderMap only stores Set slots or V
+        SortedSetSlot<V> slot = (SortedSetSlot<V>) rawSlot;
+        set = valueSet(valueComparator, slot.build());
+      } else {
+        @SuppressWarnings("unchecked") // builderMap only stores Set slots or V
+        V singleValue = (V) rawSlot;
+        set =
+            (valueComparator == null)
+                ? ImmutableSet.of(singleValue)
+                : ImmutableSortedSet.singleton(valueComparator, singleValue);
+      }
       if (!set.isEmpty()) {
         builder.put(key, set);
         size += set.size();

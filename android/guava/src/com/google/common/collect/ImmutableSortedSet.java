@@ -89,6 +89,10 @@ public abstract class ImmutableSortedSet<E> extends ImmutableSet<E>
     }
   }
 
+  static <E> ImmutableSortedSet<E> singleton(Comparator<? super E> comparator, E element) {
+    return new RegularImmutableSortedSet<>(ImmutableList.of(element), comparator);
+  }
+
   /**
    * Returns the empty immutable sorted set.
    *
