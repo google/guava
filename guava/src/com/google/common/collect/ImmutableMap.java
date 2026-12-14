@@ -16,6 +16,7 @@
 
 package com.google.common.collect;
 
+import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.base.Preconditions.checkState;
 import static com.google.common.collect.CollectPreconditions.checkEntryNotNull;
@@ -146,7 +147,9 @@ public abstract class ImmutableMap<K, V> implements Map<K, V>, Serializable {
    * @throws IllegalArgumentException if duplicate keys are provided
    */
   public static <K, V> ImmutableMap<K, V> of(K k1, V v1, K k2, V v2) {
-    return RegularImmutableMap.fromEntries(entryOf(k1, v1), entryOf(k2, v2));
+    checkEntryNotNull(k1, v1);
+    checkEntryNotNull(k2, v2);
+    return RegularImmutableMap.createSmall(2, new Object[] {k1, v1, k2, v2});
   }
 
   /**
@@ -155,7 +158,10 @@ public abstract class ImmutableMap<K, V> implements Map<K, V>, Serializable {
    * @throws IllegalArgumentException if duplicate keys are provided
    */
   public static <K, V> ImmutableMap<K, V> of(K k1, V v1, K k2, V v2, K k3, V v3) {
-    return RegularImmutableMap.fromEntries(entryOf(k1, v1), entryOf(k2, v2), entryOf(k3, v3));
+    checkEntryNotNull(k1, v1);
+    checkEntryNotNull(k2, v2);
+    checkEntryNotNull(k3, v3);
+    return RegularImmutableMap.createSmall(3, new Object[] {k1, v1, k2, v2, k3, v3});
   }
 
   /**
@@ -164,8 +170,11 @@ public abstract class ImmutableMap<K, V> implements Map<K, V>, Serializable {
    * @throws IllegalArgumentException if duplicate keys are provided
    */
   public static <K, V> ImmutableMap<K, V> of(K k1, V v1, K k2, V v2, K k3, V v3, K k4, V v4) {
-    return RegularImmutableMap.fromEntries(
-        entryOf(k1, v1), entryOf(k2, v2), entryOf(k3, v3), entryOf(k4, v4));
+    checkEntryNotNull(k1, v1);
+    checkEntryNotNull(k2, v2);
+    checkEntryNotNull(k3, v3);
+    checkEntryNotNull(k4, v4);
+    return RegularImmutableMap.createSmall(4, new Object[] {k1, v1, k2, v2, k3, v3, k4, v4});
   }
 
   /**
@@ -175,8 +184,13 @@ public abstract class ImmutableMap<K, V> implements Map<K, V>, Serializable {
    */
   public static <K, V> ImmutableMap<K, V> of(
       K k1, V v1, K k2, V v2, K k3, V v3, K k4, V v4, K k5, V v5) {
-    return RegularImmutableMap.fromEntries(
-        entryOf(k1, v1), entryOf(k2, v2), entryOf(k3, v3), entryOf(k4, v4), entryOf(k5, v5));
+    checkEntryNotNull(k1, v1);
+    checkEntryNotNull(k2, v2);
+    checkEntryNotNull(k3, v3);
+    checkEntryNotNull(k4, v4);
+    checkEntryNotNull(k5, v5);
+    return RegularImmutableMap.createSmall(
+        5, new Object[] {k1, v1, k2, v2, k3, v3, k4, v4, k5, v5});
   }
 
   /**
@@ -187,13 +201,14 @@ public abstract class ImmutableMap<K, V> implements Map<K, V>, Serializable {
    */
   public static <K, V> ImmutableMap<K, V> of(
       K k1, V v1, K k2, V v2, K k3, V v3, K k4, V v4, K k5, V v5, K k6, V v6) {
-    return RegularImmutableMap.fromEntries(
-        entryOf(k1, v1),
-        entryOf(k2, v2),
-        entryOf(k3, v3),
-        entryOf(k4, v4),
-        entryOf(k5, v5),
-        entryOf(k6, v6));
+    checkEntryNotNull(k1, v1);
+    checkEntryNotNull(k2, v2);
+    checkEntryNotNull(k3, v3);
+    checkEntryNotNull(k4, v4);
+    checkEntryNotNull(k5, v5);
+    checkEntryNotNull(k6, v6);
+    return RegularImmutableMap.createSmall(
+        6, new Object[] {k1, v1, k2, v2, k3, v3, k4, v4, k5, v5, k6, v6});
   }
 
   /**
@@ -204,14 +219,15 @@ public abstract class ImmutableMap<K, V> implements Map<K, V>, Serializable {
    */
   public static <K, V> ImmutableMap<K, V> of(
       K k1, V v1, K k2, V v2, K k3, V v3, K k4, V v4, K k5, V v5, K k6, V v6, K k7, V v7) {
-    return RegularImmutableMap.fromEntries(
-        entryOf(k1, v1),
-        entryOf(k2, v2),
-        entryOf(k3, v3),
-        entryOf(k4, v4),
-        entryOf(k5, v5),
-        entryOf(k6, v6),
-        entryOf(k7, v7));
+    checkEntryNotNull(k1, v1);
+    checkEntryNotNull(k2, v2);
+    checkEntryNotNull(k3, v3);
+    checkEntryNotNull(k4, v4);
+    checkEntryNotNull(k5, v5);
+    checkEntryNotNull(k6, v6);
+    checkEntryNotNull(k7, v7);
+    return RegularImmutableMap.createSmall(
+        7, new Object[] {k1, v1, k2, v2, k3, v3, k4, v4, k5, v5, k6, v6, k7, v7});
   }
 
   /**
@@ -237,15 +253,16 @@ public abstract class ImmutableMap<K, V> implements Map<K, V>, Serializable {
       V v7,
       K k8,
       V v8) {
-    return RegularImmutableMap.fromEntries(
-        entryOf(k1, v1),
-        entryOf(k2, v2),
-        entryOf(k3, v3),
-        entryOf(k4, v4),
-        entryOf(k5, v5),
-        entryOf(k6, v6),
-        entryOf(k7, v7),
-        entryOf(k8, v8));
+    checkEntryNotNull(k1, v1);
+    checkEntryNotNull(k2, v2);
+    checkEntryNotNull(k3, v3);
+    checkEntryNotNull(k4, v4);
+    checkEntryNotNull(k5, v5);
+    checkEntryNotNull(k6, v6);
+    checkEntryNotNull(k7, v7);
+    checkEntryNotNull(k8, v8);
+    return RegularImmutableMap.createSmall(
+        8, new Object[] {k1, v1, k2, v2, k3, v3, k4, v4, k5, v5, k6, v6, k7, v7, k8, v8});
   }
 
   /**
@@ -273,16 +290,17 @@ public abstract class ImmutableMap<K, V> implements Map<K, V>, Serializable {
       V v8,
       K k9,
       V v9) {
-    return RegularImmutableMap.fromEntries(
-        entryOf(k1, v1),
-        entryOf(k2, v2),
-        entryOf(k3, v3),
-        entryOf(k4, v4),
-        entryOf(k5, v5),
-        entryOf(k6, v6),
-        entryOf(k7, v7),
-        entryOf(k8, v8),
-        entryOf(k9, v9));
+    checkEntryNotNull(k1, v1);
+    checkEntryNotNull(k2, v2);
+    checkEntryNotNull(k3, v3);
+    checkEntryNotNull(k4, v4);
+    checkEntryNotNull(k5, v5);
+    checkEntryNotNull(k6, v6);
+    checkEntryNotNull(k7, v7);
+    checkEntryNotNull(k8, v8);
+    checkEntryNotNull(k9, v9);
+    return RegularImmutableMap.createSmall(
+        9, new Object[] {k1, v1, k2, v2, k3, v3, k4, v4, k5, v5, k6, v6, k7, v7, k8, v8, k9, v9});
   }
 
   /**
@@ -312,17 +330,21 @@ public abstract class ImmutableMap<K, V> implements Map<K, V>, Serializable {
       V v9,
       K k10,
       V v10) {
-    return RegularImmutableMap.fromEntries(
-        entryOf(k1, v1),
-        entryOf(k2, v2),
-        entryOf(k3, v3),
-        entryOf(k4, v4),
-        entryOf(k5, v5),
-        entryOf(k6, v6),
-        entryOf(k7, v7),
-        entryOf(k8, v8),
-        entryOf(k9, v9),
-        entryOf(k10, v10));
+    checkEntryNotNull(k1, v1);
+    checkEntryNotNull(k2, v2);
+    checkEntryNotNull(k3, v3);
+    checkEntryNotNull(k4, v4);
+    checkEntryNotNull(k5, v5);
+    checkEntryNotNull(k6, v6);
+    checkEntryNotNull(k7, v7);
+    checkEntryNotNull(k8, v8);
+    checkEntryNotNull(k9, v9);
+    checkEntryNotNull(k10, v10);
+    return RegularImmutableMap.createSmall(
+        10,
+        new Object[] {
+          k1, v1, k2, v2, k3, v3, k4, v4, k5, v5, k6, v6, k7, v7, k8, v8, k9, v9, k10, v10
+        });
   }
 
   // looking for of() with > 10 entries? Use the builder or ofEntries instead.
@@ -335,9 +357,27 @@ public abstract class ImmutableMap<K, V> implements Map<K, V>, Serializable {
    */
   @SafeVarargs
   public static <K, V> ImmutableMap<K, V> ofEntries(Entry<? extends K, ? extends V>... entries) {
-    @SuppressWarnings("unchecked") // we will only ever read these
-    Entry<K, V>[] entries2 = (Entry<K, V>[]) entries;
-    return RegularImmutableMap.fromEntries(entries2);
+    int n = entries.length;
+    switch (n) {
+      case 0:
+        return of();
+      case 1:
+        Entry<? extends K, ? extends V> only = entries[0];
+        return of(only.getKey(), only.getValue());
+      default:
+        break;
+    }
+    checkMaxEntryCount(n);
+    @Nullable Object[] alternatingKeysAndValues = new @Nullable Object[2 * n];
+    for (int i = 0; i < n; i++) {
+      K key = entries[i].getKey();
+      V value = entries[i].getValue();
+      checkEntryNotNull(key, value);
+      alternatingKeysAndValues[2 * i] = key;
+      alternatingKeysAndValues[2 * i + 1] = value;
+    }
+    return RegularImmutableMap.create(
+        n, alternatingKeysAndValues, /* throwIfDuplicateKeys= */ true);
   }
 
   /**
@@ -421,9 +461,15 @@ public abstract class ImmutableMap<K, V> implements Map<K, V>, Serializable {
   @DoNotMock
   public static class Builder<K, V> {
     @Nullable Comparator<? super V> valueComparator;
-    @Nullable Entry<K, V>[] entries;
+
+    /**
+     * Flat alternating keys and values in insertion order ({@code [k0, v0, k1, v1, ...]}), avoiding
+     * per-entry {@link Entry} allocations during construction. Elements {@code [0, 2 * size)} are
+     * non-null, and {@code alternatingKeysAndValues.length >= 2 * size}.
+     */
+    @Nullable Object[] alternatingKeysAndValues;
+
     int size;
-    boolean entriesUsed;
 
     /**
      * Creates a new builder. The returned builder is equivalent to the builder generated by {@link
@@ -433,20 +479,50 @@ public abstract class ImmutableMap<K, V> implements Map<K, V>, Serializable {
       this(ImmutableCollection.Builder.DEFAULT_INITIAL_CAPACITY);
     }
 
-    @SuppressWarnings({"unchecked", "rawtypes"})
     Builder(int initialCapacity) {
-      this.entries = new @Nullable Entry[initialCapacity];
+      checkMaxEntryCount(initialCapacity);
+      this.alternatingKeysAndValues = new @Nullable Object[2 * initialCapacity];
       this.size = 0;
-      this.entriesUsed = false;
+    }
+
+    /**
+     * Returns a new {@link #alternatingKeysAndValues} length of at least {@code minLength},
+     * doubling {@code oldLength} (capped at {@code 2 * MAX_ENTRIES}) so that repeated puts take
+     * amortized constant time.
+     */
+    private static int expandEntriesLength(int oldLength, int minLength) {
+      int doubled = oldLength << 1;
+      return (doubled < 0) ? 2 * MAX_ENTRIES : Math.max(doubled, minLength);
     }
 
     private void ensureCapacity(int minCapacity) {
-      if (minCapacity > entries.length) {
-        entries =
+      checkMaxEntryCount(minCapacity);
+      int minLength = 2 * minCapacity;
+      if (minLength > alternatingKeysAndValues.length) {
+        alternatingKeysAndValues =
             Arrays.copyOf(
-                entries, ImmutableCollection.Builder.expandedCapacity(entries.length, minCapacity));
-        entriesUsed = false;
+                alternatingKeysAndValues,
+                expandEntriesLength(alternatingKeysAndValues.length, minLength),
+                Object[].class);
       }
+    }
+
+    /**
+     * Returns a copy of {@code current} grown to hold at least {@code currentSize + 1} entries,
+     * with {@code (key, value)} written at {@code currentSize}. This is {@code static} so that
+     * {@link #put} never passes {@code this} to an out-of-line call, which would prevent escape
+     * analysis from eliminating a local {@code Builder}.
+     */
+    static @Nullable Object[] growAndPut(
+        @Nullable Object[] current, int currentSize, Object key, Object value) {
+      int minCapacity = currentSize + 1;
+      checkMaxEntryCount(minCapacity);
+      int newLength = expandEntriesLength(current.length, 2 * minCapacity);
+      @Nullable Object[] grown = Arrays.copyOf(current, newLength, Object[].class);
+      int pos = currentSize << 1;
+      grown[pos] = key;
+      grown[pos + 1] = value;
+      return grown;
     }
 
     /**
@@ -456,10 +532,18 @@ public abstract class ImmutableMap<K, V> implements Map<K, V>, Serializable {
      */
     @CanIgnoreReturnValue
     public Builder<K, V> put(K key, V value) {
-      ensureCapacity(size + 1);
-      Entry<K, V> entry = entryOf(key, value);
-      // don't inline this: we want to fail atomically if key or value is null
-      entries[size++] = entry;
+      checkEntryNotNull(key, value);
+      int currentSize = size;
+      int pos = currentSize << 1;
+      @Nullable Object[] alternatingKeysAndValues = this.alternatingKeysAndValues;
+      if (pos + 1 < alternatingKeysAndValues.length) {
+        alternatingKeysAndValues[pos] = key;
+        alternatingKeysAndValues[pos + 1] = value;
+      } else {
+        this.alternatingKeysAndValues =
+            growAndPut(alternatingKeysAndValues, currentSize, key, value);
+      }
+      size = currentSize + 1;
       return this;
     }
 
@@ -526,63 +610,89 @@ public abstract class ImmutableMap<K, V> implements Map<K, V>, Serializable {
     @CanIgnoreReturnValue
     Builder<K, V> combine(Builder<K, V> other) {
       checkNotNull(other);
+      if (other.size == 0) {
+        return this;
+      }
       ensureCapacity(this.size + other.size);
-      arraycopy(other.entries, 0, this.entries, this.size, other.size);
+      arraycopy(
+          other.alternatingKeysAndValues,
+          0,
+          this.alternatingKeysAndValues,
+          2 * this.size,
+          2 * other.size);
       this.size += other.size;
       return this;
     }
 
     private ImmutableMap<K, V> build(boolean throwIfDuplicateKeys) {
       /*
-       * If entries is full, or if hash flooding is detected, then this implementation may end up
-       * using the entries array directly and writing over the entry objects with non-terminal
-       * entries, but this is safe; if this Builder is used further, it will grow the entries array
-       * (so it can't affect the original array), and future build() calls will always copy any
-       * entry objects that cannot be safely reused.
+       * The built map may share alternatingKeysAndValues when its length is exactly 2 * size. That
+       * is safe because this builder never modifies its first 2 * size elements: put() writes past
+       * them (growing the array first if it is full), and deduplication and sorting work on copies.
        */
       switch (size) {
         case 0:
           return of();
         case 1:
-          // requireNonNull is safe because the first `size` elements have been filled in.
-          Entry<K, V> onlyEntry = requireNonNull(entries[0]);
-          return of(onlyEntry.getKey(), onlyEntry.getValue());
+          return of(keyAt(0), valueAt(0));
         default:
           break;
       }
-      // localEntries is an alias for the entries field, except if we end up removing duplicates in
-      // a copy of the entries array. Likewise, localSize is the same as size except in that case.
-      // It's possible to keep using this Builder after calling buildKeepingLast(), so we need to
-      // ensure that its state is not corrupted by removing duplicates that should cause a later
-      // buildOrThrow() to fail, or by changing the size.
-      @Nullable Entry<K, V>[] localEntries;
-      int localSize = size;
-      if (valueComparator == null) {
-        localEntries = entries;
-      } else {
-        if (entriesUsed) {
-          entries = Arrays.copyOf(entries, size);
-        }
-        @SuppressWarnings("nullness") // entries 0..localSize-1 are non-null
-        Entry<K, V>[] nonNullEntries = entries;
-        if (!throwIfDuplicateKeys) {
-          // We want to retain only the last-put value for any given key, before sorting.
-          // This could be improved, but orderEntriesByValue is rather rarely used anyway.
-          Entry<K, V>[] lastEntryForEachKey = lastEntryForEachKey(nonNullEntries, size);
-          if (lastEntryForEachKey != null) {
-            nonNullEntries = lastEntryForEachKey;
-            localSize = lastEntryForEachKey.length;
+      Comparator<? super V> comparator = valueComparator;
+      return (comparator == null)
+          ? RegularImmutableMap.create(size, alternatingKeysAndValues, throwIfDuplicateKeys)
+          : buildWithValueComparator(
+              comparator, alternatingKeysAndValues, size, throwIfDuplicateKeys);
+    }
+
+    /**
+     * Copies the first {@code size} entries (keeping only the last value put for each key if {@code
+     * !throwIfDuplicateKeys}), stably sorts the entries by value, and builds a map from them.
+     */
+    private static <K, V> ImmutableMap<K, V> buildWithValueComparator(
+        Comparator<? super V> comparator,
+        @Nullable Object[] alternatingKeysAndValues,
+        int size,
+        boolean throwIfDuplicateKeys) {
+      BitSet dups = null; // slots that are overridden by a later duplicate key
+      if (!throwIfDuplicateKeys) {
+        // We want to retain only the last-put value for any given key, before sorting.
+        // This could be improved, but orderEntriesByValue is rather rarely used anyway.
+        Set<Object> seen = new HashSet<>();
+        for (int i = size - 1; i >= 0; i--) {
+          if (!seen.add(requireNonNull(alternatingKeysAndValues[2 * i]))) {
+            if (dups == null) {
+              dups = new BitSet();
+            }
+            dups.set(i);
           }
         }
-        sort(
-            nonNullEntries,
-            0,
-            localSize,
-            Ordering.from(valueComparator).onResultOf(Entry::getValue));
-        localEntries = nonNullEntries;
       }
-      entriesUsed = true;
-      return RegularImmutableMap.fromEntryArray(localSize, localEntries, throwIfDuplicateKeys);
+      Entry<K, V>[] entries;
+      if (dups == null) {
+        entries = toEntryArray(alternatingKeysAndValues, size);
+      } else {
+        int sortedSize = size - dups.cardinality();
+        @SuppressWarnings({"rawtypes", "unchecked"}) // creating a typed Entry<K, V>[]
+        Entry<K, V>[] deduped = new Entry[sortedSize];
+        for (int inI = 0, outI = 0; inI < size; inI++) {
+          if (!dups.get(inI)) {
+            @SuppressWarnings("unchecked") // alternatingKeysAndValues stores K at even indices
+            K key = (K) requireNonNull(alternatingKeysAndValues[2 * inI]);
+            @SuppressWarnings("unchecked") // alternatingKeysAndValues stores V at odd indices
+            V value = (V) requireNonNull(alternatingKeysAndValues[2 * inI + 1]);
+            deduped[outI++] = entryOf(key, value);
+          }
+        }
+        entries = deduped;
+      }
+      sort(entries, Ordering.from(comparator).onResultOf(Entry::getValue));
+      @Nullable Object[] sorted = new @Nullable Object[2 * entries.length];
+      for (int i = 0; i < entries.length; i++) {
+        sorted[2 * i] = entries[i].getKey();
+        sorted[2 * i + 1] = entries[i].getValue();
+      }
+      return RegularImmutableMap.create(entries.length, sorted, throwIfDuplicateKeys);
     }
 
     /**
@@ -639,41 +749,42 @@ public abstract class ImmutableMap<K, V> implements Map<K, V>, Serializable {
         case 0:
           return of();
         case 1:
-          // requireNonNull is safe because the first `size` elements have been filled in.
-          Entry<K, V> onlyEntry = requireNonNull(entries[0]);
-          return of(onlyEntry.getKey(), onlyEntry.getValue());
+          return of(keyAt(0), valueAt(0));
         default:
-          entriesUsed = true;
-          return JdkBackedImmutableMap.create(size, entries, /* throwIfDuplicateKeys= */ true);
+          return JdkBackedImmutableMap.createFromAlternating(
+              size, alternatingKeysAndValues, /* throwIfDuplicateKeys= */ true);
       }
     }
 
+    /** Returns the non-null key at {@code index} ({@code 0 <= index < size}). */
+    @SuppressWarnings("unchecked") // put() only stores K at even indices < 2 * size
+    final K keyAt(int index) {
+      return (K) requireNonNull(alternatingKeysAndValues[2 * index]);
+    }
+
+    /** Returns the non-null value at {@code index} ({@code 0 <= index < size}). */
+    @SuppressWarnings("unchecked") // put() only stores V at odd indices < 2 * size
+    final V valueAt(int index) {
+      return (V) requireNonNull(alternatingKeysAndValues[2 * index + 1]);
+    }
+
     /**
-     * Scans the first {@code size} elements of {@code entries} looking for duplicate keys. If
-     * duplicates are found, a new correctly-sized array is returned with the same elements (up to
-     * {@code size}), except containing only the last occurrence of each duplicate key. Otherwise
-     * {@code null} is returned.
+     * Converts the first {@code size} key-value pairs in {@code alternatingKeysAndValues} into an
+     * {@code Entry[]} for subclasses (such as {@link ImmutableBiMap.Builder} and {@link
+     * ImmutableSortedMap.Builder}) and {@link #buildWithValueComparator}.
      */
-    private static <K, V> Entry<K, V> @Nullable [] lastEntryForEachKey(
-        Entry<K, V>[] entries, int size) {
-      Set<K> seen = new HashSet<>();
-      BitSet dups = new BitSet(); // slots that are overridden by a later duplicate key
-      for (int i = size - 1; i >= 0; i--) {
-        if (!seen.add(entries[i].getKey())) {
-          dups.set(i);
-        }
+    static <K, V> Entry<K, V>[] toEntryArray(
+        @Nullable Object[] alternatingKeysAndValues, int size) {
+      @SuppressWarnings({"rawtypes", "unchecked"}) // creating a typed Entry<K, V>[]
+      Entry<K, V>[] entries = new Entry[size];
+      for (int i = 0; i < size; i++) {
+        @SuppressWarnings("unchecked") // alternatingKeysAndValues stores K at even indices
+        K key = (K) requireNonNull(alternatingKeysAndValues[2 * i]);
+        @SuppressWarnings("unchecked") // alternatingKeysAndValues stores V at odd indices
+        V value = (V) requireNonNull(alternatingKeysAndValues[2 * i + 1]);
+        entries[i] = entryOf(key, value);
       }
-      if (dups.isEmpty()) {
-        return null;
-      }
-      @SuppressWarnings({"rawtypes", "unchecked"})
-      Entry<K, V>[] newEntries = new Entry[size - dups.cardinality()];
-      for (int inI = 0, outI = 0; inI < size; inI++) {
-        if (!dups.get(inI)) {
-          newEntries[outI++] = entries[inI];
-        }
-      }
-      return newEntries;
+      return entries;
     }
   }
 
@@ -727,22 +838,73 @@ public abstract class ImmutableMap<K, V> implements Map<K, V>, Serializable {
    */
   public static <K, V> ImmutableMap<K, V> copyOf(
       Iterable<? extends Entry<? extends K, ? extends V>> entries) {
-    @SuppressWarnings("unchecked") // we'll only be using getKey and getValue, which are covariant
-    Entry<K, V>[] entryArray = (Entry<K, V>[]) Iterables.toArray(entries, EMPTY_ENTRY_ARRAY);
-    switch (entryArray.length) {
-      case 0:
+    int initialCapacity;
+    if (entries instanceof Collection) {
+      initialCapacity = ((Collection<?>) entries).size();
+      if (initialCapacity == 0) {
         return of();
-      case 1:
-        // requireNonNull is safe because the first `size` elements have been filled in.
-        Entry<K, V> onlyEntry = requireNonNull(entryArray[0]);
-        return of(onlyEntry.getKey(), onlyEntry.getValue());
-      default:
-        /*
-         * The current implementation will end up using entryArray directly, though it will write
-         * over the (arbitrary, potentially mutable) Entry objects actually stored in entryArray.
-         */
-        return RegularImmutableMap.fromEntries(entryArray);
+      }
+      checkMaxEntryCount(initialCapacity);
+    } else {
+      initialCapacity = ImmutableCollection.Builder.DEFAULT_INITIAL_CAPACITY;
     }
+    return copyOfEntries(entries, initialCapacity);
+  }
+
+  /**
+   * Copies entries directly into a flat {@code alternatingKeysAndValues} array without allocating a
+   * {@link Builder} or an {@link Entry} per entry.
+   */
+  private static <K, V> ImmutableMap<K, V> copyOfEntries(
+      Iterable<? extends Entry<? extends K, ? extends V>> entries, int initialCapacity) {
+    Iterator<? extends Entry<? extends K, ? extends V>> it = entries.iterator();
+    if (!it.hasNext()) {
+      return of();
+    }
+    Entry<? extends K, ? extends V> first = it.next();
+    K firstKey = first.getKey();
+    V firstValue = first.getValue();
+    if (!it.hasNext()) {
+      return of(firstKey, firstValue);
+    }
+    checkEntryNotNull(firstKey, firstValue);
+    @Nullable Object[] alternatingKeysAndValues =
+        new @Nullable Object[2 * Math.max(initialCapacity, 2)];
+    alternatingKeysAndValues[0] = firstKey;
+    alternatingKeysAndValues[1] = firstValue;
+    int count = 1;
+    do {
+      Entry<? extends K, ? extends V> entry = it.next();
+      K key = entry.getKey();
+      V value = entry.getValue();
+      checkEntryNotNull(key, value);
+      int pos = count << 1;
+      if (pos + 1 < alternatingKeysAndValues.length) {
+        alternatingKeysAndValues[pos] = key;
+        alternatingKeysAndValues[pos + 1] = value;
+      } else {
+        alternatingKeysAndValues = Builder.growAndPut(alternatingKeysAndValues, count, key, value);
+      }
+      count++;
+    } while (it.hasNext());
+    return RegularImmutableMap.create(
+        count, alternatingKeysAndValues, /* throwIfDuplicateKeys= */ true);
+  }
+
+  /**
+   * Maximum number of entries representable in a flat {@code alternatingKeysAndValues} array (which
+   * stores two {@code Object} slots per entry).
+   */
+  static final int MAX_ENTRIES = Integer.MAX_VALUE / 2;
+
+  /**
+   * Throws {@link IllegalArgumentException} if {@code entryCount} is negative (for example, from
+   * {@code int} overflow) or exceeds {@link #MAX_ENTRIES}.
+   */
+  static void checkMaxEntryCount(int entryCount) {
+    checkArgument(
+        entryCount >= 0 && entryCount <= MAX_ENTRIES,
+        "cannot store more than Integer.MAX_VALUE / 2 entries");
   }
 
   static final Entry<?, ?>[] EMPTY_ENTRY_ARRAY = new Entry<?, ?>[0];

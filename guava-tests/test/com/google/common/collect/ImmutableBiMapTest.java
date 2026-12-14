@@ -169,16 +169,18 @@ public class ImmutableBiMapTest extends TestCase {
   @GwtIncompatible
   public void testBuilderExactlySizedReusesArray() {
     ImmutableBiMap.Builder<Integer, Integer> builder = ImmutableBiMap.builderWithExpectedSize(10);
-    Entry<Integer, Integer>[] builderArray = builder.entries;
+    @Nullable Object[] builderArray = builder.alternatingKeysAndValues;
     for (int i = 0; i < 10; i++) {
       builder.put(i, i);
     }
-    Entry<Integer, Integer>[] builderArrayAfterPuts = builder.entries;
-    RegularImmutableBiMap<Integer, Integer> map =
-        (RegularImmutableBiMap<Integer, Integer>) builder.build();
-    Entry<Integer, Integer>[] mapInternalArray = map.entries;
+    @Nullable Object[] builderArrayAfterPuts = builder.alternatingKeysAndValues;
+    assertThat(builder.buildOrThrow()).isInstanceOf(RegularImmutableBiMap.class);
+    // TODO(b/587965640): Restore assertion that the built map directly reuses `builderArray` once
+    // RegularImmutableBiMap migrates off Entry[] to flat alternatingKeysAndValues storage.
+    // Until then, verify that Builder does not resize alternatingKeysAndValues before or during
+    // buildOrThrow().
     assertThat(builderArrayAfterPuts).isSameInstanceAs(builderArray);
-    assertThat(mapInternalArray).isSameInstanceAs(builderArray);
+    assertThat(builder.alternatingKeysAndValues).isSameInstanceAs(builderArray);
   }
 
   public void testBuilder_orderEntriesByValue() {

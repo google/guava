@@ -16,29 +16,72 @@
 
 package com.google.common.collect;
 
+import static com.google.common.base.Preconditions.checkElementIndex;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.base.Preconditions.checkPositionIndex;
-import static com.google.common.collect.CollectPreconditions.checkEntryNotNull;
-import static com.google.common.collect.Hashing.closedTableSize;
-import static com.google.common.collect.ImmutableMapEntry.createEntryArray;
 import static java.util.Objects.requireNonNull;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.annotations.VisibleForTesting;
-import com.google.common.collect.ImmutableMapEntry.NonTerminalImmutableMapEntry;
+import com.google.common.collect.SwarTables.HashFloodingException;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import java.io.Serializable;
-import java.util.IdentityHashMap;
+import java.util.AbstractMap.SimpleImmutableEntry;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Implementation of {@link ImmutableMap} used for 0 entries and for 2+ entries. Additional
- * implementations exist for particular cases, like {@link ImmutableTable} views and hash flooding.
- * (This doc discusses {@link ImmutableMap} subclasses only for the JRE flavor; the Android flavor
- * differs.)
+ * Implementation of {@link ImmutableMap} used for 0 entries and 2+ entries. Additional
+ * implementations exist for particular cases, like 1 entry ({@link SingletonImmutableBiMap}),
+ * {@link ImmutableTable} views, and hash flooding. (This doc discusses {@link ImmutableMap}
+ * subclasses only for the JRE flavor; the Android flavor differs.)
+ *
+ * <p><strong>Single-class layout:</strong> Every map with zero or two or more entries built by the
+ * {@link ImmutableMap} factory methods, {@code copyOf}, or {@link Builder} (except for the
+ * hash-flooding fallback) uses this single concrete class with just two instance fields ({@link
+ * #alternatingKeysAndValues} and {@link #hashTable}). Keeping a single concrete class (rather than
+ * separate subclasses per table tier) keeps call sites that mix {@link SingletonImmutableBiMap} and
+ * {@code RegularImmutableMap} bimorphic ({@code TypeProfileWidth == 2}) so HotSpot C2 can inline
+ * {@link #get} cleanly, and keeps instances compact (16 bytes under Compact Object Headers).
+ *
+ * <p><strong>Flat entry storage:</strong> Entries are stored in insertion order in {@link
+ * #alternatingKeysAndValues} as {@code [k0, v0, k1, v1, ...]}, trimmed to exact length {@code 2 *
+ * size}. This eliminates per-entry {@link Entry} allocations at construction time; {@link
+ * #entrySet} (a {@link FlatMapEntrySet}) materializes {@link SimpleImmutableEntry} instances on
+ * demand, which HotSpot C2 may scalar-replace in non-escaping iteration loops.
+ *
+ * <p><strong>Open-addressed hash table:</strong> {@link #hashTable} adapts to map size {@code n}:
+ *
+ * <ul>
+ *   <li>{@code n == 0}: {@code hashTable == null} and {@code alternatingKeysAndValues ==
+ *       EMPTY_ARRAY}.
+ *   <li><strong>Tier 1 ({@code 2 <= n <= 255}), linear-probing {@code byte[]}:</strong> Power-of-2
+ *       length ({@code 4..512}) at {@code <= 50%} load factor. Each slot stores a 1-based entry
+ *       index ({@code 1..255}, referencing {@code alternatingKeysAndValues[2 * (idx - 1)]}) or
+ *       {@code 0} for empty slots, avoiding {@code Arrays.fill} at construction.
+ *   <li><strong>Tiers 2–4 ({@code n >= 256})</strong> — SWAR SwissTable in {@code long[]}, managed
+ *       by {@link SwarTables}, recovering the group count from {@code table.length} to avoid an
+ *       extra field on the map object.
+ * </ul>
+ *
+ * <p><strong>Hash-flooding protection:</strong> Construction aborts with {@link
+ * HashFloodingException} and {@link #create} falls back to {@link JdkBackedImmutableMap} if Tier 1
+ * exceeds {@link #maxLinearProbes} per insert or {@link #maxLinearRunLength} contiguous occupied
+ * slots (guarding against both identical hashes and ascending smeared-hash attacks), or if Tiers
+ * 2–4 exceed {@link SwarTables#maxGroupProbes} full groups along linear group probing (checked both
+ * during insertion and post-build via {@link SwarTables#hasLongFullGroupChain}) or {@link
+ * SwarTables#MAX_TAG_MATCHES} tag-matching key comparisons per insert.
+ *
+ * <p><strong>HotSpot inlining:</strong> Hot paths ({@link #get}, {@link Builder#put}, and the
+ * small-map factories) keep rare work, such as Tier-2 probing, deduplication, and exception
+ * formatting, in separate methods. That keeps them small enough for HotSpot C2 to inline into
+ * callers and to scalar-replace a non-escaping {@link Builder}.
  *
  * @author Jesse Wilson
  * @author Kevin Bourrillion
@@ -46,16 +89,11 @@ import org.jspecify.annotations.Nullable;
  */
 @GwtCompatible
 final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
-  @SuppressWarnings("unchecked")
-  static final ImmutableMap<Object, Object> EMPTY =
-      new RegularImmutableMap<>((Entry<Object, Object>[]) ImmutableMap.EMPTY_ENTRY_ARRAY, null, 0);
+  private static final Object[] EMPTY_ARRAY = new Object[0];
 
-  /**
-   * Closed addressing tends to perform well even with high load factors. Being conservative here
-   * ensures that the table is still likely to be relatively sparse (hence it misses fast) while
-   * saving space.
-   */
-  @VisibleForTesting static final double MAX_LOAD_FACTOR = 1.2;
+  // EMPTY contains no entries, so any <K, V> parameterization is safe
+  static final ImmutableMap<Object, Object> EMPTY =
+      new RegularImmutableMap<>(/* hashTable= */ null, EMPTY_ARRAY);
 
   /**
    * Maximum allowed false positive probability of detecting a hash flooding attack given random
@@ -64,203 +102,404 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
   @VisibleForTesting static final double HASH_FLOODING_FPP = 0.001;
 
   /**
-   * Maximum allowed length of a hash table bucket before falling back to a j.u.HashMap based
-   * implementation. Experimentally determined.
+   * Maximum allowed length of a hash table bucket before falling back to a {@code
+   * java.util.HashMap}-based implementation. Still used by {@link RegularImmutableBiMap}.
    */
   static final int MAX_HASH_BUCKET_LENGTH = 8;
 
-  // entries in insertion order
-  @VisibleForTesting final transient Entry<K, V>[] entries;
-  // array of linked lists of entries
-  private final transient @Nullable ImmutableMapEntry<K, V> @Nullable [] table;
-  // 'and' with an int to get a table index
-  private final transient int mask;
-
-  static <K, V> ImmutableMap<K, V> fromEntries(Entry<K, V>... entries) {
-    return fromEntryArray(entries.length, entries, /* throwIfDuplicateKeys= */ true);
-  }
+  private static final int BYTE_MASK = 0xFF;
 
   /**
-   * Creates an ImmutableMap from the first n entries in entryArray. This implementation may replace
-   * the entries in entryArray with its own entry objects (though they will have the same key/value
-   * contents), and may take ownership of entryArray.
+   * Maximum map size backed by a Tier-1 {@code byte[]} linear-probing table (1-based entry indices
+   * {@code 1..255}, reserving {@code 0} for absent). Maps of size {@code >= 256} use an interleaved
+   * SWAR {@code long[]} table.
    */
-  static <K, V> ImmutableMap<K, V> fromEntryArray(
-      int n, @Nullable Entry<K, V>[] entryArray, boolean throwIfDuplicateKeys) {
-    checkPositionIndex(n, entryArray.length);
+  private static final int LINEAR_MAX_SIZE = 255;
+
+  /**
+   * Flat alternating keys and values in insertion order ({@code [k0, v0, k1, v1, ...]}), with no
+   * {@code null} elements and always trimmed to exact length {@code 2 * size}.
+   */
+  @VisibleForTesting final transient Object[] alternatingKeysAndValues;
+
+  /**
+   * Backing hash table: {@code null} for {@link #EMPTY}, {@code byte[]} for {@code 2 <= n <= 255},
+   * or interleaved SWAR {@code long[]} for {@code n >= 256}.
+   */
+  private final transient @Nullable Object hashTable;
+
+  /**
+   * Creates an {@link ImmutableMap} from the first {@code n} key-value pairs in {@code
+   * alternatingKeysAndValues}, falling back to {@link JdkBackedImmutableMap} if hash flooding is
+   * detected.
+   *
+   * <p>The array must have non-null elements in {@code [0, 2 * n)}, and it may be longer. It is
+   * adopted without copying when its length is exactly {@code 2 * n} and no duplicates are removed,
+   * but it is never modified, so callers may keep using it.
+   *
+   * <p>When {@code throwIfDuplicateKeys} is {@code false} (for {@link Builder#buildKeepingLast}),
+   * each duplicated key keeps its first position with its last value.
+   */
+  static <K, V> ImmutableMap<K, V> create(
+      int n, @Nullable Object[] alternatingKeysAndValues, boolean throwIfDuplicateKeys) {
+    checkPositionIndex(n, alternatingKeysAndValues.length >>> 1);
     if (n == 0) {
-      @SuppressWarnings("unchecked") // it has no entries so the type variables don't matter
+      @SuppressWarnings("unchecked") // EMPTY contains no entries
       ImmutableMap<K, V> empty = (ImmutableMap<K, V>) EMPTY;
       return empty;
-    }
-    try {
-      return fromEntryArrayCheckingBucketOverflow(n, entryArray, throwIfDuplicateKeys);
-    } catch (BucketOverflowException e) {
-      // probable hash flooding attack, fall back to j.u.HM based implementation and use its
-      // implementation of hash flooding protection
-      return JdkBackedImmutableMap.create(n, entryArray, throwIfDuplicateKeys);
+    } else if (n == 1) {
+      @SuppressWarnings("unchecked") // callers store K at even indices and V at odd indices
+      K key = (K) requireNonNull(alternatingKeysAndValues[0]);
+      @SuppressWarnings("unchecked") // callers store K at even indices and V at odd indices
+      V value = (V) requireNonNull(alternatingKeysAndValues[1]);
+      return of(key, value);
+    } else {
+      try {
+        return createCheckingFlooding(n, alternatingKeysAndValues, throwIfDuplicateKeys);
+      } catch (HashFloodingException e) {
+        return JdkBackedImmutableMap.createFromAlternating(
+            n, alternatingKeysAndValues, throwIfDuplicateKeys);
+      }
     }
   }
 
-  private static <K, V> ImmutableMap<K, V> fromEntryArrayCheckingBucketOverflow(
-      int n, @Nullable Entry<K, V>[] entryArray, boolean throwIfDuplicateKeys)
-      throws BucketOverflowException {
-    /*
-     * The cast is safe: n==entryArray.length means that we have filled the whole array with Entry
-     * instances, in which case it is safe to cast it from an array of nullable entries to an array
-     * of non-null entries.
-     */
-    @SuppressWarnings("nullness")
-    Entry<K, V>[] entries = (n == entryArray.length) ? entryArray : createEntryArray(n);
-    int tableSize = closedTableSize(n, MAX_LOAD_FACTOR);
-    @Nullable ImmutableMapEntry<K, V>[] table = createEntryArray(tableSize);
+  /**
+   * Creates a small map ({@code 2 <= n <= 16}) from an exact-length array of non-null keys and
+   * values, throwing on duplicate keys.
+   *
+   * <p>A table of at most 32 slots can never exceed {@link #maxLinearProbes} or contain a run that
+   * {@link #linearHashFloodingDetected} rejects, so this skips the flooding checks and the {@link
+   * JdkBackedImmutableMap} fallback of {@link #create}.
+   */
+  static <K, V> ImmutableMap<K, V> createSmall(int n, Object[] alternatingKeysAndValues) {
+    int tableSize = chooseLinearTableSize(n);
     int mask = tableSize - 1;
-    // If duplicates are allowed, this IdentityHashMap will record the final Entry for each
-    // duplicated key. We will use this final Entry to overwrite earlier slots in the entries array
-    // that have the same key. Then a second pass will remove all but the first of the slots that
-    // have this Entry. The value in the map becomes false when this first entry has been copied, so
-    // we know not to copy the remaining ones.
-    IdentityHashMap<Entry<K, V>, Boolean> duplicates = null;
-    int dupCount = 0;
-    for (int entryIndex = n - 1; entryIndex >= 0; entryIndex--) {
-      // requireNonNull is safe because the first `n` elements have been filled in.
-      Entry<K, V> entry = requireNonNull(entryArray[entryIndex]);
-      K key = entry.getKey();
-      V value = entry.getValue();
-      checkEntryNotNull(key, value);
-      int tableIndex = Hashing.smear(key.hashCode()) & mask;
-      ImmutableMapEntry<K, V> keyBucketHead = table[tableIndex];
-      ImmutableMapEntry<K, V> effectiveEntry =
-          checkNoConflictInKeyBucket(key, value, keyBucketHead, throwIfDuplicateKeys);
-      if (effectiveEntry == null) {
-        // prepend, not append, so the entries can be immutable
-        effectiveEntry =
-            (keyBucketHead == null)
-                ? makeImmutable(entry, key, value)
-                : new NonTerminalImmutableMapEntry<K, V>(key, value, keyBucketHead);
-        table[tableIndex] = effectiveEntry;
-      } else {
-        // We already saw this key, and the first value we saw (going backwards) is the one we are
-        // keeping. So we won't touch table[], but we do still want to add the existing entry that
-        // we found to entries[] so that we will see this key in the right place when iterating.
-        if (duplicates == null) {
-          duplicates = new IdentityHashMap<>();
-        }
-        duplicates.put(effectiveEntry, true);
-        dupCount++;
-        // Make sure we are not overwriting the original entries array, in case we later do
-        // buildOrThrow(). We would want an exception to include two values for the duplicate key.
-        if (entries == entryArray) {
-          // Temporary variable is necessary to defeat bad smartcast (entries adopting the type of
-          // entryArray) in the Kotlin translation.
-          Entry<K, V>[] originalEntries = entries;
-          entries = originalEntries.clone();
+    byte[] hashTable = new byte[tableSize];
+    for (int i = 0; i < n; i++) {
+      Object key = alternatingKeysAndValues[2 * i];
+      for (int slot = Hashing.smear(key.hashCode()) & mask; ; slot = (slot + 1) & mask) {
+        int existingEntryIndex = (hashTable[slot] & BYTE_MASK) - 1;
+        if (existingEntryIndex < 0) {
+          hashTable[slot] = (byte) (i + 1);
+          break;
+        } else if (key.equals(alternatingKeysAndValues[2 * existingEntryIndex])) {
+          throw duplicateKeyException(alternatingKeysAndValues, n, i, existingEntryIndex);
         }
       }
-      entries[entryIndex] = effectiveEntry;
     }
-    if (duplicates != null) {
-      entries = removeDuplicates(entries, n, n - dupCount, duplicates);
-      int newTableSize = closedTableSize(entries.length, MAX_LOAD_FACTOR);
-      if (newTableSize != tableSize) {
-        return fromEntryArrayCheckingBucketOverflow(
-            entries.length, entries, /* throwIfDuplicateKeys= */ true);
-      }
-    }
-    return new RegularImmutableMap<>(entries, table, mask);
+    return new RegularImmutableMap<>(hashTable, alternatingKeysAndValues);
   }
 
   /**
-   * Constructs a new entry array where each duplicated key from the original appears only once, at
-   * its first position but with its final value. The {@code duplicates} map is modified.
-   *
-   * @param entries the original array of entries including duplicates
-   * @param n the number of valid entries in {@code entries}
-   * @param newN the expected number of entries once duplicates are removed
-   * @param duplicates a map of canonical {@link Entry} objects for each duplicate key. This map
-   *     will be updated by the method, setting each value to false as soon as the {@link Entry} has
-   *     been included in the new entry array.
-   * @return an array of {@code newN} entries where no key appears more than once.
+   * Trims {@code rawAlternatingKeysAndValues} if over-allocated and dispatches construction to
+   * {@link #createSmall} ({@code throwIfDuplicateKeys && n <= 16}), the Tier-1 {@code byte[]}
+   * builder ({@code n <= 255}), or the Tiers 2–4 SWAR {@code long[]} builder ({@code n >= 256}).
    */
-  static <K, V> Entry<K, V>[] removeDuplicates(
-      Entry<K, V>[] entries, int n, int newN, IdentityHashMap<Entry<K, V>, Boolean> duplicates) {
-    Entry<K, V>[] newEntries = createEntryArray(newN);
-    for (int in = 0, out = 0; in < n; in++) {
-      Entry<K, V> entry = entries[in];
-      Boolean status = duplicates.get(entry);
-      // null=>not dup'd; true=>dup'd, first; false=>dup'd, not first
-      if (status != null) {
-        if (status) {
-          duplicates.put(entry, false);
-        } else {
-          continue; // delete this entry; we already copied an earlier one for the same key
-        }
-      }
-      newEntries[out++] = entry;
+  private static <K, V> ImmutableMap<K, V> createCheckingFlooding(
+      int n, @Nullable Object[] rawAlternatingKeysAndValues, boolean throwIfDuplicateKeys)
+      throws HashFloodingException {
+    @SuppressWarnings("nullness") // first 2 * n elements are verified non-null by callers
+    Object[] alternatingKeysAndValues =
+        rawAlternatingKeysAndValues.length == 2 * n
+            ? rawAlternatingKeysAndValues
+            : Arrays.copyOf(rawAlternatingKeysAndValues, 2 * n, Object[].class);
+    boolean canWriteToArray = alternatingKeysAndValues != rawAlternatingKeysAndValues;
+    if (throwIfDuplicateKeys && n <= 16) {
+      return createSmall(n, alternatingKeysAndValues);
+    } else if (n <= LINEAR_MAX_SIZE) {
+      return createLinearByte(n, alternatingKeysAndValues, canWriteToArray, throwIfDuplicateKeys);
+    } else {
+      return createSwar(n, alternatingKeysAndValues, canWriteToArray, throwIfDuplicateKeys);
     }
-    return newEntries;
   }
 
-  /** Makes an entry usable internally by a new ImmutableMap without rereading its contents. */
-  static <K, V> ImmutableMapEntry<K, V> makeImmutable(Entry<K, V> entry, K key, V value) {
-    boolean reusable =
-        entry instanceof ImmutableMapEntry && ((ImmutableMapEntry<K, V>) entry).isReusable();
-    return reusable ? (ImmutableMapEntry<K, V>) entry : new ImmutableMapEntry<K, V>(key, value);
-  }
-
-  /** Makes an entry usable internally by a new ImmutableMap. */
-  static <K, V> ImmutableMapEntry<K, V> makeImmutable(Entry<K, V> entry) {
-    return makeImmutable(entry, entry.getKey(), entry.getValue());
-  }
-
-  private RegularImmutableMap(
-      Entry<K, V>[] entries, @Nullable ImmutableMapEntry<K, V> @Nullable [] table, int mask) {
-    this.entries = entries;
-    this.table = table;
-    this.mask = mask;
-  }
-
-  /**
-   * Checks if the given key already appears in the hash chain starting at {@code keyBucketHead}. If
-   * it does not, then null is returned. If it does, then if {@code throwIfDuplicateKeys} is true an
-   * {@code IllegalArgumentException} is thrown, and otherwise the existing {@link Entry} is
-   * returned.
-   *
-   * @throws IllegalArgumentException if another entry in the bucket has the same key and {@code
-   *     throwIfDuplicateKeys} is true
-   * @throws BucketOverflowException if this bucket has too many entries, which may indicate a hash
-   *     flooding attack
-   */
-  @CanIgnoreReturnValue
-  static <K, V> @Nullable ImmutableMapEntry<K, V> checkNoConflictInKeyBucket(
-      Object key,
-      Object newValue,
-      @Nullable ImmutableMapEntry<K, V> keyBucketHead,
+  /** Builds a Tier-1 linear-probing {@code byte[]} map for {@code 2 <= n <= 255}. */
+  private static <K, V> ImmutableMap<K, V> createLinearByte(
+      int n,
+      Object[] alternatingKeysAndValues,
+      boolean canWriteToArray,
       boolean throwIfDuplicateKeys)
-      throws BucketOverflowException {
-    int bucketSize = 0;
-    for (; keyBucketHead != null; keyBucketHead = keyBucketHead.getNextInKeyBucket()) {
-      if (keyBucketHead.getKey().equals(key)) {
-        if (throwIfDuplicateKeys) {
-          checkNoConflict(/* safe= */ false, "key", keyBucketHead, key + "=" + newValue);
-        } else {
-          return keyBucketHead;
+      throws HashFloodingException {
+    int tableSize = chooseLinearTableSize(n);
+    int mask = tableSize - 1;
+    int maxProbes = maxLinearProbes(tableSize);
+    byte[] hashTable = new byte[tableSize];
+    int uniqueCount = 0;
+    entries:
+    for (int i = 0; i < n; i++) {
+      int keyIndex = 2 * i;
+      Object key = alternatingKeysAndValues[keyIndex];
+      int slot = Hashing.smear(key.hashCode()) & mask;
+      for (int probes = 0; probes <= maxProbes; probes++, slot = (slot + 1) & mask) {
+        int existingEntryIndex = (hashTable[slot] & BYTE_MASK) - 1;
+        if (existingEntryIndex < 0) {
+          hashTable[slot] = (byte) (uniqueCount + 1);
+          if (uniqueCount < i) {
+            // An earlier iteration found a duplicate key and ensured canWriteToArray is true.
+            int destKeyIndex = 2 * uniqueCount;
+            alternatingKeysAndValues[destKeyIndex] = key;
+            alternatingKeysAndValues[destKeyIndex + 1] = alternatingKeysAndValues[keyIndex + 1];
+          }
+          uniqueCount++;
+          continue entries;
+        } else if (key.equals(alternatingKeysAndValues[2 * existingEntryIndex])) {
+          if (throwIfDuplicateKeys) {
+            throw duplicateKeyException(alternatingKeysAndValues, n, i, existingEntryIndex);
+          } else {
+            if (!canWriteToArray) {
+              alternatingKeysAndValues = alternatingKeysAndValues.clone();
+              canWriteToArray = true;
+            }
+            alternatingKeysAndValues[2 * existingEntryIndex + 1] =
+                alternatingKeysAndValues[keyIndex + 1];
+            continue entries;
+          }
         }
       }
-      if (++bucketSize > MAX_HASH_BUCKET_LENGTH) {
-        throw new BucketOverflowException();
-      }
+      throw new HashFloodingException();
     }
-    return null;
+    if (uniqueCount < n) {
+      if (chooseLinearTableSize(uniqueCount) != tableSize) {
+        return create(uniqueCount, alternatingKeysAndValues, /* throwIfDuplicateKeys= */ true);
+      }
+      alternatingKeysAndValues =
+          Arrays.copyOf(alternatingKeysAndValues, 2 * uniqueCount, Object[].class);
+    }
+    if (uniqueCount > maxLinearRunLength(tableSize) && linearHashFloodingDetected(hashTable)) {
+      throw new HashFloodingException();
+    }
+    return new RegularImmutableMap<>(hashTable, alternatingKeysAndValues);
   }
 
-  static final class BucketOverflowException extends Exception {}
+  /** Builds a Tiers 2–4 SWAR SwissTable map for {@code n >= 256}. */
+  private static <K, V> ImmutableMap<K, V> createSwar(
+      int n,
+      Object[] alternatingKeysAndValues,
+      boolean canWriteToArray,
+      boolean throwIfDuplicateKeys)
+      throws HashFloodingException {
+    int stride = SwarTables.strideForSize(n);
+    int numGroups = SwarTables.chooseNumGroups(n);
+    int maxProbes = SwarTables.maxGroupProbes(numGroups);
+    long[] table = new long[numGroups * stride];
+    int uniqueCount = 0;
+    for (int i = 0; i < n; i++) {
+      int keyIndex = 2 * i;
+      Object key = alternatingKeysAndValues[keyIndex];
+      int smearedHash = Hashing.smear(key.hashCode());
+      int insertResult =
+          SwarTables.insertAlternating(
+              table,
+              /* tableStart= */ 0,
+              stride,
+              numGroups,
+              alternatingKeysAndValues,
+              /* keyOffset= */ 0,
+              key,
+              smearedHash,
+              /* entryIndex= */ uniqueCount,
+              maxProbes);
+      if (insertResult == SwarTables.INSERTED) {
+        if (uniqueCount < i) {
+          // An earlier iteration found a duplicate key and ensured canWriteToArray is true.
+          int destKeyIndex = 2 * uniqueCount;
+          alternatingKeysAndValues[destKeyIndex] = key;
+          alternatingKeysAndValues[destKeyIndex + 1] = alternatingKeysAndValues[keyIndex + 1];
+        }
+        uniqueCount++;
+      } else if (insertResult == SwarTables.FLOODED) {
+        throw new HashFloodingException();
+      } else if (throwIfDuplicateKeys) {
+        throw duplicateKeyException(alternatingKeysAndValues, n, i, insertResult);
+      } else {
+        if (!canWriteToArray) {
+          alternatingKeysAndValues = alternatingKeysAndValues.clone();
+          canWriteToArray = true;
+        }
+        alternatingKeysAndValues[2 * insertResult + 1] = alternatingKeysAndValues[keyIndex + 1];
+      }
+    }
+    if (uniqueCount < n) {
+      if (uniqueCount <= LINEAR_MAX_SIZE
+          || SwarTables.strideForSize(uniqueCount) != stride
+          || SwarTables.chooseNumGroups(uniqueCount) != numGroups) {
+        // Rebuild so we don't keep an oversized table or break tier invariants.
+        // (lookupAlternatingLarge chooses its index width from alternatingKeysAndValues.length.)
+        return create(uniqueCount, alternatingKeysAndValues, /* throwIfDuplicateKeys= */ true);
+      }
+      alternatingKeysAndValues =
+          Arrays.copyOf(alternatingKeysAndValues, 2 * uniqueCount, Object[].class);
+    }
+    if (SwarTables.hasLongFullGroupChain(table, /* tableStart= */ 0, stride, numGroups)) {
+      throw new HashFloodingException();
+    }
+    return new RegularImmutableMap<>(table, alternatingKeysAndValues);
+  }
+
+  /**
+   * Returns the exception for duplicate keys among the first {@code n} entries of {@code
+   * alternatingKeysAndValues}.
+   *
+   * <p>This reports the same pair of entries as the previous implementation, which inserted entries
+   * in reverse order: the last occurrence of the key whose second-to-last occurrence comes latest,
+   * followed by that second-to-last occurrence. If keys have inconsistent {@code hashCode()} or
+   * non-symmetric {@code equals()}, falls back to the duplicate pair detected during insertion.
+   */
+  private static IllegalArgumentException duplicateKeyException(
+      Object[] alternatingKeysAndValues, int n, int detectedLaterIndex, int detectedEarlierIndex) {
+    Map<Object, Integer> laterIndexByKey = new HashMap<>();
+    for (int i = n - 1; i >= 0; i--) {
+      Integer laterIndex = laterIndexByKey.putIfAbsent(alternatingKeysAndValues[2 * i], i);
+      if (laterIndex != null) {
+        return duplicateKeyException(alternatingKeysAndValues, laterIndex, i);
+      }
+    }
+    return duplicateKeyException(
+        alternatingKeysAndValues, detectedLaterIndex, detectedEarlierIndex);
+  }
+
+  private static IllegalArgumentException duplicateKeyException(
+      Object[] alternatingKeysAndValues, int laterIndex, int earlierIndex) {
+    return conflictException(
+        "key",
+        alternatingKeysAndValues[2 * laterIndex]
+            + "="
+            + alternatingKeysAndValues[2 * laterIndex + 1],
+        alternatingKeysAndValues[2 * earlierIndex]
+            + "="
+            + alternatingKeysAndValues[2 * earlierIndex + 1]);
+  }
+
+  /**
+   * Chooses the smallest power-of-2 {@code byte[]} table size {@code >= 2} keeping load factor
+   * {@code <= 50%}.
+   */
+  private static int chooseLinearTableSize(int size) {
+    // Equivalent to IntMath.ceilingPowerOfTwo(2 * size) for 1 <= size <= LINEAR_MAX_SIZE (255),
+    // compiling to a single lzcnt/bsr + shift intrinsic without IntMath's non-inlined bounds check.
+    return 1 << (32 - Integer.numberOfLeadingZeros(2 * size - 1));
+  }
+
+  /**
+   * Returns the maximum linear-probe displacement allowed for a Tier-1 {@code byte[]} table of size
+   * {@code tableSize} before declaring hash flooding.
+   *
+   * <p>Calibrated for {@code <= 50%} load factor so random keys trigger a false positive with
+   * probability {@code <<} {@link #HASH_FLOODING_FPP} ({@code 0.001}), while adversarial hash
+   * collisions abort quickly rather than degrading to quadratic construction time.
+   */
+  private static int maxLinearProbes(int tableSize) {
+    if (tableSize <= 32) {
+      return 16;
+    } else if (tableSize <= 64) {
+      return 20;
+    } else if (tableSize <= 128) {
+      return 26;
+    } else if (tableSize <= 256) {
+      return 32;
+    } else {
+      return 38;
+    }
+  }
+
+  /**
+   * Returns the maximum circular contiguous run of occupied slots allowed in a Tier-1 {@code
+   * byte[]} table of size {@code tableSize} at {@code <= 50%} load factor ({@code FPP <= 0.0001} on
+   * random hashes). Tables of size {@code <= 32} hold at most 16 entries, below the returned
+   * threshold of 24.
+   */
+  private static int maxLinearRunLength(int tableSize) {
+    if (tableSize <= 64) {
+      return 24;
+    } else if (tableSize <= 128) {
+      return 34;
+    } else if (tableSize <= 256) {
+      return 42;
+    } else {
+      return 46;
+    }
+  }
+
+  /**
+   * Checks whether {@code hashTable} contains a circular contiguous run of occupied slots exceeding
+   * {@link #maxLinearRunLength}, catching adversarial ascending smeared-hash placement that lands
+   * each insertion at its home slot with zero probes.
+   */
+  @VisibleForTesting
+  static boolean linearHashFloodingDetected(byte[] hashTable) {
+    int tableSize = hashTable.length;
+    if (tableSize <= 32) {
+      return false;
+    }
+    int maxRun = maxLinearRunLength(tableSize);
+    int run = 0;
+    for (int i = 0; i < tableSize; i++) {
+      if (hashTable[i] != 0) {
+        if (++run > maxRun) {
+          return true;
+        }
+      } else {
+        run = 0;
+      }
+    }
+    if (run > 0) {
+      // Wrap around to the leading run at index 0; since tableSize >= 64 > maxRun, at least one 0
+      // slot exists (or the first loop already returned true), so this always terminates.
+      for (int i = 0; hashTable[i] != 0; i++) {
+        if (++run > maxRun) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  private RegularImmutableMap(@Nullable Object hashTable, Object[] alternatingKeysAndValues) {
+    this.hashTable = hashTable;
+    this.alternatingKeysAndValues = alternatingKeysAndValues;
+  }
 
   @Override
+  @SuppressWarnings("unchecked") // alternatingKeysAndValues stores K at even indices and V at odd
   public @Nullable V get(@Nullable Object key) {
-    return get(key, table, mask);
+    // Probe the byte[] table inline and delegate the rare long[] SWAR table to SwarTables.
+    Object hashTableObject = this.hashTable;
+    if (key == null || hashTableObject == null) {
+      return null;
+    }
+    int smearedHash = Hashing.smear(key.hashCode());
+    if (hashTableObject instanceof byte[]) {
+      Object[] alternatingKeysAndValues = this.alternatingKeysAndValues;
+      byte[] hashTable = (byte[]) hashTableObject;
+      int mask = hashTable.length - 1;
+      for (int slot = smearedHash & mask; ; slot = (slot + 1) & mask) {
+        int entryIndex = (hashTable[slot] & BYTE_MASK) - 1;
+        if (entryIndex < 0) {
+          return null;
+        }
+        int keyIndex = 2 * entryIndex;
+        if (key.equals(alternatingKeysAndValues[keyIndex])) {
+          return (V) alternatingKeysAndValues[keyIndex + 1];
+        }
+      }
+    } else {
+      long[] table = (long[]) hashTableObject;
+      return (V)
+          SwarTables.lookupAlternatingLarge(
+              table,
+              /* tableStart= */ 0,
+              table.length,
+              alternatingKeysAndValues,
+              /* keyOffset= */ 0,
+              key,
+              smearedHash);
+    }
   }
 
+  /**
+   * Legacy chained-bucket lookup retained for {@link RegularImmutableBiMap} until it is migrated to
+   * open addressing.
+   */
   static <V> @Nullable V get(
       @Nullable Object key, @Nullable ImmutableMapEntry<?, V> @Nullable [] keyTable, int mask) {
     if (key == null || keyTable == null) {
@@ -271,13 +510,6 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
         entry != null;
         entry = entry.getNextInKeyBucket()) {
       Object candidateKey = entry.getKey();
-
-      /*
-       * Assume that equals uses the == optimization when appropriate, and that
-       * it would check hash codes as an optimization when appropriate. If we
-       * did these things, it would just make things worse for the most
-       * performance-conscious users.
-       */
       if (key.equals(candidateKey)) {
         return entry.getValue();
       }
@@ -286,16 +518,33 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
   }
 
   @Override
+  @SuppressWarnings("unchecked") // alternatingKeysAndValues stores K at even indices and V at odd
   public void forEach(BiConsumer<? super K, ? super V> action) {
     checkNotNull(action);
-    for (Entry<K, V> entry : entries) {
-      action.accept(entry.getKey(), entry.getValue());
+    Object[] alternatingKeysAndValues = this.alternatingKeysAndValues;
+    for (int i = 0; i < alternatingKeysAndValues.length; i += 2) {
+      action.accept((K) alternatingKeysAndValues[i], (V) alternatingKeysAndValues[i + 1]);
     }
   }
 
   @Override
+  public int hashCode() {
+    int hash = 0;
+    Object[] alternatingKeysAndValues = this.alternatingKeysAndValues;
+    for (int i = 0; i < alternatingKeysAndValues.length; i += 2) {
+      hash += alternatingKeysAndValues[i].hashCode() ^ alternatingKeysAndValues[i + 1].hashCode();
+    }
+    return hash;
+  }
+
+  @Override
+  public boolean equals(@Nullable Object object) {
+    return FlatMapEntrySet.equalsForward(this, alternatingKeysAndValues, object);
+  }
+
+  @Override
   public int size() {
-    return entries.length;
+    return alternatingKeysAndValues.length >>> 1;
   }
 
   @Override
@@ -305,7 +554,7 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
 
   @Override
   public ImmutableSet<Entry<K, V>> entrySet() {
-    return new ImmutableMapEntrySet.RegularEntrySet<>(this, entries);
+    return FlatMapEntrySet.forForward(this, alternatingKeysAndValues);
   }
 
   @Override
@@ -313,6 +562,7 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
     return new KeySet<>(this);
   }
 
+  /** Key-set view reading even indices of {@link RegularImmutableMap#alternatingKeysAndValues}. */
   private static final class KeySet<K> extends IndexedImmutableSet<K> {
     private final RegularImmutableMap<K, ?> map;
 
@@ -321,8 +571,31 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
     }
 
     @Override
+    @SuppressWarnings("unchecked") // alternatingKeysAndValues stores K at even indices
     K get(int index) {
-      return map.entries[index].getKey();
+      // Bounds check before doubling to prevent 2 * index overflow and report index in the message.
+      checkElementIndex(index, map.size());
+      return (K) map.alternatingKeysAndValues[2 * index];
+    }
+
+    @Override
+    @SuppressWarnings("unchecked") // alternatingKeysAndValues stores K at even indices
+    public void forEach(Consumer<? super K> action) {
+      checkNotNull(action);
+      Object[] alternatingKeysAndValues = map.alternatingKeysAndValues;
+      for (int i = 0; i < alternatingKeysAndValues.length; i += 2) {
+        action.accept((K) alternatingKeysAndValues[i]);
+      }
+    }
+
+    @Override
+    @GwtIncompatible // not used in GWT
+    int copyIntoArray(@Nullable Object[] dst, int offset) {
+      Object[] alternatingKeysAndValues = map.alternatingKeysAndValues;
+      for (int i = 0; i < alternatingKeysAndValues.length; i += 2) {
+        dst[offset++] = alternatingKeysAndValues[i];
+      }
+      return offset;
     }
 
     @Override
@@ -384,6 +657,7 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
     return new Values<>(this);
   }
 
+  /** Values view reading odd indices of {@link RegularImmutableMap#alternatingKeysAndValues}. */
   private static final class Values<K, V> extends ImmutableList<V> {
     final RegularImmutableMap<K, V> map;
 
@@ -392,8 +666,11 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
     }
 
     @Override
+    @SuppressWarnings("unchecked") // alternatingKeysAndValues stores V at odd indices
     public V get(int index) {
-      return map.entries[index].getValue();
+      // Bounds check before doubling to prevent 2 * index overflow and report index in the message.
+      checkElementIndex(index, map.size());
+      return (V) map.alternatingKeysAndValues[2 * index + 1];
     }
 
     @Override
@@ -404,6 +681,26 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
     @Override
     boolean isPartialView() {
       return true;
+    }
+
+    @Override
+    @SuppressWarnings("unchecked") // alternatingKeysAndValues stores V at odd indices
+    public void forEach(Consumer<? super V> action) {
+      checkNotNull(action);
+      Object[] alternatingKeysAndValues = map.alternatingKeysAndValues;
+      for (int i = 1; i < alternatingKeysAndValues.length; i += 2) {
+        action.accept((V) alternatingKeysAndValues[i]);
+      }
+    }
+
+    @Override
+    @GwtIncompatible // not used in GWT
+    int copyIntoArray(@Nullable Object[] dst, int offset) {
+      Object[] alternatingKeysAndValues = map.alternatingKeysAndValues;
+      for (int i = 1; i < alternatingKeysAndValues.length; i += 2) {
+        dst[offset++] = alternatingKeysAndValues[i];
+      }
+      return offset;
     }
 
     // redeclare to help optimizers with b/310253115
@@ -446,4 +743,54 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
   // This class is never actually serialized directly, but we have to make the
   // warning go away (and suppressing would suppress for all nested classes too)
   @GwtIncompatible @J2ktIncompatible private static final long serialVersionUID = 0;
+
+  // -------------------------------------------------------------------------
+  // Legacy helpers retained for RegularImmutableBiMap and JdkBackedImmutableBiMap
+  // (until RegularImmutableBiMap is migrated).
+  // -------------------------------------------------------------------------
+
+  /** Makes an entry usable internally by a new ImmutableMap without rereading its contents. */
+  static <K, V> ImmutableMapEntry<K, V> makeImmutable(Entry<K, V> entry, K key, V value) {
+    boolean reusable =
+        entry instanceof ImmutableMapEntry && ((ImmutableMapEntry<K, V>) entry).isReusable();
+    return reusable ? (ImmutableMapEntry<K, V>) entry : new ImmutableMapEntry<K, V>(key, value);
+  }
+
+  /** Makes an entry usable internally by a new ImmutableMap. */
+  static <K, V> ImmutableMapEntry<K, V> makeImmutable(Entry<K, V> entry) {
+    return makeImmutable(entry, entry.getKey(), entry.getValue());
+  }
+
+  /**
+   * Checks a chained key bucket for duplicate keys or hash flooding ({@link
+   * #MAX_HASH_BUCKET_LENGTH}); retained for {@link RegularImmutableBiMap}.
+   */
+  @CanIgnoreReturnValue
+  static <K, V> @Nullable ImmutableMapEntry<K, V> checkNoConflictInKeyBucket(
+      Object key,
+      Object newValue,
+      @Nullable ImmutableMapEntry<K, V> keyBucketHead,
+      boolean throwIfDuplicateKeys)
+      throws BucketOverflowException {
+    int bucketSize = 0;
+    for (; keyBucketHead != null; keyBucketHead = keyBucketHead.getNextInKeyBucket()) {
+      if (keyBucketHead.getKey().equals(key)) {
+        if (throwIfDuplicateKeys) {
+          checkNoConflict(/* safe= */ false, "key", keyBucketHead, key + "=" + newValue);
+        } else {
+          return keyBucketHead;
+        }
+      }
+      if (++bucketSize > MAX_HASH_BUCKET_LENGTH) {
+        throw new BucketOverflowException();
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Legacy control-flow exception retained for {@link #checkNoConflictInKeyBucket} until {@link
+   * RegularImmutableBiMap} migrates off chained buckets.
+   */
+  static final class BucketOverflowException extends Exception {}
 }

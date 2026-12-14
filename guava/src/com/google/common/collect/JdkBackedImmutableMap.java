@@ -18,8 +18,8 @@ package com.google.common.collect;
 
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.collect.ImmutableList.asImmutableList;
+import static com.google.common.collect.Maps.immutableEntry;
 import static com.google.common.collect.Maps.newHashMapWithExpectedSize;
-import static com.google.common.collect.RegularImmutableMap.makeImmutable;
 import static java.util.Objects.requireNonNull;
 
 import com.google.common.annotations.GwtIncompatible;
@@ -36,13 +36,15 @@ import org.jspecify.annotations.Nullable;
 @GwtIncompatible
 final class JdkBackedImmutableMap<K, V> extends ImmutableMap<K, V> {
   /**
-   * Creates an {@code ImmutableMap} backed by a JDK HashMap. Used when probable hash flooding is
-   * detected. This implementation may replace the entries in entryArray with its own entry objects
-   * (though they will have the same key/value contents), and will take ownership of entryArray.
+   * Creates an {@code ImmutableMap} backed by a JDK {@link HashMap} from the first {@code n}
+   * key-value pairs in {@code alternatingKeysAndValues}, which must all be non-null. Used when
+   * probable hash flooding is detected, and by {@link ImmutableMap.Builder#buildJdkBacked}.
    */
-  static <K, V> ImmutableMap<K, V> create(
-      int n, @Nullable Entry<K, V>[] entryArray, boolean throwIfDuplicateKeys) {
+  static <K, V> ImmutableMap<K, V> createFromAlternating(
+      int n, @Nullable Object[] alternatingKeysAndValues, boolean throwIfDuplicateKeys) {
     Map<K, V> delegateMap = newHashMapWithExpectedSize(n);
+    @SuppressWarnings({"rawtypes", "unchecked"}) // creating a typed Entry<K, V>[]
+    Entry<K, V>[] entryArray = new Entry[n];
     // If duplicates are allowed, this map will track the last value for each duplicated key.
     // A second pass will retain only the first entry for that key, but with this last value. The
     // value will then be replaced by null, signaling that later entries with the same key should
@@ -50,14 +52,16 @@ final class JdkBackedImmutableMap<K, V> extends ImmutableMap<K, V> {
     Map<K, @Nullable V> duplicates = null;
     int dupCount = 0;
     for (int i = 0; i < n; i++) {
-      // requireNonNull is safe because the first `n` elements have been filled in.
-      entryArray[i] = makeImmutable(requireNonNull(entryArray[i]));
-      K key = entryArray[i].getKey();
-      V value = entryArray[i].getValue();
+      @SuppressWarnings("unchecked") // alternatingKeysAndValues stores K at even indices
+      K key = (K) requireNonNull(alternatingKeysAndValues[2 * i]);
+      @SuppressWarnings("unchecked") // alternatingKeysAndValues stores V at odd indices
+      V value = (V) requireNonNull(alternatingKeysAndValues[2 * i + 1]);
+      Entry<K, V> entry = immutableEntry(key, value);
+      entryArray[i] = entry;
       V oldValue = delegateMap.put(key, value);
       if (oldValue != null) {
         if (throwIfDuplicateKeys) {
-          throw conflictException("key", entryArray[i], entryArray[i].getKey() + "=" + oldValue);
+          throw conflictException("key", entry, key + "=" + oldValue);
         }
         if (duplicates == null) {
           duplicates = new HashMap<>();
@@ -70,21 +74,21 @@ final class JdkBackedImmutableMap<K, V> extends ImmutableMap<K, V> {
       @SuppressWarnings({"rawtypes", "unchecked"})
       Entry<K, V>[] newEntryArray = new Entry[n - dupCount];
       for (int inI = 0, outI = 0; inI < n; inI++) {
-        Entry<K, V> entry = requireNonNull(entryArray[inI]);
+        Entry<K, V> entry = entryArray[inI];
         K key = entry.getKey();
         if (duplicates.containsKey(key)) {
           V value = duplicates.get(key);
           if (value == null) {
             continue; // delete this duplicate
           }
-          entry = new ImmutableMapEntry<>(key, value);
+          entry = immutableEntry(key, value);
           duplicates.put(key, null);
         }
         newEntryArray[outI++] = entry;
       }
       entryArray = newEntryArray;
     }
-    return new JdkBackedImmutableMap<>(delegateMap, asImmutableList(entryArray, n));
+    return new JdkBackedImmutableMap<>(delegateMap, asImmutableList(entryArray));
   }
 
   private final transient Map<K, V> delegateMap;

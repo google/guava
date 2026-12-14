@@ -19,7 +19,6 @@ package com.google.common.collect;
 import static com.google.common.base.Preconditions.checkState;
 import static com.google.common.collect.CollectPreconditions.checkNonnegative;
 import static java.util.Arrays.sort;
-import static java.util.Objects.requireNonNull;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
@@ -29,7 +28,6 @@ import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.errorprone.annotations.DoNotCall;
 import java.io.InvalidObjectException;
 import java.io.ObjectInputStream;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Map;
 import java.util.function.BinaryOperator;
@@ -455,28 +453,14 @@ public abstract class ImmutableBiMap<K, V> extends ImmutableMap<K, V> implements
         case 0:
           return of();
         case 1:
-          // requireNonNull is safe because the first `size` elements have been filled in.
-          Entry<K, V> onlyEntry = requireNonNull(entries[0]);
-          return of(onlyEntry.getKey(), onlyEntry.getValue());
+          return of(keyAt(0), valueAt(0));
         default:
-          /*
-           * If entries is full, or if hash flooding is detected, then this implementation may end
-           * up using the entries array directly and writing over the entry objects with
-           * non-terminal entries, but this is safe; if this Builder is used further, it will grow
-           * the entries array (so it can't affect the original array), and future build() calls
-           * will always copy any entry objects that cannot be safely reused.
-           */
+          // RegularImmutableBiMap still builds from Entry[]; materialize from the flat builder
+          // array until RegularImmutableBiMap is migrated.
+          Entry<K, V>[] entries = toEntryArray(alternatingKeysAndValues, size);
           if (valueComparator != null) {
-            if (entriesUsed) {
-              entries = Arrays.copyOf(entries, size);
-            }
-            sort(
-                entries, // Entries up to size are not null
-                0,
-                size,
-                Ordering.from(valueComparator).onResultOf(Entry::getValue));
+            sort(entries, Ordering.from(valueComparator).onResultOf(Entry::getValue));
           }
-          entriesUsed = true;
           return RegularImmutableBiMap.fromEntryArray(size, entries);
       }
     }
@@ -506,12 +490,10 @@ public abstract class ImmutableBiMap<K, V> extends ImmutableMap<K, V> implements
         case 0:
           return of();
         case 1:
-          // requireNonNull is safe because the first `size` elements have been filled in.
-          Entry<K, V> onlyEntry = requireNonNull(entries[0]);
-          return of(onlyEntry.getKey(), onlyEntry.getValue());
+          return of(keyAt(0), valueAt(0));
         default:
-          entriesUsed = true;
-          return RegularImmutableBiMap.fromEntryArray(size, entries);
+          return RegularImmutableBiMap.fromEntryArray(
+              size, toEntryArray(alternatingKeysAndValues, size));
       }
     }
   }
