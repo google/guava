@@ -34,6 +34,7 @@ import java.io.IOException;
 import java.net.URLClassLoader;
 import junit.framework.TestCase;
 import org.jspecify.annotations.NullMarked;
+import org.junit.Test;
 
 /**
  * Abstract test class to be extended in any package in order to test that every class in that
@@ -59,11 +60,14 @@ import org.jspecify.annotations.NullMarked;
  *
  * @since 33.8.0
  */
+// TODO(b/484360112): Stop extending TestCase once all subclasses migrate to JUnit 4.
+// Note: @Test annotation is deliberate, so subclasses may specify @RunWith(JUnit4).
 @GwtIncompatible
 @J2ktIncompatible
 @J2ObjCIncompatible
 @NullMarked
 public abstract class AbstractClassInitializationTest extends TestCase {
+  @Test
   public final void testClassesInitialize() throws Exception {
     String packageName = getPackageName(getClass());
     ImmutableList<ClassInfo> classes = findClassesInPackage(packageName);
