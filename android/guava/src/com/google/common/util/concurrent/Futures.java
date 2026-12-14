@@ -1175,14 +1175,8 @@ public final class Futures extends GwtFuturesCatchingSpecialization {
      * Why do we deviate here? The answer: We want for fluentFuture.getDone() to throw the same
      * exception as Futures.getDone(fluentFuture).
      */
-    if (future instanceof ImmediateFuture) {
-      return ((ImmediateFuture<V>) future).get();
-    } else if (future instanceof AbstractFuture.Trusted) {
-      return ((AbstractFuture<V>) future).getFromAlreadyDoneTrustedFuture();
-    } else {
-      checkState(future.isDone(), "Future was expected to be done: %s", future);
-      return getUninterruptibly(future);
-    }
+    checkState(future.isDone(), "Future was expected to be done: %s", future);
+    return getUninterruptibly(future);
   }
 
   /**
