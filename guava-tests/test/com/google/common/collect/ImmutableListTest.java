@@ -640,4 +640,161 @@ public class ImmutableListTest extends TestCase {
         .hasMessageThat()
         .contains("cannot store more than Integer.MAX_VALUE elements");
   }
+
+  public void testBuilderReuseAfterEmptyBuild_noOpMutatorsStayEmpty() {
+    ImmutableList.Builder<String> builder = ImmutableList.builder();
+    ImmutableList<String> built0 = builder.build();
+    assertThat(built0).isEmpty();
+
+    ImmutableList<String> built0AfterEmpty = builder.addAll(emptyList()).add().build();
+    assertThat(built0AfterEmpty).isEmpty();
+  }
+
+  public void testBuilderReuseAfterNonEmptyBuild_noOpMutatorsKeepSubsequentAddIsolated() {
+    ImmutableList.Builder<String> builder = ImmutableList.builder();
+    ImmutableList<String> built4 = builder.add("a", "b", "c", "d").build();
+    builder.addAll(emptyList());
+    builder.add();
+    builder.addAll(ImmutableList.<String>of());
+    builder.combine(ImmutableList.<String>builder());
+
+    ImmutableList<String> built5 = builder.add("e").build();
+    assertThat(built4).containsExactly("a", "b", "c", "d").inOrder();
+    assertThat(built5).containsExactly("a", "b", "c", "d", "e").inOrder();
+  }
+
+  public void testBuilderReuseAfterBuild_add() {
+    ImmutableList.Builder<String> builder = ImmutableList.builder();
+    ImmutableList<String> built1 = builder.add("a").build();
+    ImmutableList<String> built2 = builder.add("b").build();
+    assertThat(built1).containsExactly("a");
+    assertThat(built2).containsExactly("a", "b").inOrder();
+  }
+
+  public void testBuilderReuseAfterBuild_addVarargs() {
+    ImmutableList.Builder<String> builder = ImmutableList.builder();
+    ImmutableList<String> built1 = builder.add("a").build();
+    ImmutableList<String> built3 = builder.add("b", "c").build();
+    assertThat(built1).containsExactly("a");
+    assertThat(built3).containsExactly("a", "b", "c").inOrder();
+  }
+
+  public void testBuilderReuseAfterBuild_addAllIterable() {
+    ImmutableList.Builder<String> builder = ImmutableList.builder();
+    ImmutableList<String> built1 = builder.add("a").build();
+    ImmutableList<String> built3 = builder.addAll(asList("b", "c")).build();
+    assertThat(built1).containsExactly("a");
+    assertThat(built3).containsExactly("a", "b", "c").inOrder();
+  }
+
+  public void testBuilderReuseAfterBuild_addAllImmutableCollection() {
+    ImmutableList.Builder<String> builder = ImmutableList.builder();
+    ImmutableList<String> built1 = builder.add("a").build();
+    ImmutableList<String> built3 = builder.addAll(ImmutableList.of("b", "c")).build();
+    assertThat(built1).containsExactly("a");
+    assertThat(built3).containsExactly("a", "b", "c").inOrder();
+  }
+
+  public void testBuilderReuseAfterBuild_addAllIterator() {
+    ImmutableList.Builder<String> builder = ImmutableList.builder();
+    ImmutableList<String> built1 = builder.add("a").build();
+    ImmutableList<String> built2 = builder.addAll(singletonList("b").iterator()).build();
+    assertThat(built1).containsExactly("a");
+    assertThat(built2).containsExactly("a", "b").inOrder();
+  }
+
+  public void testBuilderReuseAfterBuild_combine() {
+    ImmutableList.Builder<String> builder = ImmutableList.builder();
+    ImmutableList<String> built1 = builder.add("a").build();
+    ImmutableList<String> built3 =
+        builder.combine(ImmutableList.<String>builder().add("b", "c")).build();
+    assertThat(built1).containsExactly("a");
+    assertThat(built3).containsExactly("a", "b", "c").inOrder();
+  }
+
+  public void testBuilderReuseAfterBuild_expectedSizeZero() {
+    ImmutableList.Builder<String> expectedZero = ImmutableList.builderWithExpectedSize(0);
+    ImmutableList<String> z0 = expectedZero.build();
+    ImmutableList<String> z1 = expectedZero.add("x").build();
+    assertThat(z0).isEmpty();
+    assertThat(z1).containsExactly("x");
+  }
+
+  @SuppressWarnings("ModifiedButNotUsed")
+  @GwtIncompatible // actually allocates nCopies
+  @J2ktIncompatible // actually allocates nCopies
+  public void testAddOverflowCollectionAfterBuild() {
+    ImmutableList.Builder<String> builder = ImmutableList.builder();
+    ImmutableList<String> unused = builder.add("a", "b").build();
+    List<String> overflowElements = nCopies(Integer.MAX_VALUE - 1, "x");
+    IllegalArgumentException expected =
+        assertThrows(IllegalArgumentException.class, () -> builder.addAll(overflowElements));
+    assertThat(expected)
+        .hasMessageThat()
+        .contains("cannot store more than Integer.MAX_VALUE elements");
+  }
+
+  public void testBuilderReuseAfterBuildSorted() {
+    ImmutableList.Builder<String> builder = ImmutableList.builder();
+    ImmutableList<String> sorted1 = builder.add("c", "a").buildSorted(String::compareTo);
+    assertThat(sorted1).containsExactly("a", "c").inOrder();
+
+    ImmutableList<String> sorted2 = builder.add("b").buildSorted(String::compareTo);
+    assertThat(sorted2).containsExactly("a", "b", "c").inOrder();
+    assertThat(sorted1).containsExactly("a", "c").inOrder();
+  }
+
+  @GwtIncompatible // Builder impl
+  public void testBuilderForceCopy_noOpMutatorsPreserveIsolation() {
+    ImmutableList.Builder<String> builder = ImmutableList.builder();
+    builder.add("a", "b");
+    Object[] prevArray = builder.contents;
+    ImmutableList<String> unused = builder.build();
+    builder.addAll(emptyList());
+    builder.add();
+    builder.addAll(ImmutableList.<String>of());
+    builder.combine(ImmutableList.<String>builder());
+    builder.add("c");
+    assertThat(builder.contents).isNotSameInstanceAs(prevArray);
+  }
+
+  @GwtIncompatible // Builder impl
+  public void testBuilderForceCopy_buildSorted() {
+    ImmutableList.Builder<String> builder = ImmutableList.builder();
+    builder.add("c", "a");
+    Object[] prevArray = builder.contents;
+    ImmutableList<String> unused = builder.buildSorted(String::compareTo);
+    builder.add("b");
+    assertThat(builder.contents).isNotSameInstanceAs(prevArray);
+  }
+
+  @GwtIncompatible // Builder impl
+  public void testBuilderForceCopy_addVarargs() {
+    ImmutableList.Builder<String> builder = ImmutableList.builder();
+    builder.add("a");
+    Object[] prevArray = builder.contents;
+    ImmutableList<String> unused = builder.build();
+    builder.add("b", "c");
+    assertThat(builder.contents).isNotSameInstanceAs(prevArray);
+  }
+
+  @GwtIncompatible // Builder impl
+  public void testBuilderForceCopy_addAllImmutableCollection() {
+    ImmutableList.Builder<String> builder = ImmutableList.builder();
+    builder.add("a");
+    Object[] prevArray = builder.contents;
+    ImmutableList<String> unused = builder.build();
+    builder.addAll(ImmutableList.of("b", "c"));
+    assertThat(builder.contents).isNotSameInstanceAs(prevArray);
+  }
+
+  @GwtIncompatible // Builder impl
+  public void testBuilderForceCopy_combine() {
+    ImmutableList.Builder<String> builder = ImmutableList.builder();
+    builder.add("a");
+    Object[] prevArray = builder.contents;
+    ImmutableList<String> unused = builder.build();
+    builder.combine(ImmutableList.<String>builder().add("b", "c"));
+    assertThat(builder.contents).isNotSameInstanceAs(prevArray);
+  }
 }
