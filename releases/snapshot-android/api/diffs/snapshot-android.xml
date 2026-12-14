@@ -17938,6 +17938,8 @@
        worse, and possibly better, than creating a mutable collection and copying it.
    <li>Implementations generally do not cache hash codes. If your element or key type has a slow
        {@code hashCode} implementation, it should cache it itself.
+   <li>Implementations in {@code guava-jre} contain protection against hash flooding, unlike the
+       JDK's immutable collections.
  </ul>
 
  <h3>Example usage</h3>

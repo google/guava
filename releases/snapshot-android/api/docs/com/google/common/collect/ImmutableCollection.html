@@ -231,6 +231,8 @@ usually include:
       worse, and possibly better, than creating a mutable collection and copying it.
   <li>Implementations generally do not cache hash codes. If your element or key type has a slow
       <code>hashCode</code> implementation, it should cache it itself.
+  <li>Implementations in <code>guava-jre</code> contain protection against hash flooding, unlike the
+      JDK's immutable collections.
 </ul>
 
 <h3 id="example-usage-heading">Example usage</h3>
