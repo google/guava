@@ -106,13 +106,13 @@ final class RegularImmutableSortedMultiset<E> extends ImmutableSortedMultiset<E>
 
   @Override
   public ImmutableSortedMultiset<E> headMultiset(E upperBound, BoundType boundType) {
-    return getSubMultiset(0, elementSet.headIndex(upperBound, checkNotNull(boundType) == CLOSED));
+    return getSubMultiset(0, elementSet.toIndex(upperBound, checkNotNull(boundType) == CLOSED));
   }
 
   @Override
   public ImmutableSortedMultiset<E> tailMultiset(E lowerBound, BoundType boundType) {
     return getSubMultiset(
-        elementSet.tailIndex(lowerBound, checkNotNull(boundType) == CLOSED), length);
+        elementSet.fromIndex(lowerBound, checkNotNull(boundType) == CLOSED), length);
   }
 
   ImmutableSortedMultiset<E> getSubMultiset(int from, int to) {

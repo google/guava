@@ -1002,7 +1002,7 @@ public final class ImmutableSortedMap<K, V> extends ImmutableMap<K, V>
    */
   @Override
   public ImmutableSortedMap<K, V> headMap(K toKey, boolean inclusive) {
-    return getSubMap(0, keySet.headIndex(checkNotNull(toKey), inclusive));
+    return getSubMap(0, keySet.toIndex(checkNotNull(toKey), inclusive));
   }
 
   /**
@@ -1073,7 +1073,7 @@ public final class ImmutableSortedMap<K, V> extends ImmutableMap<K, V>
    */
   @Override
   public ImmutableSortedMap<K, V> tailMap(K fromKey, boolean inclusive) {
-    return getSubMap(keySet.tailIndex(checkNotNull(fromKey), inclusive), size());
+    return getSubMap(keySet.fromIndex(checkNotNull(fromKey), inclusive), size());
   }
 
   @Override

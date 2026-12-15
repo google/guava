@@ -1250,7 +1250,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
       assertThat(sub.contains(42)).isFalse();
       assertThat(sub.indexOf(42)).isEqualTo(-1);
 
-      // Navigation (headIndex / tailIndex negative insertion points + start offset)
+      // Navigation (toIndex / fromIndex negative insertion points + start offset)
       assertThat(sub.lower("f")).isNull();
       assertThat(sub.lower("h")).isEqualTo("f");
       assertThat(sub.lower("n")).isEqualTo("l");

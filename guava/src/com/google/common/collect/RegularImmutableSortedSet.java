@@ -233,40 +233,31 @@ final class RegularImmutableSortedSet<E> extends ImmutableSortedSet<E> {
 
   @Override
   public @Nullable E lower(E element) {
-    int index = headIndex(element, false) - 1;
+    int index = toIndex(element, /* inclusive= */ false) - 1;
     return (index == -1) ? null : elements.get(index);
   }
 
   @Override
   public @Nullable E floor(E element) {
-    int index = headIndex(element, true) - 1;
+    int index = toIndex(element, /* inclusive= */ true) - 1;
     return (index == -1) ? null : elements.get(index);
   }
 
   @Override
   public @Nullable E ceiling(E element) {
-    int index = tailIndex(element, true);
+    int index = fromIndex(element, /* inclusive= */ true);
     return (index == size()) ? null : elements.get(index);
   }
 
   @Override
   public @Nullable E higher(E element) {
-    int index = tailIndex(element, false);
+    int index = fromIndex(element, /* inclusive= */ false);
     return (index == size()) ? null : elements.get(index);
   }
 
   @Override
   ImmutableSortedSet<E> headSetImpl(E toElement, boolean inclusive) {
-    return getSubSet(0, headIndex(toElement, inclusive));
-  }
-
-  int headIndex(E toElement, boolean inclusive) {
-    int index = unsafeBinarySearch(checkNotNull(toElement));
-    if (index >= 0) {
-      return inclusive ? index + 1 : index;
-    } else {
-      return ~index;
-    }
+    return getSubSet(0, toIndex(toElement, inclusive));
   }
 
   @Override
@@ -277,13 +268,39 @@ final class RegularImmutableSortedSet<E> extends ImmutableSortedSet<E> {
 
   @Override
   ImmutableSortedSet<E> tailSetImpl(E fromElement, boolean inclusive) {
-    return getSubSet(tailIndex(fromElement, inclusive), size());
+    return getSubSet(fromIndex(fromElement, inclusive), size());
   }
 
-  int tailIndex(E fromElement, boolean inclusive) {
+  /**
+   * Returns the inclusive start index for {@code tailSet(fromElement, inclusive)}—roughly, the
+   * index of the first element that is included in the {@code tailSet}.
+   *
+   * <p>Returns {@code 0} if all elements qualify for the {@code tailSet} or {@code size()} if no
+   * elements qualify.
+   */
+  int fromIndex(E fromElement, boolean inclusive) {
     int index = unsafeBinarySearch(checkNotNull(fromElement));
     if (index >= 0) {
       return inclusive ? index : index + 1;
+    } else {
+      return ~index;
+    }
+  }
+
+  /**
+   * Returns the exclusive end index for {@code headSet(toElement, inclusive)}—roughly, the index of
+   * the first element that is omitted from the {@code headSet}.
+   *
+   * <p>Returns {@code 0} if no elements qualify for the {@code headSet} or {@code size()} if all
+   * elements qualify.
+   *
+   * <p>To find the index of the last element that is included in the {@code headSet}, subtract 1,
+   * keeping in mind that this will result in {@code -1} if no elements qualify.
+   */
+  int toIndex(E toElement, boolean inclusive) {
+    int index = unsafeBinarySearch(checkNotNull(toElement));
+    if (index >= 0) {
+      return inclusive ? index + 1 : index;
     } else {
       return ~index;
     }
