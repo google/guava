@@ -28,7 +28,7 @@ import org.jspecify.annotations.NullUnmarked;
 
 /**
  * Enumerates several algorithms providing equivalent functionality to {@link Quantiles}, for use in
- * {@link QuantilesBenchmark}. These algorithms each calculate either a single quantile or multiple
+ * {@code QuantilesBenchmark}. These algorithms each calculate either a single quantile or multiple
  * quantiles. All algorithms modify the dataset they are given (the cost of a copy to avoid this
  * will be constant across algorithms).
  *
@@ -38,7 +38,8 @@ import org.jspecify.annotations.NullUnmarked;
 @GwtIncompatible
 @J2ktIncompatible
 @NullUnmarked
-enum QuantilesAlgorithm {
+// Public so JMH-generated harness classes in com.google.common.math.jmh_generated can access it.
+public enum QuantilesAlgorithm {
 
   /**
    * Sorts the dataset, and picks values from it. When computing multiple quantiles, we sort once
