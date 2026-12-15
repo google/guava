@@ -138,6 +138,21 @@ public class ImmutableBiMapTest extends TestCase {
     assertMapEquals(map.inverse(), 1, "one", 2, "two", 3, "three", 4, "four", 5, "five");
   }
 
+  public void testBuilderWithExpectedSize() {
+    Builder<String, Integer> builder = ImmutableBiMap.builderWithExpectedSize(5);
+    ImmutableBiMap<String, Integer> map =
+        builder
+            .put("one", 1)
+            .put("two", 2)
+            .put("three", 3)
+            .put("four", 4)
+            .put("five", 5)
+            .buildOrThrow();
+    assertMapEquals(map, "one", 1, "two", 2, "three", 3, "four", 4, "five", 5);
+    assertMapEquals(map.inverse(), 1, "one", 2, "two", 3, "three", 4, "four", 5, "five");
+    assertThrows(IllegalArgumentException.class, () -> ImmutableBiMap.builderWithExpectedSize(-1));
+  }
+
   @GwtIncompatible
   public void testBuilderExactlySizedReusesArray() {
     ImmutableBiMap.Builder<Integer, Integer> builder = ImmutableBiMap.builderWithExpectedSize(10);

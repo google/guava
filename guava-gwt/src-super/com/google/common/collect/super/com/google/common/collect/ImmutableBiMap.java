@@ -17,6 +17,7 @@
 package com.google.common.collect;
 
 import static com.google.common.collect.CollectPreconditions.checkEntryNotNull;
+import static com.google.common.collect.CollectPreconditions.checkNonnegative;
 
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import java.util.Comparator;
@@ -152,6 +153,11 @@ public abstract class ImmutableBiMap<K, V> extends ForwardingImmutableMap<K, V>
 
   public static <K, V> Builder<K, V> builder() {
     return new Builder<K, V>();
+  }
+
+  public static <K, V> Builder<K, V> builderWithExpectedSize(int expectedSize) {
+    checkNonnegative(expectedSize, "expectedSize");
+    return new Builder<K, V>(expectedSize);
   }
 
   public static final class Builder<K, V> extends ImmutableMap.Builder<K, V> {
