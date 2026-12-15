@@ -56351,7 +56351,9 @@
  <p><a href="http://en.wikipedia.org/wiki/Internationalized_domain_name">Internationalized domain
  names</a> such as {@code 网络.cn} are supported, as are the equivalent <a
  href="http://en.wikipedia.org/wiki/Internationalized_domain_name">IDNA Punycode-encoded</a>
- versions.
+ versions. Validation of internationalized domain names is {@linkplain #from(String) lenient}:
+ non-ASCII names are not converted to Punycode before checking individual part lengths or overall
+ domain length, so names whose Punycode encodings exceed DNS length limits may still be accepted.
 
  @author Catherine Berry
  @since 5.0]]>

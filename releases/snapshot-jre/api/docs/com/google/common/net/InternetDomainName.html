@@ -145,7 +145,9 @@ be reflected in the result of <a href="#equals(java.lang.Object)"><code>equals(O
 
 <p><a href="http://en.wikipedia.org/wiki/Internationalized_domain_name">Internationalized domain
 names</a> such as <code>网络.cn</code> are supported, as are the equivalent <a href="http://en.wikipedia.org/wiki/Internationalized_domain_name">IDNA Punycode-encoded</a>
-versions.</div>
+versions. Validation of internationalized domain names is <a href="#from(java.lang.String)">lenient</a>:
+non-ASCII names are not converted to Punycode before checking individual part lengths or overall
+domain length, so names whose Punycode encodings exceed DNS length limits may still be accepted.</div>
 <dl class="notes">
 <dt>Since:</dt>
 <dd>5.0</dd>
