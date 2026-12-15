@@ -19,10 +19,13 @@ package com.google.common.collect.testing;
 import static com.google.common.collect.testing.Helpers.NullsBeforeB;
 import static com.google.common.collect.testing.Helpers.assertContains;
 import static com.google.common.collect.testing.Helpers.assertContainsAllOf;
+import static com.google.common.collect.testing.Helpers.assertContentsAnyOrder;
 import static com.google.common.collect.testing.Helpers.assertContentsInOrder;
 import static com.google.common.collect.testing.Helpers.assertEmpty;
+import static com.google.common.collect.testing.Helpers.assertEqualIgnoringOrder;
 import static com.google.common.collect.testing.Helpers.assertEqualInOrder;
 import static com.google.common.collect.testing.Helpers.testComparator;
+import static com.google.common.collect.testing.Helpers.testCompareToAndEquals;
 import static java.util.Arrays.asList;
 import static java.util.Collections.emptyIterator;
 import static java.util.Collections.singleton;
@@ -34,8 +37,9 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import junit.framework.AssertionFailedError;
 import junit.framework.TestCase;
+import org.junit.Assert;
+import org.junit.function.ThrowingRunnable;
 
 /**
  * Unit test for {@link Helpers}.
@@ -44,6 +48,11 @@ import junit.framework.TestCase;
  */
 @GwtCompatible
 public class HelpersTest extends TestCase {
+  private static void assertFailsWithAssertionError(ThrowingRunnable runnable) {
+    AssertionError error = assertThrows(AssertionError.class, runnable);
+    Assert.assertEquals(AssertionError.class, error.getClass());
+  }
+
   public void testNullsBeforeB() {
     testComparator(NullsBeforeB.INSTANCE, "a", "azzzzzz", null, "b", "c");
   }
@@ -54,17 +63,15 @@ public class HelpersTest extends TestCase {
     assertEmpty(() -> emptyIterator());
 
     list.add("a");
-    assertThrows(AssertionFailedError.class, () -> assertEmpty(list));
-    assertThrows(
-        AssertionFailedError.class,
-        () ->
-            assertEmpty(
-                new Iterable<String>() {
-                  @Override
-                  public Iterator<String> iterator() {
-                    return singleton("a").iterator();
-                  }
-                }));
+    assertFailsWithAssertionError(() -> assertEmpty(list));
+    assertFailsWithAssertionError(() ->
+        assertEmpty(
+            new Iterable<String>() {
+              @Override
+              public Iterator<String> iterator() {
+                return singleton("a").iterator();
+              }
+            }));
   }
 
   public void testIsEmpty_map() {
@@ -72,7 +79,7 @@ public class HelpersTest extends TestCase {
     assertEmpty(map);
 
     map.put("a", "b");
-    assertThrows(AssertionFailedError.class, () -> assertEmpty(map));
+    assertFailsWithAssertionError(() -> assertEmpty(map));
   }
 
   public void testAssertEqualInOrder() {
@@ -80,28 +87,28 @@ public class HelpersTest extends TestCase {
     assertEqualInOrder(list, list);
 
     List<?> fewer = asList("a", "b");
-    assertThrows(AssertionFailedError.class, () -> assertEqualInOrder(list, fewer));
+    assertFailsWithAssertionError(() -> assertEqualInOrder(list, fewer));
 
-    assertThrows(AssertionFailedError.class, () -> assertEqualInOrder(fewer, list));
+    assertFailsWithAssertionError(() -> assertEqualInOrder(fewer, list));
 
     List<?> differentOrder = asList("a", "c", "b");
-    assertThrows(AssertionFailedError.class, () -> assertEqualInOrder(list, differentOrder));
+    assertFailsWithAssertionError(() -> assertEqualInOrder(list, differentOrder));
 
     List<?> differentContents = asList("a", "b", "C");
-    assertThrows(AssertionFailedError.class, () -> assertEqualInOrder(list, differentContents));
+    assertFailsWithAssertionError(() -> assertEqualInOrder(list, differentContents));
   }
 
   public void testAssertContentsInOrder() {
     List<?> list = asList("a", "b", "c");
     assertContentsInOrder(list, "a", "b", "c");
 
-    assertThrows(AssertionFailedError.class, () -> assertContentsInOrder(list, "a", "b"));
+    assertFailsWithAssertionError(() -> assertContentsInOrder(list, "a", "b"));
 
-    assertThrows(AssertionFailedError.class, () -> assertContentsInOrder(list, "a", "b", "c", "d"));
+    assertFailsWithAssertionError(() -> assertContentsInOrder(list, "a", "b", "c", "d"));
 
-    assertThrows(AssertionFailedError.class, () -> assertContentsInOrder(list, "a", "c", "b"));
+    assertFailsWithAssertionError(() -> assertContentsInOrder(list, "a", "c", "b"));
 
-    assertThrows(AssertionFailedError.class, () -> assertContentsInOrder(list, "a", "B", "c"));
+    assertFailsWithAssertionError(() -> assertContentsInOrder(list, "a", "B", "c"));
   }
 
   public void testAssertContains() {
@@ -109,7 +116,7 @@ public class HelpersTest extends TestCase {
     assertContains(list, "a");
     assertContains(list, "b");
 
-    assertThrows(AssertionFailedError.class, () -> assertContains(list, "c"));
+    assertFailsWithAssertionError(() -> assertContains(list, "c"));
   }
 
   public void testAssertContainsAllOf() {
@@ -119,10 +126,37 @@ public class HelpersTest extends TestCase {
     assertContainsAllOf(list, "a", "b", "c");
     assertContainsAllOf(list, "a", "b", "c", "a");
 
-    assertThrows(AssertionFailedError.class, () -> assertContainsAllOf(list, "d"));
+    assertFailsWithAssertionError(() -> assertContainsAllOf(list, "d"));
 
-    assertThrows(AssertionFailedError.class, () -> assertContainsAllOf(list, "a", "b", "c", "d"));
+    assertFailsWithAssertionError(() -> assertContainsAllOf(list, "a", "b", "c", "d"));
 
-    assertThrows(AssertionFailedError.class, () -> assertContainsAllOf(list, "a", "a", "a"));
+    assertFailsWithAssertionError(() -> assertContainsAllOf(list, "a", "a", "a"));
+  }
+
+  public void testAssertEqualIgnoringOrder() {
+    List<?> list = asList("a", "b", "c");
+    assertEqualIgnoringOrder(asList("c", "a", "b"), list);
+
+    assertFailsWithAssertionError(() -> assertEqualIgnoringOrder(asList("a", "b"), list));
+    assertFailsWithAssertionError(() -> assertEqualIgnoringOrder(asList("a", "b", "c", "d"), list));
+  }
+
+  public void testAssertContentsAnyOrder() {
+    List<?> list = asList("a", "b", "c");
+    assertContentsAnyOrder(list, "c", "b", "a");
+
+    assertFailsWithAssertionError(() -> assertContentsAnyOrder(list, "a", "b"));
+    assertFailsWithAssertionError(() -> assertContentsAnyOrder(list, "a", "b", "c", "d"));
+  }
+
+  public void testTestComparator_failures() {
+    assertFailsWithAssertionError(() -> testComparator(NullsBeforeB.INSTANCE, "b", "a"));
+    assertFailsWithAssertionError(() -> testComparator((unusedA, unusedB) -> 1, asList("a")));
+  }
+
+  public void testTestCompareToAndEquals() {
+    testCompareToAndEquals(asList(1, 2, 3));
+
+    assertFailsWithAssertionError(() -> testCompareToAndEquals(asList(2, 1)));
   }
 }

@@ -27,7 +27,7 @@ import static com.google.common.collect.testing.SampleElements.Strings.BEFORE_FI
 import static java.lang.Math.max;
 import static java.util.Arrays.asList;
 import static java.util.Collections.sort;
-import static junit.framework.Assert.assertEquals;
+import static org.junit.Assert.assertEquals;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;

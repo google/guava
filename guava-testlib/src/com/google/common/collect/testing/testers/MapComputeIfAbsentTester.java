@@ -28,7 +28,6 @@ import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.collect.testing.features.MapFeature;
 import com.google.common.collect.testing.testers.TestExceptions.SomeUncheckedException;
 import java.util.Map;
-import junit.framework.AssertionFailedError;
 
 /**
  * A generic JUnit test which tests {@link Map#computeIfAbsent}. Can't be invoked directly; please
@@ -64,7 +63,7 @@ public class MapComputeIfAbsentTester<K, V> extends AbstractMapTester<K, V> {
             .computeIfAbsent(
                 k0(),
                 k -> {
-                  throw new AssertionFailedError();
+                  throw new AssertionError();
                 }));
     expectUnchanged();
   }

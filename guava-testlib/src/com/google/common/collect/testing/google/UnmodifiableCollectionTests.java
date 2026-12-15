@@ -19,10 +19,10 @@ package com.google.common.collect.testing.google;
 import static com.google.common.collect.Maps.immutableEntry;
 import static java.util.Collections.singleton;
 import static java.util.Collections.unmodifiableList;
-import static junit.framework.TestCase.assertEquals;
-import static junit.framework.TestCase.assertTrue;
-import static junit.framework.TestCase.fail;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.ArrayListMultimap;

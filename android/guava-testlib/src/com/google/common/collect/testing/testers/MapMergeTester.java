@@ -34,7 +34,6 @@ import com.google.common.collect.testing.testers.TestExceptions.SomeUncheckedExc
 import java.lang.reflect.Method;
 import java.util.Hashtable;
 import java.util.Map;
-import junit.framework.AssertionFailedError;
 
 /**
  * A generic JUnit test which tests {@link Map#merge}. Can't be invoked directly; please see {@link
@@ -54,8 +53,7 @@ public class MapMergeTester<K, V> extends AbstractMapTester<K, V> {
                 k3(),
                 v3(),
                 (oldV, newV) -> {
-                  throw new AssertionFailedError(
-                      "Should not call merge function if key was absent");
+                  throw new AssertionError("Should not call merge function if key was absent");
                 }));
     expectAdded(e3());
   }
@@ -72,7 +70,7 @@ public class MapMergeTester<K, V> extends AbstractMapTester<K, V> {
                 getKeyForNullValue(),
                 v3(),
                 (oldV, newV) -> {
-                  throw new AssertionFailedError(
+                  throw new AssertionError(
                       "Should not call merge function if key was mapped to null");
                 }));
     expectReplacement(entry(getKeyForNullValue(), v3()));
@@ -88,8 +86,7 @@ public class MapMergeTester<K, V> extends AbstractMapTester<K, V> {
                 null,
                 v3(),
                 (oldV, newV) -> {
-                  throw new AssertionFailedError(
-                      "Should not call merge function if key was absent");
+                  throw new AssertionError("Should not call merge function if key was absent");
                 }));
     expectAdded(entry(null, v3()));
   }
@@ -157,7 +154,7 @@ public class MapMergeTester<K, V> extends AbstractMapTester<K, V> {
                         k0(),
                         null,
                         (oldV, newV) -> {
-                          throw new AssertionFailedError(
+                          throw new AssertionError(
                               "Should not call merge function if value was null");
                         }));
     if (!(expected instanceof NullPointerException
@@ -185,7 +182,7 @@ public class MapMergeTester<K, V> extends AbstractMapTester<K, V> {
                     k3(),
                     v3(),
                     (oldV, newV) -> {
-                      throw new AssertionFailedError();
+                      throw new AssertionError();
                     }));
   }
 

@@ -29,7 +29,6 @@ import com.google.common.collect.testing.features.MapFeature;
 import com.google.common.collect.testing.testers.TestExceptions.SomeUncheckedException;
 import java.util.Map;
 import java.util.Map.Entry;
-import junit.framework.AssertionFailedError;
 
 /**
  * A generic JUnit test which tests {@link Map#computeIfPresent}. Can't be invoked directly; please
@@ -48,7 +47,7 @@ public class MapComputeIfPresentTester<K, V> extends AbstractMapTester<K, V> {
             .computeIfPresent(
                 k3(),
                 (k, v) -> {
-                  throw new AssertionFailedError();
+                  throw new AssertionError();
                 }));
     expectUnchanged();
   }
@@ -96,7 +95,7 @@ public class MapComputeIfPresentTester<K, V> extends AbstractMapTester<K, V> {
             .computeIfPresent(
                 getKeyForNullValue(),
                 (k, v) -> {
-                  throw new AssertionFailedError();
+                  throw new AssertionError();
                 }));
     expectReplacement(entry(getKeyForNullValue(), null));
   }
@@ -147,7 +146,7 @@ public class MapComputeIfPresentTester<K, V> extends AbstractMapTester<K, V> {
             .computeIfPresent(
                 null,
                 (k, v) -> {
-                  throw new AssertionFailedError();
+                  throw new AssertionError();
                 }));
     expectUnchanged();
   }
@@ -159,7 +158,7 @@ public class MapComputeIfPresentTester<K, V> extends AbstractMapTester<K, V> {
           .computeIfPresent(
               k3(),
               (k, v) -> {
-                throw new AssertionFailedError();
+                throw new AssertionError();
               });
     } catch (UnsupportedOperationException tolerated) {
     }
