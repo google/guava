@@ -21,6 +21,7 @@ import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.testing.EqualsTester;
+import org.junit.Test;
 
 /**
  * Tests for {@code Multiset.equals} and {@code Multiset.hashCode}.
@@ -29,6 +30,7 @@ import com.google.common.testing.EqualsTester;
  */
 @GwtCompatible
 public class MultisetEqualsTester<E> extends AbstractMultisetTester<E> {
+  @Test
   public void testEqualsSameContents() {
     new EqualsTester()
         .addEqualityGroup(
@@ -37,6 +39,7 @@ public class MultisetEqualsTester<E> extends AbstractMultisetTester<E> {
   }
 
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testNotEqualsEmpty() {
     new EqualsTester()
         .addEqualityGroup(getMultiset())
@@ -44,12 +47,14 @@ public class MultisetEqualsTester<E> extends AbstractMultisetTester<E> {
         .testEquals();
   }
 
+  @Test
   public void testHashCodeMatchesEntrySet() {
     assertEquals(getMultiset().entrySet().hashCode(), getMultiset().hashCode());
   }
 
   @CollectionSize.Require(absent = ZERO)
   @CollectionFeature.Require(ALLOWS_NULL_VALUES)
+  @Test
   public void testEqualsMultisetWithNullValue() {
     new EqualsTester()
         .addEqualityGroup(getMultiset())

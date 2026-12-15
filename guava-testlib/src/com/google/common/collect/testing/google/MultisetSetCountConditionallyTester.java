@@ -26,6 +26,7 @@ import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests conditional {@code setCount()} operations on a multiset. Can't
@@ -55,11 +56,13 @@ public class MultisetSetCountConditionallyTester<E> extends AbstractMultisetSetC
   // Negative oldCount.
 
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testSetCountConditional_negativeOldCount_addSupported() {
     assertThrows(IllegalArgumentException.class, () -> getMultiset().setCount(e3(), -1, 1));
   }
 
   @CollectionFeature.Require(absent = SUPPORTS_ADD)
+  @Test
   public void testSetCountConditional_negativeOldCount_addUnsupported() {
     RuntimeException expected =
         assertThrows(RuntimeException.class, () -> getMultiset().setCount(e3(), -1, 1));
@@ -72,6 +75,7 @@ public class MultisetSetCountConditionallyTester<E> extends AbstractMultisetSetC
   // Incorrect expected present count.
 
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testSetCountConditional_oldCountTooLarge() {
     assertFalse(
         "setCount() with a too-large oldCount should return false",
@@ -81,6 +85,7 @@ public class MultisetSetCountConditionallyTester<E> extends AbstractMultisetSetC
 
   @CollectionSize.Require(absent = ZERO)
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testSetCountConditional_oldCountTooSmallZero() {
     assertFalse(
         "setCount() with a too-small oldCount should return false",
@@ -90,6 +95,7 @@ public class MultisetSetCountConditionallyTester<E> extends AbstractMultisetSetC
 
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testSetCountConditional_oldCountTooSmallNonzero() {
     initThreeCopies();
     assertFalse(

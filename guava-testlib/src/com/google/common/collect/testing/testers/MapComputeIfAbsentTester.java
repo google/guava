@@ -28,6 +28,7 @@ import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.collect.testing.features.MapFeature;
 import com.google.common.collect.testing.testers.TestExceptions.SomeUncheckedException;
 import java.util.Map;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@link Map#computeIfAbsent}. Can't be invoked directly; please
@@ -39,6 +40,7 @@ import java.util.Map;
 public class MapComputeIfAbsentTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testComputeIfAbsent_supportedAbsent() {
     assertEquals(
         "computeIfAbsent(notPresent, function) should return new value",
@@ -55,6 +57,7 @@ public class MapComputeIfAbsentTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testComputeIfAbsent_supportedPresent() {
     assertEquals(
         "computeIfAbsent(present, function) should return existing value",
@@ -69,6 +72,7 @@ public class MapComputeIfAbsentTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testComputeIfAbsent_functionReturnsNullNotInserted() {
     assertNull(
         "computeIfAbsent(absent, returnsNull) should return null",
@@ -84,6 +88,7 @@ public class MapComputeIfAbsentTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require({SUPPORTS_PUT, ALLOWS_NULL_VALUES})
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testComputeIfAbsent_nullTreatedAsAbsent() {
     initMapWithNullValue();
     assertEquals(
@@ -100,6 +105,7 @@ public class MapComputeIfAbsentTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @MapFeature.Require({SUPPORTS_PUT, ALLOWS_NULL_KEYS})
+  @Test
   public void testComputeIfAbsent_nullKeySupported() {
     getMap()
         .computeIfAbsent(
@@ -112,6 +118,7 @@ public class MapComputeIfAbsentTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testComputeIfAbsent_functionThrows() {
     assertThrows(
         SomeUncheckedException.class,
@@ -127,6 +134,7 @@ public class MapComputeIfAbsentTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @MapFeature.Require(absent = SUPPORTS_PUT)
+  @Test
   public void testComputeIfAbsent_unsupportedAbsent() {
     assertThrows(
         UnsupportedOperationException.class,
@@ -144,6 +152,7 @@ public class MapComputeIfAbsentTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(absent = SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testComputeIfAbsent_unsupportedPresentExistingValue() {
     try {
       assertEquals(
@@ -163,6 +172,7 @@ public class MapComputeIfAbsentTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(absent = SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testComputeIfAbsent_unsupportedPresentDifferentValue() {
     try {
       assertEquals(
@@ -181,6 +191,7 @@ public class MapComputeIfAbsentTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @MapFeature.Require(value = SUPPORTS_PUT, absent = ALLOWS_NULL_KEYS)
+  @Test
   public void testComputeIfAbsent_nullKeyUnsupported() {
     assertThrows(
         NullPointerException.class,

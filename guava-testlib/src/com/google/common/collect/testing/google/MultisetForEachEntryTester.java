@@ -31,6 +31,7 @@ import com.google.common.collect.testing.features.CollectionFeature;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.Test;
 
 /**
  * Tests for {@code Multiset#forEachEntry}.
@@ -39,6 +40,7 @@ import java.util.List;
  */
 @GwtCompatible
 public class MultisetForEachEntryTester<E> extends AbstractMultisetTester<E> {
+  @Test
   public void testForEachEntry() {
     List<Entry<E>> expected = new ArrayList<>(getMultiset().entrySet());
     List<Entry<E>> actual = new ArrayList<>();
@@ -48,6 +50,7 @@ public class MultisetForEachEntryTester<E> extends AbstractMultisetTester<E> {
   }
 
   @CollectionFeature.Require(KNOWN_ORDER)
+  @Test
   public void testForEachEntryOrdered() {
     List<Entry<E>> expected = new ArrayList<>(getMultiset().entrySet());
     List<Entry<E>> actual = new ArrayList<>();
@@ -56,6 +59,7 @@ public class MultisetForEachEntryTester<E> extends AbstractMultisetTester<E> {
     assertEquals(expected, actual);
   }
 
+  @Test
   public void testForEachEntryDuplicates() {
     initThreeCopies();
     List<Entry<E>> expected = singletonList(Multisets.immutableEntry(e0(), 3));

@@ -27,6 +27,7 @@ import com.google.common.collect.testing.WrongType;
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
 import java.util.Collection;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code containsAll()} operations on a collection. Can't be
@@ -38,18 +39,21 @@ import java.util.Collection;
  */
 @GwtCompatible
 public class CollectionContainsAllTester<E> extends AbstractCollectionTester<E> {
+  @Test
   public void testContainsAll_empty() {
     assertTrue(
         "containsAll(empty) should return true", collection.containsAll(MinimalCollection.of()));
   }
 
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testContainsAll_subset() {
     assertTrue(
         "containsAll(subset) should return true",
         collection.containsAll(MinimalCollection.of(e0())));
   }
 
+  @Test
   public void testContainsAll_sameElements() {
     assertTrue(
         "containsAll(sameElements) should return true",
@@ -57,16 +61,19 @@ public class CollectionContainsAllTester<E> extends AbstractCollectionTester<E> 
   }
 
   @SuppressWarnings("ModifyingCollectionWithItself")
+  @Test
   public void testContainsAll_self() {
     assertTrue("containsAll(this) should return true", collection.containsAll(collection));
   }
 
+  @Test
   public void testContainsAll_partialOverlap() {
     assertFalse(
         "containsAll(partialOverlap) should return false",
         collection.containsAll(MinimalCollection.of(e0(), e3())));
   }
 
+  @Test
   public void testContainsAll_disjoint() {
     assertFalse(
         "containsAll(disjoint) should return false",
@@ -74,6 +81,7 @@ public class CollectionContainsAllTester<E> extends AbstractCollectionTester<E> 
   }
 
   @CollectionFeature.Require(absent = ALLOWS_NULL_QUERIES)
+  @Test
   public void testContainsAll_nullNotAllowed() {
     try {
       assertFalse(collection.containsAll(MinimalCollection.of((E) null)));
@@ -82,17 +90,20 @@ public class CollectionContainsAllTester<E> extends AbstractCollectionTester<E> 
   }
 
   @CollectionFeature.Require(ALLOWS_NULL_QUERIES)
+  @Test
   public void testContainsAll_nullAllowed() {
     assertFalse(collection.containsAll(MinimalCollection.of((E) null)));
   }
 
   @CollectionFeature.Require(ALLOWS_NULL_VALUES)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testContainsAll_nullPresent() {
     initCollectionWithNullElement();
     assertTrue(collection.containsAll(MinimalCollection.of((E) null)));
   }
 
+  @Test
   public void testContainsAll_wrongType() {
     Collection<WrongType> wrong = MinimalCollection.of(WrongType.VALUE);
     try {

@@ -36,6 +36,7 @@ import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
 import java.lang.reflect.Method;
 import java.util.List;
+import org.junit.Test;
 
 /**
  * Tests for {@code Multiset#remove}, {@code Multiset.removeAll}, and {@code Multiset.retainAll} not
@@ -46,17 +47,20 @@ import java.util.List;
 @GwtCompatible
 public class MultisetRemoveTester<E> extends AbstractMultisetTester<E> {
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testRemoveNegative() {
     assertThrows(IllegalArgumentException.class, () -> getMultiset().remove(e0(), -1));
     expectUnchanged();
   }
 
   @CollectionFeature.Require(absent = SUPPORTS_REMOVE)
+  @Test
   public void testRemoveUnsupported() {
     assertThrows(UnsupportedOperationException.class, () -> getMultiset().remove(e0(), 2));
   }
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testRemoveZeroNoOp() {
     int originalCount = getMultiset().count(e0());
     assertEquals("old count", originalCount, getMultiset().remove(e0(), 0));
@@ -65,6 +69,7 @@ public class MultisetRemoveTester<E> extends AbstractMultisetTester<E> {
 
   @CollectionSize.Require(absent = ZERO)
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testRemove_occurrences_present() {
     assertEquals(
         "multiset.remove(present, 2) didn't return the old count",
@@ -78,6 +83,7 @@ public class MultisetRemoveTester<E> extends AbstractMultisetTester<E> {
 
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testRemove_some_occurrences_present() {
     initThreeCopies();
     assertEquals(
@@ -91,6 +97,7 @@ public class MultisetRemoveTester<E> extends AbstractMultisetTester<E> {
   }
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testRemove_occurrences_absent() {
     int distinct = getMultiset().elementSet().size();
     assertEquals("multiset.remove(absent, 0) didn't return 0", 0, getMultiset().remove(e3(), 2));
@@ -98,6 +105,7 @@ public class MultisetRemoveTester<E> extends AbstractMultisetTester<E> {
   }
 
   @CollectionFeature.Require(absent = SUPPORTS_REMOVE)
+  @Test
   public void testRemove_occurrences_unsupported_absent() {
     // notice: we don't care whether it succeeds, or fails with UOE
     try {
@@ -110,6 +118,7 @@ public class MultisetRemoveTester<E> extends AbstractMultisetTester<E> {
   }
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testRemove_occurrences_0() {
     int oldCount = getMultiset().count(e0());
     assertEquals(
@@ -119,11 +128,13 @@ public class MultisetRemoveTester<E> extends AbstractMultisetTester<E> {
   }
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testRemove_occurrences_negative() {
     assertThrows(IllegalArgumentException.class, () -> getMultiset().remove(e0(), -1));
   }
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testRemove_occurrences_wrongType() {
     assertEquals(
         "multiset.remove(wrongType, 1) didn't return 0",
@@ -133,6 +144,7 @@ public class MultisetRemoveTester<E> extends AbstractMultisetTester<E> {
 
   @CollectionSize.Require(absent = ZERO)
   @CollectionFeature.Require({SUPPORTS_REMOVE, ALLOWS_NULL_VALUES})
+  @Test
   public void testRemove_nullPresent() {
     initCollectionWithNullElement();
     assertEquals(1, getMultiset().remove(null, 2));
@@ -143,17 +155,20 @@ public class MultisetRemoveTester<E> extends AbstractMultisetTester<E> {
   }
 
   @CollectionFeature.Require({SUPPORTS_REMOVE, ALLOWS_NULL_QUERIES})
+  @Test
   public void testRemove_nullAbsent() {
     assertEquals(0, getMultiset().remove(null, 2));
   }
 
   @CollectionFeature.Require(value = SUPPORTS_REMOVE, absent = ALLOWS_NULL_QUERIES)
+  @Test
   public void testRemove_nullForbidden() {
     assertThrows(NullPointerException.class, () -> getMultiset().remove(null, 2));
   }
 
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testRemoveAllIgnoresCount() {
     initThreeCopies();
     assertTrue(getMultiset().removeAll(singleton(e0())));
@@ -162,6 +177,7 @@ public class MultisetRemoveTester<E> extends AbstractMultisetTester<E> {
 
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testRetainAllIgnoresCount() {
     initThreeCopies();
     List<E> contents = copyToList(getMultiset());

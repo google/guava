@@ -30,6 +30,7 @@ import com.google.common.collect.testing.features.MapFeature;
 import java.util.ConcurrentModificationException;
 import java.util.Iterator;
 import java.util.Map.Entry;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code clear()} operations on a map. Can't be invoked directly;
@@ -41,6 +42,7 @@ import java.util.Map.Entry;
 @GwtCompatible
 public class MapClearTester<K, V> extends AbstractMapTester<K, V> {
   @MapFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testClear() {
     getMap().clear();
     assertTrue("After clear(), a map should be empty.", getMap().isEmpty());
@@ -49,6 +51,7 @@ public class MapClearTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @MapFeature.Require({SUPPORTS_REMOVE, SUPPORTS_PUT})
+  @Test
   public void testClear_thenPut() {
     getMap().clear();
     assertNull("put(k0, v0) after clear() should return null", getMap().put(k0(), v0()));
@@ -57,6 +60,7 @@ public class MapClearTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require({FAILS_FAST_ON_CONCURRENT_MODIFICATION, SUPPORTS_REMOVE})
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testClearConcurrentWithEntrySetIteration() {
     Iterator<Entry<K, V>> iterator = getMap().entrySet().iterator();
     getMap().clear();
@@ -65,6 +69,7 @@ public class MapClearTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require({FAILS_FAST_ON_CONCURRENT_MODIFICATION, SUPPORTS_REMOVE})
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testClearConcurrentWithKeySetIteration() {
     Iterator<K> iterator = getMap().keySet().iterator();
     getMap().clear();
@@ -73,6 +78,7 @@ public class MapClearTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require({FAILS_FAST_ON_CONCURRENT_MODIFICATION, SUPPORTS_REMOVE})
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testClearConcurrentWithValuesIteration() {
     Iterator<V> iterator = getMap().values().iterator();
     getMap().clear();
@@ -81,6 +87,7 @@ public class MapClearTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(absent = SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testClear_unsupported() {
     assertThrows(UnsupportedOperationException.class, () -> getMap().clear());
     expectUnchanged();
@@ -88,6 +95,7 @@ public class MapClearTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(absent = SUPPORTS_REMOVE)
   @CollectionSize.Require(ZERO)
+  @Test
   public void testClear_unsupportedByEmptyCollection() {
     try {
       getMap().clear();

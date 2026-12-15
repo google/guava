@@ -31,6 +31,7 @@ import com.google.common.collect.Multimap;
 import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.collect.testing.features.MapFeature;
 import java.util.Collection;
+import org.junit.Test;
 
 /**
  * Tests for {@link Multimap#removeAll(Object)}.
@@ -40,6 +41,7 @@ import java.util.Collection;
 @GwtCompatible
 public class MultimapRemoveAllTester<K, V> extends AbstractMultimapTester<K, V, Multimap<K, V>> {
   @MapFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testRemoveAllAbsentKey() {
     assertEmpty(multimap().removeAll(k3()));
     expectUnchanged();
@@ -47,6 +49,7 @@ public class MultimapRemoveAllTester<K, V> extends AbstractMultimapTester<K, V, 
 
   @CollectionSize.Require(absent = ZERO)
   @MapFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testRemoveAllPresentKey() {
     assertContentsAnyOrder(multimap().removeAll(k0()), v0());
     expectMissing(e0());
@@ -54,6 +57,7 @@ public class MultimapRemoveAllTester<K, V> extends AbstractMultimapTester<K, V, 
 
   @CollectionSize.Require(absent = ZERO)
   @MapFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testRemoveAllPropagatesToGet() {
     Collection<V> getResult = multimap().get(k0());
 
@@ -65,6 +69,7 @@ public class MultimapRemoveAllTester<K, V> extends AbstractMultimapTester<K, V, 
 
   @CollectionSize.Require(SEVERAL)
   @MapFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testRemoveAllMultipleValues() {
     resetContainer(mapEntry(k0(), v0()), mapEntry(k0(), v1()), mapEntry(k0(), v2()));
 
@@ -74,6 +79,7 @@ public class MultimapRemoveAllTester<K, V> extends AbstractMultimapTester<K, V, 
 
   @CollectionSize.Require(absent = ZERO)
   @MapFeature.Require({SUPPORTS_REMOVE, ALLOWS_NULL_KEYS})
+  @Test
   public void testRemoveAllNullKeyPresent() {
     initMultimapWithNullKey();
 
@@ -83,6 +89,7 @@ public class MultimapRemoveAllTester<K, V> extends AbstractMultimapTester<K, V, 
   }
 
   @MapFeature.Require({SUPPORTS_REMOVE, ALLOWS_ANY_NULL_QUERIES})
+  @Test
   public void testRemoveAllNullKeyAbsent() {
     assertEmpty(multimap().removeAll(null));
     expectUnchanged();

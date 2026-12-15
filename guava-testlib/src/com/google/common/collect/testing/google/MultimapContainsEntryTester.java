@@ -27,6 +27,7 @@ import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.Multimap;
 import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.collect.testing.features.MapFeature;
+import org.junit.Test;
 
 /**
  * Tester for {@link Multimap#containsEntry}.
@@ -37,14 +38,17 @@ import com.google.common.collect.testing.features.MapFeature;
 public class MultimapContainsEntryTester<K, V>
     extends AbstractMultimapTester<K, V, Multimap<K, V>> {
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testContainsEntryYes() {
     assertTrue(multimap().containsEntry(k0(), v0()));
   }
 
+  @Test
   public void testContainsEntryNo() {
     assertFalse(multimap().containsEntry(k3(), v3()));
   }
 
+  @Test
   public void testContainsEntryAgreesWithGet() {
     for (K k : sampleKeys()) {
       for (V v : sampleValues()) {
@@ -55,22 +59,26 @@ public class MultimapContainsEntryTester<K, V>
 
   @CollectionSize.Require(absent = ZERO)
   @MapFeature.Require({ALLOWS_NULL_KEYS, ALLOWS_NULL_VALUES})
+  @Test
   public void testContainsEntryNullYes() {
     initMultimapWithNullKeyAndValue();
     assertTrue(multimap().containsEntry(null, null));
   }
 
   @MapFeature.Require({ALLOWS_NULL_KEY_QUERIES, ALLOWS_NULL_VALUE_QUERIES})
+  @Test
   public void testContainsEntryNullNo() {
     assertFalse(multimap().containsEntry(null, null));
   }
 
   @MapFeature.Require(absent = ALLOWS_NULL_KEY_QUERIES)
+  @Test
   public void testContainsEntryNullDisallowedBecauseKeyQueriesDisallowed() {
     assertThrows(NullPointerException.class, () -> multimap().containsEntry(null, v3()));
   }
 
   @MapFeature.Require(absent = ALLOWS_NULL_VALUE_QUERIES)
+  @Test
   public void testContainsEntryNullDisallowedBecauseValueQueriesDisallowed() {
     assertThrows(NullPointerException.class, () -> multimap().containsEntry(k3(), null));
   }

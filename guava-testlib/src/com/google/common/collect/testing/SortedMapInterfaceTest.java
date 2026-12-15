@@ -22,6 +22,7 @@ import com.google.common.annotations.GwtCompatible;
 import java.util.Iterator;
 import java.util.Map.Entry;
 import java.util.SortedMap;
+import org.junit.Test;
 
 /**
  * Tests representing the contract of {@link SortedMap}. Concrete subclasses of this base class test
@@ -30,6 +31,8 @@ import java.util.SortedMap;
  * @author Jared Levy
  */
 // TODO: Use this class to test classes besides ImmutableSortedMap.
+// Note: @Test annotations are deliberate so tests run under JUnit 4 (@RunWith(JUnit4.class))
+// while retaining MapInterfaceTest/TestCase inheritance for JUnit 3 callers.
 @GwtCompatible
 public abstract class SortedMapInterfaceTest<K, V> extends MapInterfaceTest<K, V> {
 
@@ -57,6 +60,7 @@ public abstract class SortedMapInterfaceTest<K, V> extends MapInterfaceTest<K, V
     }
   }
 
+  @Test
   public void testTailMapWriteThrough() {
     SortedMap<K, V> map;
     try {
@@ -79,6 +83,7 @@ public abstract class SortedMapInterfaceTest<K, V> extends MapInterfaceTest<K, V
     assertThrows(IllegalArgumentException.class, () -> subMap.put(firstEntry.getKey(), value));
   }
 
+  @Test
   public void testTailMapRemoveThrough() {
     SortedMap<K, V> map;
     try {
@@ -102,6 +107,7 @@ public abstract class SortedMapInterfaceTest<K, V> extends MapInterfaceTest<K, V
     assertEquals(subMap.size(), oldSize - 2);
   }
 
+  @Test
   public void testTailMapClearThrough() {
     SortedMap<K, V> map;
     try {

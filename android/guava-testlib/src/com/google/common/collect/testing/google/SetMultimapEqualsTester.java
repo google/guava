@@ -21,6 +21,7 @@ import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.SetMultimap;
 import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.testing.EqualsTester;
+import org.junit.Test;
 
 /**
  * Testers for {@link SetMultimap#equals(Object)}.
@@ -30,6 +31,7 @@ import com.google.common.testing.EqualsTester;
 @GwtCompatible
 public class SetMultimapEqualsTester<K, V> extends AbstractMultimapTester<K, V, SetMultimap<K, V>> {
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testOrderingDoesntAffectEqualsComparisons() {
     SetMultimap<K, V> multimap1 =
         getSubjectGenerator()

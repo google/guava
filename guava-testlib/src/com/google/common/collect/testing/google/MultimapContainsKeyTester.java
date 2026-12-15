@@ -25,6 +25,7 @@ import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.Multimap;
 import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.collect.testing.features.MapFeature;
+import org.junit.Test;
 
 /**
  * Tester for the {@code containsKey} methods of {@code Multimap} and its {@code asMap()} view.
@@ -34,32 +35,38 @@ import com.google.common.collect.testing.features.MapFeature;
 @GwtCompatible
 public class MultimapContainsKeyTester<K, V> extends AbstractMultimapTester<K, V, Multimap<K, V>> {
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testContainsKeyYes() {
     assertTrue(multimap().containsKey(k0()));
   }
 
+  @Test
   public void testContainsKeyNo() {
     assertFalse(multimap().containsKey(k3()));
   }
 
+  @Test
   public void testContainsKeysFromKeySet() {
     for (K k : multimap().keySet()) {
       assertTrue(multimap().containsKey(k));
     }
   }
 
+  @Test
   public void testContainsKeyAgreesWithGet() {
     for (K k : sampleKeys()) {
       assertEquals(!multimap().get(k).isEmpty(), multimap().containsKey(k));
     }
   }
 
+  @Test
   public void testContainsKeyAgreesWithAsMap() {
     for (K k : sampleKeys()) {
       assertEquals(multimap().containsKey(k), multimap().asMap().containsKey(k));
     }
   }
 
+  @Test
   public void testContainsKeyAgreesWithKeySet() {
     for (K k : sampleKeys()) {
       assertEquals(multimap().containsKey(k), multimap().keySet().contains(k));
@@ -68,17 +75,20 @@ public class MultimapContainsKeyTester<K, V> extends AbstractMultimapTester<K, V
 
   @MapFeature.Require(ALLOWS_NULL_KEYS)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testContainsKeyNullPresent() {
     initMultimapWithNullKey();
     assertTrue(multimap().containsKey(null));
   }
 
   @MapFeature.Require(ALLOWS_NULL_KEY_QUERIES)
+  @Test
   public void testContainsKeyNullAbsent() {
     assertFalse(multimap().containsKey(null));
   }
 
   @MapFeature.Require(absent = ALLOWS_NULL_KEY_QUERIES)
+  @Test
   public void testContainsKeyNullDisallowed() {
     assertThrows(NullPointerException.class, () -> multimap().containsKey(null));
   }

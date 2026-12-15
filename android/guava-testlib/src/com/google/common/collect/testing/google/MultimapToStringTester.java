@@ -25,6 +25,7 @@ import com.google.common.collect.Multimap;
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.collect.testing.features.MapFeature;
+import org.junit.Test;
 
 /**
  * Tester for {@code Multimap.toString()}.
@@ -35,12 +36,14 @@ import com.google.common.collect.testing.features.MapFeature;
 public class MultimapToStringTester<K, V> extends AbstractMultimapTester<K, V, Multimap<K, V>> {
   @CollectionSize.Require(ZERO)
   @CollectionFeature.Require(absent = NON_STANDARD_TOSTRING)
+  @Test
   public void testToStringEmpty() {
     assertEquals("{}", multimap().toString());
   }
 
   @CollectionSize.Require(ONE)
   @CollectionFeature.Require(absent = NON_STANDARD_TOSTRING)
+  @Test
   public void testToStringSingleton() {
     assertEquals("{" + k0() + "=[" + v0() + "]}", multimap().toString());
   }
@@ -48,6 +51,7 @@ public class MultimapToStringTester<K, V> extends AbstractMultimapTester<K, V, M
   @CollectionSize.Require(absent = ZERO)
   @CollectionFeature.Require(absent = NON_STANDARD_TOSTRING)
   @MapFeature.Require(ALLOWS_NULL_KEYS)
+  @Test
   public void testToStringWithNullKey() {
     initMultimapWithNullKey();
     testToStringMatchesAsMap();
@@ -56,12 +60,14 @@ public class MultimapToStringTester<K, V> extends AbstractMultimapTester<K, V, M
   @CollectionSize.Require(absent = ZERO)
   @CollectionFeature.Require(absent = NON_STANDARD_TOSTRING)
   @MapFeature.Require(ALLOWS_NULL_VALUES)
+  @Test
   public void testToStringWithNullValue() {
     initMultimapWithNullValue();
     testToStringMatchesAsMap();
   }
 
   @CollectionFeature.Require(absent = NON_STANDARD_TOSTRING)
+  @Test
   public void testToStringMatchesAsMap() {
     assertEquals(multimap().asMap().toString(), multimap().toString());
   }

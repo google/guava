@@ -24,6 +24,7 @@ import static com.google.common.collect.testing.features.CollectionSize.ZERO;
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code peek()} operations on a queue. Can't be invoked directly;
@@ -34,12 +35,14 @@ import com.google.common.collect.testing.features.CollectionSize;
 @GwtCompatible
 public class QueuePeekTester<E> extends AbstractQueueTester<E> {
   @CollectionSize.Require(ZERO)
+  @Test
   public void testPeek_empty() {
     assertNull("emptyQueue.peek() should return null", getQueue().peek());
     expectUnchanged();
   }
 
   @CollectionSize.Require(ONE)
+  @Test
   public void testPeek_size1() {
     assertEquals("size1Queue.peek() should return first element", e0(), getQueue().peek());
     expectUnchanged();
@@ -47,6 +50,7 @@ public class QueuePeekTester<E> extends AbstractQueueTester<E> {
 
   @CollectionFeature.Require(KNOWN_ORDER)
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testPeek_sizeMany() {
     assertEquals("sizeManyQueue.peek() should return first element", e0(), getQueue().peek());
     expectUnchanged();

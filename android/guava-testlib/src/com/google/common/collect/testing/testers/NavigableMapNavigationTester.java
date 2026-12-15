@@ -34,6 +34,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map.Entry;
 import java.util.NavigableMap;
+import org.junit.Before;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests operations on a NavigableMap. Can't be invoked directly; please
@@ -52,6 +54,7 @@ public class NavigableMapNavigationTester<K, V> extends AbstractMapTester<K, V> 
   private Entry<K, V> c;
 
   @Override
+  @Before
   public void setUp() throws Exception {
     super.setUp();
     navigableMap = (NavigableMap<K, V>) getMap();
@@ -80,17 +83,20 @@ public class NavigableMapNavigationTester<K, V> extends AbstractMapTester<K, V> 
   }
 
   @CollectionSize.Require(ZERO)
+  @Test
   public void testEmptyMapFirst() {
     assertNull(navigableMap.firstEntry());
   }
 
   @MapFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(ZERO)
+  @Test
   public void testEmptyMapPollFirst() {
     assertNull(navigableMap.pollFirstEntry());
   }
 
   @CollectionSize.Require(ZERO)
+  @Test
   public void testEmptyMapNearby() {
     assertNull(navigableMap.lowerEntry(k0()));
     assertNull(navigableMap.lowerKey(k0()));
@@ -103,29 +109,34 @@ public class NavigableMapNavigationTester<K, V> extends AbstractMapTester<K, V> 
   }
 
   @CollectionSize.Require(ZERO)
+  @Test
   public void testEmptyMapLast() {
     assertNull(navigableMap.lastEntry());
   }
 
   @MapFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(ZERO)
+  @Test
   public void testEmptyMapPollLast() {
     assertNull(navigableMap.pollLastEntry());
   }
 
   @CollectionSize.Require(ONE)
+  @Test
   public void testSingletonMapFirst() {
     assertEqualImmutableEntry(a, navigableMap.firstEntry());
   }
 
   @MapFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(ONE)
+  @Test
   public void testSingletonMapPollFirst() {
     assertEqualImmutableEntry(a, navigableMap.pollFirstEntry());
     assertTrue(navigableMap.isEmpty());
   }
 
   @CollectionSize.Require(ONE)
+  @Test
   public void testSingletonMapNearby() {
     assertNull(navigableMap.lowerEntry(k0()));
     assertNull(navigableMap.lowerKey(k0()));
@@ -138,35 +149,41 @@ public class NavigableMapNavigationTester<K, V> extends AbstractMapTester<K, V> 
   }
 
   @CollectionSize.Require(ONE)
+  @Test
   public void testSingletonMapLast() {
     assertEqualImmutableEntry(a, navigableMap.lastEntry());
   }
 
   @MapFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(ONE)
+  @Test
   public void testSingletonMapPollLast() {
     assertEqualImmutableEntry(a, navigableMap.pollLastEntry());
     assertTrue(navigableMap.isEmpty());
   }
 
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testFirst() {
     assertEqualImmutableEntry(a, navigableMap.firstEntry());
   }
 
   @MapFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testPollFirst() {
     assertEqualImmutableEntry(a, navigableMap.pollFirstEntry());
     assertEquals(entries.subList(1, entries.size()), copyToList(navigableMap.entrySet()));
   }
 
   @MapFeature.Require(absent = SUPPORTS_REMOVE)
+  @Test
   public void testPollFirstUnsupported() {
     assertThrows(UnsupportedOperationException.class, () -> navigableMap.pollFirstEntry());
   }
 
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testLower() {
     resetWithHole();
     assertEquals(null, navigableMap.lowerEntry(a.getKey()));
@@ -178,6 +195,7 @@ public class NavigableMapNavigationTester<K, V> extends AbstractMapTester<K, V> 
   }
 
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testFloor() {
     resetWithHole();
     assertEqualImmutableEntry(a, navigableMap.floorEntry(a.getKey()));
@@ -189,6 +207,7 @@ public class NavigableMapNavigationTester<K, V> extends AbstractMapTester<K, V> 
   }
 
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testCeiling() {
     resetWithHole();
     assertEqualImmutableEntry(a, navigableMap.ceilingEntry(a.getKey()));
@@ -200,6 +219,7 @@ public class NavigableMapNavigationTester<K, V> extends AbstractMapTester<K, V> 
   }
 
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testHigher() {
     resetWithHole();
     assertEqualImmutableEntry(c, navigableMap.higherEntry(a.getKey()));
@@ -211,12 +231,14 @@ public class NavigableMapNavigationTester<K, V> extends AbstractMapTester<K, V> 
   }
 
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testLast() {
     assertEqualImmutableEntry(c, navigableMap.lastEntry());
   }
 
   @MapFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testPollLast() {
     assertEqualImmutableEntry(c, navigableMap.pollLastEntry());
     assertEquals(entries.subList(0, entries.size() - 1), copyToList(navigableMap.entrySet()));
@@ -224,11 +246,13 @@ public class NavigableMapNavigationTester<K, V> extends AbstractMapTester<K, V> 
 
   @MapFeature.Require(absent = SUPPORTS_REMOVE)
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testPollLastUnsupported() {
     assertThrows(UnsupportedOperationException.class, () -> navigableMap.pollLastEntry());
   }
 
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testDescendingNavigation() {
     List<Entry<K, V>> descending = new ArrayList<>(navigableMap.descendingMap().entrySet());
     Collections.reverse(descending);
@@ -236,21 +260,25 @@ public class NavigableMapNavigationTester<K, V> extends AbstractMapTester<K, V> 
   }
 
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testHeadMapExclusive() {
     assertFalse(navigableMap.headMap(a.getKey(), false).containsKey(a.getKey()));
   }
 
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testHeadMapInclusive() {
     assertTrue(navigableMap.headMap(a.getKey(), true).containsKey(a.getKey()));
   }
 
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testTailMapExclusive() {
     assertFalse(navigableMap.tailMap(a.getKey(), false).containsKey(a.getKey()));
   }
 
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testTailMapInclusive() {
     assertTrue(navigableMap.tailMap(a.getKey(), true).containsKey(a.getKey()));
   }

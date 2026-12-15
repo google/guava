@@ -32,6 +32,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@link Map#forEach}. Can't be invoked directly; please see
@@ -42,6 +43,7 @@ import java.util.Map.Entry;
 @GwtCompatible
 public class MapForEachTester<K, V> extends AbstractMapTester<K, V> {
   @CollectionFeature.Require(KNOWN_ORDER)
+  @Test
   public void testForEachKnownOrder() {
     List<Entry<K, V>> entries = new ArrayList<>();
     getMap().forEach((k, v) -> entries.add(entry(k, v)));
@@ -49,6 +51,7 @@ public class MapForEachTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @CollectionFeature.Require(absent = KNOWN_ORDER)
+  @Test
   public void testForEachUnknownOrder() {
     List<Entry<K, V>> entries = new ArrayList<>();
     getMap().forEach((k, v) -> entries.add(entry(k, v)));
@@ -57,6 +60,7 @@ public class MapForEachTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(ALLOWS_NULL_KEYS)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testForEach_nullKeys() {
     initMapWithNullKey();
     List<Entry<K, V>> expectedEntries = asList(createArrayWithNullKey());
@@ -67,6 +71,7 @@ public class MapForEachTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(ALLOWS_NULL_VALUES)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testForEach_nullValues() {
     initMapWithNullValue();
     List<Entry<K, V>> expectedEntries = asList(createArrayWithNullValue());

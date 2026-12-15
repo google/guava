@@ -22,6 +22,7 @@ import static com.google.common.testing.SerializableTester.reserialize;
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.testing.AbstractCollectionTester;
 import com.google.common.collect.testing.features.CollectionFeature;
+import org.junit.Test;
 
 /**
  * Basic reserialization test for collection types that must preserve {@code equals()} behavior when
@@ -38,6 +39,7 @@ public class CollectionSerializationEqualTester<E> extends AbstractCollectionTes
    * Multiset.
    */
   @SuppressWarnings("UndefinedEquals")
+  @Test
   public void testReserialize() {
     assertEquals(reserialize(actualContents()), actualContents());
   }

@@ -31,6 +31,7 @@ import com.google.common.collect.testing.features.ListFeature;
 import java.lang.reflect.Method;
 import java.util.Collection;
 import java.util.Collections;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code set()} operations on a list. Can't be invoked directly;
@@ -42,6 +43,7 @@ import java.util.Collections;
 public class ListSetTester<E> extends AbstractListTester<E> {
   @ListFeature.Require(SUPPORTS_SET)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testSet() {
     doTestSet(e3());
   }
@@ -49,6 +51,7 @@ public class ListSetTester<E> extends AbstractListTester<E> {
   @CollectionSize.Require(absent = ZERO)
   @CollectionFeature.Require(ALLOWS_NULL_VALUES)
   @ListFeature.Require(SUPPORTS_SET)
+  @Test
   public void testSet_null() {
     doTestSet(null);
   }
@@ -56,6 +59,7 @@ public class ListSetTester<E> extends AbstractListTester<E> {
   @CollectionSize.Require(absent = ZERO)
   @CollectionFeature.Require(ALLOWS_NULL_VALUES)
   @ListFeature.Require(SUPPORTS_SET)
+  @Test
   public void testSet_replacingNull() {
     E[] elements = createSamplesArray();
     int i = aValidIndex();
@@ -77,12 +81,14 @@ public class ListSetTester<E> extends AbstractListTester<E> {
   }
 
   @ListFeature.Require(SUPPORTS_SET)
+  @Test
   public void testSet_indexTooLow() {
     assertThrows(IndexOutOfBoundsException.class, () -> getList().set(-1, e3()));
     expectUnchanged();
   }
 
   @ListFeature.Require(SUPPORTS_SET)
+  @Test
   public void testSet_indexTooHigh() {
     int index = getNumElements();
     assertThrows(IndexOutOfBoundsException.class, () -> getList().set(index, e3()));
@@ -91,6 +97,7 @@ public class ListSetTester<E> extends AbstractListTester<E> {
 
   @CollectionSize.Require(absent = ZERO)
   @ListFeature.Require(absent = SUPPORTS_SET)
+  @Test
   public void testSet_unsupported() {
     assertThrows(UnsupportedOperationException.class, () -> getList().set(aValidIndex(), e3()));
     expectUnchanged();
@@ -98,6 +105,7 @@ public class ListSetTester<E> extends AbstractListTester<E> {
 
   @CollectionSize.Require(ZERO)
   @ListFeature.Require(absent = SUPPORTS_SET)
+  @Test
   public void testSet_unsupportedByEmptyList() {
     RuntimeException expected = assertThrows(RuntimeException.class, () -> getList().set(0, e3()));
     if (!(expected instanceof UnsupportedOperationException
@@ -110,6 +118,7 @@ public class ListSetTester<E> extends AbstractListTester<E> {
   @CollectionSize.Require(absent = ZERO)
   @ListFeature.Require(SUPPORTS_SET)
   @CollectionFeature.Require(absent = ALLOWS_NULL_VALUES)
+  @Test
   public void testSet_nullUnsupported() {
     assertThrows(NullPointerException.class, () -> getList().set(aValidIndex(), null));
     expectUnchanged();

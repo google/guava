@@ -24,6 +24,7 @@ import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.collect.testing.features.MapFeature;
 import java.util.List;
 import java.util.Map.Entry;
+import org.junit.Test;
 
 /**
  * Testers for {@link ListMultimap#put(Object, Object)}.
@@ -35,6 +36,7 @@ public class ListMultimapPutTester<K, V> extends AbstractListMultimapTester<K, V
   // MultimapPutTester tests non-duplicate values, but ignores ordering
 
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testPutAddsValueAtEnd() {
     for (K key : sampleKeys()) {
       for (V value : sampleValues()) {
@@ -54,6 +56,7 @@ public class ListMultimapPutTester<K, V> extends AbstractListMultimapTester<K, V
 
   @MapFeature.Require(SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testPutDuplicateValue() {
     List<Entry<K, V>> entries = copyToList(multimap().entries());
 

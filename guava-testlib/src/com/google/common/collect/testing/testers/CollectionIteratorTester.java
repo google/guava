@@ -42,6 +42,7 @@ import java.util.NoSuchElementException;
 import java.util.Set;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code iterator} operations on a collection. Can't be invoked
@@ -53,6 +54,7 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 public class CollectionIteratorTester<E extends @Nullable Object>
     extends AbstractCollectionTester<E> {
+  @Test
   public void testIterator() {
     List<E> iteratorElements = new ArrayList<>();
     for (E element : collection) { // uses iterator()
@@ -62,6 +64,7 @@ public class CollectionIteratorTester<E extends @Nullable Object>
   }
 
   @CollectionFeature.Require(KNOWN_ORDER)
+  @Test
   public void testIterationOrdering() {
     List<E> iteratorElements = new ArrayList<>();
     for (E element : collection) { // uses iterator()
@@ -73,6 +76,7 @@ public class CollectionIteratorTester<E extends @Nullable Object>
 
   @CollectionFeature.Require(ALLOWS_NULL_VALUES)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testIterator_nullElement() {
     initCollectionWithNullElement();
     List<E> iteratorElements = new ArrayList<>();
@@ -84,6 +88,7 @@ public class CollectionIteratorTester<E extends @Nullable Object>
 
   @CollectionFeature.Require(SUPPORTS_ITERATOR_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testIterator_removeAffectsBackingCollection() {
     int originalSize = collection.size();
     Iterator<E> iterator = collection.iterator();
@@ -100,21 +105,25 @@ public class CollectionIteratorTester<E extends @Nullable Object>
   }
 
   @CollectionFeature.Require({KNOWN_ORDER, SUPPORTS_ITERATOR_REMOVE})
+  @Test
   public void testIterator_knownOrderRemoveSupported() {
     runIteratorTest(MODIFIABLE, IteratorTester.KnownOrder.KNOWN_ORDER, getOrderedElements());
   }
 
   @CollectionFeature.Require(value = KNOWN_ORDER, absent = SUPPORTS_ITERATOR_REMOVE)
+  @Test
   public void testIterator_knownOrderRemoveUnsupported() {
     runIteratorTest(UNMODIFIABLE, IteratorTester.KnownOrder.KNOWN_ORDER, getOrderedElements());
   }
 
   @CollectionFeature.Require(absent = KNOWN_ORDER, value = SUPPORTS_ITERATOR_REMOVE)
+  @Test
   public void testIterator_unknownOrderRemoveSupported() {
     runIteratorTest(MODIFIABLE, IteratorTester.KnownOrder.UNKNOWN_ORDER, getSampleElements());
   }
 
   @CollectionFeature.Require(absent = {KNOWN_ORDER, SUPPORTS_ITERATOR_REMOVE})
+  @Test
   public void testIterator_unknownOrderRemoveUnsupported() {
     runIteratorTest(UNMODIFIABLE, IteratorTester.KnownOrder.UNKNOWN_ORDER, getSampleElements());
   }
@@ -136,6 +145,7 @@ public class CollectionIteratorTester<E extends @Nullable Object>
     }.test();
   }
 
+  @Test
   public void testIteratorNoSuchElementException() {
     Iterator<E> iterator = collection.iterator();
     while (iterator.hasNext()) {

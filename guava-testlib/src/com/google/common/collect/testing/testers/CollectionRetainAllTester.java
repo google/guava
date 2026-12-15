@@ -31,6 +31,8 @@ import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
 import java.util.Collection;
 import java.util.List;
+import org.junit.Before;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code retainAll} operations on a collection. Can't be invoked
@@ -67,6 +69,7 @@ public class CollectionRetainAllTester<E> extends AbstractCollectionTester<E> {
   private Target nullSingleton;
 
   @Override
+  @Before
   public void setUp() throws Exception {
     super.setUp();
 
@@ -92,6 +95,7 @@ public class CollectionRetainAllTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(ZERO)
+  @Test
   public void testRetainAll_emptyPreviouslyEmpty() {
     expectReturnsFalse(empty);
     expectUnchanged();
@@ -99,6 +103,7 @@ public class CollectionRetainAllTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(absent = SUPPORTS_REMOVE)
   @CollectionSize.Require(ZERO)
+  @Test
   public void testRetainAll_emptyPreviouslyEmptyUnsupported() {
     expectReturnsFalseOrThrows(empty);
     expectUnchanged();
@@ -106,6 +111,7 @@ public class CollectionRetainAllTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRetainAll_emptyPreviouslyNonEmpty() {
     expectReturnsTrue(empty);
     expectContents();
@@ -114,6 +120,7 @@ public class CollectionRetainAllTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(absent = SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRetainAll_emptyPreviouslyNonEmptyUnsupported() {
     expectThrows(empty);
     expectUnchanged();
@@ -123,6 +130,7 @@ public class CollectionRetainAllTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(ZERO)
+  @Test
   public void testRetainAll_disjointPreviouslyEmpty() {
     expectReturnsFalse(disjoint);
     expectUnchanged();
@@ -130,6 +138,7 @@ public class CollectionRetainAllTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(absent = SUPPORTS_REMOVE)
   @CollectionSize.Require(ZERO)
+  @Test
   public void testRetainAll_disjointPreviouslyEmptyUnsupported() {
     expectReturnsFalseOrThrows(disjoint);
     expectUnchanged();
@@ -137,6 +146,7 @@ public class CollectionRetainAllTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRetainAll_disjointPreviouslyNonEmpty() {
     expectReturnsTrue(disjoint);
     expectContents();
@@ -145,6 +155,7 @@ public class CollectionRetainAllTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(absent = SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRetainAll_disjointPreviouslyNonEmptyUnsupported() {
     expectThrows(disjoint);
     expectUnchanged();
@@ -153,12 +164,14 @@ public class CollectionRetainAllTester<E> extends AbstractCollectionTester<E> {
   // retainAll(superset)
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testRetainAll_superset() {
     expectReturnsFalse(superset);
     expectUnchanged();
   }
 
   @CollectionFeature.Require(absent = SUPPORTS_REMOVE)
+  @Test
   public void testRetainAll_supersetUnsupported() {
     expectReturnsFalseOrThrows(superset);
     expectUnchanged();
@@ -168,6 +181,7 @@ public class CollectionRetainAllTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = {ZERO, ONE})
+  @Test
   public void testRetainAll_subset() {
     expectReturnsTrue(nonEmptyProperSubset);
     expectContents(nonEmptyProperSubset.toRetain);
@@ -175,6 +189,7 @@ public class CollectionRetainAllTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(absent = SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = {ZERO, ONE})
+  @Test
   public void testRetainAll_subsetUnsupported() {
     expectThrows(nonEmptyProperSubset);
     expectUnchanged();
@@ -183,12 +198,14 @@ public class CollectionRetainAllTester<E> extends AbstractCollectionTester<E> {
   // retainAll(sameElements)
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testRetainAll_sameElements() {
     expectReturnsFalse(sameElements);
     expectUnchanged();
   }
 
   @CollectionFeature.Require(absent = SUPPORTS_REMOVE)
+  @Test
   public void testRetainAll_sameElementsUnsupported() {
     expectReturnsFalseOrThrows(sameElements);
     expectUnchanged();
@@ -198,6 +215,7 @@ public class CollectionRetainAllTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = {ZERO, ONE})
+  @Test
   public void testRetainAll_partialOverlap() {
     expectReturnsTrue(partialOverlap);
     expectContents(e2());
@@ -205,6 +223,7 @@ public class CollectionRetainAllTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(absent = SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = {ZERO, ONE})
+  @Test
   public void testRetainAll_partialOverlapUnsupported() {
     expectThrows(partialOverlap);
     expectUnchanged();
@@ -214,6 +233,7 @@ public class CollectionRetainAllTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(ONE)
+  @Test
   public void testRetainAll_containsDuplicatesSizeOne() {
     expectReturnsFalse(containsDuplicates);
     expectContents(e0());
@@ -221,6 +241,7 @@ public class CollectionRetainAllTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = {ZERO, ONE})
+  @Test
   public void testRetainAll_containsDuplicatesSizeSeveral() {
     expectReturnsTrue(containsDuplicates);
     expectContents(e0());
@@ -230,6 +251,7 @@ public class CollectionRetainAllTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(ZERO)
+  @Test
   public void testRetainAll_nullSingletonPreviouslyEmpty() {
     expectReturnsFalse(nullSingleton);
     expectUnchanged();
@@ -237,6 +259,7 @@ public class CollectionRetainAllTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRetainAll_nullSingletonPreviouslyNonEmpty() {
     expectReturnsTrue(nullSingleton);
     expectContents();
@@ -244,6 +267,7 @@ public class CollectionRetainAllTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require({SUPPORTS_REMOVE, ALLOWS_NULL_VALUES})
   @CollectionSize.Require(ONE)
+  @Test
   public void testRetainAll_nullSingletonPreviouslySingletonWithNull() {
     initCollectionWithNullElement();
     expectReturnsFalse(nullSingleton);
@@ -252,6 +276,7 @@ public class CollectionRetainAllTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require({SUPPORTS_REMOVE, ALLOWS_NULL_VALUES})
   @CollectionSize.Require(absent = {ZERO, ONE})
+  @Test
   public void testRetainAll_nullSingletonPreviouslySeveralWithNull() {
     initCollectionWithNullElement();
     expectReturnsTrue(nullSingleton);
@@ -262,6 +287,7 @@ public class CollectionRetainAllTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require({SUPPORTS_REMOVE, ALLOWS_NULL_VALUES})
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRetainAll_containsNonNullWithNull() {
     initCollectionWithNullElement();
     expectReturnsTrue(disjoint);
@@ -279,6 +305,7 @@ public class CollectionRetainAllTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(ZERO)
+  @Test
   public void testRetainAll_nullCollectionReferenceEmptySubject() {
     try {
       collection.retainAll(null);
@@ -289,6 +316,7 @@ public class CollectionRetainAllTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRetainAll_nullCollectionReferenceNonEmptySubject() {
     assertThrows(NullPointerException.class, () -> collection.retainAll(null));
   }

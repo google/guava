@@ -33,6 +33,7 @@ import com.google.common.collect.testing.features.ListFeature;
 import java.lang.reflect.Method;
 import java.util.ConcurrentModificationException;
 import java.util.Iterator;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code add(int, Object)} operations on a list. Can't be invoked
@@ -44,6 +45,7 @@ import java.util.Iterator;
 public class ListAddAtIndexTester<E> extends AbstractListTester<E> {
   @ListFeature.Require(SUPPORTS_ADD_WITH_INDEX)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testAddAtIndex_supportedPresent() {
     getList().add(0, e0());
     expectAdded(0, e0());
@@ -55,12 +57,14 @@ public class ListAddAtIndexTester<E> extends AbstractListTester<E> {
    * absent = ZERO isn't required, since unmodList.add() must
    * throw regardless, but it keeps the method name accurate.
    */
+  @Test
   public void testAddAtIndex_unsupportedPresent() {
     assertThrows(UnsupportedOperationException.class, () -> getList().add(0, e0()));
     expectUnchanged();
   }
 
   @ListFeature.Require(SUPPORTS_ADD_WITH_INDEX)
+  @Test
   public void testAddAtIndex_supportedNotPresent() {
     getList().add(0, e3());
     expectAdded(0, e3());
@@ -68,6 +72,7 @@ public class ListAddAtIndexTester<E> extends AbstractListTester<E> {
 
   @CollectionFeature.Require(FAILS_FAST_ON_CONCURRENT_MODIFICATION)
   @ListFeature.Require(SUPPORTS_ADD_WITH_INDEX)
+  @Test
   public void testAddAtIndexConcurrentWithIteration() {
     Iterator<E> iterator = collection.iterator();
     getList().add(0, e3());
@@ -75,6 +80,7 @@ public class ListAddAtIndexTester<E> extends AbstractListTester<E> {
   }
 
   @ListFeature.Require(absent = SUPPORTS_ADD_WITH_INDEX)
+  @Test
   public void testAddAtIndex_unsupportedNotPresent() {
     assertThrows(UnsupportedOperationException.class, () -> getList().add(0, e3()));
     expectUnchanged();
@@ -83,6 +89,7 @@ public class ListAddAtIndexTester<E> extends AbstractListTester<E> {
 
   @ListFeature.Require(SUPPORTS_ADD_WITH_INDEX)
   @CollectionSize.Require(absent = {ZERO, ONE})
+  @Test
   public void testAddAtIndex_middle() {
     getList().add(getNumElements() / 2, e3());
     expectAdded(getNumElements() / 2, e3());
@@ -90,6 +97,7 @@ public class ListAddAtIndexTester<E> extends AbstractListTester<E> {
 
   @ListFeature.Require(SUPPORTS_ADD_WITH_INDEX)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testAddAtIndex_end() {
     getList().add(getNumElements(), e3());
     expectAdded(getNumElements(), e3());
@@ -97,6 +105,7 @@ public class ListAddAtIndexTester<E> extends AbstractListTester<E> {
 
   @ListFeature.Require(SUPPORTS_ADD_WITH_INDEX)
   @CollectionFeature.Require(ALLOWS_NULL_VALUES)
+  @Test
   public void testAddAtIndex_nullSupported() {
     getList().add(0, null);
     expectAdded(0, (E) null);
@@ -104,6 +113,7 @@ public class ListAddAtIndexTester<E> extends AbstractListTester<E> {
 
   @ListFeature.Require(SUPPORTS_ADD_WITH_INDEX)
   @CollectionFeature.Require(absent = ALLOWS_NULL_VALUES)
+  @Test
   public void testAddAtIndex_nullUnsupported() {
     assertThrows(NullPointerException.class, () -> getList().add(0, null));
     expectUnchanged();
@@ -111,6 +121,7 @@ public class ListAddAtIndexTester<E> extends AbstractListTester<E> {
   }
 
   @ListFeature.Require(SUPPORTS_ADD_WITH_INDEX)
+  @Test
   public void testAddAtIndex_negative() {
     assertThrows(IndexOutOfBoundsException.class, () -> getList().add(-1, e3()));
     expectUnchanged();
@@ -118,6 +129,7 @@ public class ListAddAtIndexTester<E> extends AbstractListTester<E> {
   }
 
   @ListFeature.Require(SUPPORTS_ADD_WITH_INDEX)
+  @Test
   public void testAddAtIndex_tooLarge() {
     assertThrows(IndexOutOfBoundsException.class, () -> getList().add(getNumElements() + 1, e3()));
     expectUnchanged();

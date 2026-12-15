@@ -37,6 +37,7 @@ import java.util.ConcurrentModificationException;
 import java.util.Iterator;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests addAll operations on a collection. Can't be invoked directly;
@@ -49,12 +50,14 @@ import org.jspecify.annotations.Nullable;
 public class CollectionAddAllTester<E extends @Nullable Object>
     extends AbstractCollectionTester<E> {
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testAddAll_supportedNothing() {
     assertFalse("addAll(nothing) should return false", collection.addAll(emptyCollection()));
     expectUnchanged();
   }
 
   @CollectionFeature.Require(absent = SUPPORTS_ADD)
+  @Test
   public void testAddAll_unsupportedNothing() {
     try {
       assertFalse(
@@ -65,6 +68,7 @@ public class CollectionAddAllTester<E extends @Nullable Object>
   }
 
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testAddAll_supportedNonePresent() {
     assertTrue(
         "addAll(nonePresent) should return true", collection.addAll(createDisjointCollection()));
@@ -72,6 +76,7 @@ public class CollectionAddAllTester<E extends @Nullable Object>
   }
 
   @CollectionFeature.Require(absent = SUPPORTS_ADD)
+  @Test
   public void testAddAll_unsupportedNonePresent() {
     assertThrows(
         UnsupportedOperationException.class, () -> collection.addAll(createDisjointCollection()));
@@ -81,6 +86,7 @@ public class CollectionAddAllTester<E extends @Nullable Object>
 
   @CollectionFeature.Require(SUPPORTS_ADD)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testAddAll_supportedSomePresent() {
     assertTrue(
         "addAll(somePresent) should return true",
@@ -91,6 +97,7 @@ public class CollectionAddAllTester<E extends @Nullable Object>
 
   @CollectionFeature.Require(absent = SUPPORTS_ADD)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testAddAll_unsupportedSomePresent() {
     assertThrows(
         UnsupportedOperationException.class,
@@ -100,6 +107,7 @@ public class CollectionAddAllTester<E extends @Nullable Object>
 
   @CollectionFeature.Require({SUPPORTS_ADD, FAILS_FAST_ON_CONCURRENT_MODIFICATION})
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testAddAllConcurrentWithIteration() {
     Iterator<E> iterator = collection.iterator();
     assertTrue(collection.addAll(MinimalCollection.of(e3(), e0())));
@@ -108,6 +116,7 @@ public class CollectionAddAllTester<E extends @Nullable Object>
 
   @CollectionFeature.Require(absent = SUPPORTS_ADD)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testAddAll_unsupportedAllPresent() {
     try {
       assertFalse(
@@ -121,6 +130,7 @@ public class CollectionAddAllTester<E extends @Nullable Object>
   @CollectionFeature.Require(
       value = {SUPPORTS_ADD, ALLOWS_NULL_VALUES},
       absent = RESTRICTS_ELEMENTS)
+  @Test
   public void testAddAll_nullSupported() {
     List<E> containsNull = singletonList(null);
     assertTrue("addAll(containsNull) should return true", collection.addAll(containsNull));
@@ -132,6 +142,7 @@ public class CollectionAddAllTester<E extends @Nullable Object>
   }
 
   @CollectionFeature.Require(value = SUPPORTS_ADD, absent = ALLOWS_NULL_VALUES)
+  @Test
   public void testAddAll_nullUnsupported() {
     List<E> containsNull = singletonList(null);
     assertThrows(NullPointerException.class, () -> collection.addAll(containsNull));
@@ -141,6 +152,7 @@ public class CollectionAddAllTester<E extends @Nullable Object>
   }
 
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testAddAll_nullCollectionReference() {
     assertThrows(NullPointerException.class, () -> collection.addAll(null));
   }

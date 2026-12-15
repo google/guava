@@ -29,6 +29,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code toString()} operations on a map. Can't be invoked
@@ -39,18 +40,21 @@ import java.util.Set;
  */
 @GwtCompatible
 public class MapToStringTester<K, V> extends AbstractMapTester<K, V> {
+  @Test
   public void testToString_minimal() {
     assertNotNull("toString() should not return null", getMap().toString());
   }
 
   @CollectionSize.Require(ZERO)
   @CollectionFeature.Require(absent = NON_STANDARD_TOSTRING)
+  @Test
   public void testToString_size0() {
     assertEquals("emptyMap.toString should return {}", "{}", getMap().toString());
   }
 
   @CollectionSize.Require(ONE)
   @CollectionFeature.Require(absent = NON_STANDARD_TOSTRING)
+  @Test
   public void testToString_size1() {
     assertEquals("size1Map.toString should return {entry}", "{" + e0() + "}", getMap().toString());
   }
@@ -58,6 +62,7 @@ public class MapToStringTester<K, V> extends AbstractMapTester<K, V> {
   @CollectionSize.Require(absent = ZERO)
   @CollectionFeature.Require(absent = NON_STANDARD_TOSTRING)
   @MapFeature.Require(ALLOWS_NULL_KEYS)
+  @Test
   public void testToStringWithNullKey() {
     initMapWithNullKey();
     testToString_formatting();
@@ -66,12 +71,14 @@ public class MapToStringTester<K, V> extends AbstractMapTester<K, V> {
   @CollectionSize.Require(absent = ZERO)
   @CollectionFeature.Require(absent = NON_STANDARD_TOSTRING)
   @MapFeature.Require(ALLOWS_NULL_VALUES)
+  @Test
   public void testToStringWithNullValue() {
     initMapWithNullValue();
     testToString_formatting();
   }
 
   @CollectionFeature.Require(absent = NON_STANDARD_TOSTRING)
+  @Test
   public void testToString_formatting() {
     assertEquals(
         "map.toString() incorrect", expectedToString(getMap().entrySet()), getMap().toString());

@@ -34,6 +34,7 @@ import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.collect.testing.features.MapFeature;
 import java.util.Iterator;
 import java.util.Map.Entry;
+import org.junit.Test;
 
 /**
  * Tester for {@code Multimap.entries}.
@@ -42,36 +43,42 @@ import java.util.Map.Entry;
  */
 @GwtCompatible
 public class MultimapEntriesTester<K, V> extends AbstractMultimapTester<K, V, Multimap<K, V>> {
+  @Test
   public void testEntries() {
     assertEqualIgnoringOrder(getSampleElements(), multimap().entries());
   }
 
   @CollectionSize.Require(absent = ZERO)
   @MapFeature.Require(ALLOWS_NULL_KEYS)
+  @Test
   public void testContainsEntryWithNullKeyPresent() {
     initMultimapWithNullKey();
     assertContains(multimap().entries(), mapEntry((K) null, getValueForNullKey()));
   }
 
   @MapFeature.Require(ALLOWS_NULL_KEY_QUERIES)
+  @Test
   public void testContainsEntryWithNullKeyAbsent() {
     assertFalse(multimap().entries().contains(mapEntry(null, v0())));
   }
 
   @CollectionSize.Require(absent = ZERO)
   @MapFeature.Require(ALLOWS_NULL_VALUES)
+  @Test
   public void testContainsEntryWithNullValuePresent() {
     initMultimapWithNullValue();
     assertContains(multimap().entries(), mapEntry(getKeyForNullValue(), (V) null));
   }
 
   @MapFeature.Require(ALLOWS_NULL_VALUE_QUERIES)
+  @Test
   public void testContainsEntryWithNullValueAbsent() {
     assertFalse(multimap().entries().contains(mapEntry(k0(), null)));
   }
 
   @CollectionSize.Require(absent = ZERO)
   @MapFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testRemovePropagatesToMultimap() {
     assertTrue(multimap().entries().remove(mapEntry(k0(), v0())));
     expectMissing(mapEntry(k0(), v0()));
@@ -81,6 +88,7 @@ public class MultimapEntriesTester<K, V> extends AbstractMultimapTester<K, V, Mu
 
   @CollectionSize.Require(absent = ZERO)
   @MapFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testRemoveAllPropagatesToMultimap() {
     assertTrue(multimap().entries().removeAll(singleton(mapEntry(k0(), v0()))));
     expectMissing(mapEntry(k0(), v0()));
@@ -96,6 +104,7 @@ public class MultimapEntriesTester<K, V> extends AbstractMultimapTester<K, V, Mu
    * something), our equality check is value-based.
    */
   @SuppressWarnings("UndefinedEquals")
+  @Test
   public void testRetainAllPropagatesToMultimap() {
     multimap().entries().retainAll(singleton(mapEntry(k0(), v0())));
     assertEquals(getSubjectGenerator().create(mapEntry(k0(), v0())), multimap());
@@ -105,6 +114,7 @@ public class MultimapEntriesTester<K, V> extends AbstractMultimapTester<K, V, Mu
 
   @CollectionSize.Require(ONE)
   @CollectionFeature.Require(SUPPORTS_ITERATOR_REMOVE)
+  @Test
   public void testIteratorRemovePropagatesToMultimap() {
     Iterator<Entry<K, V>> iterator = multimap().entries().iterator();
     assertEquals(mapEntry(k0(), v0()), iterator.next());
@@ -114,6 +124,7 @@ public class MultimapEntriesTester<K, V> extends AbstractMultimapTester<K, V, Mu
 
   @CollectionSize.Require(absent = ZERO)
   @MapFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testEntriesRemainValidAfterRemove() {
     Iterator<Entry<K, V>> iterator = multimap().entries().iterator();
     Entry<K, V> entry = iterator.next();

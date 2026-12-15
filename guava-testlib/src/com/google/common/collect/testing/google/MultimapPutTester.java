@@ -39,6 +39,7 @@ import java.util.List;
 import java.util.Map.Entry;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tester for {@link Multimap#put}.
@@ -50,11 +51,13 @@ import org.jspecify.annotations.Nullable;
 public class MultimapPutTester<K extends @Nullable Object, V extends @Nullable Object>
     extends AbstractMultimapTester<K, V, Multimap<K, V>> {
   @MapFeature.Require(absent = SUPPORTS_PUT)
+  @Test
   public void testPutUnsupported() {
     assertThrows(UnsupportedOperationException.class, () -> multimap().put(k3(), v3()));
   }
 
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testPutEmpty() {
     int size = getNumElements();
 
@@ -68,6 +71,7 @@ public class MultimapPutTester<K extends @Nullable Object, V extends @Nullable O
 
   @MapFeature.Require(SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testPutPresent() {
     int size = getNumElements();
 
@@ -80,6 +84,7 @@ public class MultimapPutTester<K extends @Nullable Object, V extends @Nullable O
   }
 
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testPutTwoElements() {
     int size = getNumElements();
 
@@ -96,6 +101,7 @@ public class MultimapPutTester<K extends @Nullable Object, V extends @Nullable O
   }
 
   @MapFeature.Require({SUPPORTS_PUT, ALLOWS_NULL_VALUES})
+  @Test
   public void testPutNullValue_supported() {
     int size = getNumElements();
 
@@ -106,6 +112,7 @@ public class MultimapPutTester<K extends @Nullable Object, V extends @Nullable O
   }
 
   @MapFeature.Require(value = SUPPORTS_PUT, absent = ALLOWS_NULL_VALUES)
+  @Test
   public void testPutNullValue_unsupported() {
     assertThrows(NullPointerException.class, () -> multimap().put(k1(), null));
 
@@ -113,6 +120,7 @@ public class MultimapPutTester<K extends @Nullable Object, V extends @Nullable O
   }
 
   @MapFeature.Require({SUPPORTS_PUT, ALLOWS_NULL_KEYS})
+  @Test
   public void testPutNullKey() {
     int size = getNumElements();
 
@@ -123,6 +131,7 @@ public class MultimapPutTester<K extends @Nullable Object, V extends @Nullable O
   }
 
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testPutNotPresentKeyPropagatesToGet() {
     int size = getNumElements();
     Collection<V> collection = multimap().get(k3());
@@ -133,6 +142,7 @@ public class MultimapPutTester<K extends @Nullable Object, V extends @Nullable O
   }
 
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testPutNotPresentKeyPropagatesToEntries() {
     Collection<Entry<K, V>> entries = multimap().entries();
     assertFalse(entries.contains(mapEntry(k3(), v3())));
@@ -142,6 +152,7 @@ public class MultimapPutTester<K extends @Nullable Object, V extends @Nullable O
 
   @CollectionSize.Require(absent = ZERO)
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testPutPresentKeyPropagatesToEntries() {
     Collection<Entry<K, V>> entries = multimap().entries();
     assertFalse(entries.contains(mapEntry(k0(), v3())));
@@ -151,6 +162,7 @@ public class MultimapPutTester<K extends @Nullable Object, V extends @Nullable O
 
   @MapFeature.Require(SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testPutPresentKeyPropagatesToGet() {
     List<K> keys = copyToList(multimap().keySet());
     for (K key : keys) {
@@ -170,6 +182,7 @@ public class MultimapPutTester<K extends @Nullable Object, V extends @Nullable O
 
   @MapFeature.Require(SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testPutPresentKeyPropagatesToAsMapGet() {
     List<K> keys = copyToList(multimap().keySet());
     for (K key : keys) {
@@ -190,6 +203,7 @@ public class MultimapPutTester<K extends @Nullable Object, V extends @Nullable O
 
   @MapFeature.Require(SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testPutPresentKeyPropagatesToAsMapEntrySet() {
     List<K> keys = copyToList(multimap().keySet());
     for (K key : keys) {

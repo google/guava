@@ -25,6 +25,7 @@ import com.google.common.collect.testing.AbstractMapTester;
 import com.google.common.collect.testing.WrongType;
 import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.collect.testing.features.MapFeature;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code containsValue()} operations on a map. Can't be invoked
@@ -36,20 +37,24 @@ import com.google.common.collect.testing.features.MapFeature;
 @GwtCompatible
 public class MapContainsValueTester<K, V> extends AbstractMapTester<K, V> {
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testContains_yes() {
     assertTrue("containsValue(present) should return true", getMap().containsValue(v0()));
   }
 
+  @Test
   public void testContains_no() {
     assertFalse("containsValue(notPresent) should return false", getMap().containsValue(v3()));
   }
 
   @MapFeature.Require(ALLOWS_NULL_VALUE_QUERIES)
+  @Test
   public void testContains_nullNotContainedButAllowed() {
     assertFalse("containsValue(null) should return false", getMap().containsValue(null));
   }
 
   @MapFeature.Require(absent = ALLOWS_NULL_VALUE_QUERIES)
+  @Test
   public void testContains_nullNotContainedAndUnsupported() {
     expectNullValueMissingWhenNullValuesUnsupported(
         "containsValue(null) should return false or throw");
@@ -57,6 +62,7 @@ public class MapContainsValueTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(ALLOWS_NULL_VALUES)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testContains_nonNullWhenNullContained() {
     initMapWithNullValue();
     assertFalse("containsValue(notPresent) should return false", getMap().containsValue(v3()));
@@ -64,11 +70,13 @@ public class MapContainsValueTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(ALLOWS_NULL_VALUES)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testContains_nullContained() {
     initMapWithNullValue();
     assertTrue("containsValue(null) should return true", getMap().containsValue(null));
   }
 
+  @Test
   public void testContains_wrongType() {
     try {
       // noinspection SuspiciousMethodCalls

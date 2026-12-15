@@ -32,6 +32,7 @@ import com.google.common.collect.Multisets;
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
 import java.util.Iterator;
+import org.junit.Test;
 
 /**
  * Tests for {@code Multiset.entrySet}.
@@ -42,6 +43,7 @@ import java.util.Iterator;
 public class MultisetEntrySetTester<E> extends AbstractMultisetTester<E> {
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testEntrySet_clear() {
     getMultiset().entrySet().clear();
     assertTrue("multiset not empty after entrySet().clear()", getMultiset().isEmpty());
@@ -49,6 +51,7 @@ public class MultisetEntrySetTester<E> extends AbstractMultisetTester<E> {
 
   @CollectionSize.Require(ONE)
   @CollectionFeature.Require(SUPPORTS_ITERATOR_REMOVE)
+  @Test
   public void testEntrySet_iteratorRemovePropagates() {
     Iterator<Multiset.Entry<E>> iterator = getMultiset().entrySet().iterator();
     assertTrue(
@@ -68,6 +71,7 @@ public class MultisetEntrySetTester<E> extends AbstractMultisetTester<E> {
 
   @CollectionSize.Require(absent = ZERO)
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testEntrySet_removePresent() {
     assertTrue(
         "multiset.entrySet.remove(presentEntry) returned false",
@@ -77,6 +81,7 @@ public class MultisetEntrySetTester<E> extends AbstractMultisetTester<E> {
 
   @CollectionSize.Require(absent = ZERO)
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testEntrySet_removeAbsent() {
     assertFalse(
         "multiset.entrySet.remove(missingEntry) returned true",
@@ -88,6 +93,7 @@ public class MultisetEntrySetTester<E> extends AbstractMultisetTester<E> {
 
   @CollectionSize.Require(absent = ZERO)
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testEntrySet_removeAllPresent() {
     assertTrue(
         "multiset.entrySet.removeAll(presentEntry) returned false",
@@ -97,6 +103,7 @@ public class MultisetEntrySetTester<E> extends AbstractMultisetTester<E> {
 
   @CollectionSize.Require(absent = ZERO)
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testEntrySet_removeAllAbsent() {
     assertFalse(
         "multiset.entrySet.remove(missingEntry) returned true",
@@ -108,6 +115,7 @@ public class MultisetEntrySetTester<E> extends AbstractMultisetTester<E> {
 
   @CollectionSize.Require(ONE)
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testEntrySet_retainAllPresent() {
     assertFalse(
         "multiset.entrySet.retainAll(presentEntry) returned false",
@@ -119,6 +127,7 @@ public class MultisetEntrySetTester<E> extends AbstractMultisetTester<E> {
 
   @CollectionSize.Require(ONE)
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testEntrySet_retainAllAbsent() {
     assertTrue(
         "multiset.entrySet.retainAll(missingEntry) returned true",
@@ -131,6 +140,7 @@ public class MultisetEntrySetTester<E> extends AbstractMultisetTester<E> {
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @MultisetFeature.Require(ENTRIES_ARE_VIEWS)
+  @Test
   public void testEntryViewReflectsRemove() {
     initThreeCopies();
     assertEquals(3, getMultiset().count(e0()));
@@ -145,6 +155,7 @@ public class MultisetEntrySetTester<E> extends AbstractMultisetTester<E> {
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(SUPPORTS_ITERATOR_REMOVE)
   @MultisetFeature.Require(ENTRIES_ARE_VIEWS)
+  @Test
   public void testEntryReflectsIteratorRemove() {
     initThreeCopies();
     assertEquals(3, getMultiset().count(e0()));
@@ -164,6 +175,7 @@ public class MultisetEntrySetTester<E> extends AbstractMultisetTester<E> {
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @MultisetFeature.Require(ENTRIES_ARE_VIEWS)
+  @Test
   public void testEntryReflectsClear() {
     initThreeCopies();
     assertEquals(3, getMultiset().count(e0()));
@@ -176,6 +188,7 @@ public class MultisetEntrySetTester<E> extends AbstractMultisetTester<E> {
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @MultisetFeature.Require(ENTRIES_ARE_VIEWS)
+  @Test
   public void testEntryReflectsEntrySetClear() {
     initThreeCopies();
     assertEquals(3, getMultiset().count(e0()));
@@ -188,6 +201,7 @@ public class MultisetEntrySetTester<E> extends AbstractMultisetTester<E> {
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(SUPPORTS_ITERATOR_REMOVE)
   @MultisetFeature.Require(ENTRIES_ARE_VIEWS)
+  @Test
   public void testEntryReflectsEntrySetIteratorRemove() {
     initThreeCopies();
     assertEquals(3, getMultiset().count(e0()));
@@ -200,6 +214,7 @@ public class MultisetEntrySetTester<E> extends AbstractMultisetTester<E> {
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @MultisetFeature.Require(ENTRIES_ARE_VIEWS)
+  @Test
   public void testEntryReflectsElementSetClear() {
     initThreeCopies();
     assertEquals(3, getMultiset().count(e0()));
@@ -212,6 +227,7 @@ public class MultisetEntrySetTester<E> extends AbstractMultisetTester<E> {
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(SUPPORTS_ITERATOR_REMOVE)
   @MultisetFeature.Require(ENTRIES_ARE_VIEWS)
+  @Test
   public void testEntryReflectsElementSetIteratorRemove() {
     initThreeCopies();
     assertEquals(3, getMultiset().count(e0()));
@@ -226,6 +242,7 @@ public class MultisetEntrySetTester<E> extends AbstractMultisetTester<E> {
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require({SUPPORTS_REMOVE, SUPPORTS_ADD})
   @MultisetFeature.Require(ENTRIES_ARE_VIEWS)
+  @Test
   public void testEntryReflectsRemoveThenAdd() {
     initThreeCopies();
     assertEquals(3, getMultiset().count(e0()));
@@ -239,6 +256,7 @@ public class MultisetEntrySetTester<E> extends AbstractMultisetTester<E> {
     assertEquals(2, entry.getCount());
   }
 
+  @Test
   public void testToString() {
     assertEquals(getMultiset().entrySet().toString(), getMultiset().toString());
   }

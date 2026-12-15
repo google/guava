@@ -27,6 +27,7 @@ import com.google.common.collect.testing.features.CollectionSize;
 import java.lang.reflect.Method;
 import java.util.Collection;
 import java.util.Set;
+import org.junit.Test;
 
 /**
  * Tests {@link Set#hashCode}.
@@ -35,6 +36,7 @@ import java.util.Set;
  */
 @GwtCompatible
 public class SetHashCodeTester<E> extends AbstractSetTester<E> {
+  @Test
   public void testHashCode() {
     int expectedHashCode = 0;
     for (E element : getSampleElements()) {
@@ -48,6 +50,7 @@ public class SetHashCodeTester<E> extends AbstractSetTester<E> {
 
   @CollectionSize.Require(absent = CollectionSize.ZERO)
   @CollectionFeature.Require(ALLOWS_NULL_VALUES)
+  @Test
   public void testHashCode_containingNull() {
     Collection<E> elements = getSampleElements(getNumElements() - 1);
     int expectedHashCode = 0;

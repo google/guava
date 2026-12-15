@@ -30,6 +30,8 @@ import java.util.NoSuchElementException;
 import java.util.SortedSet;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.Before;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests operations on a SortedSet. Can't be invoked directly; please see
@@ -48,6 +50,7 @@ public class SortedSetNavigationTester<E extends @Nullable Object> extends Abstr
   private @Nullable E third;
 
   @Override
+  @Before
   public void setUp() throws Exception {
     super.setUp();
     sortedSet = (SortedSet<E>) getSet();
@@ -67,26 +70,31 @@ public class SortedSetNavigationTester<E extends @Nullable Object> extends Abstr
   }
 
   @CollectionSize.Require(ZERO)
+  @Test
   public void testEmptySetFirst() {
     assertThrows(NoSuchElementException.class, () -> sortedSet.first());
   }
 
   @CollectionSize.Require(ZERO)
+  @Test
   public void testEmptySetLast() {
     assertThrows(NoSuchElementException.class, () -> sortedSet.last());
   }
 
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testFirst() {
     assertEquals(first, sortedSet.first());
   }
 
   @CollectionSize.Require(ONE)
+  @Test
   public void testSingletonSetLast() {
     assertEquals(first, sortedSet.last());
   }
 
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testLargerSetLast() {
     assertEquals(third, sortedSet.last());
   }

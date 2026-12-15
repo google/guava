@@ -35,6 +35,8 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.NavigableSet;
 import java.util.TreeSet;
+import org.junit.Before;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests operations on a NavigableSet. Can't be invoked directly; please
@@ -53,6 +55,7 @@ public class NavigableSetNavigationTester<E> extends AbstractSetTester<E> {
   private E c;
 
   @Override
+  @Before
   public void setUp() throws Exception {
     super.setUp();
     navigableSet = (NavigableSet<E>) getSet();
@@ -80,11 +83,13 @@ public class NavigableSetNavigationTester<E> extends AbstractSetTester<E> {
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(ZERO)
+  @Test
   public void testEmptySetPollFirst() {
     assertNull(navigableSet.pollFirst());
   }
 
   @CollectionSize.Require(ZERO)
+  @Test
   public void testEmptySetNearby() {
     assertNull(navigableSet.lower(e0()));
     assertNull(navigableSet.floor(e0()));
@@ -94,18 +99,21 @@ public class NavigableSetNavigationTester<E> extends AbstractSetTester<E> {
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(ZERO)
+  @Test
   public void testEmptySetPollLast() {
     assertNull(navigableSet.pollLast());
   }
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(ONE)
+  @Test
   public void testSingletonSetPollFirst() {
     assertEquals(a, navigableSet.pollFirst());
     assertTrue(navigableSet.isEmpty());
   }
 
   @CollectionSize.Require(ONE)
+  @Test
   public void testSingletonSetNearby() {
     assertNull(navigableSet.lower(e0()));
     assertEquals(a, navigableSet.floor(e0()));
@@ -115,6 +123,7 @@ public class NavigableSetNavigationTester<E> extends AbstractSetTester<E> {
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(ONE)
+  @Test
   public void testSingletonSetPollLast() {
     assertEquals(a, navigableSet.pollLast());
     assertTrue(navigableSet.isEmpty());
@@ -122,17 +131,20 @@ public class NavigableSetNavigationTester<E> extends AbstractSetTester<E> {
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testPollFirst() {
     assertEquals(a, navigableSet.pollFirst());
     assertEquals(values.subList(1, values.size()), copyToList(navigableSet));
   }
 
   @CollectionFeature.Require(absent = SUPPORTS_REMOVE)
+  @Test
   public void testPollFirstUnsupported() {
     assertThrows(UnsupportedOperationException.class, () -> navigableSet.pollFirst());
   }
 
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testLowerHole() {
     resetWithHole();
     assertEquals(null, navigableSet.lower(a));
@@ -141,6 +153,7 @@ public class NavigableSetNavigationTester<E> extends AbstractSetTester<E> {
   }
 
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testFloorHole() {
     resetWithHole();
     assertEquals(a, navigableSet.floor(a));
@@ -149,6 +162,7 @@ public class NavigableSetNavigationTester<E> extends AbstractSetTester<E> {
   }
 
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testCeilingHole() {
     resetWithHole();
     assertEquals(a, navigableSet.ceiling(a));
@@ -157,6 +171,7 @@ public class NavigableSetNavigationTester<E> extends AbstractSetTester<E> {
   }
 
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testHigherHole() {
     resetWithHole();
     assertEquals(c, navigableSet.higher(a));
@@ -170,6 +185,7 @@ public class NavigableSetNavigationTester<E> extends AbstractSetTester<E> {
    * ContiguousSet's tests would no longer need to suppress them.
    */
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testLower() {
     assertEquals(null, navigableSet.lower(a));
     assertEquals(a, navigableSet.lower(b));
@@ -177,6 +193,7 @@ public class NavigableSetNavigationTester<E> extends AbstractSetTester<E> {
   }
 
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testFloor() {
     assertEquals(a, navigableSet.floor(a));
     assertEquals(b, navigableSet.floor(b));
@@ -184,6 +201,7 @@ public class NavigableSetNavigationTester<E> extends AbstractSetTester<E> {
   }
 
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testCeiling() {
     assertEquals(a, navigableSet.ceiling(a));
     assertEquals(b, navigableSet.ceiling(b));
@@ -191,6 +209,7 @@ public class NavigableSetNavigationTester<E> extends AbstractSetTester<E> {
   }
 
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testHigher() {
     assertEquals(b, navigableSet.higher(a));
     assertEquals(c, navigableSet.higher(b));
@@ -199,17 +218,20 @@ public class NavigableSetNavigationTester<E> extends AbstractSetTester<E> {
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testPollLast() {
     assertEquals(c, navigableSet.pollLast());
     assertEquals(values.subList(0, values.size() - 1), copyToList(navigableSet));
   }
 
   @CollectionFeature.Require(absent = SUPPORTS_REMOVE)
+  @Test
   public void testPollLastUnsupported() {
     assertThrows(UnsupportedOperationException.class, () -> navigableSet.pollLast());
   }
 
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testDescendingNavigation() {
     List<E> descending = new ArrayList<>();
     for (Iterator<E> i = navigableSet.descendingIterator(); i.hasNext(); ) {
@@ -219,6 +241,7 @@ public class NavigableSetNavigationTester<E> extends AbstractSetTester<E> {
     assertEquals(values, descending);
   }
 
+  @Test
   public void testEmptySubSet() {
     NavigableSet<E> empty = navigableSet.subSet(e0(), false, e0(), false);
     assertEquals(new TreeSet<E>(), empty);

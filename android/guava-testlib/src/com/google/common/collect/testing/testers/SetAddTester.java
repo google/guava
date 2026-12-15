@@ -27,6 +27,7 @@ import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
 import java.lang.reflect.Method;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests add operations on a set. Can't be invoked directly; please see
@@ -38,6 +39,7 @@ import java.lang.reflect.Method;
 public class SetAddTester<E> extends AbstractSetTester<E> {
   @CollectionFeature.Require(SUPPORTS_ADD)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testAdd_supportedPresent() {
     assertFalse("add(present) should return false", getSet().add(e0()));
     expectUnchanged();
@@ -45,6 +47,7 @@ public class SetAddTester<E> extends AbstractSetTester<E> {
 
   @CollectionFeature.Require(value = {SUPPORTS_ADD, ALLOWS_NULL_VALUES})
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testAdd_supportedNullPresent() {
     E[] array = createArrayWithNullElement();
     collection = getSubjectGenerator().create(array);

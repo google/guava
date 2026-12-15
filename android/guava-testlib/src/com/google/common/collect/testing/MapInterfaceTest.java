@@ -35,6 +35,7 @@ import java.util.Set;
 import junit.framework.TestCase;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tests representing the contract of {@link Map}. Concrete subclasses of this base class test
@@ -48,6 +49,10 @@ import org.jspecify.annotations.Nullable;
 // TODO: Add another constructor parameter indicating whether the class under test is ordered, and
 // check the order if so.
 // TODO: Refactor to share code with SetTestBuilder etc.
+// Note: @Test annotations are deliberate so tests run under JUnit 4 (@RunWith(JUnit4.class))
+// while retaining extends TestCase for JUnit 3 callers. Subclasses migrating to
+// @RunWith(JUnit4.class) must explicitly annotate any test methods and setUp()/tearDown()
+// overrides.
 @GwtCompatible
 @NullMarked
 public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nullable Object>
@@ -274,6 +279,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
    */
   protected void assertMoreInvariants(Map<K, V> map) {}
 
+  @Test
   public void testClear() {
     Map<K, V> map;
     try {
@@ -292,6 +298,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
   }
 
   @J2ktIncompatible // https://youtrack.jetbrains.com/issue/KT-58242/ undefined behavior (crash)
+  @Test
   public void testContainsKey() {
     Map<K, V> map;
     K unmappedKey;
@@ -318,6 +325,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testContainsValue() {
     Map<K, V> map;
     V unmappedValue;
@@ -340,6 +348,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testEntrySet() {
     Map<K, V> map;
     try {
@@ -364,6 +373,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     }
   }
 
+  @Test
   public void testEntrySetForEmptyMap() {
     Map<K, V> map;
     try {
@@ -375,6 +385,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
   }
 
   @J2ktIncompatible // https://youtrack.jetbrains.com/issue/KT-58242/ undefined behavior (crash)
+  @Test
   public void testEntrySetContainsEntryIncompatibleKey() {
     Map<K, V> map;
     try {
@@ -398,6 +409,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     }
   }
 
+  @Test
   public void testEntrySetContainsEntryNullKeyPresent() {
     if (!allowsNullKeys || !supportsPut) {
       return;
@@ -425,6 +437,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertFalse(entrySet.contains(nonEntry));
   }
 
+  @Test
   public void testEntrySetContainsEntryNullKeyMissing() {
     Map<K, V> map;
     try {
@@ -455,6 +468,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     }
   }
 
+  @Test
   public void testEntrySetIteratorRemove() {
     Map<K, V> map;
     try {
@@ -485,6 +499,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testEntrySetRemove() {
     Map<K, V> map;
     try {
@@ -506,6 +521,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testEntrySetRemoveMissingKey() {
     Map<K, V> map;
     K key;
@@ -534,6 +550,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testEntrySetRemoveDifferentValue() {
     Map<K, V> map;
     try {
@@ -561,6 +578,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testEntrySetRemoveNullKeyPresent() {
     if (!allowsNullKeys || !supportsPut || !supportsRemove) {
       return;
@@ -590,6 +608,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertFalse(map.containsKey(null));
   }
 
+  @Test
   public void testEntrySetRemoveNullKeyMissing() {
     Map<K, V> map;
     try {
@@ -619,6 +638,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testEntrySetRemoveAll() {
     Map<K, V> map;
     try {
@@ -651,6 +671,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testEntrySetRemoveAllNullFromEmpty() {
     Map<K, V> map;
     try {
@@ -673,6 +694,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testEntrySetRetainAll() {
     Map<K, V> map;
     try {
@@ -700,6 +722,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testEntrySetRetainAllNullFromEmpty() {
     Map<K, V> map;
     try {
@@ -726,6 +749,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testEntrySetClear() {
     Map<K, V> map;
     try {
@@ -744,6 +768,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testEntrySetAddAndAddAll() {
     Map<K, V> map = makeEitherMap();
 
@@ -766,6 +791,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testEntrySetSetValue() {
     // TODO: Investigate the extent to which, in practice, maps that support
     // put() also support Entry.setValue().
@@ -792,6 +818,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testEntrySetSetValueSameValue() {
     // TODO: Investigate the extent to which, in practice, maps that support
     // put() also support Entry.setValue().
@@ -816,6 +843,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testEqualsForEqualMap() {
     Map<K, V> map;
     try {
@@ -832,6 +860,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertFalse(map.equals(null));
   }
 
+  @Test
   public void testEqualsForLargerMap() {
     if (!supportsPut) {
       return;
@@ -850,6 +879,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertFalse(map.equals(largerMap));
   }
 
+  @Test
   public void testEqualsForSmallerMap() {
     if (!supportsRemove) {
       return;
@@ -868,6 +898,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertFalse(map.equals(smallerMap));
   }
 
+  @Test
   public void testEqualsForEmptyMap() {
     Map<K, V> map;
     try {
@@ -885,6 +916,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertFalse(map.equals(null));
   }
 
+  @Test
   public void testGet() {
     Map<K, V> map;
     try {
@@ -906,6 +938,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertNull(map.get(unmappedKey));
   }
 
+  @Test
   public void testGetForEmptyMap() {
     Map<K, V> map;
     K unmappedKey = null;
@@ -918,6 +951,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertNull(map.get(unmappedKey));
   }
 
+  @Test
   public void testGetNull() {
     Map<K, V> map = makeEitherMap();
     if (allowsNullKeys) {
@@ -935,6 +969,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testHashCode() {
     Map<K, V> map;
     try {
@@ -945,6 +980,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testHashCodeForEmptyMap() {
     Map<K, V> map;
     try {
@@ -955,6 +991,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testPutNewKey() {
     Map<K, V> map = makeEitherMap();
     K keyToPut;
@@ -979,6 +1016,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testPutExistingKey() {
     Map<K, V> map;
     V valueToPut;
@@ -1002,6 +1040,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testPutNullKey() {
     if (!supportsPut) {
       return;
@@ -1026,6 +1065,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testPutNullValue() {
     if (!supportsPut) {
       return;
@@ -1052,6 +1092,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testPutNullValueForExistingKey() {
     if (!supportsPut) {
       return;
@@ -1079,6 +1120,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testPutAllNewKey() {
     Map<K, V> map = makeEitherMap();
     K keyToPut;
@@ -1103,6 +1145,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testPutAllExistingKey() {
     Map<K, V> map;
     V valueToPut;
@@ -1127,6 +1170,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testRemove() {
     Map<K, V> map;
     try {
@@ -1148,6 +1192,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testRemoveMissingKey() {
     Map<K, V> map;
     K keyToRemove;
@@ -1167,10 +1212,12 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testSize() {
     assertInvariants(makeEitherMap());
   }
 
+  @Test
   public void testKeySetRemove() {
     Map<K, V> map;
     try {
@@ -1192,6 +1239,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testKeySetRemoveAll() {
     Map<K, V> map;
     try {
@@ -1213,6 +1261,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testKeySetRetainAll() {
     Map<K, V> map;
     try {
@@ -1233,6 +1282,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testKeySetClear() {
     Map<K, V> map;
     try {
@@ -1251,6 +1301,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testKeySetRemoveAllNullFromEmpty() {
     Map<K, V> map;
     try {
@@ -1273,6 +1324,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testKeySetRetainAllNullFromEmpty() {
     Map<K, V> map;
     try {
@@ -1299,6 +1351,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testValues() {
     Map<K, V> map;
     try {
@@ -1320,6 +1373,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     }
   }
 
+  @Test
   public void testValuesIteratorRemove() {
     Map<K, V> map;
     try {
@@ -1347,6 +1401,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testValuesRemove() {
     Map<K, V> map;
     try {
@@ -1371,6 +1426,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testValuesRemoveMissing() {
     Map<K, V> map;
     V valueToRemove;
@@ -1396,6 +1452,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testValuesRemoveAll() {
     Map<K, V> map;
     try {
@@ -1421,6 +1478,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testValuesRemoveAllNullFromEmpty() {
     Map<K, V> map;
     try {
@@ -1447,6 +1505,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testValuesRetainAll() {
     Map<K, V> map;
     try {
@@ -1472,6 +1531,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testValuesRetainAllNullFromEmpty() {
     Map<K, V> map;
     try {
@@ -1498,6 +1558,7 @@ public abstract class MapInterfaceTest<K extends @Nullable Object, V extends @Nu
     assertInvariants(map);
   }
 
+  @Test
   public void testValuesClear() {
     Map<K, V> map;
     try {

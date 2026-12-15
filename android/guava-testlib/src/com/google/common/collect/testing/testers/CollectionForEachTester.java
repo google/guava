@@ -26,6 +26,7 @@ import com.google.common.collect.testing.AbstractCollectionTester;
 import com.google.common.collect.testing.features.CollectionFeature;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code forEach} operations on a collection. Can't be invoked
@@ -36,6 +37,7 @@ import java.util.List;
 @GwtCompatible
 public class CollectionForEachTester<E> extends AbstractCollectionTester<E> {
   @CollectionFeature.Require(absent = KNOWN_ORDER)
+  @Test
   public void testForEachUnknownOrder() {
     List<E> elements = new ArrayList<>();
     collection.forEach(elements::add);
@@ -43,6 +45,7 @@ public class CollectionForEachTester<E> extends AbstractCollectionTester<E> {
   }
 
   @CollectionFeature.Require(KNOWN_ORDER)
+  @Test
   public void testForEachKnownOrder() {
     List<E> elements = new ArrayList<>();
     collection.forEach(elements::add);

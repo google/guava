@@ -29,6 +29,7 @@ import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.collect.testing.features.ListFeature;
 import java.util.List;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code addAll(int, Collection)} operations on a list. Can't be
@@ -40,6 +41,7 @@ import java.util.List;
 public class ListAddAllAtIndexTester<E> extends AbstractListTester<E> {
   @ListFeature.Require(SUPPORTS_ADD_WITH_INDEX)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testAddAllAtIndex_supportedAllPresent() {
     assertTrue(
         "addAll(n, allPresent) should return true",
@@ -49,6 +51,7 @@ public class ListAddAllAtIndexTester<E> extends AbstractListTester<E> {
 
   @ListFeature.Require(absent = SUPPORTS_ADD_WITH_INDEX)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testAddAllAtIndex_unsupportedAllPresent() {
     assertThrows(
         UnsupportedOperationException.class, () -> getList().addAll(0, MinimalCollection.of(e0())));
@@ -57,6 +60,7 @@ public class ListAddAllAtIndexTester<E> extends AbstractListTester<E> {
 
   @ListFeature.Require(SUPPORTS_ADD_WITH_INDEX)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testAddAllAtIndex_supportedSomePresent() {
     assertTrue(
         "addAll(n, allPresent) should return true",
@@ -66,6 +70,7 @@ public class ListAddAllAtIndexTester<E> extends AbstractListTester<E> {
 
   @ListFeature.Require(absent = SUPPORTS_ADD_WITH_INDEX)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testAddAllAtIndex_unsupportedSomePresent() {
     assertThrows(
         UnsupportedOperationException.class,
@@ -75,12 +80,14 @@ public class ListAddAllAtIndexTester<E> extends AbstractListTester<E> {
   }
 
   @ListFeature.Require(SUPPORTS_ADD_WITH_INDEX)
+  @Test
   public void testAddAllAtIndex_supportedNothing() {
     assertFalse("addAll(n, nothing) should return false", getList().addAll(0, emptyCollection()));
     expectUnchanged();
   }
 
   @ListFeature.Require(absent = SUPPORTS_ADD_WITH_INDEX)
+  @Test
   public void testAddAllAtIndex_unsupportedNothing() {
     try {
       assertFalse(
@@ -92,6 +99,7 @@ public class ListAddAllAtIndexTester<E> extends AbstractListTester<E> {
   }
 
   @ListFeature.Require(SUPPORTS_ADD_WITH_INDEX)
+  @Test
   public void testAddAllAtIndex_withDuplicates() {
     MinimalCollection<E> elementsToAdd = MinimalCollection.of(e0(), e1(), e0(), e1());
     assertTrue("addAll(n, hasDuplicates) should return true", getList().addAll(0, elementsToAdd));
@@ -100,6 +108,7 @@ public class ListAddAllAtIndexTester<E> extends AbstractListTester<E> {
 
   @ListFeature.Require(SUPPORTS_ADD_WITH_INDEX)
   @CollectionFeature.Require(ALLOWS_NULL_VALUES)
+  @Test
   public void testAddAllAtIndex_nullSupported() {
     List<E> containsNull = singletonList(null);
     assertTrue("addAll(n, containsNull) should return true", getList().addAll(0, containsNull));
@@ -112,6 +121,7 @@ public class ListAddAllAtIndexTester<E> extends AbstractListTester<E> {
 
   @ListFeature.Require(SUPPORTS_ADD_WITH_INDEX)
   @CollectionFeature.Require(absent = ALLOWS_NULL_VALUES)
+  @Test
   public void testAddAllAtIndex_nullUnsupported() {
     List<E> containsNull = singletonList(null);
     assertThrows(NullPointerException.class, () -> getList().addAll(0, containsNull));
@@ -122,6 +132,7 @@ public class ListAddAllAtIndexTester<E> extends AbstractListTester<E> {
 
   @ListFeature.Require(SUPPORTS_ADD_WITH_INDEX)
   @CollectionSize.Require(absent = {ZERO, ONE})
+  @Test
   public void testAddAllAtIndex_middle() {
     assertTrue(
         "addAll(middle, disjoint) should return true",
@@ -131,6 +142,7 @@ public class ListAddAllAtIndexTester<E> extends AbstractListTester<E> {
 
   @ListFeature.Require(SUPPORTS_ADD_WITH_INDEX)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testAddAllAtIndex_end() {
     assertTrue(
         "addAll(end, disjoint) should return true",
@@ -139,12 +151,14 @@ public class ListAddAllAtIndexTester<E> extends AbstractListTester<E> {
   }
 
   @ListFeature.Require(SUPPORTS_ADD_WITH_INDEX)
+  @Test
   public void testAddAllAtIndex_nullCollectionReference() {
     assertThrows(NullPointerException.class, () -> getList().addAll(0, null));
     expectUnchanged();
   }
 
   @ListFeature.Require(SUPPORTS_ADD_WITH_INDEX)
+  @Test
   public void testAddAllAtIndex_negative() {
     assertThrows(
         IndexOutOfBoundsException.class, () -> getList().addAll(-1, MinimalCollection.of(e3())));
@@ -153,6 +167,7 @@ public class ListAddAllAtIndexTester<E> extends AbstractListTester<E> {
   }
 
   @ListFeature.Require(SUPPORTS_ADD_WITH_INDEX)
+  @Test
   public void testAddAllAtIndex_tooLarge() {
     assertThrows(
         IndexOutOfBoundsException.class,

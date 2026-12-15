@@ -38,6 +38,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code toArray()} operations on a collection. Can't be invoked
@@ -48,12 +49,14 @@ import java.util.List;
  */
 @GwtCompatible
 public class CollectionToArrayTester<E> extends AbstractCollectionTester<E> {
+  @Test
   public void testToArray_noArgs() {
     Object[] array = collection.toArray();
     expectArrayContentsAnyOrder(createSamplesArray(), array);
   }
 
   @CollectionFeature.Require(KNOWN_ORDER)
+  @Test
   public void testToArray_noArgs_ordered() {
     Object[] array = collection.toArray();
     expectArrayContentsInOrder(getOrderedElements(), array);
@@ -66,11 +69,13 @@ public class CollectionToArrayTester<E> extends AbstractCollectionTester<E> {
    * <p>For maximum effect, the collection under test should be created from an element array of a
    * type other than {@code Object[]}.
    */
+  @Test
   public void testToArray_isPlainObjectArray() {
     Object[] array = collection.toArray();
     assertEquals(Object[].class, array.getClass());
   }
 
+  @Test
   public void testToArray_emptyArray() {
     E[] empty = getSubjectGenerator().createArray(0);
     E[] array = collection.toArray(empty);
@@ -81,6 +86,7 @@ public class CollectionToArrayTester<E> extends AbstractCollectionTester<E> {
   }
 
   @CollectionFeature.Require(KNOWN_ORDER)
+  @Test
   public void testToArray_emptyArray_ordered() {
     E[] empty = getSubjectGenerator().createArray(0);
     E[] array = collection.toArray(empty);
@@ -90,6 +96,7 @@ public class CollectionToArrayTester<E> extends AbstractCollectionTester<E> {
     expectArrayContentsInOrder(getOrderedElements(), array);
   }
 
+  @Test
   public void testToArray_emptyArrayOfObject() {
     Object[] in = new Object[0];
     Object[] array = collection.toArray(in);
@@ -101,6 +108,7 @@ public class CollectionToArrayTester<E> extends AbstractCollectionTester<E> {
     expectArrayContentsAnyOrder(createSamplesArray(), array);
   }
 
+  @Test
   public void testToArray_rightSizedArray() {
     E[] array = getSubjectGenerator().createArray(getNumElements());
     assertSame(
@@ -109,6 +117,7 @@ public class CollectionToArrayTester<E> extends AbstractCollectionTester<E> {
   }
 
   @CollectionFeature.Require(KNOWN_ORDER)
+  @Test
   public void testToArray_rightSizedArray_ordered() {
     E[] array = getSubjectGenerator().createArray(getNumElements());
     assertSame(
@@ -116,6 +125,7 @@ public class CollectionToArrayTester<E> extends AbstractCollectionTester<E> {
     expectArrayContentsInOrder(getOrderedElements(), array);
   }
 
+  @Test
   public void testToArray_rightSizedArrayOfObject() {
     Object[] array = new Object[getNumElements()];
     assertSame(
@@ -126,6 +136,7 @@ public class CollectionToArrayTester<E> extends AbstractCollectionTester<E> {
   }
 
   @CollectionFeature.Require(KNOWN_ORDER)
+  @Test
   public void testToArray_rightSizedArrayOfObject_ordered() {
     Object[] array = new Object[getNumElements()];
     assertSame(
@@ -135,6 +146,7 @@ public class CollectionToArrayTester<E> extends AbstractCollectionTester<E> {
     expectArrayContentsInOrder(getOrderedElements(), array);
   }
 
+  @Test
   public void testToArray_oversizedArray() {
     E[] array = getSubjectGenerator().createArray(getNumElements() + 2);
     array[getNumElements()] = e3();
@@ -156,6 +168,7 @@ public class CollectionToArrayTester<E> extends AbstractCollectionTester<E> {
   }
 
   @CollectionFeature.Require(KNOWN_ORDER)
+  @Test
   public void testToArray_oversizedArray_ordered() {
     E[] array = getSubjectGenerator().createArray(getNumElements() + 2);
     array[getNumElements()] = e3();
@@ -174,12 +187,14 @@ public class CollectionToArrayTester<E> extends AbstractCollectionTester<E> {
   }
 
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testToArray_emptyArrayOfWrongTypeForNonEmptyCollection() {
     WrongType[] array = new WrongType[0];
     assertThrows(ArrayStoreException.class, () -> collection.toArray(array));
   }
 
   @CollectionSize.Require(ZERO)
+  @Test
   public void testToArray_emptyArrayOfWrongTypeForEmptyCollection() {
     WrongType[] array = new WrongType[0];
     assertSame(
@@ -189,6 +204,7 @@ public class CollectionToArrayTester<E> extends AbstractCollectionTester<E> {
   }
 
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testToArray_undersizedArray() {
     E[] undersized = getSubjectGenerator().createArray(1);
     E[] array = collection.toArray(undersized);
@@ -203,6 +219,7 @@ public class CollectionToArrayTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(KNOWN_ORDER)
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testToArray_undersizedArray_ordered() {
     E[] undersized = getSubjectGenerator().createArray(1);
     E[] array = collection.toArray(undersized);
@@ -217,6 +234,7 @@ public class CollectionToArrayTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(ALLOWS_NULL_VALUES)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testToArray_noArgs_withNull() {
     initCollectionWithNullElement();
     Object[] array = collection.toArray();
@@ -225,6 +243,7 @@ public class CollectionToArrayTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(ALLOWS_NULL_VALUES)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testToArray_emptyArray_withNull() {
     initCollectionWithNullElement();
     E[] empty = getSubjectGenerator().createArray(0);
@@ -237,6 +256,7 @@ public class CollectionToArrayTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(ALLOWS_NULL_VALUES)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testToArray_oversizedArray_withNull() {
     initCollectionWithNullElement();
     E[] array = getSubjectGenerator().createArray(getNumElements() + 2);
@@ -251,6 +271,7 @@ public class CollectionToArrayTester<E> extends AbstractCollectionTester<E> {
   }
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testToArray_afterClear() {
     collection.clear();
     assertEquals(0, collection.toArray().length);
@@ -266,6 +287,7 @@ public class CollectionToArrayTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require({SUPPORTS_REMOVE, KNOWN_ORDER})
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testToArray_afterRemove_ordered() {
     List<E> expected = new ArrayList<>(getOrderedElements());
     E removed = expected.remove(0);

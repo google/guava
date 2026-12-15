@@ -28,6 +28,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Map.Entry;
+import org.junit.Test;
 
 /**
  * Tests {@link Map#equals}.
@@ -37,6 +38,7 @@ import java.util.Map.Entry;
  */
 @GwtCompatible
 public class MapEqualsTester<K, V> extends AbstractMapTester<K, V> {
+  @Test
   public void testEquals_otherMapWithSameEntries() {
     assertTrue(
         "A Map should equal any other Map containing the same entries.",
@@ -44,6 +46,7 @@ public class MapEqualsTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @CollectionSize.Require(absent = CollectionSize.ZERO)
+  @Test
   public void testEquals_otherMapWithDifferentEntries() {
     Map<K, V> other = newHashMap(getSampleEntries(getNumEntries() - 1));
     other.put(k3(), v3());
@@ -53,6 +56,7 @@ public class MapEqualsTester<K, V> extends AbstractMapTester<K, V> {
 
   @CollectionSize.Require(absent = CollectionSize.ZERO)
   @MapFeature.Require(ALLOWS_NULL_KEYS)
+  @Test
   public void testEquals_containingNullKey() {
     Collection<Entry<K, V>> entries = getSampleEntries(getNumEntries() - 1);
     entries.add(entry(null, v3()));
@@ -65,6 +69,7 @@ public class MapEqualsTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @CollectionSize.Require(absent = CollectionSize.ZERO)
+  @Test
   public void testEquals_otherContainsNullKey() {
     Collection<Entry<K, V>> entries = getSampleEntries(getNumEntries() - 1);
     entries.add(entry(null, v3()));
@@ -77,6 +82,7 @@ public class MapEqualsTester<K, V> extends AbstractMapTester<K, V> {
 
   @CollectionSize.Require(absent = CollectionSize.ZERO)
   @MapFeature.Require(ALLOWS_NULL_VALUES)
+  @Test
   public void testEquals_containingNullValue() {
     Collection<Entry<K, V>> entries = getSampleEntries(getNumEntries() - 1);
     entries.add(entry(k3(), null));
@@ -89,6 +95,7 @@ public class MapEqualsTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @CollectionSize.Require(absent = CollectionSize.ZERO)
+  @Test
   public void testEquals_otherContainsNullValue() {
     Collection<Entry<K, V>> entries = getSampleEntries(getNumEntries() - 1);
     entries.add(entry(k3(), null));
@@ -100,18 +107,21 @@ public class MapEqualsTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @CollectionSize.Require(absent = CollectionSize.ZERO)
+  @Test
   public void testEquals_smallerMap() {
     Collection<Entry<K, V>> fewerEntries = getSampleEntries(getNumEntries() - 1);
     assertFalse(
         "Maps of different sizes should not be equal.", getMap().equals(newHashMap(fewerEntries)));
   }
 
+  @Test
   public void testEquals_largerMap() {
     Collection<Entry<K, V>> moreEntries = getSampleEntries(getNumEntries() + 1);
     assertFalse(
         "Maps of different sizes should not be equal.", getMap().equals(newHashMap(moreEntries)));
   }
 
+  @Test
   public void testEquals_list() {
     assertFalse(
         "A List should never equal a Map.", getMap().equals(copyToList(getMap().entrySet())));

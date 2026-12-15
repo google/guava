@@ -22,6 +22,8 @@ import com.google.common.annotations.J2ktIncompatible;
 import junit.framework.TestCase;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.After;
+import org.junit.Before;
 
 /**
  * This abstract base class for testers allows the framework to inject needed information after
@@ -34,6 +36,8 @@ import org.jspecify.annotations.Nullable;
  *     parameterize the test.
  * @author George van den Driessche
  */
+// Note: @Before/@After annotations are deliberate so testers run under JUnit 4 while retaining
+// extends TestCase for binary and source compatibility with JUnit 3 callers.
 @GwtCompatible
 @NullMarked
 public class AbstractTester<G> extends TestCase {
@@ -43,6 +47,7 @@ public class AbstractTester<G> extends TestCase {
   private @Nullable Runnable tearDown;
 
   // public so that it can be referenced in generated GWT tests.
+  @Before
   @Override
   public void setUp() throws Exception {
     if (setUp != null) {
@@ -51,6 +56,7 @@ public class AbstractTester<G> extends TestCase {
   }
 
   // public so that it can be referenced in generated GWT tests.
+  @After
   @Override
   public void tearDown() throws Exception {
     if (tearDown != null) {
@@ -91,7 +97,7 @@ public class AbstractTester<G> extends TestCase {
   }
 
   /**
-   * Asserts that the given object is non-null, with a better failure message than {@link
+   * Asserts that the given object is null, with a better failure message than {@link
    * TestCase#assertNull(String, Object)}.
    *
    * <p>The {@link TestCase} version (which is from JUnit 3) produces a failure message that does

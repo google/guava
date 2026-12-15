@@ -31,6 +31,7 @@ import java.util.Map.Entry;
 import java.util.concurrent.ConcurrentMap;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code putIfAbsent} operations on a concurrent map. Can't be
@@ -48,6 +49,7 @@ public class ConcurrentMapPutIfAbsentTester<K, V> extends AbstractMapTester<K, V
   }
 
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testPutIfAbsent_supportedAbsent() {
     assertNull("putIfAbsent(notPresent, value) should return null", putIfAbsent(e3()));
     expectAdded(e3());
@@ -55,6 +57,7 @@ public class ConcurrentMapPutIfAbsentTester<K, V> extends AbstractMapTester<K, V
 
   @MapFeature.Require(SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testPutIfAbsent_supportedPresent() {
     assertEquals(
         "putIfAbsent(present, value) should return existing value",
@@ -64,6 +67,7 @@ public class ConcurrentMapPutIfAbsentTester<K, V> extends AbstractMapTester<K, V
   }
 
   @MapFeature.Require(absent = SUPPORTS_PUT)
+  @Test
   public void testPutIfAbsent_unsupportedAbsent() {
     assertThrows(UnsupportedOperationException.class, () -> putIfAbsent(e3()));
     expectUnchanged();
@@ -72,6 +76,7 @@ public class ConcurrentMapPutIfAbsentTester<K, V> extends AbstractMapTester<K, V
 
   @MapFeature.Require(absent = SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testPutIfAbsent_unsupportedPresentExistingValue() {
     try {
       assertEquals(
@@ -85,6 +90,7 @@ public class ConcurrentMapPutIfAbsentTester<K, V> extends AbstractMapTester<K, V
 
   @MapFeature.Require(absent = SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testPutIfAbsent_unsupportedPresentDifferentValue() {
     try {
       getMap().putIfAbsent(k0(), v3());
@@ -94,6 +100,7 @@ public class ConcurrentMapPutIfAbsentTester<K, V> extends AbstractMapTester<K, V
   }
 
   @MapFeature.Require(value = SUPPORTS_PUT, absent = ALLOWS_NULL_KEYS)
+  @Test
   public void testPutIfAbsent_nullKeyUnsupported() {
     assertThrows(NullPointerException.class, () -> getMap().putIfAbsent(null, v3()));
     expectUnchanged();
@@ -102,6 +109,7 @@ public class ConcurrentMapPutIfAbsentTester<K, V> extends AbstractMapTester<K, V
   }
 
   @MapFeature.Require(value = SUPPORTS_PUT, absent = ALLOWS_NULL_VALUES)
+  @Test
   public void testPutIfAbsent_nullValueUnsupported() {
     assertThrows(NullPointerException.class, () -> getMap().putIfAbsent(k3(), null));
     expectUnchanged();
@@ -111,6 +119,7 @@ public class ConcurrentMapPutIfAbsentTester<K, V> extends AbstractMapTester<K, V
 
   @MapFeature.Require(value = SUPPORTS_PUT, absent = ALLOWS_NULL_VALUES)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testPutIfAbsent_putWithNullValueUnsupported() {
     try {
       getMap().putIfAbsent(k0(), null);

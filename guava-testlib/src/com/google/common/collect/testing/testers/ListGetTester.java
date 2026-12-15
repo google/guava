@@ -19,6 +19,7 @@ package com.google.common.collect.testing.testers;
 import static org.junit.Assert.assertThrows;
 
 import com.google.common.annotations.GwtCompatible;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code get()} operations on a list. Can't be invoked directly;
@@ -28,15 +29,18 @@ import com.google.common.annotations.GwtCompatible;
  */
 @GwtCompatible
 public class ListGetTester<E> extends AbstractListTester<E> {
+  @Test
   public void testGet_valid() {
     // This calls get() on each index and checks the result:
     expectContents(createOrderedArray());
   }
 
+  @Test
   public void testGet_negative() {
     assertThrows(IndexOutOfBoundsException.class, () -> getList().get(-1));
   }
 
+  @Test
   public void testGet_tooLarge() {
     assertThrows(IndexOutOfBoundsException.class, () -> getList().get(getNumElements()));
   }

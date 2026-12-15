@@ -39,6 +39,7 @@ import com.google.common.collect.testing.features.ListFeature;
 import java.lang.reflect.Method;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code subList()} operations on a list. Can't be invoked
@@ -48,14 +49,17 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 @GwtCompatible
 public class ListSubListTester<E> extends AbstractListTester<E> {
+  @Test
   public void testSubList_startNegative() {
     assertThrows(IndexOutOfBoundsException.class, () -> getList().subList(-1, 0));
   }
 
+  @Test
   public void testSubList_endTooLarge() {
     assertThrows(IndexOutOfBoundsException.class, () -> getList().subList(0, getNumElements() + 1));
   }
 
+  @Test
   public void testSubList_startGreaterThanEnd() {
     RuntimeException expected = assertThrows(RuntimeException.class, () -> getList().subList(1, 0));
     /*
@@ -69,10 +73,12 @@ public class ListSubListTester<E> extends AbstractListTester<E> {
   }
 
   @SuppressWarnings("EmptyList") // ImmutableList doesn't support nullable element types
+  @Test
   public void testSubList_empty() {
     assertEquals("subList(0, 0) should be empty", emptyList(), getList().subList(0, 0));
   }
 
+  @Test
   public void testSubList_entireList() {
     assertEquals(
         "subList(0, size) should be equal to the original list",
@@ -82,6 +88,7 @@ public class ListSubListTester<E> extends AbstractListTester<E> {
 
   @ListFeature.Require(SUPPORTS_REMOVE_WITH_INDEX)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testSubList_subListRemoveAffectsOriginal() {
     List<E> subList = getList().subList(0, 1);
     subList.remove(0);
@@ -91,6 +98,7 @@ public class ListSubListTester<E> extends AbstractListTester<E> {
 
   @ListFeature.Require(SUPPORTS_REMOVE_WITH_INDEX)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testSubList_subListClearAffectsOriginal() {
     List<E> subList = getList().subList(0, 1);
     subList.clear();
@@ -99,6 +107,7 @@ public class ListSubListTester<E> extends AbstractListTester<E> {
   }
 
   @ListFeature.Require(SUPPORTS_ADD_WITH_INDEX)
+  @Test
   public void testSubList_subListAddAffectsOriginal() {
     List<E> subList = getList().subList(0, 0);
     subList.add(e3());
@@ -107,6 +116,7 @@ public class ListSubListTester<E> extends AbstractListTester<E> {
 
   @ListFeature.Require(SUPPORTS_SET)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testSubList_subListSetAffectsOriginal() {
     List<E> subList = getList().subList(0, 1);
     subList.set(0, e3());
@@ -117,6 +127,7 @@ public class ListSubListTester<E> extends AbstractListTester<E> {
 
   @ListFeature.Require(SUPPORTS_SET)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testSubList_originalListSetAffectsSubList() {
     List<E> subList = getList().subList(0, 1);
     getList().set(0, e3());
@@ -129,6 +140,7 @@ public class ListSubListTester<E> extends AbstractListTester<E> {
 
   @ListFeature.Require(SUPPORTS_REMOVE_WITH_INDEX)
   @CollectionSize.Require(absent = {ZERO, ONE})
+  @Test
   public void testSubList_subListRemoveAffectsOriginalLargeList() {
     List<E> subList = getList().subList(1, 3);
     subList.remove(e2());
@@ -139,6 +151,7 @@ public class ListSubListTester<E> extends AbstractListTester<E> {
 
   @ListFeature.Require(SUPPORTS_ADD_WITH_INDEX)
   @CollectionSize.Require(absent = {ZERO, ONE})
+  @Test
   public void testSubList_subListAddAtIndexAffectsOriginalLargeList() {
     List<E> subList = getList().subList(2, 3);
     subList.add(0, e3());
@@ -147,6 +160,7 @@ public class ListSubListTester<E> extends AbstractListTester<E> {
 
   @ListFeature.Require(SUPPORTS_SET)
   @CollectionSize.Require(absent = {ZERO, ONE})
+  @Test
   public void testSubList_subListSetAffectsOriginalLargeList() {
     List<E> subList = getList().subList(1, 2);
     subList.set(0, e3());
@@ -157,6 +171,7 @@ public class ListSubListTester<E> extends AbstractListTester<E> {
 
   @ListFeature.Require(SUPPORTS_SET)
   @CollectionSize.Require(absent = {ZERO, ONE})
+  @Test
   public void testSubList_originalListSetAffectsSubListLargeList() {
     List<E> subList = getList().subList(1, 3);
     getList().set(1, e3());
@@ -168,12 +183,14 @@ public class ListSubListTester<E> extends AbstractListTester<E> {
   }
 
   @SuppressWarnings("EmptyList") // ImmutableList doesn't support nullable element types
+  @Test
   public void testSubList_ofSubListEmpty() {
     List<E> subList = getList().subList(0, 0).subList(0, 0);
     assertEquals("subList(0, 0).subList(0, 0) should be an empty list", emptyList(), subList);
   }
 
   @CollectionSize.Require(absent = {ZERO, ONE})
+  @Test
   public void testSubList_ofSubListNonEmpty() {
     List<E> subList = getList().subList(0, 2).subList(1, 2);
     assertEquals(
@@ -184,6 +201,7 @@ public class ListSubListTester<E> extends AbstractListTester<E> {
   }
 
   @CollectionSize.Require(absent = {ZERO})
+  @Test
   public void testSubList_size() {
     List<E> list = getList();
     int size = getNumElements();
@@ -195,6 +213,7 @@ public class ListSubListTester<E> extends AbstractListTester<E> {
   }
 
   @CollectionSize.Require(absent = {ZERO})
+  @Test
   public void testSubList_isEmpty() {
     List<E> list = getList();
     int size = getNumElements();
@@ -210,6 +229,7 @@ public class ListSubListTester<E> extends AbstractListTester<E> {
   }
 
   @CollectionSize.Require(absent = {ZERO, ONE})
+  @Test
   public void testSubList_get() {
     List<E> list = getList();
     int size = getNumElements();
@@ -230,6 +250,7 @@ public class ListSubListTester<E> extends AbstractListTester<E> {
   }
 
   @CollectionSize.Require(absent = {ZERO, ONE})
+  @Test
   public void testSubList_contains() {
     List<E> list = getList();
     int size = getNumElements();
@@ -248,6 +269,7 @@ public class ListSubListTester<E> extends AbstractListTester<E> {
   }
 
   @CollectionSize.Require(absent = {ZERO, ONE})
+  @Test
   public void testSubList_indexOf() {
     List<E> list = getList();
     int size = getNumElements();
@@ -266,6 +288,7 @@ public class ListSubListTester<E> extends AbstractListTester<E> {
   }
 
   @CollectionSize.Require(absent = {ZERO, ONE})
+  @Test
   public void testSubList_lastIndexOf() {
     List<E> list = getList();
     int size = list.size();
@@ -284,17 +307,20 @@ public class ListSubListTester<E> extends AbstractListTester<E> {
   }
 
   @CollectionFeature.Require(SERIALIZABLE_INCLUDING_VIEWS)
+  @Test
   public void testReserializeWholeSubList() {
     reserializeAndAssert(getList().subList(0, getNumElements()));
   }
 
   @CollectionFeature.Require(SERIALIZABLE_INCLUDING_VIEWS)
+  @Test
   public void testReserializeEmptySubList() {
     reserializeAndAssert(getList().subList(0, 0));
   }
 
   @CollectionFeature.Require(SERIALIZABLE_INCLUDING_VIEWS)
   @CollectionSize.Require(absent = {ZERO, ONE})
+  @Test
   public void testReserializeSubList() {
     reserializeAndAssert(getList().subList(0, 2));
   }

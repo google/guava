@@ -25,6 +25,7 @@ import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
 import java.util.Collection;
 import java.util.Set;
+import org.junit.Test;
 
 /**
  * Tests {@link Set#equals}.
@@ -33,6 +34,7 @@ import java.util.Set;
  */
 @GwtCompatible
 public class SetEqualsTester<E> extends AbstractSetTester<E> {
+  @Test
   public void testEquals_otherSetWithSameElements() {
     assertTrue(
         "A Set should equal any other Set containing the same elements.",
@@ -40,6 +42,7 @@ public class SetEqualsTester<E> extends AbstractSetTester<E> {
   }
 
   @CollectionSize.Require(absent = CollectionSize.ZERO)
+  @Test
   public void testEquals_otherSetWithDifferentElements() {
     Collection<E> elements = getSampleElements(getNumElements() - 1);
     elements.add(getSubjectGenerator().samples().e3());
@@ -51,6 +54,7 @@ public class SetEqualsTester<E> extends AbstractSetTester<E> {
 
   @CollectionSize.Require(absent = CollectionSize.ZERO)
   @CollectionFeature.Require(ALLOWS_NULL_VALUES)
+  @Test
   public void testEquals_containingNull() {
     Collection<E> elements = getSampleElements(getNumElements() - 1);
     elements.add(null);
@@ -63,6 +67,7 @@ public class SetEqualsTester<E> extends AbstractSetTester<E> {
   }
 
   @CollectionSize.Require(absent = CollectionSize.ZERO)
+  @Test
   public void testEquals_otherContainsNull() {
     Collection<E> elements = getSampleElements(getNumElements() - 1);
     elements.add(null);
@@ -74,6 +79,7 @@ public class SetEqualsTester<E> extends AbstractSetTester<E> {
   }
 
   @CollectionSize.Require(absent = CollectionSize.ZERO)
+  @Test
   public void testEquals_smallerSet() {
     Collection<E> fewerElements = getSampleElements(getNumElements() - 1);
     assertFalse(
@@ -81,6 +87,7 @@ public class SetEqualsTester<E> extends AbstractSetTester<E> {
         getSet().equals(MinimalSet.from(fewerElements)));
   }
 
+  @Test
   public void testEquals_largerSet() {
     Collection<E> moreElements = getSampleElements(getNumElements() + 1);
     assertFalse(
@@ -88,6 +95,7 @@ public class SetEqualsTester<E> extends AbstractSetTester<E> {
         getSet().equals(MinimalSet.from(moreElements)));
   }
 
+  @Test
   public void testEquals_list() {
     assertFalse("A List should never equal a Set.", getSet().equals(copyToList(getSet())));
   }

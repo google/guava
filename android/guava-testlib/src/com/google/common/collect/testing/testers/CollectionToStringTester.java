@@ -28,6 +28,7 @@ import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.testing.AbstractCollectionTester;
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code toString()} operations on a collection. Can't be invoked
@@ -37,18 +38,21 @@ import com.google.common.collect.testing.features.CollectionSize;
  */
 @GwtCompatible
 public class CollectionToStringTester<E> extends AbstractCollectionTester<E> {
+  @Test
   public void testToString_minimal() {
     assertNotNull("toString() should not return null", collection.toString());
   }
 
   @CollectionSize.Require(ZERO)
   @CollectionFeature.Require(absent = NON_STANDARD_TOSTRING)
+  @Test
   public void testToString_size0() {
     assertEquals("emptyCollection.toString should return []", "[]", collection.toString());
   }
 
   @CollectionSize.Require(ONE)
   @CollectionFeature.Require(absent = NON_STANDARD_TOSTRING)
+  @Test
   public void testToString_size1() {
     assertEquals(
         "size1Collection.toString should return [{element}]",
@@ -58,6 +62,7 @@ public class CollectionToStringTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(value = KNOWN_ORDER, absent = NON_STANDARD_TOSTRING)
+  @Test
   public void testToString_sizeSeveral() {
     String expected = copyToList(getOrderedElements()).toString();
     assertEquals("collection.toString() incorrect", expected, collection.toString());
@@ -65,6 +70,7 @@ public class CollectionToStringTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionSize.Require(absent = ZERO)
   @CollectionFeature.Require(ALLOWS_NULL_VALUES)
+  @Test
   public void testToString_null() {
     initCollectionWithNullElement();
     testToString_minimal();

@@ -27,6 +27,7 @@ import com.google.common.collect.testing.WrongType;
 import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.collect.testing.features.MapFeature;
 import java.util.Map;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@link Map#getOrDefault}. Can't be invoked directly; please see
@@ -37,6 +38,7 @@ import java.util.Map;
 @GwtCompatible
 public class MapGetOrDefaultTester<K, V> extends AbstractMapTester<K, V> {
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testGetOrDefault_present() {
     assertEquals(
         "getOrDefault(present, def) should return the associated value",
@@ -45,6 +47,7 @@ public class MapGetOrDefaultTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testGetOrDefault_presentNullDefault() {
     assertEquals(
         "getOrDefault(present, null) should return the associated value",
@@ -52,6 +55,7 @@ public class MapGetOrDefaultTester<K, V> extends AbstractMapTester<K, V> {
         getMap().getOrDefault(k0(), null));
   }
 
+  @Test
   public void testGetOrDefault_absent() {
     assertEquals(
         "getOrDefault(absent, def) should return the default value",
@@ -59,11 +63,13 @@ public class MapGetOrDefaultTester<K, V> extends AbstractMapTester<K, V> {
         getMap().getOrDefault(k3(), v3()));
   }
 
+  @Test
   public void testGetOrDefault_absentNullDefault() {
     assertNull("getOrDefault(absent, null) should return null", getMap().getOrDefault(k3(), null));
   }
 
   @MapFeature.Require(ALLOWS_NULL_KEY_QUERIES)
+  @Test
   public void testGetOrDefault_absentNull() {
     assertEquals(
         "getOrDefault(null, def) should return the default value",
@@ -72,6 +78,7 @@ public class MapGetOrDefaultTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @MapFeature.Require(absent = ALLOWS_NULL_KEY_QUERIES)
+  @Test
   public void testGetOrDefault_nullAbsentAndUnsupported() {
     try {
       assertEquals(
@@ -84,6 +91,7 @@ public class MapGetOrDefaultTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(ALLOWS_NULL_KEYS)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testGetOrDefault_nonNullWhenNullContained() {
     initMapWithNullKey();
     assertEquals(
@@ -94,6 +102,7 @@ public class MapGetOrDefaultTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(ALLOWS_NULL_KEYS)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testGetOrDefault_presentNull() {
     initMapWithNullKey();
     assertEquals(
@@ -104,6 +113,7 @@ public class MapGetOrDefaultTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(ALLOWS_NULL_VALUES)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testGetOrDefault_presentMappedToNull() {
     initMapWithNullValue();
     assertNull(
@@ -111,6 +121,7 @@ public class MapGetOrDefaultTester<K, V> extends AbstractMapTester<K, V> {
         getMap().getOrDefault(getKeyForNullValue(), v3()));
   }
 
+  @Test
   public void testGet_wrongType() {
     try {
       assertEquals(

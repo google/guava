@@ -30,6 +30,7 @@ import com.google.common.collect.testing.features.ListFeature;
 import java.util.ConcurrentModificationException;
 import java.util.Iterator;
 import java.util.List;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code remove(int)} operations on a list. Can't be invoked
@@ -41,18 +42,21 @@ import java.util.List;
 public class ListRemoveAtIndexTester<E> extends AbstractListTester<E> {
   @ListFeature.Require(absent = SUPPORTS_REMOVE_WITH_INDEX)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRemoveAtIndex_unsupported() {
     assertThrows(UnsupportedOperationException.class, () -> getList().remove(0));
     expectUnchanged();
   }
 
   @ListFeature.Require(SUPPORTS_REMOVE_WITH_INDEX)
+  @Test
   public void testRemoveAtIndex_negative() {
     assertThrows(IndexOutOfBoundsException.class, () -> getList().remove(-1));
     expectUnchanged();
   }
 
   @ListFeature.Require(SUPPORTS_REMOVE_WITH_INDEX)
+  @Test
   public void testRemoveAtIndex_tooLarge() {
     assertThrows(IndexOutOfBoundsException.class, () -> getList().remove(getNumElements()));
     expectUnchanged();
@@ -60,12 +64,14 @@ public class ListRemoveAtIndexTester<E> extends AbstractListTester<E> {
 
   @ListFeature.Require(SUPPORTS_REMOVE_WITH_INDEX)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRemoveAtIndex_first() {
     runRemoveTest(0);
   }
 
   @ListFeature.Require(SUPPORTS_REMOVE_WITH_INDEX)
   @CollectionSize.Require(absent = {ZERO, ONE})
+  @Test
   public void testRemoveAtIndex_middle() {
     runRemoveTest(getNumElements() / 2);
   }
@@ -73,6 +79,7 @@ public class ListRemoveAtIndexTester<E> extends AbstractListTester<E> {
   @CollectionFeature.Require(FAILS_FAST_ON_CONCURRENT_MODIFICATION)
   @ListFeature.Require(SUPPORTS_REMOVE_WITH_INDEX)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRemoveAtIndexConcurrentWithIteration() {
     Iterator<E> iterator = collection.iterator();
     getList().remove(getNumElements() / 2);
@@ -81,6 +88,7 @@ public class ListRemoveAtIndexTester<E> extends AbstractListTester<E> {
 
   @ListFeature.Require(SUPPORTS_REMOVE_WITH_INDEX)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRemoveAtIndex_last() {
     runRemoveTest(getNumElements() - 1);
   }

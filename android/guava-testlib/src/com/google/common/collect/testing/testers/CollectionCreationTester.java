@@ -28,6 +28,7 @@ import com.google.common.collect.testing.AbstractCollectionTester;
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
 import java.lang.reflect.Method;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests creation (typically through a constructor or static factory
@@ -40,6 +41,7 @@ import java.lang.reflect.Method;
 public class CollectionCreationTester<E> extends AbstractCollectionTester<E> {
   @CollectionFeature.Require(ALLOWS_NULL_VALUES)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testCreateWithNull_supported() {
     E[] array = createArrayWithNullElement();
     collection = getSubjectGenerator().create(array);
@@ -48,6 +50,7 @@ public class CollectionCreationTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(absent = ALLOWS_NULL_VALUES)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testCreateWithNull_unsupported() {
     E[] array = createArrayWithNullElement();
 

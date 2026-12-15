@@ -41,6 +41,7 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiFunction;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code replaceAll()} operations on a map. Can't be invoked
@@ -59,6 +60,7 @@ public class MapReplaceAllTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testReplaceAllRotate() {
     getMap()
         .replaceAll((K k, V v) -> {
@@ -75,6 +77,7 @@ public class MapReplaceAllTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(SUPPORTS_PUT)
   @CollectionFeature.Require(KNOWN_ORDER)
+  @Test
   public void testReplaceAllPreservesOrder() {
     getMap()
         .replaceAll((K k, V v) -> {
@@ -91,12 +94,14 @@ public class MapReplaceAllTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(SUPPORTS_PUT)
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testReplaceAllThrowsMidwayThroughNewValue() {
     doTestReplaceAllThrowsMidwayThrough((k, v) -> v3());
   }
 
   @MapFeature.Require(SUPPORTS_PUT)
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testReplaceAllThrowsMidwayThroughExistingValue() {
     doTestReplaceAllThrowsMidwayThrough((k, v) -> {
       int index = keys().asList().indexOf(k);
@@ -166,6 +171,7 @@ public class MapReplaceAllTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(absent = SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testReplaceAll_unsupported() {
     assertThrows(
         UnsupportedOperationException.class,
@@ -180,6 +186,7 @@ public class MapReplaceAllTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(absent = SUPPORTS_PUT)
   @CollectionSize.Require(ZERO)
+  @Test
   public void testReplaceAll_unsupportedByEmptyCollection() {
     try {
       getMap()
@@ -193,6 +200,7 @@ public class MapReplaceAllTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @MapFeature.Require(absent = SUPPORTS_PUT)
+  @Test
   public void testReplaceAll_unsupportedNoOpFunction() {
     try {
       getMap().replaceAll((K k, V v) -> v);

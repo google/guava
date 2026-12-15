@@ -42,6 +42,8 @@ import java.util.Map;
 import java.util.Map.Entry;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.Before;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code putAll} operations on a map. Can't be invoked directly;
@@ -58,6 +60,7 @@ public class MapPutAllTester<K extends @Nullable Object, V extends @Nullable Obj
   private List<Entry<K, V>> containsNullValue;
 
   @Override
+  @Before
   public void setUp() throws Exception {
     super.setUp();
     containsNullKey = singletonList(entry(null, v3()));
@@ -65,12 +68,14 @@ public class MapPutAllTester<K extends @Nullable Object, V extends @Nullable Obj
   }
 
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testPutAll_supportedNothing() {
     getMap().putAll(emptyMap());
     expectUnchanged();
   }
 
   @MapFeature.Require(absent = SUPPORTS_PUT)
+  @Test
   public void testPutAll_unsupportedNothing() {
     try {
       getMap().putAll(emptyMap());
@@ -80,12 +85,14 @@ public class MapPutAllTester<K extends @Nullable Object, V extends @Nullable Obj
   }
 
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testPutAll_supportedNonePresent() {
     putAll(createDisjointCollection());
     expectAdded(e3(), e4());
   }
 
   @MapFeature.Require(absent = SUPPORTS_PUT)
+  @Test
   public void testPutAll_unsupportedNonePresent() {
     assertThrows(UnsupportedOperationException.class, () -> putAll(createDisjointCollection()));
     expectUnchanged();
@@ -94,6 +101,7 @@ public class MapPutAllTester<K extends @Nullable Object, V extends @Nullable Obj
 
   @MapFeature.Require(SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testPutAll_supportedSomePresent() {
     putAll(MinimalCollection.of(e3(), e0()));
     expectAdded(e3());
@@ -101,6 +109,7 @@ public class MapPutAllTester<K extends @Nullable Object, V extends @Nullable Obj
 
   @MapFeature.Require({FAILS_FAST_ON_CONCURRENT_MODIFICATION, SUPPORTS_PUT})
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testPutAllSomePresentConcurrentWithEntrySetIteration() {
     Iterator<Entry<K, V>> iterator = getMap().entrySet().iterator();
     putAll(MinimalCollection.of(e3(), e0()));
@@ -109,6 +118,7 @@ public class MapPutAllTester<K extends @Nullable Object, V extends @Nullable Obj
 
   @MapFeature.Require(absent = SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testPutAll_unsupportedSomePresent() {
     assertThrows(
         UnsupportedOperationException.class, () -> putAll(MinimalCollection.of(e3(), e0())));
@@ -117,6 +127,7 @@ public class MapPutAllTester<K extends @Nullable Object, V extends @Nullable Obj
 
   @MapFeature.Require(absent = SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testPutAll_unsupportedAllPresent() {
     try {
       putAll(MinimalCollection.of(e0()));
@@ -126,12 +137,14 @@ public class MapPutAllTester<K extends @Nullable Object, V extends @Nullable Obj
   }
 
   @MapFeature.Require({SUPPORTS_PUT, ALLOWS_NULL_KEYS})
+  @Test
   public void testPutAll_nullKeySupported() {
     putAll(containsNullKey);
     expectAdded(containsNullKey.get(0));
   }
 
   @MapFeature.Require(value = SUPPORTS_PUT, absent = ALLOWS_NULL_KEYS)
+  @Test
   public void testPutAll_nullKeyUnsupported() {
     assertThrows(NullPointerException.class, () -> putAll(containsNullKey));
     expectUnchanged();
@@ -140,12 +153,14 @@ public class MapPutAllTester<K extends @Nullable Object, V extends @Nullable Obj
   }
 
   @MapFeature.Require({SUPPORTS_PUT, ALLOWS_NULL_VALUES})
+  @Test
   public void testPutAll_nullValueSupported() {
     putAll(containsNullValue);
     expectAdded(containsNullValue.get(0));
   }
 
   @MapFeature.Require(value = SUPPORTS_PUT, absent = ALLOWS_NULL_VALUES)
+  @Test
   public void testPutAll_nullValueUnsupported() {
     assertThrows(NullPointerException.class, () -> putAll(containsNullValue));
     expectUnchanged();
@@ -154,6 +169,7 @@ public class MapPutAllTester<K extends @Nullable Object, V extends @Nullable Obj
   }
 
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testPutAll_nullCollectionReference() {
     assertThrows(NullPointerException.class, () -> getMap().putAll(null));
   }

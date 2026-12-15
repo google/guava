@@ -25,6 +25,7 @@ import static com.google.common.collect.testing.features.CollectionSize.ZERO;
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code poll()} operations on a queue. Can't be invoked directly;
@@ -36,6 +37,7 @@ import com.google.common.collect.testing.features.CollectionSize;
 public class QueuePollTester<E> extends AbstractQueueTester<E> {
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(ZERO)
+  @Test
   public void testPoll_empty() {
     assertNull("emptyQueue.poll() should return null", getQueue().poll());
     expectUnchanged();
@@ -43,6 +45,7 @@ public class QueuePollTester<E> extends AbstractQueueTester<E> {
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(ONE)
+  @Test
   public void testPoll_size1() {
     assertEquals("size1Queue.poll() should return first element", e0(), getQueue().poll());
     expectMissing(e0());
@@ -50,6 +53,7 @@ public class QueuePollTester<E> extends AbstractQueueTester<E> {
 
   @CollectionFeature.Require({KNOWN_ORDER, SUPPORTS_REMOVE})
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testPoll_sizeMany() {
     assertEquals("sizeManyQueue.poll() should return first element", e0(), getQueue().poll());
     expectMissing(e0());

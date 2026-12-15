@@ -36,6 +36,7 @@ import java.util.Map.Entry;
 import java.util.Set;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Testers for {@link ListMultimap#asMap}.
@@ -48,12 +49,14 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 public class ListMultimapAsMapTester<K extends @Nullable Object, V extends @Nullable Object>
     extends AbstractListMultimapTester<K, V> {
+  @Test
   public void testAsMapValuesImplementList() {
     for (Collection<V> valueCollection : multimap().asMap().values()) {
       assertTrue(valueCollection instanceof List);
     }
   }
 
+  @Test
   public void testAsMapGetImplementsList() {
     for (K key : multimap().keySet()) {
       assertTrue(multimap().asMap().get(key) instanceof List);
@@ -61,6 +64,7 @@ public class ListMultimapAsMapTester<K extends @Nullable Object, V extends @Null
   }
 
   @MapFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testAsMapRemoveImplementsList() {
     List<K> keys = new ArrayList<>(multimap().keySet());
     for (K key : keys) {
@@ -70,6 +74,7 @@ public class ListMultimapAsMapTester<K extends @Nullable Object, V extends @Null
   }
 
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testEquals() {
     resetContainer(mapEntry(k0(), v0()), mapEntry(k1(), v0()), mapEntry(k0(), v3()));
     Map<K, Collection<V>> expected = new HashMap<>();
@@ -79,6 +84,7 @@ public class ListMultimapAsMapTester<K extends @Nullable Object, V extends @Null
   }
 
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testEntrySetEquals() {
     resetContainer(mapEntry(k0(), v0()), mapEntry(k1(), v0()), mapEntry(k0(), v3()));
     Set<Entry<K, Collection<V>>> expected = new HashSet<>();
@@ -95,6 +101,7 @@ public class ListMultimapAsMapTester<K extends @Nullable Object, V extends @Null
    * to a collection of other lists.
    */
   @SuppressWarnings("CollectionUndefinedEquality")
+  @Test
   public void testValuesRemove() {
     resetContainer(mapEntry(k0(), v0()), mapEntry(k1(), v0()), mapEntry(k0(), v3()));
     assertTrue(multimap().asMap().values().remove(singletonList(v0())));

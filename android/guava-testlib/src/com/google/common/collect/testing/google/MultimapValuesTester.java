@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map.Entry;
+import org.junit.Test;
 
 /**
  * Tester for {@code Multimap.values}.
@@ -36,6 +37,7 @@ import java.util.Map.Entry;
  */
 @GwtCompatible
 public class MultimapValuesTester<K, V> extends AbstractMultimapTester<K, V, Multimap<K, V>> {
+  @Test
   public void testValues() {
     List<V> expected = new ArrayList<>();
     for (Entry<K, V> entry : getSampleElements()) {
@@ -45,6 +47,7 @@ public class MultimapValuesTester<K, V> extends AbstractMultimapTester<K, V, Mul
   }
 
   @CollectionFeature.Require(KNOWN_ORDER)
+  @Test
   public void testValuesInOrder() {
     List<V> expected = new ArrayList<>();
     for (Entry<K, V> entry : getOrderedElements()) {
@@ -55,6 +58,7 @@ public class MultimapValuesTester<K, V> extends AbstractMultimapTester<K, V, Mul
 
   @CollectionFeature.Require(SUPPORTS_ITERATOR_REMOVE)
   @CollectionSize.Require(ONE)
+  @Test
   public void testValuesIteratorRemove() {
     Iterator<V> valuesItr = multimap().values().iterator();
     valuesItr.next();

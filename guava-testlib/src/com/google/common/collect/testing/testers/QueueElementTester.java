@@ -26,6 +26,7 @@ import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
 import java.util.NoSuchElementException;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code element()} operations on a queue. Can't be invoked
@@ -36,12 +37,14 @@ import java.util.NoSuchElementException;
 @GwtCompatible
 public class QueueElementTester<E> extends AbstractQueueTester<E> {
   @CollectionSize.Require(ZERO)
+  @Test
   public void testElement_empty() {
     assertThrows(NoSuchElementException.class, () -> getQueue().element());
     expectUnchanged();
   }
 
   @CollectionSize.Require(ONE)
+  @Test
   public void testElement_size1() {
     assertEquals("size1Queue.element() should return first element", e0(), getQueue().element());
     expectUnchanged();
@@ -49,6 +52,7 @@ public class QueueElementTester<E> extends AbstractQueueTester<E> {
 
   @CollectionFeature.Require(KNOWN_ORDER)
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testElement_sizeMany() {
     assertEquals("sizeManyQueue.element() should return first element", e0(), getQueue().element());
     expectUnchanged();

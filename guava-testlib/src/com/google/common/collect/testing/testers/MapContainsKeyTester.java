@@ -26,6 +26,7 @@ import com.google.common.collect.testing.AbstractMapTester;
 import com.google.common.collect.testing.WrongType;
 import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.collect.testing.features.MapFeature;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code containsKey()} operations on a map. Can't be invoked
@@ -36,26 +37,31 @@ import com.google.common.collect.testing.features.MapFeature;
 @GwtCompatible
 public class MapContainsKeyTester<K, V> extends AbstractMapTester<K, V> {
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testContains_yes() {
     assertTrue("containsKey(present) should return true", getMap().containsKey(k0()));
   }
 
+  @Test
   public void testContains_no() {
     assertFalse("containsKey(notPresent) should return false", getMap().containsKey(k3()));
   }
 
   @MapFeature.Require(ALLOWS_NULL_KEY_QUERIES)
+  @Test
   public void testContains_nullNotContainedButAllowed() {
     assertFalse("containsKey(null) should return false", getMap().containsKey(null));
   }
 
   @MapFeature.Require(absent = ALLOWS_NULL_KEY_QUERIES)
+  @Test
   public void testContains_nullNotContainedAndUnsupported() {
     expectNullKeyMissingWhenNullKeysUnsupported("containsKey(null) should return false or throw");
   }
 
   @MapFeature.Require(ALLOWS_NULL_KEYS)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testContains_nonNullWhenNullContained() {
     initMapWithNullKey();
     assertFalse("containsKey(notPresent) should return false", getMap().containsKey(k3()));
@@ -63,6 +69,7 @@ public class MapContainsKeyTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(ALLOWS_NULL_KEYS)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testContains_nullContained() {
     initMapWithNullKey();
     assertTrue("containsKey(null) should return true", getMap().containsKey(null));
@@ -70,6 +77,7 @@ public class MapContainsKeyTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(ALLOWS_NULL_VALUES)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testContains_keyWithNullValueContained() {
     initMapWithNullValue();
     assertTrue(
@@ -77,6 +85,7 @@ public class MapContainsKeyTester<K, V> extends AbstractMapTester<K, V> {
         getMap().containsKey(getKeyForNullValue()));
   }
 
+  @Test
   public void testContains_wrongType() {
     try {
       // noinspection SuspiciousMethodCalls

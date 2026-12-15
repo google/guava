@@ -26,12 +26,14 @@ import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.collect.testing.features.MapFeature;
 import java.util.Map.Entry;
+import org.junit.Test;
 
 /** Tester for {@code BiMap.entrySet} and methods on the entries in the set. */
 @GwtCompatible
 public class BiMapEntrySetTester<K, V> extends AbstractBiMapTester<K, V> {
   @MapFeature.Require(SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testSetValue_valueAbsent() {
     for (Entry<K, V> entry : getMap().entrySet()) {
       if (entry.getKey().equals(k0())) {
@@ -43,6 +45,7 @@ public class BiMapEntrySetTester<K, V> extends AbstractBiMapTester<K, V> {
 
   @MapFeature.Require(SUPPORTS_PUT)
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testSetValue_valuePresent() {
     for (Entry<K, V> entry : getMap().entrySet()) {
       if (entry.getKey().equals(k0())) {
@@ -54,6 +57,7 @@ public class BiMapEntrySetTester<K, V> extends AbstractBiMapTester<K, V> {
 
   @MapFeature.Require(value = SUPPORTS_PUT, absent = ALLOWS_NULL_VALUES)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testSetValueNullUnsupported() {
     for (Entry<K, V> entry : getMap().entrySet()) {
       assertThrows(NullPointerException.class, () -> entry.setValue(null));
@@ -63,6 +67,7 @@ public class BiMapEntrySetTester<K, V> extends AbstractBiMapTester<K, V> {
 
   @MapFeature.Require({SUPPORTS_PUT, ALLOWS_NULL_VALUES})
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testSetValueNullSupported() {
     for (Entry<K, V> entry : getMap().entrySet()) {
       if (entry.getKey().equals(k0())) {

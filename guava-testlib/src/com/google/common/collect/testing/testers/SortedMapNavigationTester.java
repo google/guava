@@ -34,6 +34,8 @@ import java.util.List;
 import java.util.Map.Entry;
 import java.util.NoSuchElementException;
 import java.util.SortedMap;
+import org.junit.Before;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests operations on a SortedMap. Can't be invoked directly; please see
@@ -53,6 +55,7 @@ public class SortedMapNavigationTester<K, V> extends AbstractMapTester<K, V> {
   private Entry<K, V> c;
 
   @Override
+  @Before
   public void setUp() throws Exception {
     super.setUp();
     navigableMap = (SortedMap<K, V>) getMap();
@@ -72,45 +75,54 @@ public class SortedMapNavigationTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @CollectionSize.Require(ZERO)
+  @Test
   public void testEmptyMapFirst() {
     assertThrows(NoSuchElementException.class, () -> navigableMap.firstKey());
   }
 
   @CollectionSize.Require(ZERO)
+  @Test
   public void testEmptyMapLast() {
     assertThrows(NoSuchElementException.class, () -> assertNull(navigableMap.lastKey()));
   }
 
   @CollectionSize.Require(ONE)
+  @Test
   public void testSingletonMapFirst() {
     assertEquals(a.getKey(), navigableMap.firstKey());
   }
 
   @CollectionSize.Require(ONE)
+  @Test
   public void testSingletonMapLast() {
     assertEquals(a.getKey(), navigableMap.lastKey());
   }
 
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testFirst() {
     assertEquals(a.getKey(), navigableMap.firstKey());
   }
 
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testLast() {
     assertEquals(c.getKey(), navigableMap.lastKey());
   }
 
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testHeadMapExclusive() {
     assertFalse(navigableMap.headMap(a.getKey()).containsKey(a.getKey()));
   }
 
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testTailMapInclusive() {
     assertTrue(navigableMap.tailMap(a.getKey()).containsKey(a.getKey()));
   }
 
+  @Test
   public void testHeadMap() {
     List<Entry<K, V>> entries =
         copyToList(
@@ -123,6 +135,7 @@ public class SortedMapNavigationTester<K, V> extends AbstractMapTester<K, V> {
     }
   }
 
+  @Test
   public void testTailMap() {
     List<Entry<K, V>> entries =
         copyToList(
@@ -136,6 +149,7 @@ public class SortedMapNavigationTester<K, V> extends AbstractMapTester<K, V> {
     }
   }
 
+  @Test
   public void testSubMap() {
     List<Entry<K, V>> entries =
         copyToList(
@@ -152,11 +166,13 @@ public class SortedMapNavigationTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testSubMapIllegal() {
     assertThrows(IllegalArgumentException.class, () -> navigableMap.subMap(c.getKey(), a.getKey()));
   }
 
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testOrderedByComparator() {
     Comparator<? super K> comparator = navigableMap.comparator();
     if (comparator == null) {

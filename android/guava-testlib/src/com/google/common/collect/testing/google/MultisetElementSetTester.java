@@ -33,6 +33,7 @@ import com.google.common.collect.testing.features.CollectionSize;
 import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Set;
+import org.junit.Test;
 
 /**
  * Tests for {@code Multiset.elementSet()} not covered by the derived {@code SetTestSuiteBuilder}.
@@ -42,6 +43,7 @@ import java.util.Set;
 @GwtCompatible
 public class MultisetElementSetTester<E> extends AbstractMultisetTester<E> {
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testElementSetReflectsAddAbsent() {
     Set<E> elementSet = getMultiset().elementSet();
     assertFalse(elementSet.contains(e3()));
@@ -51,6 +53,7 @@ public class MultisetElementSetTester<E> extends AbstractMultisetTester<E> {
 
   @CollectionSize.Require(absent = ZERO)
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testElementSetReflectsRemove() {
     Set<E> elementSet = getMultiset().elementSet();
     assertTrue(elementSet.contains(e0()));
@@ -60,6 +63,7 @@ public class MultisetElementSetTester<E> extends AbstractMultisetTester<E> {
 
   @CollectionSize.Require(absent = ZERO)
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testElementSetRemovePropagatesToMultiset() {
     Set<E> elementSet = getMultiset().elementSet();
     int size = getNumElements();
@@ -71,6 +75,7 @@ public class MultisetElementSetTester<E> extends AbstractMultisetTester<E> {
 
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testElementSetRemoveDuplicatePropagatesToMultiset() {
     initThreeCopies();
     int size = getNumElements();
@@ -82,6 +87,7 @@ public class MultisetElementSetTester<E> extends AbstractMultisetTester<E> {
   }
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testElementSetRemoveAbsent() {
     Set<E> elementSet = getMultiset().elementSet();
     assertFalse(elementSet.remove(e3()));
@@ -89,6 +95,7 @@ public class MultisetElementSetTester<E> extends AbstractMultisetTester<E> {
   }
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testElementSetClear() {
     getMultiset().elementSet().clear();
     assertEmpty(getMultiset());

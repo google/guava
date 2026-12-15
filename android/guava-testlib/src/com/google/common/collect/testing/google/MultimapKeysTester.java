@@ -32,6 +32,7 @@ import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.collect.testing.features.MapFeature;
 import java.util.Iterator;
+import org.junit.Test;
 
 /**
  * Tester for {@code Multimap.entries}.
@@ -41,6 +42,7 @@ import java.util.Iterator;
 @GwtCompatible
 public class MultimapKeysTester<K, V> extends AbstractMultimapTester<K, V, Multimap<K, V>> {
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testKeys() {
     resetContainer(mapEntry(k0(), v0()), mapEntry(k0(), v1()), mapEntry(k1(), v0()));
     Multiset<K> keys = multimap().keys();
@@ -53,12 +55,14 @@ public class MultimapKeysTester<K, V> extends AbstractMultimapTester<K, V, Multi
   }
 
   @MapFeature.Require(ALLOWS_NULL_KEY_QUERIES)
+  @Test
   public void testKeysCountAbsentNullKey() {
     assertEquals(0, multimap().keys().count(null));
   }
 
   @CollectionSize.Require(SEVERAL)
   @MapFeature.Require(ALLOWS_NULL_KEYS)
+  @Test
   public void testKeysWithNullKey() {
     resetContainer(mapEntry(null, v0()), mapEntry(null, v1()), mapEntry(k1(), v0()));
     Multiset<K> keys = multimap().keys();
@@ -70,11 +74,13 @@ public class MultimapKeysTester<K, V> extends AbstractMultimapTester<K, V, Multi
         keys.entrySet(), Multisets.immutableEntry((K) null, 2), Multisets.immutableEntry(k1(), 1));
   }
 
+  @Test
   public void testKeysElementSet() {
     assertEquals(multimap().keySet(), multimap().keys().elementSet());
   }
 
   @MapFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testKeysRemove() {
     int original = multimap().keys().remove(k0(), 1);
     assertEquals(max(original - 1, 0), multimap().get(k0()).size());
@@ -82,6 +88,7 @@ public class MultimapKeysTester<K, V> extends AbstractMultimapTester<K, V, Multi
 
   @CollectionSize.Require(ONE)
   @CollectionFeature.Require(SUPPORTS_ITERATOR_REMOVE)
+  @Test
   public void testKeysEntrySetIteratorRemove() {
     Multiset<K> keys = multimap().keys();
     Iterator<Multiset.Entry<K>> itr = keys.entrySet().iterator();
@@ -92,6 +99,7 @@ public class MultimapKeysTester<K, V> extends AbstractMultimapTester<K, V, Multi
 
   @CollectionSize.Require(SEVERAL)
   @MapFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testKeysEntrySetRemove() {
     resetContainer(mapEntry(k0(), v0()), mapEntry(k0(), v1()), mapEntry(k1(), v0()));
     assertTrue(multimap().keys().entrySet().remove(Multisets.immutableEntry(k0(), 2)));

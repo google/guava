@@ -27,6 +27,7 @@ import com.google.common.collect.testing.AbstractMapTester;
 import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.collect.testing.features.MapFeature;
 import java.util.Map;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@link Map#replace(Object, Object, Object)}. Can't be invoked
@@ -39,6 +40,7 @@ public class MapReplaceEntryTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testReplaceEntry_supportedPresent() {
     try {
       assertTrue(getMap().replace(k0(), v0(), v3()));
@@ -50,6 +52,7 @@ public class MapReplaceEntryTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testReplaceEntry_supportedPresentUnchanged() {
     assertTrue(getMap().replace(k0(), v0(), v0()));
     expectUnchanged();
@@ -57,12 +60,14 @@ public class MapReplaceEntryTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testReplaceEntry_supportedWrongValue() {
     assertFalse(getMap().replace(k0(), v3(), v4()));
     expectUnchanged();
   }
 
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testReplaceEntry_supportedAbsentKey() {
     assertFalse(getMap().replace(k3(), v3(), v4()));
     expectUnchanged();
@@ -70,6 +75,7 @@ public class MapReplaceEntryTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(value = SUPPORTS_PUT, absent = ALLOWS_NULL_VALUES)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testReplaceEntry_presentNullValueUnsupported() {
     assertThrows(NullPointerException.class, () -> getMap().replace(k0(), v0(), null));
     expectUnchanged();
@@ -77,6 +83,7 @@ public class MapReplaceEntryTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(value = SUPPORTS_PUT, absent = ALLOWS_NULL_VALUE_QUERIES)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testReplaceEntry_wrongValueNullValueUnsupported() {
     try {
       assertFalse(getMap().replace(k0(), v3(), null));
@@ -87,6 +94,7 @@ public class MapReplaceEntryTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @MapFeature.Require(value = SUPPORTS_PUT, absent = ALLOWS_NULL_VALUE_QUERIES)
+  @Test
   public void testReplaceEntry_absentKeyNullValueUnsupported() {
     try {
       assertFalse(getMap().replace(k3(), v3(), null));
@@ -97,12 +105,14 @@ public class MapReplaceEntryTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @MapFeature.Require({SUPPORTS_PUT, ALLOWS_NULL_VALUE_QUERIES})
+  @Test
   public void testReplaceEntry_nullDifferentFromAbsent() {
     assertFalse(getMap().replace(k3(), null, v3()));
     expectUnchanged();
   }
 
   @MapFeature.Require(value = SUPPORTS_PUT, absent = ALLOWS_NULL_VALUE_QUERIES)
+  @Test
   public void testReplaceEntry_expectNullUnsupported() {
     try {
       assertFalse(getMap().replace(k3(), null, v3()));
@@ -114,6 +124,7 @@ public class MapReplaceEntryTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(absent = SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testReplaceEntry_unsupportedPresent() {
     assertThrows(UnsupportedOperationException.class, () -> getMap().replace(k0(), v0(), v3()));
     expectUnchanged();
@@ -121,6 +132,7 @@ public class MapReplaceEntryTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(absent = SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testReplaceEntry_unsupportedWrongValue() {
     try {
       getMap().replace(k0(), v3(), v4());
@@ -131,6 +143,7 @@ public class MapReplaceEntryTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @MapFeature.Require(absent = SUPPORTS_PUT)
+  @Test
   public void testReplaceEntry_unsupportedAbsentKey() {
     try {
       getMap().replace(k3(), v3(), v4());

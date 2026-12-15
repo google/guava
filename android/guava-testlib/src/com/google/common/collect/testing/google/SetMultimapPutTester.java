@@ -27,6 +27,7 @@ import com.google.common.collect.testing.features.MapFeature;
 import java.util.List;
 import java.util.Map.Entry;
 import java.util.Set;
+import org.junit.Test;
 
 /**
  * Tests for {@link SetMultimap#replaceValues}.
@@ -39,12 +40,14 @@ public class SetMultimapPutTester<K, V> extends AbstractMultimapTester<K, V, Set
 
   @MapFeature.Require(SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testPutDuplicateValuePreservesSize() {
     assertFalse(multimap().put(k0(), v0()));
     assertEquals(getNumElements(), multimap().size());
   }
 
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testPutDuplicateValue() {
     List<Entry<K, V>> entries = copyToList(multimap().entries());
 
@@ -64,6 +67,7 @@ public class SetMultimapPutTester<K, V> extends AbstractMultimapTester<K, V, Set
 
   @MapFeature.Require({SUPPORTS_PUT, ALLOWS_NULL_VALUES})
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testPutDuplicateValue_null() {
     initMultimapWithNullValue();
     assertFalse(multimap().put(getKeyForNullValue(), null));

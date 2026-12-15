@@ -39,6 +39,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map.Entry;
 import java.util.Set;
+import org.junit.Test;
 
 /**
  * Tests for {@link Multimap#asMap}.
@@ -47,6 +48,7 @@ import java.util.Set;
  */
 @GwtCompatible
 public class MultimapAsMapTester<K, V> extends AbstractMultimapTester<K, V, Multimap<K, V>> {
+  @Test
   public void testAsMapGet() {
     for (K key : sampleKeys()) {
       List<V> expectedValues = new ArrayList<>();
@@ -67,23 +69,27 @@ public class MultimapAsMapTester<K, V> extends AbstractMultimapTester<K, V, Mult
 
   @CollectionSize.Require(absent = ZERO)
   @MapFeature.Require(ALLOWS_NULL_KEYS)
+  @Test
   public void testAsMapGetNullKeyPresent() {
     initMultimapWithNullKey();
     assertContentsAnyOrder(multimap().asMap().get(null), getValueForNullKey());
   }
 
   @MapFeature.Require(ALLOWS_NULL_KEY_QUERIES)
+  @Test
   public void testAsMapGetNullKeyAbsent() {
     assertNull(multimap().asMap().get(null));
   }
 
   @MapFeature.Require(absent = ALLOWS_NULL_KEY_QUERIES)
+  @Test
   public void testAsMapGetNullKeyUnsupported() {
     assertThrows(NullPointerException.class, () -> multimap().asMap().get(null));
   }
 
   @CollectionSize.Require(absent = ZERO)
   @MapFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testAsMapRemove() {
     assertContentsInOrder(multimap().asMap().remove(k0()), v0());
     assertGet(k0());
@@ -92,6 +98,7 @@ public class MultimapAsMapTester<K, V> extends AbstractMultimapTester<K, V, Mult
 
   @CollectionSize.Require(SEVERAL)
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testAsMapEntrySetReflectsPutSameKey() {
     resetContainer(mapEntry(k0(), v0()), mapEntry(k0(), v3()));
 
@@ -104,6 +111,7 @@ public class MultimapAsMapTester<K, V> extends AbstractMultimapTester<K, V, Mult
 
   @CollectionSize.Require(SEVERAL)
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testAsMapEntrySetReflectsPutDifferentKey() {
     resetContainer(mapEntry(k0(), v0()), mapEntry(k0(), v3()));
 
@@ -114,6 +122,7 @@ public class MultimapAsMapTester<K, V> extends AbstractMultimapTester<K, V, Mult
 
   @CollectionSize.Require(SEVERAL)
   @MapFeature.Require({SUPPORTS_PUT, SUPPORTS_REMOVE})
+  @Test
   public void testAsMapEntrySetRemovePropagatesToMultimap() {
     resetContainer(mapEntry(k0(), v0()), mapEntry(k0(), v3()));
     Set<Entry<K, Collection<V>>> asMapEntrySet = multimap().asMap().entrySet();
@@ -126,6 +135,7 @@ public class MultimapAsMapTester<K, V> extends AbstractMultimapTester<K, V, Mult
 
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(SUPPORTS_ITERATOR_REMOVE)
+  @Test
   public void testAsMapEntrySetIteratorRemovePropagatesToMultimap() {
     resetContainer(mapEntry(k0(), v0()), mapEntry(k0(), v3()));
     Set<Entry<K, Collection<V>>> asMapEntrySet = multimap().asMap().entrySet();

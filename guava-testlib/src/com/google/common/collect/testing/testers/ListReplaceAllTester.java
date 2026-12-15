@@ -25,6 +25,7 @@ import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.collect.testing.features.ListFeature;
 import java.util.List;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@link List#replaceAll}. Can't be invoked directly; please see
@@ -35,12 +36,14 @@ import java.util.List;
 @GwtCompatible
 public class ListReplaceAllTester<E> extends AbstractListTester<E> {
   @ListFeature.Require(SUPPORTS_SET)
+  @Test
   public void testReplaceAll() {
     getList().replaceAll(e -> samples.e3());
     expectContents(nCopies(getNumElements(), samples.e3()));
   }
 
   @ListFeature.Require(SUPPORTS_SET)
+  @Test
   public void testReplaceAll_changesSome() {
     getList().replaceAll(e -> e.equals(samples.e0()) ? samples.e3() : e);
     E[] expected = createSamplesArray();
@@ -54,6 +57,7 @@ public class ListReplaceAllTester<E> extends AbstractListTester<E> {
 
   @CollectionSize.Require(absent = ZERO)
   @ListFeature.Require(absent = SUPPORTS_SET)
+  @Test
   public void testReplaceAll_unsupported() {
     assertThrows(UnsupportedOperationException.class, () -> getList().replaceAll(e -> e));
     expectUnchanged();

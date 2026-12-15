@@ -29,6 +29,7 @@ import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.collect.testing.features.MapFeature;
 import com.google.common.collect.testing.testers.TestExceptions.SomeUncheckedException;
 import java.util.Map;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@link Map#compute}. Can't be invoked directly; please see
@@ -39,6 +40,7 @@ import java.util.Map;
 @GwtCompatible
 public class MapComputeTester<K, V> extends AbstractMapTester<K, V> {
   @MapFeature.Require({SUPPORTS_PUT, SUPPORTS_REMOVE})
+  @Test
   public void testCompute_absentToPresent() {
     assertEquals(
         "Map.compute(absent, functionReturningValue) should return value",
@@ -56,6 +58,7 @@ public class MapComputeTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @MapFeature.Require({SUPPORTS_PUT, SUPPORTS_REMOVE})
+  @Test
   public void testCompute_absentToAbsent() {
     assertNull(
         "Map.compute(absent, functionReturningNull) should return null",
@@ -73,6 +76,7 @@ public class MapComputeTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require({SUPPORTS_PUT, SUPPORTS_REMOVE})
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testCompute_presentToPresent() {
     assertEquals(
         "Map.compute(present, functionReturningValue) should return new value",
@@ -91,6 +95,7 @@ public class MapComputeTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require({SUPPORTS_PUT, SUPPORTS_REMOVE})
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testCompute_presentToAbsent() {
     assertNull(
         "Map.compute(present, functionReturningNull) should return null",
@@ -109,6 +114,7 @@ public class MapComputeTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require({SUPPORTS_PUT, SUPPORTS_REMOVE, ALLOWS_NULL_VALUES})
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testCompute_presentNullToPresentNonnull() {
     initMapWithNullValue();
     V value = getValueForNullKey();
@@ -129,6 +135,7 @@ public class MapComputeTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require({SUPPORTS_PUT, SUPPORTS_REMOVE, ALLOWS_NULL_VALUES})
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testCompute_presentNullToNull() {
     // The spec is somewhat ambiguous about this case, but the actual default implementation
     // in Map will remove a present null.
@@ -149,6 +156,7 @@ public class MapComputeTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require({SUPPORTS_PUT, SUPPORTS_REMOVE, ALLOWS_NULL_KEYS})
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testCompute_nullKeyPresentToPresent() {
     initMapWithNullKey();
     assertEquals(
@@ -167,6 +175,7 @@ public class MapComputeTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require({SUPPORTS_PUT, SUPPORTS_REMOVE})
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testCompute_presentFunctionThrows() {
     assertThrows(
         SomeUncheckedException.class,
@@ -183,6 +192,7 @@ public class MapComputeTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @MapFeature.Require({SUPPORTS_PUT, SUPPORTS_REMOVE})
+  @Test
   public void testCompute_absentFunctionThrows() {
     assertThrows(
         SomeUncheckedException.class,

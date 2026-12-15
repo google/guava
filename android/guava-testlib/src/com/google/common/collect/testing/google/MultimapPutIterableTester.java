@@ -35,6 +35,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Iterator;
+import org.junit.Test;
 
 /**
  * Tests for {@link Multimap#putAll(Object, Iterable)}.
@@ -47,6 +48,7 @@ import java.util.Iterator;
 public class MultimapPutIterableTester<K, V> extends AbstractMultimapTester<K, V, Multimap<K, V>> {
   @CollectionSize.Require(absent = ZERO)
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testPutAllNonEmptyIterableOnPresentKey() {
     assertTrue(multimap().putAll(k0(), newArrayList(v3(), v4())::iterator));
     assertGet(k0(), v0(), v3(), v4());
@@ -54,18 +56,21 @@ public class MultimapPutIterableTester<K, V> extends AbstractMultimapTester<K, V
 
   @CollectionSize.Require(absent = ZERO)
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testPutAllNonEmptyCollectionOnPresentKey() {
     assertTrue(multimap().putAll(k0(), newArrayList(v3(), v4())));
     assertGet(k0(), v0(), v3(), v4());
   }
 
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testPutAllNonEmptyIterableOnAbsentKey() {
     assertTrue(multimap().putAll(k3(), newArrayList(v3(), v4())::iterator));
     assertGet(k3(), v3(), v4());
   }
 
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testPutAllNonEmptyCollectionOnAbsentKey() {
     assertTrue(multimap().putAll(k3(), newArrayList(v3(), v4())));
     assertGet(k3(), v3(), v4());
@@ -73,18 +78,21 @@ public class MultimapPutIterableTester<K, V> extends AbstractMultimapTester<K, V
 
   @CollectionSize.Require(absent = ZERO)
   @MapFeature.Require({SUPPORTS_PUT, ALLOWS_NULL_VALUES})
+  @Test
   public void testPutAllNullValueOnPresentKey_supported() {
     assertTrue(multimap().putAll(k0(), newArrayList(v3(), null)));
     assertGet(k0(), v0(), v3(), null);
   }
 
   @MapFeature.Require({SUPPORTS_PUT, ALLOWS_NULL_VALUES})
+  @Test
   public void testPutAllNullValueOnAbsentKey_supported() {
     assertTrue(multimap().putAll(k3(), newArrayList(v3(), null)));
     assertGet(k3(), v3(), null);
   }
 
   @MapFeature.Require(value = SUPPORTS_PUT, absent = ALLOWS_NULL_VALUES)
+  @Test
   public void testPutAllNullValueSingle_unsupported() {
     multimap().putAll(k1(), newArrayList((V) null));
     expectUnchanged();
@@ -93,6 +101,7 @@ public class MultimapPutIterableTester<K, V> extends AbstractMultimapTester<K, V
   // In principle, it would be nice to apply these two tests to keys with existing values, too.
 
   @MapFeature.Require(value = SUPPORTS_PUT, absent = ALLOWS_NULL_VALUES)
+  @Test
   public void testPutAllNullValueNullLast_unsupported() {
     int size = getNumElements();
 
@@ -112,6 +121,7 @@ public class MultimapPutIterableTester<K, V> extends AbstractMultimapTester<K, V
   }
 
   @MapFeature.Require(value = SUPPORTS_PUT, absent = ALLOWS_NULL_VALUES)
+  @Test
   public void testPutAllNullValueNullFirst_unsupported() {
     int size = getNumElements();
 
@@ -130,24 +140,28 @@ public class MultimapPutIterableTester<K, V> extends AbstractMultimapTester<K, V
   }
 
   @MapFeature.Require({SUPPORTS_PUT, ALLOWS_NULL_KEYS})
+  @Test
   public void testPutAllOnPresentNullKey() {
     assertTrue(multimap().putAll(null, newArrayList(v3(), v4())));
     assertGet(null, v3(), v4());
   }
 
   @MapFeature.Require(value = SUPPORTS_PUT, absent = ALLOWS_NULL_KEYS)
+  @Test
   public void testPutAllNullForbidden() {
     assertThrows(NullPointerException.class, () -> multimap().putAll(null, singletonList(v3())));
   }
 
   @SuppressWarnings("EmptyList") // ImmutableList doesn't support nullable element types
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testPutAllEmptyCollectionOnAbsentKey() {
     assertFalse(multimap().putAll(k3(), emptyList()));
     expectUnchanged();
   }
 
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testPutAllEmptyIterableOnAbsentKey() {
     assertFalse(multimap().putAll(k3(), Collections::emptyIterator));
     expectUnchanged();
@@ -156,12 +170,14 @@ public class MultimapPutIterableTester<K, V> extends AbstractMultimapTester<K, V
   @SuppressWarnings("EmptyList") // ImmutableList doesn't support nullable element types
   @CollectionSize.Require(absent = ZERO)
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testPutAllEmptyIterableOnPresentKey() {
     multimap().putAll(k0(), emptyList());
     expectUnchanged();
   }
 
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testPutAllOnlyCallsIteratorOnce() {
     Iterable<V> iterable =
         new Iterable<V>() {
@@ -179,6 +195,7 @@ public class MultimapPutIterableTester<K, V> extends AbstractMultimapTester<K, V
   }
 
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testPutAllPropagatesToGet() {
     Collection<V> getCollection = multimap().get(k0());
     int getCollectionSize = getCollection.size();

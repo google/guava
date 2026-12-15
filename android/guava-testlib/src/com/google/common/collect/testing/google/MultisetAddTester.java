@@ -23,6 +23,7 @@ import static org.junit.Assert.assertThrows;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.testing.features.CollectionFeature;
+import org.junit.Test;
 
 /**
  * Tests for {@code Multiset.add}.
@@ -32,11 +33,13 @@ import com.google.common.collect.testing.features.CollectionFeature;
 @GwtCompatible
 public class MultisetAddTester<E> extends AbstractMultisetTester<E> {
   @CollectionFeature.Require(absent = SUPPORTS_ADD)
+  @Test
   public void testAddUnsupported() {
     assertThrows(UnsupportedOperationException.class, () -> getMultiset().add(e0()));
   }
 
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testAddMeansAddOne() {
     int originalCount = getMultiset().count(e0());
     assertTrue(getMultiset().add(e0()));
@@ -44,6 +47,7 @@ public class MultisetAddTester<E> extends AbstractMultisetTester<E> {
   }
 
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testAddOccurrencesZero() {
     int originalCount = getMultiset().count(e0());
     assertEquals("old count", originalCount, getMultiset().add(e0(), 0));
@@ -51,6 +55,7 @@ public class MultisetAddTester<E> extends AbstractMultisetTester<E> {
   }
 
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testAddOccurrences() {
     int originalCount = getMultiset().count(e0());
     assertEquals("old count", originalCount, getMultiset().add(e0(), 2));
@@ -58,6 +63,7 @@ public class MultisetAddTester<E> extends AbstractMultisetTester<E> {
   }
 
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testAddSeveralTimes() {
     int originalCount = getMultiset().count(e0());
     assertEquals(originalCount, getMultiset().add(e0(), 2));
@@ -67,16 +73,19 @@ public class MultisetAddTester<E> extends AbstractMultisetTester<E> {
   }
 
   @CollectionFeature.Require(absent = SUPPORTS_ADD)
+  @Test
   public void testAddOccurrences_unsupported() {
     assertThrows(UnsupportedOperationException.class, () -> getMultiset().add(e0(), 2));
   }
 
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testAddOccurrencesNegative() {
     assertThrows(IllegalArgumentException.class, () -> getMultiset().add(e0(), -1));
   }
 
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testAddTooMany() {
     getMultiset().add(e3(), Integer.MAX_VALUE);
     assertThrows(IllegalArgumentException.class, () -> getMultiset().add(e3()));
@@ -85,24 +94,28 @@ public class MultisetAddTester<E> extends AbstractMultisetTester<E> {
   }
 
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testAddAll_emptySet() {
     assertFalse(getMultiset().addAll(emptySet()));
     expectUnchanged();
   }
 
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testAddAll_emptyMultiset() {
     assertFalse(getMultiset().addAll(getSubjectGenerator().create()));
     expectUnchanged();
   }
 
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testAddAll_nonEmptyList() {
     assertTrue(getMultiset().addAll(asList(e3(), e4(), e3())));
     expectAdded(e3(), e4(), e3());
   }
 
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testAddAll_nonEmptyMultiset() {
     assertTrue(getMultiset().addAll(getSubjectGenerator().create(e3(), e4(), e3())));
     expectAdded(e3(), e4(), e3());

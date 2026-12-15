@@ -25,6 +25,7 @@ import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.Multimap;
 import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.collect.testing.features.MapFeature;
+import org.junit.Test;
 
 /**
  * Tester for {@link Multimap#containsValue}.
@@ -35,27 +36,32 @@ import com.google.common.collect.testing.features.MapFeature;
 public class MultimapContainsValueTester<K, V>
     extends AbstractMultimapTester<K, V, Multimap<K, V>> {
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testContainsValueYes() {
     assertTrue(multimap().containsValue(v0()));
   }
 
+  @Test
   public void testContainsValueNo() {
     assertFalse(multimap().containsValue(v3()));
   }
 
   @MapFeature.Require(ALLOWS_NULL_VALUES)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testContainsNullValueYes() {
     initMultimapWithNullValue();
     assertTrue(multimap().containsValue(null));
   }
 
   @MapFeature.Require(ALLOWS_NULL_VALUE_QUERIES)
+  @Test
   public void testContainsNullValueNo() {
     assertFalse(multimap().containsValue(null));
   }
 
   @MapFeature.Require(absent = ALLOWS_NULL_VALUE_QUERIES)
+  @Test
   public void testContainsNullValueFails() {
     assertThrows(NullPointerException.class, () -> multimap().containsValue(null));
   }

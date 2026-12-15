@@ -26,6 +26,7 @@ import com.google.common.collect.testing.features.CollectionFeature;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map.Entry;
+import org.junit.Test;
 
 /**
  * Tests for {@link Multimap#forEach}.
@@ -34,6 +35,7 @@ import java.util.Map.Entry;
  */
 @GwtCompatible
 public class MultimapForEachTester<K, V> extends AbstractMultimapTester<K, V, Multimap<K, V>> {
+  @Test
   public void testForEach() {
     List<Entry<K, V>> entries = new ArrayList<>();
     multimap().forEach((k, v) -> entries.add(mapEntry(k, v)));
@@ -41,6 +43,7 @@ public class MultimapForEachTester<K, V> extends AbstractMultimapTester<K, V, Mu
   }
 
   @CollectionFeature.Require(KNOWN_ORDER)
+  @Test
   public void testForEachOrder() {
     List<Entry<K, V>> entries = new ArrayList<>();
     multimap().forEach((k, v) -> entries.add(mapEntry(k, v)));

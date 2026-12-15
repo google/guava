@@ -25,6 +25,7 @@ import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.collect.testing.features.MapFeature;
 import java.util.Iterator;
+import org.junit.Test;
 
 /**
  * Tester for {@code BiMap.remove}.
@@ -35,6 +36,7 @@ import java.util.Iterator;
 public class BiMapRemoveTester<K, V> extends AbstractBiMapTester<K, V> {
   @MapFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRemoveKeyRemovesFromInverse() {
     getMap().remove(k0());
     expectMissing(e0());
@@ -42,6 +44,7 @@ public class BiMapRemoveTester<K, V> extends AbstractBiMapTester<K, V> {
 
   @MapFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRemoveKeyFromKeySetRemovesFromInverse() {
     getMap().keySet().remove(k0());
     expectMissing(e0());
@@ -49,6 +52,7 @@ public class BiMapRemoveTester<K, V> extends AbstractBiMapTester<K, V> {
 
   @MapFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRemoveFromValuesRemovesFromInverse() {
     getMap().values().remove(v0());
     expectMissing(e0());
@@ -56,6 +60,7 @@ public class BiMapRemoveTester<K, V> extends AbstractBiMapTester<K, V> {
 
   @MapFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRemoveFromInverseRemovesFromForward() {
     getMap().inverse().remove(v0());
     expectMissing(e0());
@@ -63,6 +68,7 @@ public class BiMapRemoveTester<K, V> extends AbstractBiMapTester<K, V> {
 
   @MapFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRemoveFromInverseKeySetRemovesFromForward() {
     getMap().inverse().keySet().remove(v0());
     expectMissing(e0());
@@ -70,6 +76,7 @@ public class BiMapRemoveTester<K, V> extends AbstractBiMapTester<K, V> {
 
   @MapFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRemoveFromInverseValuesRemovesFromInverse() {
     getMap().inverse().values().remove(k0());
     expectMissing(e0());
@@ -77,6 +84,7 @@ public class BiMapRemoveTester<K, V> extends AbstractBiMapTester<K, V> {
 
   @CollectionFeature.Require(SUPPORTS_ITERATOR_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testKeySetIteratorRemove() {
     int initialSize = getNumElements();
     Iterator<K> iterator = getMap().keySet().iterator();

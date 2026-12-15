@@ -18,6 +18,7 @@ package com.google.common.collect.testing.testers;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.testing.AbstractMapTester;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code size()} operations on a map. Can't be invoked directly;
@@ -27,6 +28,7 @@ import com.google.common.collect.testing.AbstractMapTester;
  */
 @GwtCompatible
 public class MapSizeTester<K, V> extends AbstractMapTester<K, V> {
+  @Test
   public void testSize() {
     assertEquals("size():", getNumElements(), getMap().size());
   }

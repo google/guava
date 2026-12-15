@@ -41,6 +41,7 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
+import org.junit.Test;
 
 /**
  * Tests {@link Map#entrySet}.
@@ -57,6 +58,7 @@ public class MapEntrySetTester<K, V> extends AbstractMapTester<K, V> {
 
   @CollectionSize.Require(ONE)
   @CollectionFeature.Require(SUPPORTS_ITERATOR_REMOVE)
+  @Test
   public void testIteratorRemoveOnly() {
     Set<Entry<K, V>> entrySet = getMap().entrySet();
     Iterator<Entry<K, V>> entryItr = entrySet.iterator();
@@ -68,6 +70,7 @@ public class MapEntrySetTester<K, V> extends AbstractMapTester<K, V> {
 
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(SUPPORTS_ITERATOR_REMOVE)
+  @Test
   public void testIteratorRemoveMultiple() {
     Iterator<Entry<K, V>> entryItr = getMap().entrySet().iterator();
     while (entryItr.hasNext()) {
@@ -80,6 +83,7 @@ public class MapEntrySetTester<K, V> extends AbstractMapTester<K, V> {
   @CollectionSize.Require(absent = ZERO)
   @CollectionFeature.Require(SUPPORTS_ITERATOR_REMOVE)
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testIteratorSetValueAndRemove() {
     Iterator<Entry<K, V>> entryItr = getMap().entrySet().iterator();
     while (entryItr.hasNext()) {
@@ -90,6 +94,7 @@ public class MapEntrySetTester<K, V> extends AbstractMapTester<K, V> {
     assertTrue(getMap().isEmpty());
   }
 
+  @Test
   public void testContainsEntryWithIncomparableKey() {
     try {
       assertFalse(getMap().entrySet().contains(mapEntry(IncomparableType.INSTANCE, v0())));
@@ -98,6 +103,7 @@ public class MapEntrySetTester<K, V> extends AbstractMapTester<K, V> {
     }
   }
 
+  @Test
   public void testContainsEntryWithIncomparableValue() {
     try {
       assertFalse(getMap().entrySet().contains(mapEntry(k0(), IncomparableType.INSTANCE)));
@@ -107,24 +113,28 @@ public class MapEntrySetTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @MapFeature.Require(ALLOWS_NULL_KEY_QUERIES)
+  @Test
   public void testContainsEntryWithNullKeyAbsent() {
     assertFalse(getMap().entrySet().contains(mapEntry(null, v0())));
   }
 
   @CollectionSize.Require(absent = ZERO)
   @MapFeature.Require(ALLOWS_NULL_KEYS)
+  @Test
   public void testContainsEntryWithNullKeyPresent() {
     initMapWithNullKey();
     assertTrue(getMap().entrySet().contains(mapEntry(null, getValueForNullKey())));
   }
 
   @MapFeature.Require(ALLOWS_NULL_VALUE_QUERIES)
+  @Test
   public void testContainsEntryWithNullValueAbsent() {
     assertFalse(getMap().entrySet().contains(mapEntry(k0(), null)));
   }
 
   @CollectionSize.Require(absent = ZERO)
   @MapFeature.Require(ALLOWS_NULL_VALUES)
+  @Test
   public void testContainsEntryWithNullValuePresent() {
     initMapWithNullValue();
     assertTrue(getMap().entrySet().contains(mapEntry(getKeyForNullValue(), null)));
@@ -132,6 +142,7 @@ public class MapEntrySetTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testSetValue() {
     for (Entry<K, V> entry : getMap().entrySet()) {
       if (entry.getKey().equals(k0())) {
@@ -144,6 +155,7 @@ public class MapEntrySetTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require({SUPPORTS_PUT, ALLOWS_NULL_VALUES})
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testSetValueWithNullValuesPresent() {
     for (Entry<K, V> entry : getMap().entrySet()) {
       if (entry.getKey().equals(k0())) {
@@ -156,6 +168,7 @@ public class MapEntrySetTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(value = SUPPORTS_PUT, absent = ALLOWS_NULL_VALUES)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testSetValueWithNullValuesAbsent() {
     for (Entry<K, V> entry : getMap().entrySet()) {
       assertThrows(NullPointerException.class, () -> entry.setValue(null));

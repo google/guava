@@ -29,6 +29,7 @@ import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
 import java.util.ConcurrentModificationException;
 import java.util.Iterator;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code clear()} operations on a collection. Can't be invoked
@@ -39,6 +40,7 @@ import java.util.Iterator;
 @GwtCompatible
 public class CollectionClearTester<E> extends AbstractCollectionTester<E> {
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testClear() {
     collection.clear();
     assertTrue("After clear(), a collection should be empty.", collection.isEmpty());
@@ -47,6 +49,7 @@ public class CollectionClearTester<E> extends AbstractCollectionTester<E> {
   }
 
   @CollectionFeature.Require({SUPPORTS_REMOVE, SUPPORTS_ADD})
+  @Test
   public void testClear_thenAdd() {
     collection.clear();
     assertTrue("add(e0) after clear() should return true", collection.add(e0()));
@@ -55,6 +58,7 @@ public class CollectionClearTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(absent = SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testClear_unsupported() {
     assertThrows(UnsupportedOperationException.class, () -> collection.clear());
     expectUnchanged();
@@ -62,6 +66,7 @@ public class CollectionClearTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(absent = SUPPORTS_REMOVE)
   @CollectionSize.Require(ZERO)
+  @Test
   public void testClear_unsupportedByEmptyCollection() {
     try {
       collection.clear();
@@ -72,6 +77,7 @@ public class CollectionClearTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require({SUPPORTS_REMOVE, FAILS_FAST_ON_CONCURRENT_MODIFICATION})
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testClearConcurrentWithIteration() {
     Iterator<E> iterator = collection.iterator();
     collection.clear();

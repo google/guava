@@ -31,6 +31,7 @@ import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
 import java.util.ConcurrentModificationException;
 import java.util.Iterator;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code remove} operations on a collection. Can't be invoked
@@ -42,6 +43,7 @@ import java.util.Iterator;
 public class CollectionRemoveTester<E> extends AbstractCollectionTester<E> {
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRemove_present() {
     int initialSize = collection.size();
     assertTrue("remove(present) should return true", collection.remove(e0()));
@@ -54,6 +56,7 @@ public class CollectionRemoveTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require({SUPPORTS_REMOVE, FAILS_FAST_ON_CONCURRENT_MODIFICATION})
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testRemovePresentConcurrentWithIteration() {
     Iterator<E> iterator = collection.iterator();
     assertTrue(collection.remove(e0()));
@@ -61,6 +64,7 @@ public class CollectionRemoveTester<E> extends AbstractCollectionTester<E> {
   }
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testRemove_notPresent() {
     assertFalse("remove(notPresent) should return false", collection.remove(e3()));
     expectUnchanged();
@@ -68,6 +72,7 @@ public class CollectionRemoveTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require({SUPPORTS_REMOVE, ALLOWS_NULL_VALUES})
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRemove_nullPresent() {
     collection = getSubjectGenerator().create(createArrayWithNullElement());
 
@@ -82,6 +87,7 @@ public class CollectionRemoveTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(absent = SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRemove_unsupported() {
     assertThrows(UnsupportedOperationException.class, () -> collection.remove(e0()));
     expectUnchanged();
@@ -89,6 +95,7 @@ public class CollectionRemoveTester<E> extends AbstractCollectionTester<E> {
   }
 
   @CollectionFeature.Require(absent = SUPPORTS_REMOVE)
+  @Test
   public void testRemove_unsupportedNotPresent() {
     try {
       assertFalse(
@@ -101,6 +108,7 @@ public class CollectionRemoveTester<E> extends AbstractCollectionTester<E> {
   }
 
   @CollectionFeature.Require(value = SUPPORTS_REMOVE, absent = ALLOWS_NULL_QUERIES)
+  @Test
   public void testRemove_nullNotSupported() {
     try {
       assertFalse(
@@ -112,6 +120,7 @@ public class CollectionRemoveTester<E> extends AbstractCollectionTester<E> {
   }
 
   @CollectionFeature.Require({SUPPORTS_REMOVE, ALLOWS_NULL_QUERIES})
+  @Test
   public void testRemove_nullAllowed() {
     assertFalse("remove(null) should return false", collection.remove(null));
     expectUnchanged();
@@ -119,6 +128,7 @@ public class CollectionRemoveTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(absent = SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testIteratorRemove_unsupported() {
     Iterator<E> iterator = collection.iterator();
     iterator.next();
@@ -128,6 +138,7 @@ public class CollectionRemoveTester<E> extends AbstractCollectionTester<E> {
   }
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testRemove_wrongType() {
     try {
       assertFalse(collection.remove(WrongType.VALUE));

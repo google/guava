@@ -23,6 +23,7 @@ import static java.util.Arrays.asList;
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.testing.AbstractCollectionTester;
 import com.google.common.collect.testing.features.CollectionFeature;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code stream} operations on a collection. Can't be invoked
@@ -38,15 +39,18 @@ public class CollectionStreamTester<E> extends AbstractCollectionTester<E> {
    */
 
   @CollectionFeature.Require(absent = KNOWN_ORDER)
+  @Test
   public void testStreamToArrayUnknownOrder() {
     assertEqualIgnoringOrder(getSampleElements(), asList(collection.stream().toArray()));
   }
 
   @CollectionFeature.Require(KNOWN_ORDER)
+  @Test
   public void testStreamToArrayKnownOrder() {
     assertEquals(getOrderedElements(), asList(collection.stream().toArray()));
   }
 
+  @Test
   public void testStreamCount() {
     assertEquals(getNumElements(), collection.stream().count());
   }

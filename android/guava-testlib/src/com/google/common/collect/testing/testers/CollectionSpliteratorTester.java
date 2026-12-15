@@ -35,6 +35,7 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Spliterator;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code spliterator} operations on a collection. Can't be invoked
@@ -46,17 +47,20 @@ import java.util.Spliterator;
 public class CollectionSpliteratorTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(absent = KNOWN_ORDER)
+  @Test
   public void testSpliteratorUnknownOrder() {
     SpliteratorTester.of(collection::spliterator).expect(getSampleElements());
   }
 
   @CollectionFeature.Require(KNOWN_ORDER)
+  @Test
   public void testSpliteratorKnownOrder() {
     SpliteratorTester.of(collection::spliterator).expect(getOrderedElements()).inOrder();
   }
 
   @CollectionFeature.Require(ALLOWS_NULL_VALUES)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testSpliteratorNullable() {
     initCollectionWithNullElement();
     assertFalse(collection.spliterator().hasCharacteristics(Spliterator.NONNULL));
@@ -64,6 +68,7 @@ public class CollectionSpliteratorTester<E> extends AbstractCollectionTester<E> 
   }
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testSpliteratorAfterClear() {
     collection.clear();
     SpliteratorTester.of(collection::spliterator).expect();
@@ -71,6 +76,7 @@ public class CollectionSpliteratorTester<E> extends AbstractCollectionTester<E> 
 
   @CollectionFeature.Require({SUPPORTS_REMOVE, KNOWN_ORDER})
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testSpliteratorAfterRemove_ordered() {
     List<E> expected = new ArrayList<>(getOrderedElements());
     E removed = expected.remove(0);
@@ -79,12 +85,14 @@ public class CollectionSpliteratorTester<E> extends AbstractCollectionTester<E> 
   }
 
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testSpliteratorNotImmutable_collectionAllowsAdd() {
     // If add is supported, verify that IMMUTABLE is not reported.
     assertFalse(collection.spliterator().hasCharacteristics(Spliterator.IMMUTABLE));
   }
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testSpliteratorNotImmutable_collectionAllowsRemove() {
     // If remove is supported, verify that IMMUTABLE is not reported.
     assertFalse(collection.spliterator().hasCharacteristics(Spliterator.IMMUTABLE));

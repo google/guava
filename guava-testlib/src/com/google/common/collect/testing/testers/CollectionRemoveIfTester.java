@@ -31,6 +31,7 @@ import java.util.Collection;
 import java.util.ConcurrentModificationException;
 import java.util.Iterator;
 import java.util.function.Predicate;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@link Collection#removeIf}. Can't be invoked directly; please
@@ -41,6 +42,7 @@ import java.util.function.Predicate;
 @GwtCompatible
 public class CollectionRemoveIfTester<E> extends AbstractCollectionTester<E> {
   @CollectionFeature.Require(SUPPORTS_ITERATOR_REMOVE)
+  @Test
   public void testRemoveIf_alwaysFalse() {
     assertFalse("removeIf(x -> false) should return false", collection.removeIf(x -> false));
     expectUnchanged();
@@ -48,6 +50,7 @@ public class CollectionRemoveIfTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(SUPPORTS_ITERATOR_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRemoveIf_sometimesTrue() {
     assertTrue(
         "removeIf(isEqual(present)) should return true",
@@ -57,6 +60,7 @@ public class CollectionRemoveIfTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(SUPPORTS_ITERATOR_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRemoveIf_allPresent() {
     assertTrue("removeIf(x -> true) should return true", collection.removeIf(x -> true));
     expectContents();
@@ -64,6 +68,7 @@ public class CollectionRemoveIfTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require({SUPPORTS_ITERATOR_REMOVE, FAILS_FAST_ON_CONCURRENT_MODIFICATION})
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testRemoveIfSomeMatchesConcurrentWithIteration() {
     Iterator<E> iterator = collection.iterator();
     assertTrue(collection.removeIf(Predicate.isEqual(samples.e0())));
@@ -72,6 +77,7 @@ public class CollectionRemoveIfTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(absent = SUPPORTS_REMOVE)
   @CollectionSize.Require(ZERO)
+  @Test
   public void testRemoveIf_unsupportedEmptyCollection() {
     try {
       assertFalse(
@@ -86,6 +92,7 @@ public class CollectionRemoveIfTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(absent = SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRemoveIf_alwaysTrueUnsupported() {
     assertThrows(UnsupportedOperationException.class, () -> collection.removeIf(x -> true));
     expectUnchanged();

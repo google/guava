@@ -26,6 +26,7 @@ import com.google.common.collect.testing.features.MapFeature;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Map.Entry;
+import org.junit.Test;
 
 /**
  * Tests {@link Map#hashCode}.
@@ -35,6 +36,7 @@ import java.util.Map.Entry;
  */
 @GwtCompatible
 public class MapHashCodeTester<K, V> extends AbstractMapTester<K, V> {
+  @Test
   public void testHashCode() {
     int expectedHashCode = 0;
     for (Entry<K, V> entry : getSampleEntries()) {
@@ -48,6 +50,7 @@ public class MapHashCodeTester<K, V> extends AbstractMapTester<K, V> {
 
   @CollectionSize.Require(absent = CollectionSize.ZERO)
   @MapFeature.Require(ALLOWS_NULL_KEYS)
+  @Test
   public void testHashCode_containingNullKey() {
     Entry<K, V> entryWithNull = entry(null, v3());
     runEntryWithNullTest(entryWithNull);
@@ -55,6 +58,7 @@ public class MapHashCodeTester<K, V> extends AbstractMapTester<K, V> {
 
   @CollectionSize.Require(absent = CollectionSize.ZERO)
   @MapFeature.Require(ALLOWS_NULL_VALUES)
+  @Test
   public void testHashCode_containingNullValue() {
     Entry<K, V> entryWithNull = entry(k3(), null);
     runEntryWithNullTest(entryWithNull);

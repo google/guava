@@ -23,6 +23,7 @@ import static com.google.common.collect.testing.features.CollectionSize.ZERO;
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code indexOf()} operations on a list. Can't be invoked
@@ -44,6 +45,7 @@ public class ListIndexOfTester<E> extends AbstractListIndexOfTester<E> {
 
   @CollectionFeature.Require(absent = REJECTS_DUPLICATES_AT_CREATION)
   @CollectionSize.Require(absent = {ZERO, ONE})
+  @Test
   public void testIndexOf_duplicate() {
     E[] array = createSamplesArray();
     array[getNumElements() / 2] = e0();

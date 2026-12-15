@@ -24,6 +24,7 @@ import com.google.common.collect.testing.AbstractMapTester;
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.testing.EqualsTester;
 import java.util.Map;
+import org.junit.Test;
 
 /**
  * Basic serialization test for maps.
@@ -33,6 +34,7 @@ import java.util.Map;
 @GwtCompatible
 public class MapSerializationTester<K, V> extends AbstractMapTester<K, V> {
   @CollectionFeature.Require(SERIALIZABLE)
+  @Test
   public void testReserializeMap() {
     Map<K, V> deserialized = reserialize(getMap());
     new EqualsTester().addEqualityGroup(getMap(), deserialized).testEquals();

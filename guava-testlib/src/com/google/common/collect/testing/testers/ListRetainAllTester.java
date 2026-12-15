@@ -27,6 +27,7 @@ import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.testing.MinimalCollection;
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code retainAll} operations on a list. Can't be invoked
@@ -38,6 +39,7 @@ import com.google.common.collect.testing.features.CollectionSize;
 public class ListRetainAllTester<E> extends AbstractListTester<E> {
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = {ZERO, ONE})
+  @Test
   public void testRetainAll_duplicatesKept() {
     E[] array = createSamplesArray();
     array[1] = e0();
@@ -50,6 +52,7 @@ public class ListRetainAllTester<E> extends AbstractListTester<E> {
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testRetainAll_duplicatesRemoved() {
     E[] array = createSamplesArray();
     array[1] = e0();
@@ -62,6 +65,7 @@ public class ListRetainAllTester<E> extends AbstractListTester<E> {
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testRetainAll_countIgnored() {
     resetContainer(getSubjectGenerator().create(e0(), e2(), e1(), e0()));
     assertTrue(getList().retainAll(asList(e0(), e1())));

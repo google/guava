@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Map.Entry;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tester for {@code Multimap.equals}.
@@ -39,12 +40,14 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 public class MultimapEqualsTester<K extends @Nullable Object, V extends @Nullable Object>
     extends AbstractMultimapTester<K, V, Multimap<K, V>> {
+  @Test
   public void testEqualsTrue() {
     new EqualsTester()
         .addEqualityGroup(multimap(), getSubjectGenerator().create(getSampleElements().toArray()))
         .testEquals();
   }
 
+  @Test
   public void testEqualsFalse() {
     List<Entry<K, V>> targetEntries = new ArrayList<>(getSampleElements());
     targetEntries.add(mapEntry(k0(), v3()));
@@ -56,6 +59,7 @@ public class MultimapEqualsTester<K extends @Nullable Object, V extends @Nullabl
 
   @CollectionSize.Require(absent = ZERO)
   @MapFeature.Require(ALLOWS_NULL_KEYS)
+  @Test
   public void testEqualsMultimapWithNullKey() {
     Multimap<K, V> original = multimap();
     initMultimapWithNullKey();
@@ -69,6 +73,7 @@ public class MultimapEqualsTester<K extends @Nullable Object, V extends @Nullabl
 
   @CollectionSize.Require(absent = ZERO)
   @MapFeature.Require(ALLOWS_NULL_VALUES)
+  @Test
   public void testEqualsMultimapWithNullValue() {
     Multimap<K, V> original = multimap();
     initMultimapWithNullValue();
@@ -81,6 +86,7 @@ public class MultimapEqualsTester<K extends @Nullable Object, V extends @Nullabl
   }
 
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testNotEqualsEmpty() {
     new EqualsTester()
         .addEqualityGroup(multimap())
@@ -88,6 +94,7 @@ public class MultimapEqualsTester<K extends @Nullable Object, V extends @Nullabl
         .testEquals();
   }
 
+  @Test
   public void testHashCodeMatchesAsMap() {
     assertEquals(multimap().asMap().hashCode(), multimap().hashCode());
   }

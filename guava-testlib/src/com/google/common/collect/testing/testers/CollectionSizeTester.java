@@ -18,6 +18,7 @@ package com.google.common.collect.testing.testers;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.testing.AbstractCollectionTester;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code size()} operations on a collection. Can't be invoked
@@ -27,6 +28,7 @@ import com.google.common.collect.testing.AbstractCollectionTester;
  */
 @GwtCompatible
 public class CollectionSizeTester<E> extends AbstractCollectionTester<E> {
+  @Test
   public void testSize() {
     assertEquals("size():", getNumElements(), collection.size());
   }

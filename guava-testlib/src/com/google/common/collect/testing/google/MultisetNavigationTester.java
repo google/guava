@@ -40,6 +40,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.NoSuchElementException;
+import org.junit.Before;
+import org.junit.Test;
 
 /**
  * Tester for navigation of SortedMultisets.
@@ -55,6 +57,7 @@ public class MultisetNavigationTester<E> extends AbstractMultisetTester<E> {
   private Entry<E> c;
 
   @Override
+  @Before
   public void setUp() throws Exception {
     super.setUp();
     sortedMultiset = (SortedMultiset<E>) getMultiset();
@@ -85,6 +88,7 @@ public class MultisetNavigationTester<E> extends AbstractMultisetTester<E> {
   }
 
   @CollectionSize.Require(ZERO)
+  @Test
   public void testEmptyMultisetFirst() {
     assertNull(sortedMultiset.firstEntry());
     assertThrows(NoSuchElementException.class, () -> sortedMultiset.elementSet().first());
@@ -92,11 +96,13 @@ public class MultisetNavigationTester<E> extends AbstractMultisetTester<E> {
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(ZERO)
+  @Test
   public void testEmptyMultisetPollFirst() {
     assertNull(sortedMultiset.pollFirstEntry());
   }
 
   @CollectionSize.Require(ZERO)
+  @Test
   public void testEmptyMultisetNearby() {
     for (BoundType type : BoundType.values()) {
       assertNull(sortedMultiset.headMultiset(e0(), type).lastEntry());
@@ -105,6 +111,7 @@ public class MultisetNavigationTester<E> extends AbstractMultisetTester<E> {
   }
 
   @CollectionSize.Require(ZERO)
+  @Test
   public void testEmptyMultisetLast() {
     assertNull(sortedMultiset.lastEntry());
     assertThrows(
@@ -113,23 +120,27 @@ public class MultisetNavigationTester<E> extends AbstractMultisetTester<E> {
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(ZERO)
+  @Test
   public void testEmptyMultisetPollLast() {
     assertNull(sortedMultiset.pollLastEntry());
   }
 
   @CollectionSize.Require(ONE)
+  @Test
   public void testSingletonMultisetFirst() {
     assertEquals(a, sortedMultiset.firstEntry());
   }
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(ONE)
+  @Test
   public void testSingletonMultisetPollFirst() {
     assertEquals(a, sortedMultiset.pollFirstEntry());
     assertTrue(sortedMultiset.isEmpty());
   }
 
   @CollectionSize.Require(ONE)
+  @Test
   public void testSingletonMultisetNearby() {
     assertNull(sortedMultiset.headMultiset(e0(), OPEN).lastEntry());
     assertNull(sortedMultiset.tailMultiset(e0(), OPEN).lastEntry());
@@ -139,35 +150,41 @@ public class MultisetNavigationTester<E> extends AbstractMultisetTester<E> {
   }
 
   @CollectionSize.Require(ONE)
+  @Test
   public void testSingletonMultisetLast() {
     assertEquals(a, sortedMultiset.lastEntry());
   }
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(ONE)
+  @Test
   public void testSingletonMultisetPollLast() {
     assertEquals(a, sortedMultiset.pollLastEntry());
     assertTrue(sortedMultiset.isEmpty());
   }
 
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testFirst() {
     assertEquals(a, sortedMultiset.firstEntry());
   }
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testPollFirst() {
     assertEquals(a, sortedMultiset.pollFirstEntry());
     assertEquals(asList(b, c), copyToList(sortedMultiset.entrySet()));
   }
 
   @CollectionFeature.Require(absent = SUPPORTS_REMOVE)
+  @Test
   public void testPollFirstUnsupported() {
     assertThrows(UnsupportedOperationException.class, () -> sortedMultiset.pollFirstEntry());
   }
 
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testLower() {
     resetWithHole();
     assertEquals(null, sortedMultiset.headMultiset(a.getElement(), OPEN).lastEntry());
@@ -176,6 +193,7 @@ public class MultisetNavigationTester<E> extends AbstractMultisetTester<E> {
   }
 
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testFloor() {
     resetWithHole();
     assertEquals(a, sortedMultiset.headMultiset(a.getElement(), CLOSED).lastEntry());
@@ -184,6 +202,7 @@ public class MultisetNavigationTester<E> extends AbstractMultisetTester<E> {
   }
 
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testCeiling() {
     resetWithHole();
 
@@ -193,6 +212,7 @@ public class MultisetNavigationTester<E> extends AbstractMultisetTester<E> {
   }
 
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testHigher() {
     resetWithHole();
     assertEquals(c, sortedMultiset.tailMultiset(a.getElement(), OPEN).firstEntry());
@@ -201,12 +221,14 @@ public class MultisetNavigationTester<E> extends AbstractMultisetTester<E> {
   }
 
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testLast() {
     assertEquals(c, sortedMultiset.lastEntry());
   }
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testPollLast() {
     assertEquals(c, sortedMultiset.pollLastEntry());
     assertEquals(asList(a, b), copyToList(sortedMultiset.entrySet()));
@@ -214,11 +236,13 @@ public class MultisetNavigationTester<E> extends AbstractMultisetTester<E> {
 
   @CollectionFeature.Require(absent = SUPPORTS_REMOVE)
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testPollLastUnsupported() {
     assertThrows(UnsupportedOperationException.class, () -> sortedMultiset.pollLastEntry());
   }
 
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testDescendingNavigation() {
     List<Entry<E>> ascending = newArrayList(sortedMultiset.entrySet().iterator());
     List<Entry<E>> descending =
@@ -255,12 +279,14 @@ public class MultisetNavigationTester<E> extends AbstractMultisetTester<E> {
 
   @CollectionSize.Require(ONE)
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testAddOutOfTailBoundsOne() {
     expectAddFailure(sortedMultiset.tailMultiset(a.getElement(), OPEN), a);
   }
 
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testAddOutOfTailBoundsSeveral() {
     expectAddFailure(sortedMultiset.tailMultiset(a.getElement(), OPEN), a);
     expectAddFailure(sortedMultiset.tailMultiset(b.getElement(), CLOSED), a);
@@ -275,12 +301,14 @@ public class MultisetNavigationTester<E> extends AbstractMultisetTester<E> {
 
   @CollectionSize.Require(ONE)
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testAddOutOfHeadBoundsOne() {
     expectAddFailure(sortedMultiset.headMultiset(a.getElement(), OPEN), a);
   }
 
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testAddOutOfHeadBoundsSeveral() {
     expectAddFailure(sortedMultiset.headMultiset(c.getElement(), OPEN), c);
     expectAddFailure(sortedMultiset.headMultiset(b.getElement(), CLOSED), c);
@@ -295,12 +323,14 @@ public class MultisetNavigationTester<E> extends AbstractMultisetTester<E> {
 
   @CollectionSize.Require(ONE)
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testRemoveOutOfTailBoundsOne() {
     expectRemoveZero(sortedMultiset.tailMultiset(a.getElement(), OPEN), a);
   }
 
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testRemoveOutOfTailBoundsSeveral() {
     expectRemoveZero(sortedMultiset.tailMultiset(a.getElement(), OPEN), a);
     expectRemoveZero(sortedMultiset.tailMultiset(b.getElement(), CLOSED), a);
@@ -315,12 +345,14 @@ public class MultisetNavigationTester<E> extends AbstractMultisetTester<E> {
 
   @CollectionSize.Require(ONE)
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testRemoveOutOfHeadBoundsOne() {
     expectRemoveZero(sortedMultiset.headMultiset(a.getElement(), OPEN), a);
   }
 
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testRemoveOutOfHeadBoundsSeveral() {
     expectRemoveZero(sortedMultiset.headMultiset(c.getElement(), OPEN), c);
     expectRemoveZero(sortedMultiset.headMultiset(b.getElement(), CLOSED), c);
@@ -335,12 +367,14 @@ public class MultisetNavigationTester<E> extends AbstractMultisetTester<E> {
 
   @CollectionSize.Require(ONE)
   @CollectionFeature.Require({SUPPORTS_ADD, SUPPORTS_REMOVE})
+  @Test
   public void testSetCountOutOfTailBoundsOne() {
     expectSetCountFailure(sortedMultiset.tailMultiset(a.getElement(), OPEN), a);
   }
 
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require({SUPPORTS_ADD, SUPPORTS_REMOVE})
+  @Test
   public void testSetCountOutOfTailBoundsSeveral() {
     expectSetCountFailure(sortedMultiset.tailMultiset(a.getElement(), OPEN), a);
     expectSetCountFailure(sortedMultiset.tailMultiset(b.getElement(), CLOSED), a);
@@ -355,12 +389,14 @@ public class MultisetNavigationTester<E> extends AbstractMultisetTester<E> {
 
   @CollectionSize.Require(ONE)
   @CollectionFeature.Require({SUPPORTS_ADD, SUPPORTS_REMOVE})
+  @Test
   public void testSetCountOutOfHeadBoundsOne() {
     expectSetCountFailure(sortedMultiset.headMultiset(a.getElement(), OPEN), a);
   }
 
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require({SUPPORTS_ADD, SUPPORTS_REMOVE})
+  @Test
   public void testSetCountOutOfHeadBoundsSeveral() {
     expectSetCountFailure(sortedMultiset.headMultiset(c.getElement(), OPEN), c);
     expectSetCountFailure(sortedMultiset.headMultiset(b.getElement(), CLOSED), c);
@@ -375,6 +411,7 @@ public class MultisetNavigationTester<E> extends AbstractMultisetTester<E> {
 
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testAddWithConflictingBounds() {
     testEmptyRangeSubMultisetSupportingAdd(
         sortedMultiset.subMultiset(a.getElement(), CLOSED, a.getElement(), OPEN));
@@ -392,6 +429,7 @@ public class MultisetNavigationTester<E> extends AbstractMultisetTester<E> {
 
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testConflictingBounds() {
     testEmptyRangeSubMultiset(
         sortedMultiset.subMultiset(a.getElement(), CLOSED, a.getElement(), OPEN));
@@ -516,56 +554,69 @@ public class MultisetNavigationTester<E> extends AbstractMultisetTester<E> {
     }
   }
 
+  @Test
   public void testTailClosedEntrySet() {
     testSubMultisetEntrySet(SubMultisetSpec.TAIL_CLOSED);
   }
 
+  @Test
   public void testTailClosedSize() {
     testSubMultisetSize(SubMultisetSpec.TAIL_CLOSED);
   }
 
+  @Test
   public void testTailClosedDistinctElements() {
     testSubMultisetDistinctElements(SubMultisetSpec.TAIL_CLOSED);
   }
 
+  @Test
   public void testTailOpenEntrySet() {
     testSubMultisetEntrySet(SubMultisetSpec.TAIL_OPEN);
   }
 
+  @Test
   public void testTailOpenSize() {
     testSubMultisetSize(SubMultisetSpec.TAIL_OPEN);
   }
 
+  @Test
   public void testTailOpenDistinctElements() {
     testSubMultisetDistinctElements(SubMultisetSpec.TAIL_OPEN);
   }
 
+  @Test
   public void testHeadClosedEntrySet() {
     testSubMultisetEntrySet(SubMultisetSpec.HEAD_CLOSED);
   }
 
+  @Test
   public void testHeadClosedSize() {
     testSubMultisetSize(SubMultisetSpec.HEAD_CLOSED);
   }
 
+  @Test
   public void testHeadClosedDistinctElements() {
     testSubMultisetDistinctElements(SubMultisetSpec.HEAD_CLOSED);
   }
 
+  @Test
   public void testHeadOpenEntrySet() {
     testSubMultisetEntrySet(SubMultisetSpec.HEAD_OPEN);
   }
 
+  @Test
   public void testHeadOpenSize() {
     testSubMultisetSize(SubMultisetSpec.HEAD_OPEN);
   }
 
+  @Test
   public void testHeadOpenDistinctElements() {
     testSubMultisetDistinctElements(SubMultisetSpec.HEAD_OPEN);
   }
 
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testClearTailOpen() {
     List<Entry<E>> expected =
         copyToList(sortedMultiset.headMultiset(b.getElement(), CLOSED).entrySet());
@@ -575,6 +626,7 @@ public class MultisetNavigationTester<E> extends AbstractMultisetTester<E> {
 
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testClearTailOpenEntrySet() {
     List<Entry<E>> expected =
         copyToList(sortedMultiset.headMultiset(b.getElement(), CLOSED).entrySet());
@@ -584,6 +636,7 @@ public class MultisetNavigationTester<E> extends AbstractMultisetTester<E> {
 
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testClearTailClosed() {
     List<Entry<E>> expected =
         copyToList(sortedMultiset.headMultiset(b.getElement(), OPEN).entrySet());
@@ -593,6 +646,7 @@ public class MultisetNavigationTester<E> extends AbstractMultisetTester<E> {
 
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testClearTailClosedEntrySet() {
     List<Entry<E>> expected =
         copyToList(sortedMultiset.headMultiset(b.getElement(), OPEN).entrySet());
@@ -602,6 +656,7 @@ public class MultisetNavigationTester<E> extends AbstractMultisetTester<E> {
 
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testClearHeadOpen() {
     List<Entry<E>> expected =
         copyToList(sortedMultiset.tailMultiset(b.getElement(), CLOSED).entrySet());
@@ -611,6 +666,7 @@ public class MultisetNavigationTester<E> extends AbstractMultisetTester<E> {
 
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testClearHeadOpenEntrySet() {
     List<Entry<E>> expected =
         copyToList(sortedMultiset.tailMultiset(b.getElement(), CLOSED).entrySet());
@@ -620,6 +676,7 @@ public class MultisetNavigationTester<E> extends AbstractMultisetTester<E> {
 
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testClearHeadClosed() {
     List<Entry<E>> expected =
         copyToList(sortedMultiset.tailMultiset(b.getElement(), OPEN).entrySet());
@@ -629,6 +686,7 @@ public class MultisetNavigationTester<E> extends AbstractMultisetTester<E> {
 
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testClearHeadClosedEntrySet() {
     List<Entry<E>> expected =
         copyToList(sortedMultiset.tailMultiset(b.getElement(), OPEN).entrySet());

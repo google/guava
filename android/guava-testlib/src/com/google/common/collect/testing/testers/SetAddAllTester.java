@@ -23,6 +23,7 @@ import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.testing.MinimalCollection;
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests addAll operations on a set. Can't be invoked directly; please
@@ -34,6 +35,7 @@ import com.google.common.collect.testing.features.CollectionSize;
 public class SetAddAllTester<E> extends AbstractSetTester<E> {
   @CollectionFeature.Require(SUPPORTS_ADD)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testAddAll_supportedSomePresent() {
     assertTrue(
         "add(somePresent) should return true", getSet().addAll(MinimalCollection.of(e3(), e0())));
@@ -41,6 +43,7 @@ public class SetAddAllTester<E> extends AbstractSetTester<E> {
   }
 
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testAddAll_withDuplicates() {
     MinimalCollection<E> elementsToAdd = MinimalCollection.of(e3(), e4(), e3(), e4());
     assertTrue("add(hasDuplicates) should return true", getSet().addAll(elementsToAdd));
@@ -49,6 +52,7 @@ public class SetAddAllTester<E> extends AbstractSetTester<E> {
 
   @CollectionFeature.Require(SUPPORTS_ADD)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testAddAll_supportedAllPresent() {
     assertFalse("add(allPresent) should return false", getSet().addAll(MinimalCollection.of(e0())));
     expectUnchanged();

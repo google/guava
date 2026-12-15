@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.Before;
 
 /**
  * Base class for testers of classes (including {@link Collection} and {@link Map}) that contain
@@ -49,6 +50,7 @@ public abstract class AbstractContainerTester<C, E extends @Nullable Object>
 
   @Override
   @OverridingMethodsMustInvokeSuper
+  @Before
   public void setUp() throws Exception {
     super.setUp();
     samples = this.getSubjectGenerator().samples();

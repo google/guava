@@ -34,6 +34,7 @@ import com.google.common.collect.Multimap;
 import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.collect.testing.features.MapFeature;
 import java.util.Collection;
+import org.junit.Test;
 
 /**
  * Tests for {@link Multimap#get(Object)}.
@@ -42,6 +43,7 @@ import java.util.Collection;
  */
 @GwtCompatible
 public class MultimapGetTester<K, V> extends AbstractMultimapTester<K, V, Multimap<K, V>> {
+  @Test
   public void testGetEmpty() {
     Collection<V> result = multimap().get(k3());
     assertEmpty(result);
@@ -49,6 +51,7 @@ public class MultimapGetTester<K, V> extends AbstractMultimapTester<K, V, Multim
   }
 
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testGetNonEmpty() {
     Collection<V> result = multimap().get(k0());
     assertFalse(result.isEmpty());
@@ -56,17 +59,20 @@ public class MultimapGetTester<K, V> extends AbstractMultimapTester<K, V, Multim
   }
 
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testGetMultiple() {
     resetContainer(mapEntry(k0(), v0()), mapEntry(k0(), v1()), mapEntry(k0(), v2()));
     assertGet(k0(), v0(), v1(), v2());
   }
 
+  @Test
   public void testGetAbsentKey() {
     assertGet(k4());
   }
 
   @CollectionSize.Require(SEVERAL)
   @MapFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testPropagatesRemoveToMultimap() {
     resetContainer(mapEntry(k0(), v0()), mapEntry(k0(), v3()), mapEntry(k0(), v2()));
     Collection<V> result = multimap().get(k0());
@@ -77,6 +83,7 @@ public class MultimapGetTester<K, V> extends AbstractMultimapTester<K, V, Multim
 
   @CollectionSize.Require(absent = ZERO)
   @MapFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testPropagatesRemoveLastElementToMultimap() {
     Collection<V> result = multimap().get(k0());
     assertTrue(result.remove(v0()));
@@ -84,6 +91,7 @@ public class MultimapGetTester<K, V> extends AbstractMultimapTester<K, V, Multim
   }
 
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testPropagatesAddToMultimap() {
     Collection<V> result = multimap().get(k0());
     assertTrue(result.add(v3()));
@@ -93,6 +101,7 @@ public class MultimapGetTester<K, V> extends AbstractMultimapTester<K, V, Multim
   }
 
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testPropagatesAddAllToMultimap() {
     Collection<V> result = multimap().get(k0());
     assertTrue(result.addAll(singletonList(v3())));
@@ -103,6 +112,7 @@ public class MultimapGetTester<K, V> extends AbstractMultimapTester<K, V, Multim
 
   @CollectionSize.Require(absent = ZERO)
   @MapFeature.Require({SUPPORTS_REMOVE, SUPPORTS_PUT})
+  @Test
   public void testPropagatesRemoveLastThenAddToMultimap() {
     int oldSize = getNumElements();
 
@@ -126,23 +136,27 @@ public class MultimapGetTester<K, V> extends AbstractMultimapTester<K, V, Multim
 
   @MapFeature.Require(ALLOWS_NULL_KEYS)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testGetNullPresent() {
     initMultimapWithNullKey();
     assertContains(multimap().get(null), getValueForNullKey());
   }
 
   @MapFeature.Require(ALLOWS_NULL_KEY_QUERIES)
+  @Test
   public void testGetNullAbsent() {
     assertEmpty(multimap().get(null));
   }
 
   @MapFeature.Require(absent = ALLOWS_NULL_KEY_QUERIES)
+  @Test
   public void testGetNullForbidden() {
     assertThrows(NullPointerException.class, () -> multimap().get(null));
   }
 
   @MapFeature.Require(ALLOWS_NULL_VALUES)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testGetWithNullValue() {
     initMultimapWithNullValue();
     assertContains(multimap().get(getKeyForNullValue()), null);

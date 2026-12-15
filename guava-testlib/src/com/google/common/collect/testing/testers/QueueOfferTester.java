@@ -22,6 +22,7 @@ import static org.junit.Assert.assertThrows;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.testing.features.CollectionFeature;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests offer operations on a queue. Can't be invoked directly; please
@@ -32,18 +33,21 @@ import com.google.common.collect.testing.features.CollectionFeature;
 @GwtCompatible
 public class QueueOfferTester<E> extends AbstractQueueTester<E> {
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testOffer_supportedNotPresent() {
     assertTrue("offer(notPresent) should return true", getQueue().offer(e3()));
     expectAdded(e3());
   }
 
   @CollectionFeature.Require({SUPPORTS_ADD, ALLOWS_NULL_VALUES})
+  @Test
   public void testOffer_nullSupported() {
     assertTrue("offer(null) should return true", getQueue().offer(null));
     expectAdded((E) null);
   }
 
   @CollectionFeature.Require(value = SUPPORTS_ADD, absent = ALLOWS_NULL_VALUES)
+  @Test
   public void testOffer_nullUnsupported() {
     assertThrows(NullPointerException.class, () -> getQueue().offer(null));
     expectUnchanged();

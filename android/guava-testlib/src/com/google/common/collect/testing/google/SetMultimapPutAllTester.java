@@ -23,6 +23,7 @@ import com.google.common.collect.SetMultimap;
 import com.google.common.collect.testing.features.MapFeature;
 import java.util.List;
 import java.util.Set;
+import org.junit.Test;
 
 /**
  * Tests for {@link SetMultimap#replaceValues}.
@@ -33,6 +34,7 @@ import java.util.Set;
 public class SetMultimapPutAllTester<K, V> extends AbstractMultimapTester<K, V, SetMultimap<K, V>> {
 
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testPutAllHandlesDuplicates() {
     List<V> valuesToPut = asList(v0(), v1(), v0());
 

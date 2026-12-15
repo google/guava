@@ -36,6 +36,7 @@ import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map.Entry;
+import org.junit.Test;
 
 /**
  * Tests for {@link Multimap#remove(Object, Object)}.
@@ -45,6 +46,7 @@ import java.util.Map.Entry;
 @GwtCompatible
 public class MultimapRemoveEntryTester<K, V> extends AbstractMultimapTester<K, V, Multimap<K, V>> {
   @MapFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testRemoveAbsent() {
     assertFalse(multimap().remove(k0(), v1()));
     expectUnchanged();
@@ -52,6 +54,7 @@ public class MultimapRemoveEntryTester<K, V> extends AbstractMultimapTester<K, V
 
   @CollectionSize.Require(absent = ZERO)
   @MapFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testRemovePresent() {
     assertTrue(multimap().remove(k0(), v0()));
 
@@ -63,6 +66,7 @@ public class MultimapRemoveEntryTester<K, V> extends AbstractMultimapTester<K, V
 
   @CollectionSize.Require(absent = ZERO)
   @MapFeature.Require({SUPPORTS_REMOVE, ALLOWS_NULL_KEYS})
+  @Test
   public void testRemoveNullKeyPresent() {
     initMultimapWithNullKey();
 
@@ -74,6 +78,7 @@ public class MultimapRemoveEntryTester<K, V> extends AbstractMultimapTester<K, V
 
   @CollectionSize.Require(absent = ZERO)
   @MapFeature.Require({SUPPORTS_REMOVE, ALLOWS_NULL_VALUES})
+  @Test
   public void testRemoveNullValuePresent() {
     initMultimapWithNullValue();
 
@@ -84,24 +89,28 @@ public class MultimapRemoveEntryTester<K, V> extends AbstractMultimapTester<K, V
   }
 
   @MapFeature.Require({SUPPORTS_REMOVE, ALLOWS_NULL_KEY_QUERIES})
+  @Test
   public void testRemoveNullKeyAbsent() {
     assertFalse(multimap().remove(null, v0()));
     expectUnchanged();
   }
 
   @MapFeature.Require({SUPPORTS_REMOVE, ALLOWS_NULL_VALUE_QUERIES})
+  @Test
   public void testRemoveNullValueAbsent() {
     assertFalse(multimap().remove(k0(), null));
     expectUnchanged();
   }
 
   @MapFeature.Require(value = SUPPORTS_REMOVE, absent = ALLOWS_NULL_VALUE_QUERIES)
+  @Test
   public void testRemoveNullValueForbidden() {
     assertThrows(NullPointerException.class, () -> multimap().remove(k0(), null));
     expectUnchanged();
   }
 
   @MapFeature.Require(value = SUPPORTS_REMOVE, absent = ALLOWS_NULL_KEY_QUERIES)
+  @Test
   public void testRemoveNullKeyForbidden() {
     assertThrows(NullPointerException.class, () -> multimap().remove(null, v0()));
     expectUnchanged();
@@ -109,6 +118,7 @@ public class MultimapRemoveEntryTester<K, V> extends AbstractMultimapTester<K, V
 
   @MapFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRemovePropagatesToGet() {
     List<Entry<K, V>> entries = copyToList(multimap().entries());
     for (Entry<K, V> entry : entries) {
@@ -130,6 +140,7 @@ public class MultimapRemoveEntryTester<K, V> extends AbstractMultimapTester<K, V
 
   @MapFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRemovePropagatesToAsMap() {
     List<Entry<K, V>> entries = copyToList(multimap().entries());
     for (Entry<K, V> entry : entries) {
@@ -151,6 +162,7 @@ public class MultimapRemoveEntryTester<K, V> extends AbstractMultimapTester<K, V
 
   @MapFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRemovePropagatesToAsMapEntrySet() {
     List<Entry<K, V>> entries = copyToList(multimap().entries());
     for (Entry<K, V> entry : entries) {

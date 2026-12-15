@@ -23,6 +23,7 @@ import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
 import java.lang.reflect.Method;
 import java.util.List;
+import org.junit.Test;
 
 /**
  * Tests {@link List#hashCode}.
@@ -31,6 +32,7 @@ import java.util.List;
  */
 @GwtCompatible
 public class ListHashCodeTester<E> extends AbstractListTester<E> {
+  @Test
   public void testHashCode() {
     int expectedHashCode = 1;
     for (E element : getOrderedElements()) {

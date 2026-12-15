@@ -37,6 +37,7 @@ import java.util.ConcurrentModificationException;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map.Entry;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code remove} operations on a map. Can't be invoked directly;
@@ -50,6 +51,7 @@ public class MapRemoveTester<K, V> extends AbstractMapTester<K, V> {
   @MapFeature.Require(SUPPORTS_REMOVE)
   @CollectionFeature.Require(KNOWN_ORDER)
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testRemove_firstPreservesOrder() {
     runRemovePreservesOrder(0);
   }
@@ -57,6 +59,7 @@ public class MapRemoveTester<K, V> extends AbstractMapTester<K, V> {
   @MapFeature.Require(SUPPORTS_REMOVE)
   @CollectionFeature.Require(KNOWN_ORDER)
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testRemove_middlePreservesOrder() {
     runRemovePreservesOrder(1);
   }
@@ -64,6 +67,7 @@ public class MapRemoveTester<K, V> extends AbstractMapTester<K, V> {
   @MapFeature.Require(SUPPORTS_REMOVE)
   @CollectionFeature.Require(KNOWN_ORDER)
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testRemove_lastPreservesOrder() {
     runRemovePreservesOrder(2);
   }
@@ -77,6 +81,7 @@ public class MapRemoveTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRemove_present() {
     int initialSize = getMap().size();
     assertEquals("remove(present) should return the associated value", v0(), getMap().remove(k0()));
@@ -87,6 +92,7 @@ public class MapRemoveTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require({FAILS_FAST_ON_CONCURRENT_MODIFICATION, SUPPORTS_REMOVE})
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testRemovePresentConcurrentWithEntrySetIteration() {
     Iterator<Entry<K, V>> iterator = getMap().entrySet().iterator();
     getMap().remove(k0());
@@ -95,6 +101,7 @@ public class MapRemoveTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require({FAILS_FAST_ON_CONCURRENT_MODIFICATION, SUPPORTS_REMOVE})
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testRemovePresentConcurrentWithKeySetIteration() {
     Iterator<K> iterator = getMap().keySet().iterator();
     getMap().remove(k0());
@@ -103,6 +110,7 @@ public class MapRemoveTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require({FAILS_FAST_ON_CONCURRENT_MODIFICATION, SUPPORTS_REMOVE})
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testRemovePresentConcurrentWithValuesIteration() {
     Iterator<V> iterator = getMap().values().iterator();
     getMap().remove(k0());
@@ -110,6 +118,7 @@ public class MapRemoveTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @MapFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testRemove_notPresent() {
     assertNull("remove(notPresent) should return null", getMap().remove(k3()));
     expectUnchanged();
@@ -117,6 +126,7 @@ public class MapRemoveTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require({SUPPORTS_REMOVE, ALLOWS_NULL_KEYS})
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRemove_nullPresent() {
     initMapWithNullKey();
 
@@ -132,6 +142,7 @@ public class MapRemoveTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(absent = SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRemove_unsupported() {
     assertThrows(UnsupportedOperationException.class, () -> getMap().remove(k0()));
     expectUnchanged();
@@ -139,6 +150,7 @@ public class MapRemoveTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @MapFeature.Require(absent = SUPPORTS_REMOVE)
+  @Test
   public void testRemove_unsupportedNotPresent() {
     try {
       assertNull(
@@ -151,6 +163,7 @@ public class MapRemoveTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @MapFeature.Require(value = SUPPORTS_REMOVE, absent = ALLOWS_NULL_KEY_QUERIES)
+  @Test
   public void testRemove_nullQueriesNotSupported() {
     try {
       assertNull(
@@ -161,12 +174,14 @@ public class MapRemoveTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @MapFeature.Require({SUPPORTS_REMOVE, ALLOWS_NULL_KEY_QUERIES})
+  @Test
   public void testRemove_nullSupportedMissing() {
     assertNull("remove(null) should return null", getMap().remove(null));
     expectUnchanged();
   }
 
   @MapFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testRemove_wrongType() {
     try {
       assertNull(getMap().remove(WrongType.VALUE));

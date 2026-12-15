@@ -30,6 +30,7 @@ import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
 import java.lang.reflect.Method;
 import java.util.List;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code add(Object)} operations on a list. Can't be invoked
@@ -41,6 +42,7 @@ import java.util.List;
 public class ListAddTester<E> extends AbstractListTester<E> {
   @CollectionFeature.Require(SUPPORTS_ADD)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testAdd_supportedPresent() {
     assertTrue("add(present) should return true", getList().add(e0()));
     expectAdded(e0());
@@ -52,12 +54,14 @@ public class ListAddTester<E> extends AbstractListTester<E> {
    * absent = ZERO isn't required, since unmodList.add() must
    * throw regardless, but it keeps the method name accurate.
    */
+  @Test
   public void testAdd_unsupportedPresent() {
     assertThrows(UnsupportedOperationException.class, () -> getList().add(e0()));
   }
 
   @CollectionFeature.Require(value = {SUPPORTS_ADD, ALLOWS_NULL_VALUES})
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testAdd_supportedNullPresent() {
     E[] array = createArrayWithNullElement();
     collection = getSubjectGenerator().create(array);

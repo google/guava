@@ -31,6 +31,7 @@ import java.util.Iterator;
 import java.util.List;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tester to make sure the {@code iterator().remove()} implementation of {@code Multiset} works when
@@ -42,6 +43,7 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 public class MultisetIteratorTester<E extends @Nullable Object> extends AbstractMultisetTester<E> {
   @CollectionFeature.Require({SUPPORTS_ITERATOR_REMOVE, KNOWN_ORDER})
+  @Test
   public void testRemovingIteratorKnownOrder() {
     new IteratorTester<E>(
         4,
@@ -56,6 +58,7 @@ public class MultisetIteratorTester<E extends @Nullable Object> extends Abstract
   }
 
   @CollectionFeature.Require(value = SUPPORTS_ITERATOR_REMOVE, absent = KNOWN_ORDER)
+  @Test
   public void testRemovingIteratorUnknownOrder() {
     new IteratorTester<E>(
         4, MODIFIABLE, asList(e0(), e1(), e1(), e2()), IteratorTester.KnownOrder.UNKNOWN_ORDER) {
@@ -67,6 +70,7 @@ public class MultisetIteratorTester<E extends @Nullable Object> extends Abstract
   }
 
   @CollectionFeature.Require(value = KNOWN_ORDER, absent = SUPPORTS_ITERATOR_REMOVE)
+  @Test
   public void testIteratorKnownOrder() {
     new IteratorTester<E>(
         4,
@@ -81,6 +85,7 @@ public class MultisetIteratorTester<E extends @Nullable Object> extends Abstract
   }
 
   @CollectionFeature.Require(absent = {SUPPORTS_ITERATOR_REMOVE, KNOWN_ORDER})
+  @Test
   public void testIteratorUnknownOrder() {
     new IteratorTester<E>(
         4, UNMODIFIABLE, asList(e0(), e1(), e1(), e2()), IteratorTester.KnownOrder.UNKNOWN_ORDER) {

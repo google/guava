@@ -23,6 +23,7 @@ import static com.google.common.testing.SerializableTester.reserialize;
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.testing.AbstractCollectionTester;
 import com.google.common.collect.testing.features.CollectionFeature;
+import org.junit.Test;
 
 /**
  * Basic reserialization test for collections.
@@ -32,6 +33,7 @@ import com.google.common.collect.testing.features.CollectionFeature;
 @GwtCompatible
 public class CollectionSerializationTester<E> extends AbstractCollectionTester<E> {
   @CollectionFeature.Require(SERIALIZABLE)
+  @Test
   public void testReserialize() {
     // For a bare Collection, the most we can guarantee is that the elements are preserved.
     assertEqualIgnoringOrder(actualContents(), reserialize(actualContents()));

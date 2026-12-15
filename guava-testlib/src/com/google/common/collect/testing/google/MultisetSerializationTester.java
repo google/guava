@@ -23,6 +23,7 @@ import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.Multiset;
 import com.google.common.collect.testing.features.CollectionFeature;
 import java.util.Set;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests multiset-specific serialization. Can't be invoked directly;
@@ -33,12 +34,14 @@ import java.util.Set;
 @GwtCompatible // but no-op
 public class MultisetSerializationTester<E> extends AbstractMultisetTester<E> {
   @CollectionFeature.Require(SERIALIZABLE_INCLUDING_VIEWS)
+  @Test
   public void testEntrySetSerialization() {
     Set<Multiset.Entry<E>> expected = getMultiset().entrySet();
     assertEquals(expected, reserialize(expected));
   }
 
   @CollectionFeature.Require(SERIALIZABLE_INCLUDING_VIEWS)
+  @Test
   public void testElementSetSerialization() {
     Set<E> expected = getMultiset().elementSet();
     assertEquals(expected, reserialize(expected));

@@ -25,6 +25,7 @@ import com.google.common.collect.testing.features.CollectionSize;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import org.junit.Test;
 
 /**
  * Tests {@link List#equals}.
@@ -33,6 +34,7 @@ import java.util.List;
  */
 @GwtCompatible
 public class ListEqualsTester<E> extends AbstractListTester<E> {
+  @Test
   public void testEquals_otherListWithSameElements() {
     assertTrue(
         "A List should equal any other List containing the same elements.",
@@ -40,6 +42,7 @@ public class ListEqualsTester<E> extends AbstractListTester<E> {
   }
 
   @CollectionSize.Require(absent = CollectionSize.ZERO)
+  @Test
   public void testEquals_otherListWithDifferentElements() {
     ArrayList<E> other = new ArrayList<>(getSampleElements());
     other.set(other.size() / 2, getSubjectGenerator().samples().e3());
@@ -49,6 +52,7 @@ public class ListEqualsTester<E> extends AbstractListTester<E> {
   }
 
   @CollectionSize.Require(absent = CollectionSize.ZERO)
+  @Test
   public void testEquals_otherListContainingNull() {
     List<E> other = new ArrayList<>(getSampleElements());
     other.set(other.size() / 2, null);
@@ -59,6 +63,7 @@ public class ListEqualsTester<E> extends AbstractListTester<E> {
 
   @CollectionSize.Require(absent = CollectionSize.ZERO)
   @CollectionFeature.Require(ALLOWS_NULL_VALUES)
+  @Test
   public void testEquals_containingNull() {
     ArrayList<E> elements = new ArrayList<>(getSampleElements());
     elements.set(elements.size() / 2, null);
@@ -70,6 +75,7 @@ public class ListEqualsTester<E> extends AbstractListTester<E> {
   }
 
   @CollectionSize.Require(absent = CollectionSize.ZERO)
+  @Test
   public void testEquals_shorterList() {
     Collection<E> fewerElements = getSampleElements(getNumElements() - 1);
     assertFalse(
@@ -77,6 +83,7 @@ public class ListEqualsTester<E> extends AbstractListTester<E> {
         getList().equals(new ArrayList<E>(fewerElements)));
   }
 
+  @Test
   public void testEquals_longerList() {
     Collection<E> moreElements = getSampleElements(getNumElements() + 1);
     assertFalse(
@@ -84,6 +91,7 @@ public class ListEqualsTester<E> extends AbstractListTester<E> {
         getList().equals(new ArrayList<E>(moreElements)));
   }
 
+  @Test
   public void testEquals_set() {
     assertFalse("A List should never equal a Set.", getList().equals(MinimalSet.from(getList())));
   }

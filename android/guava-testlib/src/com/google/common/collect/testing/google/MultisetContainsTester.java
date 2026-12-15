@@ -19,6 +19,7 @@ import static java.util.Arrays.asList;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.testing.features.CollectionSize;
+import org.junit.Test;
 
 /**
  * Tests for {@code Multiset.containsAll} not already addressed by {@code CollectionContainsTester}.
@@ -28,11 +29,13 @@ import com.google.common.collect.testing.features.CollectionSize;
 @GwtCompatible
 public class MultisetContainsTester<E> extends AbstractMultisetTester<E> {
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testContainsAllMultisetIgnoresFrequency() {
     assertTrue(getMultiset().containsAll(getSubjectGenerator().create(e0(), e0(), e0())));
   }
 
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testContainsAllListIgnoresFrequency() {
     assertTrue(getMultiset().containsAll(asList(e0(), e0(), e0())));
   }

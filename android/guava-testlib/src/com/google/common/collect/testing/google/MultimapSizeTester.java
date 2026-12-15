@@ -30,6 +30,7 @@ import java.util.Collection;
 import java.util.Map.Entry;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tester for the {@code size} methods of {@code Multimap} and its views.
@@ -41,6 +42,7 @@ import org.jspecify.annotations.Nullable;
 public class MultimapSizeTester<K extends @Nullable Object, V extends @Nullable Object>
     extends AbstractMultimapTester<K, V, Multimap<K, V>> {
 
+  @Test
   public void testSize() {
     int expectedSize = getNumElements();
     Multimap<K, V> multimap = multimap();
@@ -61,17 +63,20 @@ public class MultimapSizeTester<K extends @Nullable Object, V extends @Nullable 
   }
 
   @CollectionSize.Require(ZERO)
+  @Test
   public void testIsEmptyYes() {
     assertTrue(multimap().isEmpty());
   }
 
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testIsEmptyNo() {
     assertFalse(multimap().isEmpty());
   }
 
   @CollectionSize.Require(absent = ZERO)
   @MapFeature.Require(ALLOWS_NULL_KEYS)
+  @Test
   public void testSizeNullKey() {
     initMultimapWithNullKey();
     assertEquals(getNumElements(), multimap().size());
@@ -80,6 +85,7 @@ public class MultimapSizeTester<K extends @Nullable Object, V extends @Nullable 
 
   @CollectionSize.Require(absent = ZERO)
   @MapFeature.Require(ALLOWS_NULL_VALUES)
+  @Test
   public void testSizeNullValue() {
     initMultimapWithNullValue();
     assertEquals(getNumElements(), multimap().size());
@@ -88,6 +94,7 @@ public class MultimapSizeTester<K extends @Nullable Object, V extends @Nullable 
 
   @CollectionSize.Require(absent = ZERO)
   @MapFeature.Require({ALLOWS_NULL_KEYS, ALLOWS_NULL_VALUES})
+  @Test
   public void testSizeNullKeyAndValue() {
     initMultimapWithNullKeyAndValue();
     assertEquals(getNumElements(), multimap().size());
@@ -95,6 +102,7 @@ public class MultimapSizeTester<K extends @Nullable Object, V extends @Nullable 
   }
 
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testSizeMultipleValues() {
     resetContainer(mapEntry(k0(), v0()), mapEntry(k0(), v1()), mapEntry(k0(), v2()));
 

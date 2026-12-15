@@ -24,6 +24,7 @@ import com.google.common.collect.testing.WrongType;
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Common parent class for {@link ListIndexOfTester} and {@link ListLastIndexOfTester}.
@@ -39,21 +40,25 @@ public abstract class AbstractListIndexOfTester<E> extends AbstractListTester<E>
   protected abstract String getMethodName();
 
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testFind_yes() {
     assertEquals(
         getMethodName() + "(firstElement) should return 0", 0, find(getOrderedElements().get(0)));
   }
 
+  @Test
   public void testFind_no() {
     assertEquals(getMethodName() + "(notPresent) should return -1", -1, find(e3()));
   }
 
   @CollectionFeature.Require(ALLOWS_NULL_VALUES)
+  @Test
   public void testFind_nullNotContainedButSupported() {
     assertEquals(getMethodName() + "(nullNotPresent) should return -1", -1, find(null));
   }
 
   @CollectionFeature.Require(absent = ALLOWS_NULL_VALUES)
+  @Test
   public void testFind_nullNotContainedAndUnsupported() {
     try {
       assertEquals(getMethodName() + "(nullNotPresent) should return -1 or throw", -1, find(null));
@@ -63,6 +68,7 @@ public abstract class AbstractListIndexOfTester<E> extends AbstractListTester<E>
 
   @CollectionFeature.Require(ALLOWS_NULL_VALUES)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testFind_nonNullWhenNullContained() {
     initCollectionWithNullElement();
     assertEquals(getMethodName() + "(notPresent) should return -1", -1, find(e3()));
@@ -70,6 +76,7 @@ public abstract class AbstractListIndexOfTester<E> extends AbstractListTester<E>
 
   @CollectionFeature.Require(ALLOWS_NULL_VALUES)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testFind_nullContained() {
     initCollectionWithNullElement();
     assertEquals(
@@ -78,6 +85,7 @@ public abstract class AbstractListIndexOfTester<E> extends AbstractListTester<E>
         find(null));
   }
 
+  @Test
   public void testFind_wrongType() {
     try {
       assertEquals(

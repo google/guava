@@ -28,6 +28,7 @@ import static org.junit.Assert.assertThrows;
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.collect.testing.features.MapFeature;
+import org.junit.Test;
 
 /** Tester for {@code BiMap.put} and {@code BiMap.forcePut}. */
 @GwtCompatible
@@ -35,6 +36,7 @@ public class BiMapPutTester<K, V> extends AbstractBiMapTester<K, V> {
 
   @MapFeature.Require(SUPPORTS_PUT)
   @CollectionSize.Require(ZERO)
+  @Test
   public void testPutWithSameValueFails() {
     getMap().put(k0(), v0());
     assertThrows(IllegalArgumentException.class, () -> getMap().put(k1(), v0()));
@@ -44,6 +46,7 @@ public class BiMapPutTester<K, V> extends AbstractBiMapTester<K, V> {
 
   @MapFeature.Require(SUPPORTS_PUT)
   @CollectionSize.Require(ZERO)
+  @Test
   public void testPutPresentKeyDifferentValue() {
     getMap().put(k0(), v0());
     getMap().put(k0(), v1());
@@ -54,7 +57,8 @@ public class BiMapPutTester<K, V> extends AbstractBiMapTester<K, V> {
 
   @MapFeature.Require(SUPPORTS_PUT)
   @CollectionSize.Require(ZERO)
-  public void putDistinctKeysDistinctValues() {
+  @Test
+  public void testPutDistinctKeysDistinctValues() {
     getMap().put(k0(), v0());
     getMap().put(k1(), v1());
     expectAdded(e0(), e1());
@@ -62,6 +66,7 @@ public class BiMapPutTester<K, V> extends AbstractBiMapTester<K, V> {
 
   @MapFeature.Require(SUPPORTS_PUT)
   @CollectionSize.Require(ONE)
+  @Test
   public void testForcePutKeyPresent() {
     getMap().forcePut(k0(), v1());
     expectContents(mapEntry(k0(), v1()));
@@ -73,6 +78,7 @@ public class BiMapPutTester<K, V> extends AbstractBiMapTester<K, V> {
 
   @MapFeature.Require(SUPPORTS_PUT)
   @CollectionSize.Require(ONE)
+  @Test
   public void testForcePutValuePresent() {
     getMap().forcePut(k1(), v0());
     expectContents(mapEntry(k1(), v0()));
@@ -83,6 +89,7 @@ public class BiMapPutTester<K, V> extends AbstractBiMapTester<K, V> {
 
   @MapFeature.Require(SUPPORTS_PUT)
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testForcePutKeyAndValuePresent() {
     getMap().forcePut(k0(), v1());
     expectContents(mapEntry(k0(), v1()), mapEntry(k2(), v2()));
@@ -93,6 +100,7 @@ public class BiMapPutTester<K, V> extends AbstractBiMapTester<K, V> {
 
   @MapFeature.Require({SUPPORTS_PUT, ALLOWS_NULL_KEYS})
   @CollectionSize.Require(ONE)
+  @Test
   public void testForcePutNullKeyPresent() {
     initMapWithNullKey();
 
@@ -111,6 +119,7 @@ public class BiMapPutTester<K, V> extends AbstractBiMapTester<K, V> {
 
   @MapFeature.Require({SUPPORTS_PUT, ALLOWS_NULL_VALUES})
   @CollectionSize.Require(ONE)
+  @Test
   public void testForcePutNullValuePresent() {
     initMapWithNullValue();
 
@@ -131,6 +140,7 @@ public class BiMapPutTester<K, V> extends AbstractBiMapTester<K, V> {
 
   @MapFeature.Require(SUPPORTS_PUT)
   @CollectionSize.Require(ZERO)
+  @Test
   public void testInversePut() {
     getMap().put(k0(), v0());
     getMap().inverse().put(v1(), k1());

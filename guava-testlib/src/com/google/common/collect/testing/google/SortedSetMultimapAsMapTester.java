@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.SortedSet;
+import org.junit.Test;
 
 /**
  * Testers for {@link SortedSetMultimap#asMap}.
@@ -34,6 +35,7 @@ import java.util.SortedSet;
 @GwtCompatible
 public class SortedSetMultimapAsMapTester<K, V>
     extends AbstractMultimapTester<K, V, SortedSetMultimap<K, V>> {
+  @Test
   public void testAsMapValuesImplementSortedSet() {
     for (Collection<V> valueCollection : multimap().asMap().values()) {
       SortedSet<V> valueSet = (SortedSet<V>) valueCollection;
@@ -41,6 +43,7 @@ public class SortedSetMultimapAsMapTester<K, V>
     }
   }
 
+  @Test
   public void testAsMapGetImplementsSortedSet() {
     for (K key : multimap().keySet()) {
       SortedSet<V> valueSet = (SortedSet<V>) multimap().asMap().get(key);
@@ -49,6 +52,7 @@ public class SortedSetMultimapAsMapTester<K, V>
   }
 
   @MapFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testAsMapRemoveImplementsSortedSet() {
     List<K> keys = new ArrayList<>(multimap().keySet());
     for (K key : keys) {

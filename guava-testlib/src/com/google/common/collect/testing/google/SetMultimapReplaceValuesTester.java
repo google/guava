@@ -22,6 +22,7 @@ import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.SetMultimap;
 import com.google.common.collect.testing.features.MapFeature;
 import java.util.List;
+import org.junit.Test;
 
 /**
  * Tests for {@link SetMultimap#replaceValues}.
@@ -33,6 +34,7 @@ public class SetMultimapReplaceValuesTester<K, V>
     extends AbstractMultimapTester<K, V, SetMultimap<K, V>> {
 
   @MapFeature.Require({SUPPORTS_PUT, SUPPORTS_REMOVE})
+  @Test
   public void testReplaceValuesHandlesDuplicates() {
     List<V> values = asList(v0(), v1(), v0());
 

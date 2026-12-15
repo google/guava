@@ -34,6 +34,7 @@ import com.google.common.collect.testing.testers.TestExceptions.SomeUncheckedExc
 import java.lang.reflect.Method;
 import java.util.Hashtable;
 import java.util.Map;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@link Map#merge}. Can't be invoked directly; please see {@link
@@ -44,6 +45,7 @@ import java.util.Map;
 @GwtCompatible
 public class MapMergeTester<K, V> extends AbstractMapTester<K, V> {
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testAbsent() {
     assertEquals(
         "Map.merge(absent, value, function) should return value",
@@ -60,6 +62,7 @@ public class MapMergeTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require({SUPPORTS_PUT, ALLOWS_NULL_VALUES})
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testMappedToNull() {
     initMapWithNullValue();
     assertEquals(
@@ -77,6 +80,7 @@ public class MapMergeTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @MapFeature.Require({SUPPORTS_PUT, ALLOWS_NULL_KEYS})
+  @Test
   public void testMergeAbsentNullKey() {
     assertEquals(
         "Map.merge(null, value, function) should return value",
@@ -93,6 +97,7 @@ public class MapMergeTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testMergePresent() {
     assertEquals(
         "Map.merge(present, value, function) should return function result",
@@ -111,6 +116,7 @@ public class MapMergeTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testMergeFunctionThrows() {
     assertThrows(
         SomeUncheckedException.class,
@@ -129,6 +135,7 @@ public class MapMergeTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testMergePresentToNull() {
     assertNull(
         "Map.merge(present, value, functionReturningNull) should return null",
@@ -144,6 +151,7 @@ public class MapMergeTester<K, V> extends AbstractMapTester<K, V> {
     expectMissing(e0());
   }
 
+  @Test
   public void testMergeNullValue() {
     RuntimeException expected =
         assertThrows(
@@ -163,6 +171,7 @@ public class MapMergeTester<K, V> extends AbstractMapTester<K, V> {
     }
   }
 
+  @Test
   public void testMergeNullFunction() {
     RuntimeException expected =
         assertThrows(RuntimeException.class, () -> getMap().merge(k0(), v3(), null));
@@ -173,6 +182,7 @@ public class MapMergeTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @MapFeature.Require(absent = SUPPORTS_PUT)
+  @Test
   public void testMergeUnsupported() {
     assertThrows(
         UnsupportedOperationException.class,

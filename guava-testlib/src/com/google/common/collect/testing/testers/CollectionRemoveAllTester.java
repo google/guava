@@ -34,6 +34,7 @@ import com.google.common.collect.testing.features.CollectionSize;
 import java.util.AbstractSet;
 import java.util.ConcurrentModificationException;
 import java.util.Iterator;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code removeAll} operations on a collection. Can't be invoked
@@ -45,6 +46,7 @@ import java.util.Iterator;
 @GwtCompatible
 public class CollectionRemoveAllTester<E> extends AbstractCollectionTester<E> {
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testRemoveAll_emptyCollection() {
     assertFalse(
         "removeAll(emptyCollection) should return false",
@@ -53,6 +55,7 @@ public class CollectionRemoveAllTester<E> extends AbstractCollectionTester<E> {
   }
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testRemoveAll_nonePresent() {
     assertFalse(
         "removeAll(disjointCollection) should return false",
@@ -62,6 +65,7 @@ public class CollectionRemoveAllTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRemoveAll_allPresent() {
     assertTrue(
         "removeAll(intersectingCollection) should return true",
@@ -71,6 +75,7 @@ public class CollectionRemoveAllTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRemoveAll_somePresent() {
     assertTrue(
         "removeAll(intersectingCollection) should return true",
@@ -80,6 +85,7 @@ public class CollectionRemoveAllTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require({SUPPORTS_REMOVE, FAILS_FAST_ON_CONCURRENT_MODIFICATION})
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testRemoveAllSomePresentConcurrentWithIteration() {
     Iterator<E> iterator = collection.iterator();
     assertTrue(collection.removeAll(MinimalCollection.of(e0(), e3())));
@@ -89,6 +95,7 @@ public class CollectionRemoveAllTester<E> extends AbstractCollectionTester<E> {
   /** Trigger the {@code other.size() >= this.size()} case in {@link AbstractSet#removeAll}. */
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRemoveAll_somePresentLargeCollectionToRemove() {
     assertTrue(
         "removeAll(largeIntersectingCollection) should return true",
@@ -97,6 +104,7 @@ public class CollectionRemoveAllTester<E> extends AbstractCollectionTester<E> {
   }
 
   @CollectionFeature.Require(absent = SUPPORTS_REMOVE)
+  @Test
   public void testRemoveAll_unsupportedEmptyCollection() {
     try {
       assertFalse(
@@ -109,6 +117,7 @@ public class CollectionRemoveAllTester<E> extends AbstractCollectionTester<E> {
   }
 
   @CollectionFeature.Require(absent = SUPPORTS_REMOVE)
+  @Test
   public void testRemoveAll_unsupportedNonePresent() {
     try {
       assertFalse(
@@ -122,6 +131,7 @@ public class CollectionRemoveAllTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(absent = SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRemoveAll_unsupportedPresent() {
     assertThrows(
         UnsupportedOperationException.class,
@@ -139,6 +149,7 @@ public class CollectionRemoveAllTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(ZERO)
+  @Test
   public void testRemoveAll_nullCollectionReferenceEmptySubject() {
     try {
       collection.removeAll(null);
@@ -149,11 +160,13 @@ public class CollectionRemoveAllTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRemoveAll_nullCollectionReferenceNonEmptySubject() {
     assertThrows(NullPointerException.class, () -> collection.removeAll(null));
   }
 
   @CollectionFeature.Require(value = SUPPORTS_REMOVE, absent = ALLOWS_NULL_QUERIES)
+  @Test
   public void testRemoveAll_containsNullNo() {
     MinimalCollection<?> containsNull = MinimalCollection.of((Object) null);
     try {
@@ -166,6 +179,7 @@ public class CollectionRemoveAllTester<E> extends AbstractCollectionTester<E> {
   }
 
   @CollectionFeature.Require({SUPPORTS_REMOVE, ALLOWS_NULL_QUERIES})
+  @Test
   public void testRemoveAll_containsNullNoButAllowed() {
     MinimalCollection<?> containsNull = MinimalCollection.of((Object) null);
     assertFalse("removeAll(containsNull) should return false", collection.removeAll(containsNull));
@@ -174,6 +188,7 @@ public class CollectionRemoveAllTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require({SUPPORTS_REMOVE, ALLOWS_NULL_VALUES})
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRemoveAll_containsNullYes() {
     initCollectionWithNullElement();
     assertTrue("removeAll(containsNull) should return true", collection.removeAll(singleton(null)));
@@ -181,6 +196,7 @@ public class CollectionRemoveAllTester<E> extends AbstractCollectionTester<E> {
   }
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testRemoveAll_containsWrongType() {
     try {
       assertFalse(

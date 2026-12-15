@@ -41,6 +41,7 @@ import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code listIterator} operations on a list. Can't be invoked
@@ -54,6 +55,7 @@ import org.jspecify.annotations.Nullable;
 public class ListListIteratorTester<E extends @Nullable Object> extends AbstractListTester<E> {
   @CollectionFeature.Require(absent = SUPPORTS_REMOVE)
   @ListFeature.Require(absent = {SUPPORTS_SET, SUPPORTS_ADD_WITH_INDEX})
+  @Test
   public void testListIterator_unmodifiable() {
     runListIteratorTest(UNMODIFIABLE);
   }
@@ -64,6 +66,7 @@ public class ListListIteratorTester<E extends @Nullable Object> extends Abstract
    */
   @CollectionFeature.Require(SUPPORTS_REMOVE)
   @ListFeature.Require({SUPPORTS_SET, SUPPORTS_ADD_WITH_INDEX})
+  @Test
   public void testListIterator_fullyModifiable() {
     runListIteratorTest(MODIFIABLE);
   }
@@ -88,15 +91,18 @@ public class ListListIteratorTester<E extends @Nullable Object> extends Abstract
     }.test();
   }
 
+  @Test
   public void testListIterator_tooLow() {
     assertThrows(IndexOutOfBoundsException.class, () -> getList().listIterator(-1));
   }
 
+  @Test
   public void testListIterator_tooHigh() {
     assertThrows(
         IndexOutOfBoundsException.class, () -> getList().listIterator(getNumElements() + 1));
   }
 
+  @Test
   public void testListIterator_atSize() {
     assertNotNull(getList().listIterator(getNumElements()));
     // TODO: run the iterator through ListIteratorTester

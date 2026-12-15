@@ -29,6 +29,7 @@ import com.google.common.collect.testing.features.MapFeature;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Map.Entry;
+import org.junit.Test;
 
 /**
  * Tests for {@link Multimap#clear()}.
@@ -39,6 +40,7 @@ import java.util.Map.Entry;
 public class MultimapClearTester<K, V> extends AbstractMultimapTester<K, V, Multimap<K, V>> {
   @CollectionSize.Require(absent = ZERO)
   @MapFeature.Require(absent = SUPPORTS_REMOVE)
+  @Test
   public void testClearUnsupported() {
     assertThrows(UnsupportedOperationException.class, () -> multimap().clear());
   }
@@ -60,36 +62,42 @@ public class MultimapClearTester<K, V> extends AbstractMultimapTester<K, V, Mult
   }
 
   @MapFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testClear() {
     multimap().clear();
     assertCleared();
   }
 
   @MapFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testClearThroughEntries() {
     multimap().entries().clear();
     assertCleared();
   }
 
   @MapFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testClearThroughAsMap() {
     multimap().asMap().clear();
     assertCleared();
   }
 
   @MapFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testClearThroughKeySet() {
     multimap().keySet().clear();
     assertCleared();
   }
 
   @MapFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testClearThroughKeys() {
     multimap().keys().clear();
     assertCleared();
   }
 
   @MapFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testClearThroughValues() {
     multimap().values().clear();
     assertCleared();
@@ -97,6 +105,7 @@ public class MultimapClearTester<K, V> extends AbstractMultimapTester<K, V, Mult
 
   @MapFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testClearPropagatesToGet() {
     for (K key : sampleKeys()) {
       resetContainer();
@@ -108,6 +117,7 @@ public class MultimapClearTester<K, V> extends AbstractMultimapTester<K, V, Mult
 
   @MapFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testClearPropagatesToAsMapGet() {
     for (K key : sampleKeys()) {
       resetContainer();
@@ -120,6 +130,7 @@ public class MultimapClearTester<K, V> extends AbstractMultimapTester<K, V, Mult
   }
 
   @MapFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testClearPropagatesToAsMap() {
     Map<K, Collection<V>> asMap = multimap().asMap();
     multimap().clear();
@@ -127,6 +138,7 @@ public class MultimapClearTester<K, V> extends AbstractMultimapTester<K, V, Mult
   }
 
   @MapFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testClearPropagatesToEntries() {
     Collection<Entry<K, V>> entries = multimap().entries();
     multimap().clear();

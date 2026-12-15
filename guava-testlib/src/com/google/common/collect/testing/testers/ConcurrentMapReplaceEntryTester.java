@@ -28,6 +28,7 @@ import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.collect.testing.features.MapFeature;
 import java.util.concurrent.ConcurrentMap;
 import org.jspecify.annotations.NullMarked;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code replace(K, V, V)} operations on a concurrent map. Can't
@@ -46,6 +47,7 @@ public class ConcurrentMapReplaceEntryTester<K, V> extends AbstractMapTester<K, 
 
   @MapFeature.Require(SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testReplaceEntry_supportedPresent() {
     assertTrue(getMap().replace(k0(), v0(), v3()));
     expectReplacement(entry(k0(), v3()));
@@ -53,6 +55,7 @@ public class ConcurrentMapReplaceEntryTester<K, V> extends AbstractMapTester<K, 
 
   @MapFeature.Require(SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testReplaceEntry_supportedPresentUnchanged() {
     assertTrue(getMap().replace(k0(), v0(), v0()));
     expectUnchanged();
@@ -60,12 +63,14 @@ public class ConcurrentMapReplaceEntryTester<K, V> extends AbstractMapTester<K, 
 
   @MapFeature.Require(SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testReplaceEntry_supportedWrongValue() {
     assertFalse(getMap().replace(k0(), v3(), v4()));
     expectUnchanged();
   }
 
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testReplaceEntry_supportedAbsentKey() {
     assertFalse(getMap().replace(k3(), v3(), v4()));
     expectUnchanged();
@@ -73,6 +78,7 @@ public class ConcurrentMapReplaceEntryTester<K, V> extends AbstractMapTester<K, 
 
   @MapFeature.Require(value = SUPPORTS_PUT, absent = ALLOWS_NULL_VALUES)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testReplaceEntry_presentNullValueUnsupported() {
     assertThrows(NullPointerException.class, () -> getMap().replace(k0(), v0(), null));
     expectUnchanged();
@@ -80,6 +86,7 @@ public class ConcurrentMapReplaceEntryTester<K, V> extends AbstractMapTester<K, 
 
   @MapFeature.Require(value = SUPPORTS_PUT, absent = ALLOWS_NULL_VALUE_QUERIES)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testReplaceEntry_wrongValueNullValueUnsupported() {
     try {
       assertFalse(getMap().replace(k0(), v3(), null));
@@ -90,6 +97,7 @@ public class ConcurrentMapReplaceEntryTester<K, V> extends AbstractMapTester<K, 
   }
 
   @MapFeature.Require(value = SUPPORTS_PUT, absent = ALLOWS_NULL_VALUE_QUERIES)
+  @Test
   public void testReplaceEntry_absentKeyNullValueUnsupported() {
     try {
       assertFalse(getMap().replace(k3(), v3(), null));
@@ -100,12 +108,14 @@ public class ConcurrentMapReplaceEntryTester<K, V> extends AbstractMapTester<K, 
   }
 
   @MapFeature.Require({SUPPORTS_PUT, ALLOWS_NULL_VALUE_QUERIES})
+  @Test
   public void testReplaceEntry_nullDifferentFromAbsent() {
     assertFalse(getMap().replace(k3(), null, v3()));
     expectUnchanged();
   }
 
   @MapFeature.Require(value = SUPPORTS_PUT, absent = ALLOWS_NULL_VALUE_QUERIES)
+  @Test
   public void testReplaceEntry_expectNullUnsupported() {
     try {
       assertFalse(getMap().replace(k3(), null, v3()));
@@ -117,6 +127,7 @@ public class ConcurrentMapReplaceEntryTester<K, V> extends AbstractMapTester<K, 
 
   @MapFeature.Require(absent = SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testReplaceEntry_unsupportedPresent() {
     assertThrows(UnsupportedOperationException.class, () -> getMap().replace(k0(), v0(), v3()));
     expectUnchanged();
@@ -124,6 +135,7 @@ public class ConcurrentMapReplaceEntryTester<K, V> extends AbstractMapTester<K, 
 
   @MapFeature.Require(absent = SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testReplaceEntry_unsupportedWrongValue() {
     try {
       getMap().replace(k0(), v3(), v4());
@@ -134,6 +146,7 @@ public class ConcurrentMapReplaceEntryTester<K, V> extends AbstractMapTester<K, 
   }
 
   @MapFeature.Require(absent = SUPPORTS_PUT)
+  @Test
   public void testReplaceEntry_unsupportedAbsentKey() {
     try {
       getMap().replace(k3(), v3(), v4());

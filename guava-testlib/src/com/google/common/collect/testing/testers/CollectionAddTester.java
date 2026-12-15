@@ -36,6 +36,7 @@ import java.util.Collections;
 import java.util.ConcurrentModificationException;
 import java.util.Iterator;
 import java.util.TreeSet;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code add} operations on a collection. Can't be invoked
@@ -47,12 +48,14 @@ import java.util.TreeSet;
 @GwtCompatible
 public class CollectionAddTester<E> extends AbstractCollectionTester<E> {
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testAdd_supportedNotPresent() {
     assertTrue("add(notPresent) should return true", collection.add(e3()));
     expectAdded(e3());
   }
 
   @CollectionFeature.Require(absent = SUPPORTS_ADD)
+  @Test
   public void testAdd_unsupportedNotPresent() {
     assertThrows(UnsupportedOperationException.class, () -> collection.add(e3()));
     expectUnchanged();
@@ -61,6 +64,7 @@ public class CollectionAddTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(absent = SUPPORTS_ADD)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testAdd_unsupportedPresent() {
     try {
       assertFalse("add(present) should return false or throw", collection.add(e0()));
@@ -72,12 +76,14 @@ public class CollectionAddTester<E> extends AbstractCollectionTester<E> {
   @CollectionFeature.Require(
       value = {SUPPORTS_ADD, ALLOWS_NULL_VALUES},
       absent = RESTRICTS_ELEMENTS)
+  @Test
   public void testAdd_nullSupported() {
     assertTrue("add(null) should return true", collection.add(null));
     expectAdded((E) null);
   }
 
   @CollectionFeature.Require(value = SUPPORTS_ADD, absent = ALLOWS_NULL_VALUES)
+  @Test
   public void testAdd_nullUnsupported() {
     assertThrows(NullPointerException.class, () -> collection.add(null));
     expectUnchanged();
@@ -86,6 +92,7 @@ public class CollectionAddTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require({SUPPORTS_ADD, FAILS_FAST_ON_CONCURRENT_MODIFICATION})
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testAddConcurrentWithIteration() {
     Iterator<E> iterator = collection.iterator();
     assertTrue(collection.add(e3()));

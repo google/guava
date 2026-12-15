@@ -18,6 +18,7 @@ package com.google.common.collect.testing.google;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.SortedSetMultimap;
+import org.junit.Test;
 
 /**
  * Tester for {@link SortedSetMultimap#get(Object)}.
@@ -27,6 +28,7 @@ import com.google.common.collect.SortedSetMultimap;
 @GwtCompatible
 public class SortedSetMultimapGetTester<K, V>
     extends AbstractMultimapTester<K, V, SortedSetMultimap<K, V>> {
+  @Test
   public void testValueComparator() {
     assertEquals(multimap().valueComparator(), multimap().get(k0()).comparator());
   }

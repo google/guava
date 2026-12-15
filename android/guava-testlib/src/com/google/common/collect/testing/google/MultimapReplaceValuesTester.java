@@ -35,6 +35,7 @@ import com.google.common.collect.testing.features.MapFeature;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import org.junit.Test;
 
 /**
  * Tests for {@link Multimap#replaceValues(Object, Iterable)}.
@@ -46,6 +47,7 @@ public class MultimapReplaceValuesTester<K, V>
     extends AbstractMultimapTester<K, V, Multimap<K, V>> {
 
   @MapFeature.Require({SUPPORTS_PUT, SUPPORTS_REMOVE, ALLOWS_NULL_VALUES})
+  @Test
   public void testReplaceValuesWithNullValue() {
     List<V> values = asList(v0(), null, v3());
     multimap().replaceValues(k0(), values);
@@ -53,6 +55,7 @@ public class MultimapReplaceValuesTester<K, V>
   }
 
   @MapFeature.Require({SUPPORTS_PUT, SUPPORTS_REMOVE, ALLOWS_NULL_KEYS})
+  @Test
   public void testReplaceValuesWithNullKey() {
     List<V> values = asList(v0(), v2(), v3());
     multimap().replaceValues(null, values);
@@ -60,6 +63,7 @@ public class MultimapReplaceValuesTester<K, V>
   }
 
   @MapFeature.Require({SUPPORTS_PUT, SUPPORTS_REMOVE})
+  @Test
   public void testReplaceEmptyValues() {
     int size = multimap().size();
     List<V> values = asList(v0(), v2(), v3());
@@ -70,6 +74,7 @@ public class MultimapReplaceValuesTester<K, V>
 
   @SuppressWarnings("EmptyList") // ImmutableList doesn't support nullable element types
   @MapFeature.Require({SUPPORTS_PUT, SUPPORTS_REMOVE})
+  @Test
   public void testReplaceValuesWithEmpty() {
     int size = multimap().size();
     List<V> oldValues = new ArrayList<>(multimap().get(k0()));
@@ -80,6 +85,7 @@ public class MultimapReplaceValuesTester<K, V>
   }
 
   @MapFeature.Require({SUPPORTS_PUT, SUPPORTS_REMOVE})
+  @Test
   public void testReplaceValuesWithDuplicates() {
     int size = multimap().size();
     List<V> oldValues = new ArrayList<>(multimap().get(k0()));
@@ -91,6 +97,7 @@ public class MultimapReplaceValuesTester<K, V>
 
   @CollectionSize.Require(absent = ZERO)
   @MapFeature.Require({SUPPORTS_PUT, SUPPORTS_REMOVE})
+  @Test
   public void testReplaceNonEmptyValues() {
     List<K> keys = copyToList(multimap().keySet());
     List<V> values = asList(v0(), v2(), v3());
@@ -107,6 +114,7 @@ public class MultimapReplaceValuesTester<K, V>
   }
 
   @MapFeature.Require({SUPPORTS_PUT, SUPPORTS_REMOVE})
+  @Test
   public void testReplaceValuesPropagatesToGet() {
     Collection<V> getCollection = multimap().get(k0());
     List<V> values = asList(v0(), v2(), v3());
@@ -116,12 +124,14 @@ public class MultimapReplaceValuesTester<K, V>
 
   @MapFeature.Require(absent = SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testReplaceValuesRemoveNotSupported() {
     List<V> values = singletonList(v3());
     assertThrows(UnsupportedOperationException.class, () -> multimap().replaceValues(k0(), values));
   }
 
   @MapFeature.Require(absent = SUPPORTS_PUT)
+  @Test
   public void testReplaceValuesPutNotSupported() {
     List<V> values = singletonList(v3());
     assertThrows(UnsupportedOperationException.class, () -> multimap().replaceValues(k0(), values));

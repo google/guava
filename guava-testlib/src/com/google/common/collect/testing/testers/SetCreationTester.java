@@ -27,6 +27,7 @@ import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
 import java.util.List;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests creation (typically through a constructor or static factory
@@ -39,6 +40,7 @@ import java.util.List;
 public class SetCreationTester<E> extends AbstractSetTester<E> {
   @CollectionFeature.Require(value = ALLOWS_NULL_VALUES, absent = REJECTS_DUPLICATES_AT_CREATION)
   @CollectionSize.Require(absent = {ZERO, ONE})
+  @Test
   public void testCreateWithDuplicates_nullDuplicatesNotRejected() {
     E[] array = createArrayWithNullElement();
     array[0] = null;
@@ -50,6 +52,7 @@ public class SetCreationTester<E> extends AbstractSetTester<E> {
 
   @CollectionFeature.Require(absent = REJECTS_DUPLICATES_AT_CREATION)
   @CollectionSize.Require(absent = {ZERO, ONE})
+  @Test
   public void testCreateWithDuplicates_nonNullDuplicatesNotRejected() {
     E[] array = createSamplesArray();
     array[1] = e0();
@@ -61,6 +64,7 @@ public class SetCreationTester<E> extends AbstractSetTester<E> {
 
   @CollectionFeature.Require({ALLOWS_NULL_VALUES, REJECTS_DUPLICATES_AT_CREATION})
   @CollectionSize.Require(absent = {ZERO, ONE})
+  @Test
   public void testCreateWithDuplicates_nullDuplicatesRejected() {
     E[] array = createArrayWithNullElement();
     array[0] = null;
@@ -70,6 +74,7 @@ public class SetCreationTester<E> extends AbstractSetTester<E> {
 
   @CollectionFeature.Require(REJECTS_DUPLICATES_AT_CREATION)
   @CollectionSize.Require(absent = {ZERO, ONE})
+  @Test
   public void testCreateWithDuplicates_nonNullDuplicatesRejected() {
     E[] array = createSamplesArray();
     array[1] = e0();

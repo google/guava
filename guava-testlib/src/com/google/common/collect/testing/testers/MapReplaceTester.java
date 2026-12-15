@@ -28,6 +28,7 @@ import com.google.common.collect.testing.AbstractMapTester;
 import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.collect.testing.features.MapFeature;
 import java.util.Map;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@link Map#replace(Object, Object)}. Can't be invoked directly;
@@ -40,6 +41,7 @@ public class MapReplaceTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testReplace_supportedPresent() {
     try {
       assertEquals(v0(), getMap().replace(k0(), v3()));
@@ -51,12 +53,14 @@ public class MapReplaceTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testReplace_supportedPresentNoChange() {
     assertEquals(v0(), getMap().replace(k0(), v0()));
     expectUnchanged();
   }
 
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testReplace_supportedAbsent() {
     assertNull(getMap().replace(k3(), v3()));
     expectUnchanged();
@@ -64,12 +68,14 @@ public class MapReplaceTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(value = SUPPORTS_PUT, absent = ALLOWS_NULL_VALUES)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testReplace_presentNullValueUnsupported() {
     assertThrows(NullPointerException.class, () -> getMap().replace(k0(), null));
     expectUnchanged();
   }
 
   @MapFeature.Require(value = SUPPORTS_PUT, absent = ALLOWS_NULL_VALUE_QUERIES)
+  @Test
   public void testReplace_absentNullValueUnsupported() {
     try {
       getMap().replace(k3(), null);
@@ -80,6 +86,7 @@ public class MapReplaceTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @MapFeature.Require(value = SUPPORTS_PUT, absent = ALLOWS_NULL_KEY_QUERIES)
+  @Test
   public void testReplace_absentNullKeyUnsupported() {
     try {
       getMap().replace(null, v3());
@@ -91,6 +98,7 @@ public class MapReplaceTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(absent = SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testReplace_unsupportedPresent() {
     RuntimeException expected =
         assertThrows(RuntimeException.class, () -> getMap().replace(k0(), v3()));

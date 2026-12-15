@@ -38,6 +38,7 @@ import java.lang.reflect.Method;
 import java.util.ConcurrentModificationException;
 import java.util.Iterator;
 import java.util.List;
+import org.junit.Test;
 
 /**
  * Common superclass for {@link MultisetSetCountUnconditionallyTester} and {@link
@@ -113,16 +114,19 @@ public abstract class AbstractMultisetSetCountTester<E> extends AbstractMultiset
   }
 
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testSetCount_zeroToZero_addSupported() {
     assertZeroToZero();
   }
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testSetCount_zeroToZero_removeSupported() {
     assertZeroToZero();
   }
 
   @CollectionFeature.Require(absent = {SUPPORTS_ADD, SUPPORTS_REMOVE})
+  @Test
   public void testSetCount_zeroToZero_unsupported() {
     try {
       assertZeroToZero();
@@ -132,18 +136,21 @@ public abstract class AbstractMultisetSetCountTester<E> extends AbstractMultiset
 
   @CollectionSize.Require(absent = ZERO)
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testSetCount_oneToOne_addSupported() {
     assertOneToOne();
   }
 
   @CollectionSize.Require(absent = ZERO)
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testSetCount_oneToOne_removeSupported() {
     assertOneToOne();
   }
 
   @CollectionSize.Require(absent = ZERO)
   @CollectionFeature.Require(absent = {SUPPORTS_ADD, SUPPORTS_REMOVE})
+  @Test
   public void testSetCount_oneToOne_unsupported() {
     try {
       assertOneToOne();
@@ -153,18 +160,21 @@ public abstract class AbstractMultisetSetCountTester<E> extends AbstractMultiset
 
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testSetCount_threeToThree_addSupported() {
     assertThreeToThree();
   }
 
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testSetCount_threeToThree_removeSupported() {
     assertThreeToThree();
   }
 
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(absent = {SUPPORTS_ADD, SUPPORTS_REMOVE})
+  @Test
   public void testSetCount_threeToThree_unsupported() {
     try {
       assertThreeToThree();
@@ -175,11 +185,13 @@ public abstract class AbstractMultisetSetCountTester<E> extends AbstractMultiset
   // Unconditional setCount size increases:
 
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testSetCount_zeroToOne_supported() {
     assertSetCount(e3(), 1);
   }
 
   @CollectionFeature.Require({SUPPORTS_ADD, FAILS_FAST_ON_CONCURRENT_MODIFICATION})
+  @Test
   public void testSetCountZeroToOneConcurrentWithIteration() {
     Iterator<E> iterator = collection.iterator();
     assertSetCount(e3(), 1);
@@ -187,6 +199,7 @@ public abstract class AbstractMultisetSetCountTester<E> extends AbstractMultiset
   }
 
   @CollectionFeature.Require({SUPPORTS_ADD, FAILS_FAST_ON_CONCURRENT_MODIFICATION})
+  @Test
   public void testSetCountZeroToOneConcurrentWithEntrySetIteration() {
     Iterator<Entry<E>> iterator = getMultiset().entrySet().iterator();
     assertSetCount(e3(), 1);
@@ -194,28 +207,33 @@ public abstract class AbstractMultisetSetCountTester<E> extends AbstractMultiset
   }
 
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testSetCount_zeroToThree_supported() {
     assertSetCount(e3(), 3);
   }
 
   @CollectionSize.Require(absent = ZERO)
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testSetCount_oneToThree_supported() {
     assertSetCount(e0(), 3);
   }
 
   @CollectionFeature.Require(absent = SUPPORTS_ADD)
+  @Test
   public void testSetCount_zeroToOne_unsupported() {
     assertSetCountIncreasingFailure(e3(), 1);
   }
 
   @CollectionFeature.Require(absent = SUPPORTS_ADD)
+  @Test
   public void testSetCount_zeroToThree_unsupported() {
     assertSetCountIncreasingFailure(e3(), 3);
   }
 
   @CollectionSize.Require(absent = ZERO)
   @CollectionFeature.Require(absent = SUPPORTS_ADD)
+  @Test
   public void testSetCount_oneToThree_unsupported() {
     assertSetCountIncreasingFailure(e3(), 3);
   }
@@ -224,12 +242,14 @@ public abstract class AbstractMultisetSetCountTester<E> extends AbstractMultiset
 
   @CollectionSize.Require(absent = ZERO)
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testSetCount_oneToZero_supported() {
     assertSetCount(e0(), 0);
   }
 
   @CollectionFeature.Require({SUPPORTS_REMOVE, FAILS_FAST_ON_CONCURRENT_MODIFICATION})
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testSetCountOneToZeroConcurrentWithIteration() {
     Iterator<E> iterator = collection.iterator();
     assertSetCount(e0(), 0);
@@ -238,6 +258,7 @@ public abstract class AbstractMultisetSetCountTester<E> extends AbstractMultiset
 
   @CollectionFeature.Require({SUPPORTS_REMOVE, FAILS_FAST_ON_CONCURRENT_MODIFICATION})
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testSetCountOneToZeroConcurrentWithEntrySetIteration() {
     Iterator<Entry<E>> iterator = getMultiset().entrySet().iterator();
     assertSetCount(e0(), 0);
@@ -246,6 +267,7 @@ public abstract class AbstractMultisetSetCountTester<E> extends AbstractMultiset
 
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testSetCount_threeToZero_supported() {
     initThreeCopies();
     assertSetCount(e0(), 0);
@@ -253,6 +275,7 @@ public abstract class AbstractMultisetSetCountTester<E> extends AbstractMultiset
 
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testSetCount_threeToOne_supported() {
     initThreeCopies();
     assertSetCount(e0(), 1);
@@ -260,12 +283,14 @@ public abstract class AbstractMultisetSetCountTester<E> extends AbstractMultiset
 
   @CollectionSize.Require(absent = ZERO)
   @CollectionFeature.Require(absent = SUPPORTS_REMOVE)
+  @Test
   public void testSetCount_oneToZero_unsupported() {
     assertSetCountDecreasingFailure(e0(), 0);
   }
 
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(absent = SUPPORTS_REMOVE)
+  @Test
   public void testSetCount_threeToZero_unsupported() {
     initThreeCopies();
     assertSetCountDecreasingFailure(e0(), 0);
@@ -273,6 +298,7 @@ public abstract class AbstractMultisetSetCountTester<E> extends AbstractMultiset
 
   @CollectionSize.Require(SEVERAL)
   @CollectionFeature.Require(absent = SUPPORTS_REMOVE)
+  @Test
   public void testSetCount_threeToOne_unsupported() {
     initThreeCopies();
     assertSetCountDecreasingFailure(e0(), 1);
@@ -282,6 +308,7 @@ public abstract class AbstractMultisetSetCountTester<E> extends AbstractMultiset
 
   @CollectionSize.Require(absent = ZERO)
   @CollectionFeature.Require({SUPPORTS_REMOVE, ALLOWS_NULL_VALUES})
+  @Test
   public void testSetCount_removeNull_nullSupported() {
     initCollectionWithNullElement();
     assertSetCount(null, 0);
@@ -290,16 +317,19 @@ public abstract class AbstractMultisetSetCountTester<E> extends AbstractMultiset
   @CollectionFeature.Require(
       value = {SUPPORTS_ADD, ALLOWS_NULL_VALUES},
       absent = RESTRICTS_ELEMENTS)
+  @Test
   public void testSetCount_addNull_nullSupported() {
     assertSetCount(null, 1);
   }
 
   @CollectionFeature.Require(value = SUPPORTS_ADD, absent = ALLOWS_NULL_VALUES)
+  @Test
   public void testSetCount_addNull_nullUnsupported() {
     assertThrows(NullPointerException.class, () -> setCountNoCheckReturnValue(null, 1));
   }
 
   @CollectionFeature.Require(ALLOWS_NULL_VALUES)
+  @Test
   public void testSetCount_noOpNull_nullSupported() {
     try {
       assertSetCount(null, 0);
@@ -308,6 +338,7 @@ public abstract class AbstractMultisetSetCountTester<E> extends AbstractMultiset
   }
 
   @CollectionFeature.Require(absent = ALLOWS_NULL_VALUES)
+  @Test
   public void testSetCount_noOpNull_nullUnsupported() {
     try {
       assertSetCount(null, 0);
@@ -317,6 +348,7 @@ public abstract class AbstractMultisetSetCountTester<E> extends AbstractMultiset
 
   @CollectionSize.Require(absent = ZERO)
   @CollectionFeature.Require(ALLOWS_NULL_VALUES)
+  @Test
   public void testSetCount_existingNoNopNull_nullSupported() {
     initCollectionWithNullElement();
     try {
@@ -328,11 +360,13 @@ public abstract class AbstractMultisetSetCountTester<E> extends AbstractMultiset
   // Negative count.
 
   @CollectionFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testSetCount_negative_removeSupported() {
     assertThrows(IllegalArgumentException.class, () -> setCountNoCheckReturnValue(e3(), -1));
   }
 
   @CollectionFeature.Require(absent = SUPPORTS_REMOVE)
+  @Test
   public void testSetCount_negative_removeUnsupported() {
     try {
       setCountNoCheckReturnValue(e3(), -1);

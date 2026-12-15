@@ -37,6 +37,8 @@ import java.util.Iterator;
 import java.util.Map.Entry;
 import java.util.TreeMap;
 import org.jspecify.annotations.Nullable;
+import org.junit.Before;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code put} operations on a map. Can't be invoked directly;
@@ -53,6 +55,7 @@ public class MapPutTester<K, V> extends AbstractMapTester<K, V> {
   private Entry<K, V> presentKeyNullValueEntry;
 
   @Override
+  @Before
   public void setUp() throws Exception {
     super.setUp();
     nullKeyEntry = entry(null, v3());
@@ -63,12 +66,14 @@ public class MapPutTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testPut_supportedPresent() {
     assertEquals("put(present, value) should return the old value", v0(), getMap().put(k0(), v3()));
     expectReplacement(entry(k0(), v3()));
   }
 
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testPut_supportedNotPresent() {
     assertNull("put(notPresent, value) should return null", put(e3()));
     expectAdded(e3());
@@ -76,6 +81,7 @@ public class MapPutTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require({FAILS_FAST_ON_CONCURRENT_MODIFICATION, SUPPORTS_PUT})
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testPutAbsentConcurrentWithEntrySetIteration() {
     Iterator<Entry<K, V>> iterator = getMap().entrySet().iterator();
     put(e3());
@@ -84,6 +90,7 @@ public class MapPutTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require({FAILS_FAST_ON_CONCURRENT_MODIFICATION, SUPPORTS_PUT})
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testPutAbsentConcurrentWithKeySetIteration() {
     Iterator<K> iterator = getMap().keySet().iterator();
     put(e3());
@@ -92,6 +99,7 @@ public class MapPutTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require({FAILS_FAST_ON_CONCURRENT_MODIFICATION, SUPPORTS_PUT})
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testPutAbsentConcurrentWithValueIteration() {
     Iterator<V> iterator = getMap().values().iterator();
     put(e3());
@@ -99,6 +107,7 @@ public class MapPutTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @MapFeature.Require(absent = SUPPORTS_PUT)
+  @Test
   public void testPut_unsupportedNotPresent() {
     assertThrows(UnsupportedOperationException.class, () -> put(e3()));
     expectUnchanged();
@@ -107,6 +116,7 @@ public class MapPutTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(absent = SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testPut_unsupportedPresentExistingValue() {
     try {
       assertEquals("put(present, existingValue) should return present or throw", v0(), put(e0()));
@@ -117,12 +127,14 @@ public class MapPutTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(absent = SUPPORTS_PUT)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testPut_unsupportedPresentDifferentValue() {
     assertThrows(UnsupportedOperationException.class, () -> getMap().put(k0(), v3()));
     expectUnchanged();
   }
 
   @MapFeature.Require({SUPPORTS_PUT, ALLOWS_NULL_KEYS})
+  @Test
   public void testPut_nullKeySupportedNotPresent() {
     assertNull("put(null, value) should return null", put(nullKeyEntry));
     expectAdded(nullKeyEntry);
@@ -130,6 +142,7 @@ public class MapPutTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require({SUPPORTS_PUT, ALLOWS_NULL_KEYS})
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testPut_nullKeySupportedPresent() {
     Entry<K, V> newEntry = entry(null, v3());
     initMapWithNullKey();
@@ -144,6 +157,7 @@ public class MapPutTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @MapFeature.Require(value = SUPPORTS_PUT, absent = ALLOWS_NULL_KEYS)
+  @Test
   public void testPut_nullKeyUnsupported() {
     assertThrows(NullPointerException.class, () -> put(nullKeyEntry));
     expectUnchanged();
@@ -152,12 +166,14 @@ public class MapPutTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @MapFeature.Require({SUPPORTS_PUT, ALLOWS_NULL_VALUES})
+  @Test
   public void testPut_nullValueSupported() {
     assertNull("put(key, null) should return null", put(nullValueEntry));
     expectAdded(nullValueEntry);
   }
 
   @MapFeature.Require(value = SUPPORTS_PUT, absent = ALLOWS_NULL_VALUES)
+  @Test
   public void testPut_nullValueUnsupported() {
     assertThrows(NullPointerException.class, () -> put(nullValueEntry));
     expectUnchanged();
@@ -167,6 +183,7 @@ public class MapPutTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require({SUPPORTS_PUT, ALLOWS_NULL_VALUES})
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testPut_replaceWithNullValueSupported() {
     assertEquals(
         "put(present, null) should return the associated value",
@@ -177,6 +194,7 @@ public class MapPutTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(value = SUPPORTS_PUT, absent = ALLOWS_NULL_VALUES)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testPut_replaceWithNullValueUnsupported() {
     assertThrows(NullPointerException.class, () -> put(presentKeyNullValueEntry));
     expectUnchanged();
@@ -186,6 +204,7 @@ public class MapPutTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require({SUPPORTS_PUT, ALLOWS_NULL_VALUES})
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testPut_replaceNullValueWithNullSupported() {
     initMapWithNullValue();
     assertNull(
@@ -196,6 +215,7 @@ public class MapPutTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require({SUPPORTS_PUT, ALLOWS_NULL_VALUES})
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testPut_replaceNullValueWithNonNullSupported() {
     Entry<K, V> newEntry = entry(getKeyForNullValue(), v3());
     initMapWithNullValue();
@@ -207,6 +227,7 @@ public class MapPutTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @MapFeature.Require({SUPPORTS_PUT, ALLOWS_NULL_KEYS, ALLOWS_NULL_VALUES})
+  @Test
   public void testPut_nullKeyAndValueSupported() {
     assertNull("put(null, null) should return null", put(nullKeyValueEntry));
     expectAdded(nullKeyValueEntry);

@@ -34,6 +34,7 @@ import com.google.common.collect.testing.features.MapFeature;
 import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Map.Entry;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests creation (typically through a constructor or static factory
@@ -47,6 +48,7 @@ import java.util.Map.Entry;
 public class MapCreationTester<K, V> extends AbstractMapTester<K, V> {
   @MapFeature.Require(ALLOWS_NULL_KEYS)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testCreateWithNullKeySupported() {
     initMapWithNullKey();
     expectContents(createArrayWithNullKey());
@@ -54,12 +56,14 @@ public class MapCreationTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(absent = ALLOWS_NULL_KEYS)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testCreateWithNullKeyUnsupported() {
     assertThrows(NullPointerException.class, () -> initMapWithNullKey());
   }
 
   @MapFeature.Require(ALLOWS_NULL_VALUES)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testCreateWithNullValueSupported() {
     initMapWithNullValue();
     expectContents(createArrayWithNullValue());
@@ -67,12 +71,14 @@ public class MapCreationTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(absent = ALLOWS_NULL_VALUES)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testCreateWithNullValueUnsupported() {
     assertThrows(NullPointerException.class, () -> initMapWithNullValue());
   }
 
   @MapFeature.Require({ALLOWS_NULL_KEYS, ALLOWS_NULL_VALUES})
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testCreateWithNullKeyAndValueSupported() {
     Entry<K, V>[] entries = createSamplesArray();
     entries[getNullLocation()] = entry(null, null);
@@ -82,18 +88,21 @@ public class MapCreationTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(value = ALLOWS_NULL_KEYS, absent = REJECTS_DUPLICATES_AT_CREATION)
   @CollectionSize.Require(absent = {ZERO, ONE})
+  @Test
   public void testCreateWithDuplicates_nullDuplicatesNotRejected() {
     expectFirstRemoved(getEntriesMultipleNullKeys());
   }
 
   @MapFeature.Require(absent = REJECTS_DUPLICATES_AT_CREATION)
   @CollectionSize.Require(absent = {ZERO, ONE})
+  @Test
   public void testCreateWithDuplicates_nonNullDuplicatesNotRejected() {
     expectFirstRemoved(getEntriesMultipleNonNullKeys());
   }
 
   @MapFeature.Require({ALLOWS_NULL_KEYS, REJECTS_DUPLICATES_AT_CREATION})
   @CollectionSize.Require(absent = {ZERO, ONE})
+  @Test
   public void testCreateWithDuplicates_nullDuplicatesRejected() {
     Entry<K, V>[] entries = getEntriesMultipleNullKeys();
     assertThrows(IllegalArgumentException.class, () -> resetMap(entries));
@@ -101,6 +110,7 @@ public class MapCreationTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(REJECTS_DUPLICATES_AT_CREATION)
   @CollectionSize.Require(absent = {ZERO, ONE})
+  @Test
   public void testCreateWithDuplicates_nonNullDuplicatesRejected() {
     Entry<K, V>[] entries = getEntriesMultipleNonNullKeys();
     assertThrows(IllegalArgumentException.class, () -> resetMap(entries));

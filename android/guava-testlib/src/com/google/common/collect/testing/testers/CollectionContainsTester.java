@@ -25,6 +25,7 @@ import com.google.common.collect.testing.AbstractCollectionTester;
 import com.google.common.collect.testing.WrongType;
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code contains()} operations on a collection. Can't be invoked
@@ -36,26 +37,31 @@ import com.google.common.collect.testing.features.CollectionSize;
 @GwtCompatible
 public class CollectionContainsTester<E> extends AbstractCollectionTester<E> {
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testContains_yes() {
     assertTrue("contains(present) should return true", collection.contains(e0()));
   }
 
+  @Test
   public void testContains_no() {
     assertFalse("contains(notPresent) should return false", collection.contains(e3()));
   }
 
   @CollectionFeature.Require(ALLOWS_NULL_QUERIES)
+  @Test
   public void testContains_nullNotContainedButQueriesSupported() {
     assertFalse("contains(null) should return false", collection.contains(null));
   }
 
   @CollectionFeature.Require(absent = ALLOWS_NULL_QUERIES)
+  @Test
   public void testContains_nullNotContainedAndUnsupported() {
     expectNullMissingWhenNullUnsupported("contains(null) should return false or throw");
   }
 
   @CollectionFeature.Require(ALLOWS_NULL_VALUES)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testContains_nonNullWhenNullContained() {
     initCollectionWithNullElement();
     assertFalse("contains(notPresent) should return false", collection.contains(e3()));
@@ -63,11 +69,13 @@ public class CollectionContainsTester<E> extends AbstractCollectionTester<E> {
 
   @CollectionFeature.Require(ALLOWS_NULL_VALUES)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testContains_nullContained() {
     initCollectionWithNullElement();
     assertTrue("contains(null) should return true", collection.contains(null));
   }
 
+  @Test
   public void testContains_wrongType() {
     try {
       assertFalse(

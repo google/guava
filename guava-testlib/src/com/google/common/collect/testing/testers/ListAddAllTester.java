@@ -24,6 +24,7 @@ import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.testing.MinimalCollection;
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code addAll(Collection)} operations on a list. Can't be
@@ -35,6 +36,7 @@ import com.google.common.collect.testing.features.CollectionSize;
 public class ListAddAllTester<E> extends AbstractListTester<E> {
   @CollectionFeature.Require(SUPPORTS_ADD)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testAddAll_supportedAllPresent() {
     assertTrue(
         "addAll(allPresent) should return true", getList().addAll(MinimalCollection.of(e0())));
@@ -43,6 +45,7 @@ public class ListAddAllTester<E> extends AbstractListTester<E> {
 
   @CollectionFeature.Require(absent = SUPPORTS_ADD)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testAddAll_unsupportedAllPresent() {
     assertThrows(
         UnsupportedOperationException.class, () -> getList().addAll(MinimalCollection.of(e0())));
@@ -50,6 +53,7 @@ public class ListAddAllTester<E> extends AbstractListTester<E> {
   }
 
   @CollectionFeature.Require(SUPPORTS_ADD)
+  @Test
   public void testAddAll_withDuplicates() {
     MinimalCollection<E> elementsToAdd = MinimalCollection.of(e0(), e1(), e0(), e1());
     assertTrue("addAll(hasDuplicates) should return true", getList().addAll(elementsToAdd));

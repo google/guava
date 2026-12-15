@@ -28,6 +28,7 @@ import com.google.common.collect.testing.features.MapFeature;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map.Entry;
+import org.junit.Test;
 
 /**
  * Testers for {@link ListMultimap#remove(Object, Object)}.
@@ -38,6 +39,7 @@ import java.util.Map.Entry;
 public class ListMultimapRemoveTester<K, V> extends AbstractListMultimapTester<K, V> {
   @MapFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testMultimapRemoveDeletesFirstOccurrence() {
     resetContainer(mapEntry(k0(), v0()), mapEntry(k0(), v1()), mapEntry(k0(), v0()));
 
@@ -48,6 +50,7 @@ public class ListMultimapRemoveTester<K, V> extends AbstractListMultimapTester<K
 
   @MapFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testRemoveAtIndexFromGetPropagates() {
     List<V> values = asList(v0(), v1(), v0());
 
@@ -64,6 +67,7 @@ public class ListMultimapRemoveTester<K, V> extends AbstractListMultimapTester<K
 
   @MapFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testRemoveAtIndexFromAsMapPropagates() {
     List<V> values = asList(v0(), v1(), v0());
 
@@ -81,6 +85,7 @@ public class ListMultimapRemoveTester<K, V> extends AbstractListMultimapTester<K
 
   @MapFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(SEVERAL)
+  @Test
   public void testRemoveAtIndexFromAsMapEntrySetPropagates() {
     List<V> values = asList(v0(), v1(), v0());
 

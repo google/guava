@@ -27,6 +27,7 @@ import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.collect.testing.features.MapFeature;
 import java.util.Iterator;
 import java.util.Map.Entry;
+import org.junit.Test;
 
 /**
  * Tester for {@code Multimap.keySet}.
@@ -35,6 +36,7 @@ import java.util.Map.Entry;
  */
 @GwtCompatible
 public class MultimapKeySetTester<K, V> extends AbstractMultimapTester<K, V, Multimap<K, V>> {
+  @Test
   public void testKeySet() {
     for (Entry<K, V> entry : getSampleElements()) {
       assertTrue(multimap().keySet().contains(entry.getKey()));
@@ -43,17 +45,20 @@ public class MultimapKeySetTester<K, V> extends AbstractMultimapTester<K, V, Mul
 
   @CollectionSize.Require(absent = ZERO)
   @MapFeature.Require(ALLOWS_NULL_KEYS)
+  @Test
   public void testKeySetContainsNullKeyPresent() {
     initMultimapWithNullKey();
     assertTrue(multimap().keySet().contains(null));
   }
 
   @MapFeature.Require(ALLOWS_NULL_KEY_QUERIES)
+  @Test
   public void testKeySetContainsNullKeyAbsent() {
     assertFalse(multimap().keySet().contains(null));
   }
 
   @MapFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testKeySetRemovePropagatesToMultimap() {
     int key0Count = multimap().get(k0()).size();
     assertEquals(key0Count > 0, multimap().keySet().remove(k0()));
@@ -63,6 +68,7 @@ public class MultimapKeySetTester<K, V> extends AbstractMultimapTester<K, V, Mul
 
   @CollectionSize.Require(absent = ZERO)
   @CollectionFeature.Require(SUPPORTS_ITERATOR_REMOVE)
+  @Test
   public void testKeySetIteratorRemove() {
     int key0Count = multimap().get(k0()).size();
     Iterator<K> keyItr = multimap().keySet().iterator();

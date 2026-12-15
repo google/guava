@@ -24,6 +24,7 @@ import com.google.common.collect.HashMultiset;
 import com.google.common.collect.Multiset;
 import com.google.common.collect.Multisets;
 import com.google.common.collect.testing.features.CollectionSize;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests multiset-specific read operations. Can't be invoked directly;
@@ -35,6 +36,7 @@ import com.google.common.collect.testing.features.CollectionSize;
 public class MultisetReadsTester<E> extends AbstractMultisetTester<E> {
 
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testElementSet_contains() {
     assertTrue(
         "multiset.elementSet().contains(present) returned false",
@@ -42,23 +44,27 @@ public class MultisetReadsTester<E> extends AbstractMultisetTester<E> {
   }
 
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testEntrySet_contains() {
     assertTrue(
         "multiset.entrySet() didn't contain [present, 1]",
         getMultiset().entrySet().contains(Multisets.immutableEntry(e0(), 1)));
   }
 
+  @Test
   public void testEntrySet_contains_count0() {
     assertFalse(
         "multiset.entrySet() contains [missing, 0]",
         getMultiset().entrySet().contains(Multisets.immutableEntry(e3(), 0)));
   }
 
+  @Test
   public void testEntrySet_contains_nonentry() {
     assertFalse(
         "multiset.entrySet() contains a non-entry", getMultiset().entrySet().contains(e0()));
   }
 
+  @Test
   public void testEntrySet_twice() {
     assertEquals(
         "calling multiset.entrySet() twice returned unequal sets",
@@ -67,12 +73,14 @@ public class MultisetReadsTester<E> extends AbstractMultisetTester<E> {
   }
 
   @CollectionSize.Require(ZERO)
+  @Test
   public void testEntrySet_hashCode_size0() {
     assertEquals(
         "multiset.entrySet() has incorrect hash code", 0, getMultiset().entrySet().hashCode());
   }
 
   @CollectionSize.Require(ONE)
+  @Test
   public void testEntrySet_hashCode_size1() {
     assertEquals(
         "multiset.entrySet() has incorrect hash code",
@@ -80,12 +88,14 @@ public class MultisetReadsTester<E> extends AbstractMultisetTester<E> {
         getMultiset().entrySet().hashCode());
   }
 
+  @Test
   public void testEquals_yes() {
     assertTrue(
         "multiset doesn't equal a multiset with the same elements",
         getMultiset().equals(HashMultiset.create(getSampleElements())));
   }
 
+  @Test
   public void testEquals_differentSize() {
     Multiset<E> other = HashMultiset.create(getSampleElements());
     other.add(e0());
@@ -93,6 +103,7 @@ public class MultisetReadsTester<E> extends AbstractMultisetTester<E> {
   }
 
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testEquals_differentElements() {
     Multiset<E> other = HashMultiset.create(getSampleElements());
     other.remove(e0());
@@ -101,11 +112,13 @@ public class MultisetReadsTester<E> extends AbstractMultisetTester<E> {
   }
 
   @CollectionSize.Require(ZERO)
+  @Test
   public void testHashCode_size0() {
     assertEquals("multiset has incorrect hash code", 0, getMultiset().hashCode());
   }
 
   @CollectionSize.Require(ONE)
+  @Test
   public void testHashCode_size1() {
     assertEquals("multiset has incorrect hash code", 1 ^ e0().hashCode(), getMultiset().hashCode());
   }

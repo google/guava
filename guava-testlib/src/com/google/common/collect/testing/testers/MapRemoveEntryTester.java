@@ -27,6 +27,7 @@ import com.google.common.collect.testing.AbstractMapTester;
 import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.collect.testing.features.MapFeature;
 import java.util.Map;
+import org.junit.Test;
 
 /**
  * Tester for {@link Map#remove(Object, Object)}. Can't be invoked directly; please see {@link
@@ -38,30 +39,35 @@ import java.util.Map;
 public class MapRemoveEntryTester<K, V> extends AbstractMapTester<K, V> {
   @MapFeature.Require(SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRemove_supportedPresent() {
     assertTrue(getMap().remove(k0(), v0()));
     expectMissing(e0());
   }
 
   @MapFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testRemove_supportedPresentKeyWrongValue() {
     assertFalse(getMap().remove(k0(), v3()));
     expectUnchanged();
   }
 
   @MapFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testRemove_supportedWrongKeyPresentValue() {
     assertFalse(getMap().remove(k3(), v0()));
     expectUnchanged();
   }
 
   @MapFeature.Require(SUPPORTS_REMOVE)
+  @Test
   public void testRemove_supportedAbsentKeyAbsentValue() {
     assertFalse(getMap().remove(k3(), v3()));
     expectUnchanged();
   }
 
   @MapFeature.Require(value = SUPPORTS_REMOVE, absent = ALLOWS_NULL_KEY_QUERIES)
+  @Test
   public void testRemove_nullKeyQueriesUnsupported() {
     try {
       assertFalse(getMap().remove(null, v3()));
@@ -72,6 +78,7 @@ public class MapRemoveEntryTester<K, V> extends AbstractMapTester<K, V> {
   }
 
   @MapFeature.Require(value = SUPPORTS_REMOVE, absent = ALLOWS_NULL_VALUE_QUERIES)
+  @Test
   public void testRemove_nullValueQueriesUnsupported() {
     try {
       assertFalse(getMap().remove(k3(), null));
@@ -83,12 +90,14 @@ public class MapRemoveEntryTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(absent = SUPPORTS_REMOVE)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testRemove_unsupportedPresent() {
     assertThrows(UnsupportedOperationException.class, () -> getMap().remove(k0(), v0()));
     expectUnchanged();
   }
 
   @MapFeature.Require(absent = SUPPORTS_REMOVE)
+  @Test
   public void testRemove_unsupportedAbsent() {
     try {
       assertFalse(getMap().remove(k0(), v3()));

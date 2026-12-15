@@ -23,6 +23,7 @@ import static com.google.common.collect.testing.features.CollectionSize.ZERO;
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests creation (typically through a constructor or static factory
@@ -35,6 +36,7 @@ import com.google.common.collect.testing.features.CollectionSize;
 public class ListCreationTester<E> extends AbstractListTester<E> {
   @CollectionFeature.Require(absent = REJECTS_DUPLICATES_AT_CREATION)
   @CollectionSize.Require(absent = {ZERO, ONE})
+  @Test
   public void testCreateWithDuplicates() {
     E[] array = createSamplesArray();
     array[1] = e0();

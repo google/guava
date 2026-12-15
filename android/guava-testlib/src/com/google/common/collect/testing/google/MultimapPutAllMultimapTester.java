@@ -27,6 +27,7 @@ import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.Multimap;
 import com.google.common.collect.testing.features.MapFeature;
 import java.util.Collection;
+import org.junit.Test;
 
 /**
  * Tester for {@link Multimap#putAll(Multimap)}.
@@ -37,6 +38,7 @@ import java.util.Collection;
 public class MultimapPutAllMultimapTester<K, V>
     extends AbstractMultimapTester<K, V, Multimap<K, V>> {
   @MapFeature.Require(absent = SUPPORTS_PUT)
+  @Test
   public void testPutUnsupported() {
     assertThrows(
         UnsupportedOperationException.class,
@@ -46,6 +48,7 @@ public class MultimapPutAllMultimapTester<K, V>
   @MapFeature.Require(SUPPORTS_PUT)
   // Empty multimaps *do* have defined equals semantics.
   @SuppressWarnings("UndefinedEquals")
+  @Test
   public void testPutAllIntoEmpty() {
     Multimap<K, V> target = getSubjectGenerator().create();
     assertEquals(!multimap().isEmpty(), target.putAll(multimap()));
@@ -53,6 +56,7 @@ public class MultimapPutAllMultimapTester<K, V>
   }
 
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testPutAll() {
     Multimap<K, V> source =
         getSubjectGenerator().create(mapEntry(k0(), v3()), mapEntry(k3(), v3()));
@@ -62,6 +66,7 @@ public class MultimapPutAllMultimapTester<K, V>
   }
 
   @MapFeature.Require({SUPPORTS_PUT, ALLOWS_NULL_VALUES})
+  @Test
   public void testPutAllWithNullValue() {
     Multimap<K, V> source = getSubjectGenerator().create(mapEntry(k0(), null));
     assertTrue(multimap().putAll(source));
@@ -69,6 +74,7 @@ public class MultimapPutAllMultimapTester<K, V>
   }
 
   @MapFeature.Require({SUPPORTS_PUT, ALLOWS_NULL_KEYS})
+  @Test
   public void testPutAllWithNullKey() {
     Multimap<K, V> source = getSubjectGenerator().create(mapEntry(null, v0()));
     assertTrue(multimap().putAll(source));
@@ -76,6 +82,7 @@ public class MultimapPutAllMultimapTester<K, V>
   }
 
   @MapFeature.Require(value = SUPPORTS_PUT, absent = ALLOWS_NULL_VALUES)
+  @Test
   public void testPutAllRejectsNullValue() {
     Multimap<K, V> source = getSubjectGenerator().create(mapEntry(k0(), null));
     assertThrows(NullPointerException.class, () -> multimap().putAll(source));
@@ -83,6 +90,7 @@ public class MultimapPutAllMultimapTester<K, V>
   }
 
   @MapFeature.Require(value = SUPPORTS_PUT, absent = ALLOWS_NULL_KEYS)
+  @Test
   public void testPutAllRejectsNullKey() {
     Multimap<K, V> source = getSubjectGenerator().create(mapEntry(null, v0()));
     assertThrows(NullPointerException.class, () -> multimap().putAll(source));
@@ -90,6 +98,7 @@ public class MultimapPutAllMultimapTester<K, V>
   }
 
   @MapFeature.Require(SUPPORTS_PUT)
+  @Test
   public void testPutAllPropagatesToGet() {
     Multimap<K, V> source =
         getSubjectGenerator().create(mapEntry(k0(), v3()), mapEntry(k3(), v3()));

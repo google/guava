@@ -29,6 +29,7 @@ import com.google.common.collect.testing.features.CollectionFeature;
 import java.io.Serializable;
 import java.lang.reflect.Method;
 import java.util.List;
+import org.junit.Test;
 
 /**
  * Tests for the {@code inverse} view of a BiMap.
@@ -39,12 +40,14 @@ import java.util.List;
 public class BiMapInverseTester<K, V> extends AbstractBiMapTester<K, V> {
 
   // View caching is not required but was historically provided by some of our implementations.
+  @Test
   public void testInverseSame() {
     assertSame(getMap(), getMap().inverse().inverse());
   }
 
   // View caching is not required but was historically provided by some of our implementations.
   @CollectionFeature.Require(SERIALIZABLE)
+  @Test
   public void testInverseSerialization() {
     BiMapPair<K, V> pair = new BiMapPair<>(getMap());
     BiMapPair<K, V> copy = reserialize(pair);
@@ -57,6 +60,7 @@ public class BiMapInverseTester<K, V> extends AbstractBiMapTester<K, V> {
   /**
    * @since 33.7.0
    */
+  @Test
   public void testInverseEquals() {
     assertEquals(getMap(), getMap().inverse().inverse());
   }
@@ -65,6 +69,7 @@ public class BiMapInverseTester<K, V> extends AbstractBiMapTester<K, V> {
    * @since 33.7.0
    */
   @CollectionFeature.Require(SERIALIZABLE)
+  @Test
   public void testInverseSerializationEquals() {
     BiMapPair<K, V> pair = new BiMapPair<>(getMap());
     BiMapPair<K, V> copy = reserialize(pair);

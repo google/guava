@@ -25,6 +25,7 @@ import com.google.common.collect.testing.AbstractMapTester;
 import com.google.common.collect.testing.WrongType;
 import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.collect.testing.features.MapFeature;
+import org.junit.Test;
 
 /**
  * A generic JUnit test which tests {@code get} operations on a map. Can't be invoked directly;
@@ -36,20 +37,24 @@ import com.google.common.collect.testing.features.MapFeature;
 @GwtCompatible
 public class MapGetTester<K, V> extends AbstractMapTester<K, V> {
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testGet_yes() {
     assertEquals("get(present) should return the associated value", v0(), get(k0()));
   }
 
+  @Test
   public void testGet_no() {
     assertNull("get(notPresent) should return null", get(k3()));
   }
 
   @MapFeature.Require(ALLOWS_NULL_KEY_QUERIES)
+  @Test
   public void testGet_nullNotContainedButAllowed() {
     assertNull("get(null) should return null", get(null));
   }
 
   @MapFeature.Require(absent = ALLOWS_NULL_KEY_QUERIES)
+  @Test
   public void testGet_nullNotContainedAndUnsupported() {
     try {
       assertNull("get(null) should return null or throw", get(null));
@@ -59,6 +64,7 @@ public class MapGetTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(ALLOWS_NULL_KEYS)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testGet_nonNullWhenNullContained() {
     initMapWithNullKey();
     assertNull("get(notPresent) should return null", get(k3()));
@@ -66,11 +72,13 @@ public class MapGetTester<K, V> extends AbstractMapTester<K, V> {
 
   @MapFeature.Require(ALLOWS_NULL_KEYS)
   @CollectionSize.Require(absent = ZERO)
+  @Test
   public void testGet_nullContained() {
     initMapWithNullKey();
     assertEquals("get(null) should return the associated value", getValueForNullKey(), get(null));
   }
 
+  @Test
   public void testGet_wrongType() {
     try {
       assertNull("get(wrongType) should return null or throw", getMap().get(WrongType.VALUE));
