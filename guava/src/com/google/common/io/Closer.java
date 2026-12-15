@@ -20,7 +20,6 @@ import static com.google.common.base.Throwables.throwIfUnchecked;
 
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
-import com.google.common.annotations.VisibleForTesting;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import java.io.Closeable;
 import java.io.IOException;
@@ -83,19 +82,14 @@ import org.jspecify.annotations.Nullable;
 public final class Closer implements Closeable {
   /** Creates a new {@link Closer}. */
   public static Closer create() {
-    return new Closer(SUPPRESSING_SUPPRESSOR);
+    return new Closer();
   }
-
-  @VisibleForTesting final Suppressor suppressor;
 
   // only need space for 2 elements in most cases, so try to use the smallest array possible
   private final Deque<Closeable> stack = new ArrayDeque<>(4);
   private @Nullable Throwable thrown;
 
-  @VisibleForTesting
-  Closer(Suppressor suppressor) {
-    this.suppressor = checkNotNull(suppressor); // checkNotNull to satisfy null tests
-  }
+  private Closer() {}
 
   /**
    * Registers the given {@code closeable} to be closed when this {@code Closer} is {@linkplain
@@ -205,7 +199,7 @@ public final class Closer implements Closeable {
         if (throwable == null) {
           throwable = e;
         } else {
-          suppressor.suppress(closeable, throwable, e);
+          suppress(closeable, throwable, e);
         }
       }
     }
@@ -217,39 +211,27 @@ public final class Closer implements Closeable {
     }
   }
 
-  /** Suppression strategy interface. */
-  @VisibleForTesting
-  interface Suppressor {
-    /**
-     * Suppresses the given exception ({@code suppressed}) which was thrown when attempting to close
-     * the given closeable. {@code thrown} is the exception that is actually being thrown from the
-     * method. Implementations of this method should not throw under any circumstances.
-     */
-    void suppress(Closeable closeable, Throwable thrown, Throwable suppressed);
-  }
-
   /**
    * Suppresses exceptions by adding them to the exception that will be thrown using the
    * addSuppressed(Throwable) mechanism.
    */
   @SuppressWarnings("ReferenceEquality") // checking == to match Throwable.addSuppressed
-  private static final Suppressor SUPPRESSING_SUPPRESSOR =
-      (closeable, thrown, suppressed) -> {
-        // ensure no exceptions from addSuppressed
-        if (thrown == suppressed) {
-          return;
-        }
-        try {
-          thrown.addSuppressed(suppressed);
-        } catch (Throwable e) {
-          /*
-           * A Throwable is very unlikely, but we really don't want to throw from a Suppressor, so
-           * we catch everything. (Any Exception is either a RuntimeException or
-           * sneaky checked exception.) With no better options, we log anything to the same
-           * place as Closeables logs.
-           */
-          Closeables.logger.log(
-              Level.WARNING, "Suppressing exception thrown when closing " + closeable, suppressed);
-        }
-      };
+  private static void suppress(Closeable closeable, Throwable thrown, Throwable suppressed) {
+    // ensure no exceptions from addSuppressed
+    if (thrown == suppressed) {
+      return;
+    }
+    try {
+      thrown.addSuppressed(suppressed);
+    } catch (Throwable e) {
+      /*
+       * A Throwable is very unlikely, but we really don't want to throw while suppressing an
+       * exception, so we catch everything. (Any Exception is either a RuntimeException or
+       * sneaky checked exception.) With no better options, we log anything to the same place
+       * as Closeables logs.
+       */
+      Closeables.logger.log(
+          Level.WARNING, "Suppressing exception thrown when closing " + closeable, suppressed);
+    }
+  }
 }

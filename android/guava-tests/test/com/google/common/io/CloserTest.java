@@ -20,14 +20,9 @@ import static com.google.common.base.Throwables.throwIfInstanceOf;
 import static com.google.common.base.Throwables.throwIfUnchecked;
 import static com.google.common.truth.Truth.assertThat;
 
-import com.google.common.base.MoreObjects;
-import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import java.io.Closeable;
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
 import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
 import org.jspecify.annotations.Nullable;
@@ -40,15 +35,8 @@ import org.jspecify.annotations.Nullable;
 @NullUnmarked
 public class CloserTest extends TestCase {
 
-  private TestSuppressor suppressor;
-
-  @Override
-  protected void setUp() {
-    suppressor = new TestSuppressor();
-  }
-
   public void testNoExceptionsThrown() throws IOException {
-    Closer closer = new Closer(suppressor);
+    Closer closer = Closer.create();
 
     TestCloseable c1 = closer.register(TestCloseable.normal());
     TestCloseable c2 = closer.register(TestCloseable.normal());
@@ -63,12 +51,10 @@ public class CloserTest extends TestCase {
     assertTrue(c1.isClosed());
     assertTrue(c2.isClosed());
     assertTrue(c3.isClosed());
-
-    assertTrue(suppressor.suppressions.isEmpty());
   }
 
   public void testExceptionThrown_fromTryBlock() {
-    Closer closer = new Closer(suppressor);
+    Closer closer = Closer.create();
 
     TestCloseable c1 = closer.register(TestCloseable.normal());
     TestCloseable c2 = closer.register(TestCloseable.normal());
@@ -89,12 +75,11 @@ public class CloserTest extends TestCase {
 
     assertTrue(c1.isClosed());
     assertTrue(c2.isClosed());
-
-    assertTrue(suppressor.suppressions.isEmpty());
+    assertThat(exception.getSuppressed()).isEmpty();
   }
 
   public void testExceptionThrown_whenCreatingCloseables() {
-    Closer closer = new Closer(suppressor);
+    Closer closer = Closer.create();
 
     TestCloseable c1 = null;
     TestCloseable c2 = null;
@@ -111,17 +96,16 @@ public class CloserTest extends TestCase {
       }
     } catch (Throwable caught) {
       assertThat(caught).isInstanceOf(IOException.class);
+      assertThat(caught.getSuppressed()).isEmpty();
     }
 
     assertTrue(c1.isClosed());
     assertTrue(c2.isClosed());
     assertThat(c3).isNull();
-
-    assertTrue(suppressor.suppressions.isEmpty());
   }
 
   public void testExceptionThrown_whileClosingLastCloseable() {
-    Closer closer = new Closer(suppressor);
+    Closer closer = Closer.create();
 
     IOException exception = new IOException();
 
@@ -137,12 +121,11 @@ public class CloserTest extends TestCase {
 
     assertTrue(c1.isClosed());
     assertTrue(c2.isClosed());
-
-    assertTrue(suppressor.suppressions.isEmpty());
+    assertThat(exception.getSuppressed()).isEmpty();
   }
 
   public void testExceptionThrown_whileClosingFirstCloseable() {
-    Closer closer = new Closer(suppressor);
+    Closer closer = Closer.create();
 
     IOException exception = new IOException();
 
@@ -158,12 +141,11 @@ public class CloserTest extends TestCase {
 
     assertTrue(c1.isClosed());
     assertTrue(c2.isClosed());
-
-    assertTrue(suppressor.suppressions.isEmpty());
+    assertThat(exception.getSuppressed()).isEmpty();
   }
 
   public void testCloseExceptionsSuppressed_whenExceptionThrownFromTryBlock() {
-    Closer closer = new Closer(suppressor);
+    Closer closer = Closer.create();
 
     IOException tryException = new IOException();
     IOException c1Exception = new IOException();
@@ -186,14 +168,14 @@ public class CloserTest extends TestCase {
 
     assertTrue(c1.isClosed());
     assertTrue(c2.isClosed());
-
-    assertSuppressed(
-        new Suppression(c2, tryException, c2Exception),
-        new Suppression(c1, tryException, c1Exception));
+    assertThat(tryException.getSuppressed())
+        .asList()
+        .containsExactly(c2Exception, c1Exception)
+        .inOrder();
   }
 
   public void testCloseExceptionsSuppressed_whenExceptionThrownClosingFirstCloseable() {
-    Closer closer = new Closer(suppressor);
+    Closer closer = Closer.create();
 
     IOException c1Exception = new IOException();
     IOException c2Exception = new IOException();
@@ -212,14 +194,14 @@ public class CloserTest extends TestCase {
     assertTrue(c1.isClosed());
     assertTrue(c2.isClosed());
     assertTrue(c3.isClosed());
-
-    assertSuppressed(
-        new Suppression(c2, c3Exception, c2Exception),
-        new Suppression(c1, c3Exception, c1Exception));
+    assertThat(c3Exception.getSuppressed())
+        .asList()
+        .containsExactly(c2Exception, c1Exception)
+        .inOrder();
   }
 
   public void testRuntimeExceptions() {
-    Closer closer = new Closer(suppressor);
+    Closer closer = Closer.create();
 
     RuntimeException tryException = new RuntimeException();
     RuntimeException c1Exception = new RuntimeException();
@@ -242,14 +224,14 @@ public class CloserTest extends TestCase {
 
     assertTrue(c1.isClosed());
     assertTrue(c2.isClosed());
-
-    assertSuppressed(
-        new Suppression(c2, tryException, c2Exception),
-        new Suppression(c1, tryException, c1Exception));
+    assertThat(tryException.getSuppressed())
+        .asList()
+        .containsExactly(c2Exception, c1Exception)
+        .inOrder();
   }
 
   public void testErrors() {
-    Closer closer = new Closer(suppressor);
+    Closer closer = Closer.create();
 
     Error c1Exception = new Error();
     Error c2Exception = new Error();
@@ -268,10 +250,10 @@ public class CloserTest extends TestCase {
     assertTrue(c1.isClosed());
     assertTrue(c2.isClosed());
     assertTrue(c3.isClosed());
-
-    assertSuppressed(
-        new Suppression(c2, c3Exception, c2Exception),
-        new Suppression(c1, c3Exception, c1Exception));
+    assertThat(c3Exception.getSuppressed())
+        .asList()
+        .containsExactly(c2Exception, c1Exception)
+        .inOrder();
   }
 
   public void testSuppressingSuppressor() {
@@ -309,64 +291,6 @@ public class CloserTest extends TestCase {
     Closer closer = Closer.create();
     closer.register(null);
     closer.close();
-  }
-
-  /**
-   * Asserts that an exception was thrown when trying to close each of the given throwables and that
-   * each such exception was suppressed because of the given thrown exception.
-   */
-  private void assertSuppressed(Suppression... expected) {
-    assertEquals(ImmutableList.copyOf(expected), suppressor.suppressions);
-  }
-
-  // TODO(cpovirk): Just use addSuppressed+getSuppressed now that we can rely on it.
-  /** Suppressor that records suppressions. */
-  private static class TestSuppressor implements Closer.Suppressor {
-
-    private final List<Suppression> suppressions = new ArrayList<>();
-
-    @Override
-    public void suppress(Closeable closeable, Throwable thrown, Throwable suppressed) {
-      suppressions.add(new Suppression(closeable, thrown, suppressed));
-    }
-  }
-
-  /** Record of a call to suppress. */
-  private static class Suppression {
-    private final Closeable closeable;
-    private final Throwable thrown;
-    private final Throwable suppressed;
-
-    private Suppression(Closeable closeable, Throwable thrown, Throwable suppressed) {
-      this.closeable = closeable;
-      this.thrown = thrown;
-      this.suppressed = suppressed;
-    }
-
-    @Override
-    public boolean equals(@Nullable Object obj) {
-      if (obj instanceof Suppression) {
-        Suppression other = (Suppression) obj;
-        return closeable.equals(other.closeable)
-            && thrown.equals(other.thrown)
-            && suppressed.equals(other.suppressed);
-      }
-      return false;
-    }
-
-    @Override
-    public int hashCode() {
-      return Objects.hash(closeable, thrown, suppressed);
-    }
-
-    @Override
-    public String toString() {
-      return MoreObjects.toStringHelper(this)
-          .add("closeable", closeable)
-          .add("thrown", thrown)
-          .add("suppressed", suppressed)
-          .toString();
-    }
   }
 
   private static class TestCloseable implements Closeable {
