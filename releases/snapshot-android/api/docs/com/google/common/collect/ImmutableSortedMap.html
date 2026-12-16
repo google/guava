@@ -108,6 +108,7 @@ initTheme();
 <li><a href="#reverseOrder()" tabindex="0">reverseOrder()</a></li>
 <li><a href="#size()" tabindex="0">size()</a></li>
 <li><a href="#get(java.lang.Object)" tabindex="0">get(Object)</a></li>
+<li><a href="#containsValue(java.lang.Object)" tabindex="0">containsValue(Object)</a></li>
 <li><a href="#entrySet()" tabindex="0">entrySet()</a></li>
 <li><a href="#keySet()" tabindex="0">keySet()</a></li>
 <li><a href="#values()" tabindex="0">values()</a></li>
@@ -258,172 +259,175 @@ maps ("constant maps").</div>
 <div class="block">Returns the comparator that orders the keys, which is <a href="Ordering.html#natural()"><code>Ordering.natural()</code></a> when the
 natural ordering of the keys is used.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#copyOf(java.lang.Iterable)" class="member-name-link">copyOf</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Iterable.html" title="interface in java.lang" class="external-link">Iterable</a>&lt;? extends <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.Entry.html" title="interface in java.util" class="external-link">Map.Entry</a>&lt;? extends K, ? extends V&gt;&gt;&nbsp;entries)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#containsValue(java.lang.Object)" class="member-name-link">containsValue</a><wbr>(<a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Object.html" title="class in java.lang" class="external-link">Object</a>&nbsp;value)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#copyOf(java.lang.Iterable)" class="member-name-link">copyOf</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Iterable.html" title="interface in java.lang" class="external-link">Iterable</a>&lt;? extends <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.Entry.html" title="interface in java.util" class="external-link">Map.Entry</a>&lt;? extends K, ? extends V&gt;&gt;&nbsp;entries)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns an immutable map containing the given entries, with keys sorted by their natural
 ordering.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#copyOf(java.lang.Iterable,java.util.Comparator)" class="member-name-link">copyOf</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Iterable.html" title="interface in java.lang" class="external-link">Iterable</a>&lt;? extends <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.Entry.html" title="interface in java.util" class="external-link">Map.Entry</a>&lt;? extends K, ? extends V&gt;&gt;&nbsp;entries,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#copyOf(java.lang.Iterable,java.util.Comparator)" class="member-name-link">copyOf</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Iterable.html" title="interface in java.lang" class="external-link">Iterable</a>&lt;? extends <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.Entry.html" title="interface in java.util" class="external-link">Map.Entry</a>&lt;? extends K, ? extends V&gt;&gt;&nbsp;entries,
  <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Comparator.html" title="interface in java.util" class="external-link">Comparator</a>&lt;? super K&gt;&nbsp;comparator)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns an immutable map containing the given entries, with keys sorted by the provided
 comparator.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#copyOf(java.util.Map)" class="member-name-link">copyOf</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.html" title="interface in java.util" class="external-link">Map</a>&lt;? extends K, ? extends V&gt;&nbsp;map)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#copyOf(java.util.Map)" class="member-name-link">copyOf</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.html" title="interface in java.util" class="external-link">Map</a>&lt;? extends K, ? extends V&gt;&nbsp;map)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns an immutable map containing the same entries as <code>map</code>, sorted by the natural
 ordering of the keys.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#copyOf(java.util.Map,java.util.Comparator)" class="member-name-link">copyOf</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.html" title="interface in java.util" class="external-link">Map</a>&lt;? extends K, ? extends V&gt;&nbsp;map,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#copyOf(java.util.Map,java.util.Comparator)" class="member-name-link">copyOf</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.html" title="interface in java.util" class="external-link">Map</a>&lt;? extends K, ? extends V&gt;&nbsp;map,
  <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Comparator.html" title="interface in java.util" class="external-link">Comparator</a>&lt;? super K&gt;&nbsp;comparator)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns an immutable map containing the same entries as <code>map</code>, with keys sorted by the
 provided comparator.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#copyOfSorted(java.util.SortedMap)" class="member-name-link">copyOfSorted</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/SortedMap.html" title="interface in java.util" class="external-link">SortedMap</a>&lt;K, ? extends V&gt;&nbsp;map)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#copyOfSorted(java.util.SortedMap)" class="member-name-link">copyOfSorted</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/SortedMap.html" title="interface in java.util" class="external-link">SortedMap</a>&lt;K, ? extends V&gt;&nbsp;map)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns an immutable map containing the same entries as the provided sorted map, with the same
 ordering.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ImmutableSortedSet.html" title="class in com.google.common.collect">ImmutableSortedSet</a><wbr>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#descendingKeySet()" class="member-name-link">descendingKeySet</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>,<wbr><a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#descendingMap()" class="member-name-link">descendingMap</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ImmutableSet.html" title="class in com.google.common.collect">ImmutableSet</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.Entry.html" title="interface in java.util" class="external-link">Map.Entry</a>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>,<wbr><a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#entrySet()" class="member-name-link">entrySet</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns an immutable set of the mappings in this map, sorted by the key ordering.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.Entry.html" title="interface in java.util" class="external-link">Map.Entry</a><wbr>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>,<wbr><a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#firstEntry()" class="member-name-link">firstEntry</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#firstKey()" class="member-name-link">firstKey</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.Entry.html" title="interface in java.util" class="external-link">Map.Entry</a><wbr>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>,<wbr><a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#floorEntry(K)" class="member-name-link">floorEntry</a><wbr>(<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>&nbsp;key)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#floorKey(K)" class="member-name-link">floorKey</a><wbr>(<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>&nbsp;key)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#get(java.lang.Object)" class="member-name-link">get</a><wbr>(<a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Object.html" title="class in java.lang" class="external-link">Object</a>&nbsp;key)</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ImmutableSortedSet.html" title="class in com.google.common.collect">ImmutableSortedSet</a><wbr>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#descendingKeySet()" class="member-name-link">descendingKeySet</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>,<wbr><a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#headMap(K)" class="member-name-link">headMap</a><wbr>(<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>&nbsp;toKey)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#descendingMap()" class="member-name-link">descendingMap</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ImmutableSet.html" title="class in com.google.common.collect">ImmutableSet</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.Entry.html" title="interface in java.util" class="external-link">Map.Entry</a>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>,<wbr><a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#entrySet()" class="member-name-link">entrySet</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns an immutable set of the mappings in this map, sorted by the key ordering.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.Entry.html" title="interface in java.util" class="external-link">Map.Entry</a><wbr>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>,<wbr><a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#firstEntry()" class="member-name-link">firstEntry</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#firstKey()" class="member-name-link">firstKey</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.Entry.html" title="interface in java.util" class="external-link">Map.Entry</a><wbr>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>,<wbr><a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#floorEntry(K)" class="member-name-link">floorEntry</a><wbr>(<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>&nbsp;key)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#floorKey(K)" class="member-name-link">floorKey</a><wbr>(<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>&nbsp;key)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#get(java.lang.Object)" class="member-name-link">get</a><wbr>(<a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Object.html" title="class in java.lang" class="external-link">Object</a>&nbsp;key)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>,<wbr><a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#headMap(K)" class="member-name-link">headMap</a><wbr>(<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>&nbsp;toKey)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">This method returns an <code>ImmutableSortedMap</code>, consisting of the entries whose keys are
 less than <code>toKey</code>.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>,<wbr><a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#headMap(K,boolean)" class="member-name-link">headMap</a><wbr>(<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>&nbsp;toKey,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>,<wbr><a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#headMap(K,boolean)" class="member-name-link">headMap</a><wbr>(<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>&nbsp;toKey,
  boolean&nbsp;inclusive)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">This method returns an <code>ImmutableSortedMap</code>, consisting of the entries whose keys are
 less than (or equal to, if <code>inclusive</code>) <code>toKey</code>.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.Entry.html" title="interface in java.util" class="external-link">Map.Entry</a><wbr>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>,<wbr><a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#higherEntry(K)" class="member-name-link">higherEntry</a><wbr>(<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>&nbsp;key)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#higherKey(K)" class="member-name-link">higherKey</a><wbr>(<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>&nbsp;key)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ImmutableSortedSet.html" title="class in com.google.common.collect">ImmutableSortedSet</a><wbr>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#keySet()" class="member-name-link">keySet</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns an immutable sorted set of the keys in this map.</div>
-</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.Entry.html" title="interface in java.util" class="external-link">Map.Entry</a><wbr>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>,<wbr><a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#lastEntry()" class="member-name-link">lastEntry</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#lastKey()" class="member-name-link">lastKey</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.Entry.html" title="interface in java.util" class="external-link">Map.Entry</a><wbr>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>,<wbr><a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#lowerEntry(K)" class="member-name-link">lowerEntry</a><wbr>(<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>&nbsp;key)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#higherEntry(K)" class="member-name-link">higherEntry</a><wbr>(<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>&nbsp;key)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#lowerKey(K)" class="member-name-link">lowerKey</a><wbr>(<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>&nbsp;key)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#higherKey(K)" class="member-name-link">higherKey</a><wbr>(<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>&nbsp;key)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K extends <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Comparable.html" title="interface in java.lang" class="external-link">Comparable</a>&lt;?&gt;, V&gt;<br><a href="ImmutableSortedMap.Builder.html" title="class in com.google.common.collect">ImmutableSortedMap.Builder</a><wbr>&lt;K,<wbr>V&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#naturalOrder()" class="member-name-link">naturalOrder</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ImmutableSortedSet.html" title="class in com.google.common.collect">ImmutableSortedSet</a><wbr>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#keySet()" class="member-name-link">keySet</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns an immutable sorted set of the keys in this map.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.Entry.html" title="interface in java.util" class="external-link">Map.Entry</a><wbr>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>,<wbr><a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#lastEntry()" class="member-name-link">lastEntry</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#lastKey()" class="member-name-link">lastKey</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.Entry.html" title="interface in java.util" class="external-link">Map.Entry</a><wbr>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>,<wbr><a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#lowerEntry(K)" class="member-name-link">lowerEntry</a><wbr>(<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>&nbsp;key)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#lowerKey(K)" class="member-name-link">lowerKey</a><wbr>(<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>&nbsp;key)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K extends <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Comparable.html" title="interface in java.lang" class="external-link">Comparable</a>&lt;?&gt;, V&gt;<br><a href="ImmutableSortedMap.Builder.html" title="class in com.google.common.collect">ImmutableSortedMap.Builder</a><wbr>&lt;K,<wbr>V&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#naturalOrder()" class="member-name-link">naturalOrder</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns a builder that creates immutable sorted maps whose keys are ordered by their natural
 ordering.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ImmutableSortedSet.html" title="class in com.google.common.collect">ImmutableSortedSet</a><wbr>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#navigableKeySet()" class="member-name-link">navigableKeySet</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of()" class="member-name-link">of</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ImmutableSortedSet.html" title="class in com.google.common.collect">ImmutableSortedSet</a><wbr>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#navigableKeySet()" class="member-name-link">navigableKeySet</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of()" class="member-name-link">of</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns the empty sorted map.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K extends <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Comparable.html" title="interface in java.lang" class="external-link">Comparable</a>&lt;? super K&gt;, V&gt;<br><a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of(K,V)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K extends <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Comparable.html" title="interface in java.lang" class="external-link">Comparable</a>&lt;? super K&gt;, V&gt;<br><a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of(K,V)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
  V&nbsp;v1)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns an immutable map containing a single entry.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#of(java.lang.Object,java.lang.Object)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#of(java.lang.Object,java.lang.Object)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
  V&nbsp;v1)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6">
 <div class="block"><span class="deprecated-label">Deprecated.</span>
 <div class="deprecation-comment"><b>Pass a key of type <code>Comparable</code> to use <a href="#of(K,V)"><code>of(Comparable, Object)</code></a>.</b></div>
 </div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K extends <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Comparable.html" title="interface in java.lang" class="external-link">Comparable</a>&lt;? super K&gt;, V&gt;<br><a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of(K,V,K,V)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K extends <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Comparable.html" title="interface in java.lang" class="external-link">Comparable</a>&lt;? super K&gt;, V&gt;<br><a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of(K,V,K,V)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
  V&nbsp;v1,
  K&nbsp;k2,
  V&nbsp;v2)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns an immutable sorted map containing the given entries, sorted by the natural ordering of
 their keys.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#of(java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#of(java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
  V&nbsp;v1,
  K&nbsp;k2,
  V&nbsp;v2)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6">
 <div class="block"><span class="deprecated-label">Deprecated.</span>
 <div class="deprecation-comment"><b>Pass keys of type <code>Comparable</code> to use <a href="#of(K,V,K,V)"><code>of(Comparable, Object, Comparable, Object)</code></a>.</b></div>
 </div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K extends <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Comparable.html" title="interface in java.lang" class="external-link">Comparable</a>&lt;? super K&gt;, V&gt;<br><a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of(K,V,K,V,K,V)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K extends <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Comparable.html" title="interface in java.lang" class="external-link">Comparable</a>&lt;? super K&gt;, V&gt;<br><a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of(K,V,K,V,K,V)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
  V&nbsp;v1,
  K&nbsp;k2,
  V&nbsp;v2,
  K&nbsp;k3,
  V&nbsp;v3)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns an immutable sorted map containing the given entries, sorted by the natural ordering of
 their keys.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#of(java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#of(java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
  V&nbsp;v1,
  K&nbsp;k2,
  V&nbsp;v2,
  K&nbsp;k3,
  V&nbsp;v3)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6">
 <div class="block"><span class="deprecated-label">Deprecated.</span>
 <div class="deprecation-comment"><b>Pass keys of type <code>Comparable</code> to use <a href="#of(K,V,K,V,K,V)"><code>of(Comparable, Object, Comparable, Object, Comparable, Object)</code></a>.</b></div>
 </div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K extends <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Comparable.html" title="interface in java.lang" class="external-link">Comparable</a>&lt;? super K&gt;, V&gt;<br><a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of(K,V,K,V,K,V,K,V)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K extends <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Comparable.html" title="interface in java.lang" class="external-link">Comparable</a>&lt;? super K&gt;, V&gt;<br><a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of(K,V,K,V,K,V,K,V)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
  V&nbsp;v1,
  K&nbsp;k2,
  V&nbsp;v2,
@@ -431,12 +435,12 @@ their keys.</div>
  V&nbsp;v3,
  K&nbsp;k4,
  V&nbsp;v4)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns an immutable sorted map containing the given entries, sorted by the natural ordering of
 their keys.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#of(java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#of(java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
  V&nbsp;v1,
  K&nbsp;k2,
  V&nbsp;v2,
@@ -444,13 +448,13 @@ their keys.</div>
  V&nbsp;v3,
  K&nbsp;k4,
  V&nbsp;v4)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6">
 <div class="block"><span class="deprecated-label">Deprecated.</span>
 <div class="deprecation-comment"><b>Pass keys of type <code>Comparable</code> to use <a href="#of(K,V,K,V,K,V,K,V)"><code>of(Comparable, Object, Comparable, Object, Comparable, Object, Comparable, Object)</code></a>.</b></div>
 </div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K extends <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Comparable.html" title="interface in java.lang" class="external-link">Comparable</a>&lt;? super K&gt;, V&gt;<br><a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of(K,V,K,V,K,V,K,V,K,V)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K extends <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Comparable.html" title="interface in java.lang" class="external-link">Comparable</a>&lt;? super K&gt;, V&gt;<br><a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of(K,V,K,V,K,V,K,V,K,V)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
  V&nbsp;v1,
  K&nbsp;k2,
  V&nbsp;v2,
@@ -460,362 +464,362 @@ their keys.</div>
  V&nbsp;v4,
  K&nbsp;k5,
  V&nbsp;v5)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns an immutable sorted map containing the given entries, sorted by the natural ordering of
 their keys.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#of(java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
- V&nbsp;v1,
- K&nbsp;k2,
- V&nbsp;v2,
- K&nbsp;k3,
- V&nbsp;v3,
- K&nbsp;k4,
- V&nbsp;v4,
- K&nbsp;k5,
- V&nbsp;v5)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6">
-<div class="block"><span class="deprecated-label">Deprecated.</span>
-<div class="deprecation-comment"><b>Pass keys of type <code>Comparable</code> to use <a href="#of(K,V,K,V,K,V,K,V,K,V)"><code>of(Comparable, Object, Comparable, Object, Comparable, Object, Comparable, Object, Comparable, Object)</code></a>.</b></div>
-</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K extends <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Comparable.html" title="interface in java.lang" class="external-link">Comparable</a>&lt;? super K&gt;, V&gt;<br><a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of(K,V,K,V,K,V,K,V,K,V,K,V)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
- V&nbsp;v1,
- K&nbsp;k2,
- V&nbsp;v2,
- K&nbsp;k3,
- V&nbsp;v3,
- K&nbsp;k4,
- V&nbsp;v4,
- K&nbsp;k5,
- V&nbsp;v5,
- K&nbsp;k6,
- V&nbsp;v6)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Returns an immutable sorted map containing the given entries, sorted by the natural ordering of
-their keys.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#of(java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
- V&nbsp;v1,
- K&nbsp;k2,
- V&nbsp;v2,
- K&nbsp;k3,
- V&nbsp;v3,
- K&nbsp;k4,
- V&nbsp;v4,
- K&nbsp;k5,
- V&nbsp;v5,
- K&nbsp;k6,
- V&nbsp;v6)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6">
-<div class="block"><span class="deprecated-label">Deprecated.</span>
-<div class="deprecation-comment"><b>Pass keys of type <code>Comparable</code> to use <a href="#of(K,V,K,V,K,V,K,V,K,V)"><code>of(Comparable, Object, Comparable, Object, Comparable, Object, Comparable, Object, Comparable, Object)</code></a>.</b></div>
-</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K extends <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Comparable.html" title="interface in java.lang" class="external-link">Comparable</a>&lt;? super K&gt;, V&gt;<br><a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of(K,V,K,V,K,V,K,V,K,V,K,V,K,V)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
- V&nbsp;v1,
- K&nbsp;k2,
- V&nbsp;v2,
- K&nbsp;k3,
- V&nbsp;v3,
- K&nbsp;k4,
- V&nbsp;v4,
- K&nbsp;k5,
- V&nbsp;v5,
- K&nbsp;k6,
- V&nbsp;v6,
- K&nbsp;k7,
- V&nbsp;v7)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Returns an immutable sorted map containing the given entries, sorted by the natural ordering of
-their keys.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#of(java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
- V&nbsp;v1,
- K&nbsp;k2,
- V&nbsp;v2,
- K&nbsp;k3,
- V&nbsp;v3,
- K&nbsp;k4,
- V&nbsp;v4,
- K&nbsp;k5,
- V&nbsp;v5,
- K&nbsp;k6,
- V&nbsp;v6,
- K&nbsp;k7,
- V&nbsp;v7)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6">
-<div class="block"><span class="deprecated-label">Deprecated.</span>
-<div class="deprecation-comment"><b>Pass keys of type <code>Comparable</code> to use <a href="#of(K,V,K,V,K,V,K,V,K,V)"><code>of(Comparable, Object, Comparable, Object, Comparable, Object, Comparable, Object, Comparable, Object)</code></a>.</b></div>
-</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K extends <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Comparable.html" title="interface in java.lang" class="external-link">Comparable</a>&lt;? super K&gt;, V&gt;<br><a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of(K,V,K,V,K,V,K,V,K,V,K,V,K,V,K,V)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
- V&nbsp;v1,
- K&nbsp;k2,
- V&nbsp;v2,
- K&nbsp;k3,
- V&nbsp;v3,
- K&nbsp;k4,
- V&nbsp;v4,
- K&nbsp;k5,
- V&nbsp;v5,
- K&nbsp;k6,
- V&nbsp;v6,
- K&nbsp;k7,
- V&nbsp;v7,
- K&nbsp;k8,
- V&nbsp;v8)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Returns an immutable sorted map containing the given entries, sorted by the natural ordering of
-their keys.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#of(java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
- V&nbsp;v1,
- K&nbsp;k2,
- V&nbsp;v2,
- K&nbsp;k3,
- V&nbsp;v3,
- K&nbsp;k4,
- V&nbsp;v4,
- K&nbsp;k5,
- V&nbsp;v5,
- K&nbsp;k6,
- V&nbsp;v6,
- K&nbsp;k7,
- V&nbsp;v7,
- K&nbsp;k8,
- V&nbsp;v8)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6">
-<div class="block"><span class="deprecated-label">Deprecated.</span>
-<div class="deprecation-comment"><b>Pass keys of type <code>Comparable</code> to use <a href="#of(K,V,K,V,K,V,K,V,K,V)"><code>of(Comparable, Object, Comparable, Object, Comparable, Object, Comparable, Object, Comparable, Object)</code></a>.</b></div>
-</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K extends <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Comparable.html" title="interface in java.lang" class="external-link">Comparable</a>&lt;? super K&gt;, V&gt;<br><a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of(K,V,K,V,K,V,K,V,K,V,K,V,K,V,K,V,K,V)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
- V&nbsp;v1,
- K&nbsp;k2,
- V&nbsp;v2,
- K&nbsp;k3,
- V&nbsp;v3,
- K&nbsp;k4,
- V&nbsp;v4,
- K&nbsp;k5,
- V&nbsp;v5,
- K&nbsp;k6,
- V&nbsp;v6,
- K&nbsp;k7,
- V&nbsp;v7,
- K&nbsp;k8,
- V&nbsp;v8,
- K&nbsp;k9,
- V&nbsp;v9)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Returns an immutable sorted map containing the given entries, sorted by the natural ordering of
-their keys.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#of(java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
- V&nbsp;v1,
- K&nbsp;k2,
- V&nbsp;v2,
- K&nbsp;k3,
- V&nbsp;v3,
- K&nbsp;k4,
- V&nbsp;v4,
- K&nbsp;k5,
- V&nbsp;v5,
- K&nbsp;k6,
- V&nbsp;v6,
- K&nbsp;k7,
- V&nbsp;v7,
- K&nbsp;k8,
- V&nbsp;v8,
- K&nbsp;k9,
- V&nbsp;v9)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6">
-<div class="block"><span class="deprecated-label">Deprecated.</span>
-<div class="deprecation-comment"><b>Pass keys of type <code>Comparable</code> to use <a href="#of(K,V,K,V,K,V,K,V,K,V)"><code>of(Comparable, Object, Comparable, Object, Comparable, Object, Comparable, Object, Comparable, Object)</code></a>.</b></div>
-</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K extends <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Comparable.html" title="interface in java.lang" class="external-link">Comparable</a>&lt;? super K&gt;, V&gt;<br><a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of(K,V,K,V,K,V,K,V,K,V,K,V,K,V,K,V,K,V,K,V)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
- V&nbsp;v1,
- K&nbsp;k2,
- V&nbsp;v2,
- K&nbsp;k3,
- V&nbsp;v3,
- K&nbsp;k4,
- V&nbsp;v4,
- K&nbsp;k5,
- V&nbsp;v5,
- K&nbsp;k6,
- V&nbsp;v6,
- K&nbsp;k7,
- V&nbsp;v7,
- K&nbsp;k8,
- V&nbsp;v8,
- K&nbsp;k9,
- V&nbsp;v9,
- K&nbsp;k10,
- V&nbsp;v10)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Returns an immutable sorted map containing the given entries, sorted by the natural ordering of
-their keys.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#of(java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
- V&nbsp;v1,
- K&nbsp;k2,
- V&nbsp;v2,
- K&nbsp;k3,
- V&nbsp;v3,
- K&nbsp;k4,
- V&nbsp;v4,
- K&nbsp;k5,
- V&nbsp;v5,
- K&nbsp;k6,
- V&nbsp;v6,
- K&nbsp;k7,
- V&nbsp;v7,
- K&nbsp;k8,
- V&nbsp;v8,
- K&nbsp;k9,
- V&nbsp;v9,
- K&nbsp;k10,
- V&nbsp;v10)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6">
-<div class="block"><span class="deprecated-label">Deprecated.</span>
-<div class="deprecation-comment"><b>Pass keys of type <code>Comparable</code> to use <a href="#of(K,V,K,V,K,V,K,V,K,V)"><code>of(Comparable, Object, Comparable, Object, Comparable, Object, Comparable, Object, Comparable, Object)</code></a>.</b></div>
-</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#ofEntries(java.util.Map.Entry...)" class="member-name-link">ofEntries</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.Entry.html" title="interface in java.util" class="external-link">Map.Entry</a>&lt;? extends K, ? extends V&gt;...&nbsp;entries)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#of(java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
+ V&nbsp;v1,
+ K&nbsp;k2,
+ V&nbsp;v2,
+ K&nbsp;k3,
+ V&nbsp;v3,
+ K&nbsp;k4,
+ V&nbsp;v4,
+ K&nbsp;k5,
+ V&nbsp;v5)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6">
+<div class="block"><span class="deprecated-label">Deprecated.</span>
+<div class="deprecation-comment"><b>Pass keys of type <code>Comparable</code> to use <a href="#of(K,V,K,V,K,V,K,V,K,V)"><code>of(Comparable, Object, Comparable, Object, Comparable, Object, Comparable, Object, Comparable, Object)</code></a>.</b></div>
+</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K extends <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Comparable.html" title="interface in java.lang" class="external-link">Comparable</a>&lt;? super K&gt;, V&gt;<br><a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of(K,V,K,V,K,V,K,V,K,V,K,V)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
+ V&nbsp;v1,
+ K&nbsp;k2,
+ V&nbsp;v2,
+ K&nbsp;k3,
+ V&nbsp;v3,
+ K&nbsp;k4,
+ V&nbsp;v4,
+ K&nbsp;k5,
+ V&nbsp;v5,
+ K&nbsp;k6,
+ V&nbsp;v6)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Returns an immutable sorted map containing the given entries, sorted by the natural ordering of
+their keys.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#of(java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
+ V&nbsp;v1,
+ K&nbsp;k2,
+ V&nbsp;v2,
+ K&nbsp;k3,
+ V&nbsp;v3,
+ K&nbsp;k4,
+ V&nbsp;v4,
+ K&nbsp;k5,
+ V&nbsp;v5,
+ K&nbsp;k6,
+ V&nbsp;v6)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6">
+<div class="block"><span class="deprecated-label">Deprecated.</span>
+<div class="deprecation-comment"><b>Pass keys of type <code>Comparable</code> to use <a href="#of(K,V,K,V,K,V,K,V,K,V)"><code>of(Comparable, Object, Comparable, Object, Comparable, Object, Comparable, Object, Comparable, Object)</code></a>.</b></div>
+</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K extends <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Comparable.html" title="interface in java.lang" class="external-link">Comparable</a>&lt;? super K&gt;, V&gt;<br><a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of(K,V,K,V,K,V,K,V,K,V,K,V,K,V)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
+ V&nbsp;v1,
+ K&nbsp;k2,
+ V&nbsp;v2,
+ K&nbsp;k3,
+ V&nbsp;v3,
+ K&nbsp;k4,
+ V&nbsp;v4,
+ K&nbsp;k5,
+ V&nbsp;v5,
+ K&nbsp;k6,
+ V&nbsp;v6,
+ K&nbsp;k7,
+ V&nbsp;v7)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Returns an immutable sorted map containing the given entries, sorted by the natural ordering of
+their keys.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#of(java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
+ V&nbsp;v1,
+ K&nbsp;k2,
+ V&nbsp;v2,
+ K&nbsp;k3,
+ V&nbsp;v3,
+ K&nbsp;k4,
+ V&nbsp;v4,
+ K&nbsp;k5,
+ V&nbsp;v5,
+ K&nbsp;k6,
+ V&nbsp;v6,
+ K&nbsp;k7,
+ V&nbsp;v7)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6">
+<div class="block"><span class="deprecated-label">Deprecated.</span>
+<div class="deprecation-comment"><b>Pass keys of type <code>Comparable</code> to use <a href="#of(K,V,K,V,K,V,K,V,K,V)"><code>of(Comparable, Object, Comparable, Object, Comparable, Object, Comparable, Object, Comparable, Object)</code></a>.</b></div>
+</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K extends <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Comparable.html" title="interface in java.lang" class="external-link">Comparable</a>&lt;? super K&gt;, V&gt;<br><a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of(K,V,K,V,K,V,K,V,K,V,K,V,K,V,K,V)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
+ V&nbsp;v1,
+ K&nbsp;k2,
+ V&nbsp;v2,
+ K&nbsp;k3,
+ V&nbsp;v3,
+ K&nbsp;k4,
+ V&nbsp;v4,
+ K&nbsp;k5,
+ V&nbsp;v5,
+ K&nbsp;k6,
+ V&nbsp;v6,
+ K&nbsp;k7,
+ V&nbsp;v7,
+ K&nbsp;k8,
+ V&nbsp;v8)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Returns an immutable sorted map containing the given entries, sorted by the natural ordering of
+their keys.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#of(java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
+ V&nbsp;v1,
+ K&nbsp;k2,
+ V&nbsp;v2,
+ K&nbsp;k3,
+ V&nbsp;v3,
+ K&nbsp;k4,
+ V&nbsp;v4,
+ K&nbsp;k5,
+ V&nbsp;v5,
+ K&nbsp;k6,
+ V&nbsp;v6,
+ K&nbsp;k7,
+ V&nbsp;v7,
+ K&nbsp;k8,
+ V&nbsp;v8)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6">
+<div class="block"><span class="deprecated-label">Deprecated.</span>
+<div class="deprecation-comment"><b>Pass keys of type <code>Comparable</code> to use <a href="#of(K,V,K,V,K,V,K,V,K,V)"><code>of(Comparable, Object, Comparable, Object, Comparable, Object, Comparable, Object, Comparable, Object)</code></a>.</b></div>
+</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K extends <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Comparable.html" title="interface in java.lang" class="external-link">Comparable</a>&lt;? super K&gt;, V&gt;<br><a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of(K,V,K,V,K,V,K,V,K,V,K,V,K,V,K,V,K,V)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
+ V&nbsp;v1,
+ K&nbsp;k2,
+ V&nbsp;v2,
+ K&nbsp;k3,
+ V&nbsp;v3,
+ K&nbsp;k4,
+ V&nbsp;v4,
+ K&nbsp;k5,
+ V&nbsp;v5,
+ K&nbsp;k6,
+ V&nbsp;v6,
+ K&nbsp;k7,
+ V&nbsp;v7,
+ K&nbsp;k8,
+ V&nbsp;v8,
+ K&nbsp;k9,
+ V&nbsp;v9)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Returns an immutable sorted map containing the given entries, sorted by the natural ordering of
+their keys.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#of(java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
+ V&nbsp;v1,
+ K&nbsp;k2,
+ V&nbsp;v2,
+ K&nbsp;k3,
+ V&nbsp;v3,
+ K&nbsp;k4,
+ V&nbsp;v4,
+ K&nbsp;k5,
+ V&nbsp;v5,
+ K&nbsp;k6,
+ V&nbsp;v6,
+ K&nbsp;k7,
+ V&nbsp;v7,
+ K&nbsp;k8,
+ V&nbsp;v8,
+ K&nbsp;k9,
+ V&nbsp;v9)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6">
+<div class="block"><span class="deprecated-label">Deprecated.</span>
+<div class="deprecation-comment"><b>Pass keys of type <code>Comparable</code> to use <a href="#of(K,V,K,V,K,V,K,V,K,V)"><code>of(Comparable, Object, Comparable, Object, Comparable, Object, Comparable, Object, Comparable, Object)</code></a>.</b></div>
+</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K extends <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Comparable.html" title="interface in java.lang" class="external-link">Comparable</a>&lt;? super K&gt;, V&gt;<br><a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of(K,V,K,V,K,V,K,V,K,V,K,V,K,V,K,V,K,V,K,V)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
+ V&nbsp;v1,
+ K&nbsp;k2,
+ V&nbsp;v2,
+ K&nbsp;k3,
+ V&nbsp;v3,
+ K&nbsp;k4,
+ V&nbsp;v4,
+ K&nbsp;k5,
+ V&nbsp;v5,
+ K&nbsp;k6,
+ V&nbsp;v6,
+ K&nbsp;k7,
+ V&nbsp;v7,
+ K&nbsp;k8,
+ V&nbsp;v8,
+ K&nbsp;k9,
+ V&nbsp;v9,
+ K&nbsp;k10,
+ V&nbsp;v10)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Returns an immutable sorted map containing the given entries, sorted by the natural ordering of
+their keys.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#of(java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object)" class="member-name-link">of</a><wbr>(K&nbsp;k1,
+ V&nbsp;v1,
+ K&nbsp;k2,
+ V&nbsp;v2,
+ K&nbsp;k3,
+ V&nbsp;v3,
+ K&nbsp;k4,
+ V&nbsp;v4,
+ K&nbsp;k5,
+ V&nbsp;v5,
+ K&nbsp;k6,
+ V&nbsp;v6,
+ K&nbsp;k7,
+ V&nbsp;v7,
+ K&nbsp;k8,
+ V&nbsp;v8,
+ K&nbsp;k9,
+ V&nbsp;v9,
+ K&nbsp;k10,
+ V&nbsp;v10)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6">
+<div class="block"><span class="deprecated-label">Deprecated.</span>
+<div class="deprecation-comment"><b>Pass keys of type <code>Comparable</code> to use <a href="#of(K,V,K,V,K,V,K,V,K,V)"><code>of(Comparable, Object, Comparable, Object, Comparable, Object, Comparable, Object, Comparable, Object)</code></a>.</b></div>
+</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;K,<wbr>V&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#ofEntries(java.util.Map.Entry...)" class="member-name-link">ofEntries</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.Entry.html" title="interface in java.util" class="external-link">Map.Entry</a>&lt;? extends K, ? extends V&gt;...&nbsp;entries)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6">
 <div class="block"><span class="deprecated-label">Deprecated.</span>
 <div class="deprecation-comment">Use <code>ImmutableSortedMap.copyOf(ImmutableMap.ofEntries(...))</code>.</div>
 </div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.Builder.html" title="class in com.google.common.collect">ImmutableSortedMap.Builder</a><wbr>&lt;K,<wbr>V&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#orderedBy(java.util.Comparator)" class="member-name-link">orderedBy</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Comparator.html" title="interface in java.util" class="external-link">Comparator</a>&lt;K&gt;&nbsp;comparator)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K,<wbr>V&gt;&nbsp;<a href="ImmutableSortedMap.Builder.html" title="class in com.google.common.collect">ImmutableSortedMap.Builder</a><wbr>&lt;K,<wbr>V&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#orderedBy(java.util.Comparator)" class="member-name-link">orderedBy</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Comparator.html" title="interface in java.util" class="external-link">Comparator</a>&lt;K&gt;&nbsp;comparator)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns a builder that creates immutable sorted maps with an explicit comparator.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.Entry.html" title="interface in java.util" class="external-link">Map.Entry</a><wbr>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>,<wbr><a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#pollFirstEntry()" class="member-name-link">pollFirstEntry</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6">
-<div class="block"><span class="deprecated-label">Deprecated.</span>
-<div class="deprecation-comment">Unsupported operation.</div>
-</div>
-</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.Entry.html" title="interface in java.util" class="external-link">Map.Entry</a><wbr>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>,<wbr><a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#pollLastEntry()" class="member-name-link">pollLastEntry</a>()</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#pollFirstEntry()" class="member-name-link">pollFirstEntry</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6">
 <div class="block"><span class="deprecated-label">Deprecated.</span>
 <div class="deprecation-comment">Unsupported operation.</div>
 </div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K extends <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Comparable.html" title="interface in java.lang" class="external-link">Comparable</a>&lt;?&gt;, V&gt;<br><a href="ImmutableSortedMap.Builder.html" title="class in com.google.common.collect">ImmutableSortedMap.Builder</a><wbr>&lt;K,<wbr>V&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#reverseOrder()" class="member-name-link">reverseOrder</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.Entry.html" title="interface in java.util" class="external-link">Map.Entry</a><wbr>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>,<wbr><a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#pollLastEntry()" class="member-name-link">pollLastEntry</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6">
+<div class="block"><span class="deprecated-label">Deprecated.</span>
+<div class="deprecation-comment">Unsupported operation.</div>
+</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;K extends <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Comparable.html" title="interface in java.lang" class="external-link">Comparable</a>&lt;?&gt;, V&gt;<br><a href="ImmutableSortedMap.Builder.html" title="class in com.google.common.collect">ImmutableSortedMap.Builder</a><wbr>&lt;K,<wbr>V&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#reverseOrder()" class="member-name-link">reverseOrder</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns a builder that creates immutable sorted maps whose keys are ordered by the reverse of
 their natural ordering.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#size()" class="member-name-link">size</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>,<wbr><a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#subMap(K,boolean,K,boolean)" class="member-name-link">subMap</a><wbr>(<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>&nbsp;fromKey,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#size()" class="member-name-link">size</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>,<wbr><a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#subMap(K,boolean,K,boolean)" class="member-name-link">subMap</a><wbr>(<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>&nbsp;fromKey,
  boolean&nbsp;fromInclusive,
  <a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>&nbsp;toKey,
  boolean&nbsp;toInclusive)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">This method returns an <code>ImmutableSortedMap</code>, consisting of the entries whose keys range
 from <code>fromKey</code> to <code>toKey</code>, inclusive or exclusive as indicated by the boolean
 flags.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>,<wbr><a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#subMap(K,K)" class="member-name-link">subMap</a><wbr>(<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>&nbsp;fromKey,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>,<wbr><a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#subMap(K,K)" class="member-name-link">subMap</a><wbr>(<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>&nbsp;fromKey,
  <a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>&nbsp;toKey)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">This method returns an <code>ImmutableSortedMap</code>, consisting of the entries whose keys range
 from <code>fromKey</code>, inclusive, to <code>toKey</code>, exclusive.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>,<wbr><a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tailMap(K)" class="member-name-link">tailMap</a><wbr>(<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>&nbsp;fromKey)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>,<wbr><a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tailMap(K)" class="member-name-link">tailMap</a><wbr>(<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>&nbsp;fromKey)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">This method returns an <code>ImmutableSortedMap</code>, consisting of the entries whose keys are
 greater than or equal to <code>fromKey</code>.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>,<wbr><a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tailMap(K,boolean)" class="member-name-link">tailMap</a><wbr>(<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>&nbsp;fromKey,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a><wbr>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>,<wbr><a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tailMap(K,boolean)" class="member-name-link">tailMap</a><wbr>(<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>&nbsp;fromKey,
  boolean&nbsp;inclusive)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">This method returns an <code>ImmutableSortedMap</code>, consisting of the entries whose keys are
 greater than (or equal to, if <code>inclusive</code>) <code>fromKey</code>.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code>static &lt;T extends <a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Object.html" title="class in java.lang" class="external-link">Object</a>, K, V&gt;<br><a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/stream/Collector.html" title="interface in java.util.stream" class="external-link">Collector</a><wbr>&lt;T, ?, <a href="ImmutableMap.html" title="class in com.google.common.collect">ImmutableMap</a>&lt;K,<wbr>V&gt;&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#toImmutableMap(java.util.function.Function,java.util.function.Function)" class="member-name-link">toImmutableMap</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/Function.html" title="interface in java.util.function" class="external-link">Function</a>&lt;? super T, ? extends K&gt;&nbsp;keyFunction,
- <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/Function.html" title="interface in java.util.function" class="external-link">Function</a>&lt;? super T, ? extends V&gt;&nbsp;valueFunction)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6">
-<div class="block"><span class="deprecated-label">Deprecated.</span>
-<div class="deprecation-comment">Use <a href="#toImmutableSortedMap(java.util.function.Function,java.util.function.Function)"><code>toImmutableSortedMap(Function, Function)</code></a>.</div>
-</div>
-</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code>static &lt;T extends <a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Object.html" title="class in java.lang" class="external-link">Object</a>, K, V&gt;<br><a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/stream/Collector.html" title="interface in java.util.stream" class="external-link">Collector</a><wbr>&lt;T, ?, <a href="ImmutableMap.html" title="class in com.google.common.collect">ImmutableMap</a>&lt;K,<wbr>V&gt;&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#toImmutableMap(java.util.function.Function,java.util.function.Function,java.util.function.BinaryOperator)" class="member-name-link">toImmutableMap</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/Function.html" title="interface in java.util.function" class="external-link">Function</a>&lt;? super T, ? extends K&gt;&nbsp;keyFunction,
- <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/Function.html" title="interface in java.util.function" class="external-link">Function</a>&lt;? super T, ? extends V&gt;&nbsp;valueFunction,
- <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/BinaryOperator.html" title="interface in java.util.function" class="external-link">BinaryOperator</a>&lt;V&gt;&nbsp;mergeFunction)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#toImmutableMap(java.util.function.Function,java.util.function.Function)" class="member-name-link">toImmutableMap</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/Function.html" title="interface in java.util.function" class="external-link">Function</a>&lt;? super T, ? extends K&gt;&nbsp;keyFunction,
+ <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/Function.html" title="interface in java.util.function" class="external-link">Function</a>&lt;? super T, ? extends V&gt;&nbsp;valueFunction)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6">
 <div class="block"><span class="deprecated-label">Deprecated.</span>
 <div class="deprecation-comment">Use <a href="#toImmutableSortedMap(java.util.function.Function,java.util.function.Function)"><code>toImmutableSortedMap(Function, Function)</code></a>.</div>
 </div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;T extends <a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Object.html" title="class in java.lang" class="external-link">Object</a>, K, V&gt;<br><a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/stream/Collector.html" title="interface in java.util.stream" class="external-link">Collector</a><wbr>&lt;T, ?, <a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a>&lt;K,<wbr>V&gt;&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#toImmutableSortedMap(java.util.Comparator,java.util.function.Function,java.util.function.Function)" class="member-name-link">toImmutableSortedMap</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Comparator.html" title="interface in java.util" class="external-link">Comparator</a>&lt;? super K&gt;&nbsp;comparator,
- <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/Function.html" title="interface in java.util.function" class="external-link">Function</a>&lt;? super T, ? extends K&gt;&nbsp;keyFunction,
- <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/Function.html" title="interface in java.util.function" class="external-link">Function</a>&lt;? super T, ? extends V&gt;&nbsp;valueFunction)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Returns a <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/stream/Collector.html" title="interface in java.util.stream" class="external-link"><code>Collector</code></a> that accumulates elements into an <code>ImmutableSortedMap</code> whose
-keys and values are the result of applying the provided mapping functions to the input
-elements.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;T extends <a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Object.html" title="class in java.lang" class="external-link">Object</a>, K, V&gt;<br><a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/stream/Collector.html" title="interface in java.util.stream" class="external-link">Collector</a><wbr>&lt;T, ?, <a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a>&lt;K,<wbr>V&gt;&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#toImmutableSortedMap(java.util.Comparator,java.util.function.Function,java.util.function.Function,java.util.function.BinaryOperator)" class="member-name-link">toImmutableSortedMap</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Comparator.html" title="interface in java.util" class="external-link">Comparator</a>&lt;? super K&gt;&nbsp;comparator,
- <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/Function.html" title="interface in java.util.function" class="external-link">Function</a>&lt;? super T, ? extends K&gt;&nbsp;keyFunction,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code>static &lt;T extends <a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Object.html" title="class in java.lang" class="external-link">Object</a>, K, V&gt;<br><a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/stream/Collector.html" title="interface in java.util.stream" class="external-link">Collector</a><wbr>&lt;T, ?, <a href="ImmutableMap.html" title="class in com.google.common.collect">ImmutableMap</a>&lt;K,<wbr>V&gt;&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#toImmutableMap(java.util.function.Function,java.util.function.Function,java.util.function.BinaryOperator)" class="member-name-link">toImmutableMap</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/Function.html" title="interface in java.util.function" class="external-link">Function</a>&lt;? super T, ? extends K&gt;&nbsp;keyFunction,
  <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/Function.html" title="interface in java.util.function" class="external-link">Function</a>&lt;? super T, ? extends V&gt;&nbsp;valueFunction,
  <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/BinaryOperator.html" title="interface in java.util.function" class="external-link">BinaryOperator</a>&lt;V&gt;&nbsp;mergeFunction)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4 method-summary-table-tab6">
+<div class="block"><span class="deprecated-label">Deprecated.</span>
+<div class="deprecation-comment">Use <a href="#toImmutableSortedMap(java.util.function.Function,java.util.function.Function)"><code>toImmutableSortedMap(Function, Function)</code></a>.</div>
+</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;T extends <a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Object.html" title="class in java.lang" class="external-link">Object</a>, K, V&gt;<br><a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/stream/Collector.html" title="interface in java.util.stream" class="external-link">Collector</a><wbr>&lt;T, ?, <a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a>&lt;K,<wbr>V&gt;&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#toImmutableSortedMap(java.util.Comparator,java.util.function.Function,java.util.function.Function)" class="member-name-link">toImmutableSortedMap</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Comparator.html" title="interface in java.util" class="external-link">Comparator</a>&lt;? super K&gt;&nbsp;comparator,
+ <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/Function.html" title="interface in java.util.function" class="external-link">Function</a>&lt;? super T, ? extends K&gt;&nbsp;keyFunction,
+ <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/Function.html" title="interface in java.util.function" class="external-link">Function</a>&lt;? super T, ? extends V&gt;&nbsp;valueFunction)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns a <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/stream/Collector.html" title="interface in java.util.stream" class="external-link"><code>Collector</code></a> that accumulates elements into an <code>ImmutableSortedMap</code> whose
 keys and values are the result of applying the provided mapping functions to the input
 elements.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;T extends <a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Object.html" title="class in java.lang" class="external-link">Object</a>, K extends <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Comparable.html" title="interface in java.lang" class="external-link">Comparable</a>&lt;? super K&gt;, V&gt;<br><a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/stream/Collector.html" title="interface in java.util.stream" class="external-link">Collector</a><wbr>&lt;T, ?, <a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a>&lt;K,<wbr>V&gt;&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#toImmutableSortedMap(java.util.function.Function,java.util.function.Function)" class="member-name-link">toImmutableSortedMap</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/Function.html" title="interface in java.util.function" class="external-link">Function</a>&lt;? super T, ? extends K&gt;&nbsp;keyFunction,
- <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/Function.html" title="interface in java.util.function" class="external-link">Function</a>&lt;? super T, ? extends V&gt;&nbsp;valueFunction)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;T extends <a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Object.html" title="class in java.lang" class="external-link">Object</a>, K, V&gt;<br><a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/stream/Collector.html" title="interface in java.util.stream" class="external-link">Collector</a><wbr>&lt;T, ?, <a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a>&lt;K,<wbr>V&gt;&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#toImmutableSortedMap(java.util.Comparator,java.util.function.Function,java.util.function.Function,java.util.function.BinaryOperator)" class="member-name-link">toImmutableSortedMap</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Comparator.html" title="interface in java.util" class="external-link">Comparator</a>&lt;? super K&gt;&nbsp;comparator,
+ <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/Function.html" title="interface in java.util.function" class="external-link">Function</a>&lt;? super T, ? extends K&gt;&nbsp;keyFunction,
+ <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/Function.html" title="interface in java.util.function" class="external-link">Function</a>&lt;? super T, ? extends V&gt;&nbsp;valueFunction,
+ <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/BinaryOperator.html" title="interface in java.util.function" class="external-link">BinaryOperator</a>&lt;V&gt;&nbsp;mergeFunction)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns a <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/stream/Collector.html" title="interface in java.util.stream" class="external-link"><code>Collector</code></a> that accumulates elements into an <code>ImmutableSortedMap</code> whose
 keys and values are the result of applying the provided mapping functions to the input
 elements.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;T extends <a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Object.html" title="class in java.lang" class="external-link">Object</a>, K extends <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Comparable.html" title="interface in java.lang" class="external-link">Comparable</a>&lt;? super K&gt;, V&gt;<br><a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/stream/Collector.html" title="interface in java.util.stream" class="external-link">Collector</a><wbr>&lt;T, ?, <a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a>&lt;K,<wbr>V&gt;&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#toImmutableSortedMap(java.util.function.Function,java.util.function.Function,java.util.function.BinaryOperator)" class="member-name-link">toImmutableSortedMap</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/Function.html" title="interface in java.util.function" class="external-link">Function</a>&lt;? super T, ? extends K&gt;&nbsp;keyFunction,
- <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/Function.html" title="interface in java.util.function" class="external-link">Function</a>&lt;? super T, ? extends V&gt;&nbsp;valueFunction,
- <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/BinaryOperator.html" title="interface in java.util.function" class="external-link">BinaryOperator</a>&lt;V&gt;&nbsp;mergeFunction)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#toImmutableSortedMap(java.util.function.Function,java.util.function.Function)" class="member-name-link">toImmutableSortedMap</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/Function.html" title="interface in java.util.function" class="external-link">Function</a>&lt;? super T, ? extends K&gt;&nbsp;keyFunction,
+ <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/Function.html" title="interface in java.util.function" class="external-link">Function</a>&lt;? super T, ? extends V&gt;&nbsp;valueFunction)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns a <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/stream/Collector.html" title="interface in java.util.stream" class="external-link"><code>Collector</code></a> that accumulates elements into an <code>ImmutableSortedMap</code> whose
 keys and values are the result of applying the provided mapping functions to the input
 elements.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ImmutableCollection.html" title="class in com.google.common.collect">ImmutableCollection</a><wbr>&lt;<a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#values()" class="member-name-link">values</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;T extends <a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Object.html" title="class in java.lang" class="external-link">Object</a>, K extends <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Comparable.html" title="interface in java.lang" class="external-link">Comparable</a>&lt;? super K&gt;, V&gt;<br><a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/stream/Collector.html" title="interface in java.util.stream" class="external-link">Collector</a><wbr>&lt;T, ?, <a href="ImmutableSortedMap.html" title="class in com.google.common.collect">ImmutableSortedMap</a>&lt;K,<wbr>V&gt;&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#toImmutableSortedMap(java.util.function.Function,java.util.function.Function,java.util.function.BinaryOperator)" class="member-name-link">toImmutableSortedMap</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/Function.html" title="interface in java.util.function" class="external-link">Function</a>&lt;? super T, ? extends K&gt;&nbsp;keyFunction,
+ <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/Function.html" title="interface in java.util.function" class="external-link">Function</a>&lt;? super T, ? extends V&gt;&nbsp;valueFunction,
+ <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/BinaryOperator.html" title="interface in java.util.function" class="external-link">BinaryOperator</a>&lt;V&gt;&nbsp;mergeFunction)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Returns a <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/stream/Collector.html" title="interface in java.util.stream" class="external-link"><code>Collector</code></a> that accumulates elements into an <code>ImmutableSortedMap</code> whose
+keys and values are the result of applying the provided mapping functions to the input
+elements.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ImmutableCollection.html" title="class in com.google.common.collect">ImmutableCollection</a><wbr>&lt;<a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#values()" class="member-name-link">values</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns an immutable collection of the values in this map, sorted by the ordering of the
 corresponding keys.</div>
 </div>
@@ -824,7 +828,7 @@ corresponding keys.</div>
 </div>
 <div class="inherited-list">
 <h3 id="methods-inherited-from-class-com.google.common.collect.ImmutableMap">Methods inherited from class&nbsp;<a href="ImmutableMap.html#method-summary" title="class in com.google.common.collect">ImmutableMap</a></h3>
-<code><a href="ImmutableMap.html#asMultimap()" title="asMultimap()">asMultimap</a>, <a href="ImmutableMap.html#clear()" title="clear()">clear</a>, <a href="ImmutableMap.html#containsKey(java.lang.Object)" title="containsKey(Object)">containsKey</a>, <a href="ImmutableMap.html#containsValue(java.lang.Object)" title="containsValue(Object)">containsValue</a>, <a href="ImmutableMap.html#equals(java.lang.Object)" title="equals(Object)">equals</a>, <a href="ImmutableMap.html#getOrDefault(java.lang.Object,V)" title="getOrDefault(Object, V)">getOrDefault</a>, <a href="ImmutableMap.html#hashCode()" title="hashCode()">hashCode</a>, <a href="ImmutableMap.html#isEmpty()" title="isEmpty()">isEmpty</a>, <a href="ImmutableMap.html#put(K,V)" title="put(K, V)">put</a>, <a href="ImmutableMap.html#putAll(java.util.Map)" title="putAll(Map)">putAll</a>, <a href="ImmutableMap.html#remove(java.lang.Object)" title="remove(Object)">remove</a>, <a href="ImmutableMap.html#toString()" title="toString()">toString</a></code>
+<code><a href="ImmutableMap.html#asMultimap()" title="asMultimap()">asMultimap</a>, <a href="ImmutableMap.html#clear()" title="clear()">clear</a>, <a href="ImmutableMap.html#containsKey(java.lang.Object)" title="containsKey(Object)">containsKey</a>, <a href="ImmutableMap.html#equals(java.lang.Object)" title="equals(Object)">equals</a>, <a href="ImmutableMap.html#getOrDefault(java.lang.Object,V)" title="getOrDefault(Object, V)">getOrDefault</a>, <a href="ImmutableMap.html#hashCode()" title="hashCode()">hashCode</a>, <a href="ImmutableMap.html#isEmpty()" title="isEmpty()">isEmpty</a>, <a href="ImmutableMap.html#put(K,V)" title="put(K, V)">put</a>, <a href="ImmutableMap.html#putAll(java.util.Map)" title="putAll(Map)">putAll</a>, <a href="ImmutableMap.html#remove(java.lang.Object)" title="remove(Object)">remove</a>, <a href="ImmutableMap.html#toString()" title="toString()">toString</a></code>
 <div class="summary-table three-column-summary">
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
@@ -845,46 +849,43 @@ corresponding keys.</div>
 <div class="col-second even-row-color"><code><a href="ImmutableMap.html#containsKey(java.lang.Object)" class="member-name-link">containsKey</a><wbr>(<a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Object.html" title="class in java.lang" class="external-link">Object</a>&nbsp;key)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 <div class="col-first odd-row-color"><code>boolean</code></div>
-<div class="col-second odd-row-color"><code><a href="ImmutableMap.html#containsValue(java.lang.Object)" class="member-name-link">containsValue</a><wbr>(<a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Object.html" title="class in java.lang" class="external-link">Object</a>&nbsp;value)</code></div>
-<div class="col-last odd-row-color">&nbsp;</div>
-<div class="col-first even-row-color"><code>boolean</code></div>
-<div class="col-second even-row-color"><code><a href="ImmutableMap.html#equals(java.lang.Object)" class="member-name-link">equals</a><wbr>(<a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Object.html" title="class in java.lang" class="external-link">Object</a>&nbsp;object)</code></div>
-<div class="col-last even-row-color">&nbsp;</div>
-<div class="col-first odd-row-color"><code>final <a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a></code></div>
-<div class="col-second odd-row-color"><code><a href="ImmutableMap.html#getOrDefault(java.lang.Object,V)" class="member-name-link">getOrDefault</a><wbr>(<a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Object.html" title="class in java.lang" class="external-link">Object</a>&nbsp;key,
- <a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&nbsp;defaultValue)</code></div>
-<div class="col-last odd-row-color"></div>
-<div class="col-first even-row-color"><code>int</code></div>
-<div class="col-second even-row-color"><code><a href="ImmutableMap.html#hashCode()" class="member-name-link">hashCode</a>()</code></div>
-<div class="col-last even-row-color">&nbsp;</div>
-<div class="col-first odd-row-color"><code>final boolean</code></div>
-<div class="col-second odd-row-color"><code><a href="ImmutableMap.html#isEmpty()" class="member-name-link">isEmpty</a>()</code></div>
+<div class="col-second odd-row-color"><code><a href="ImmutableMap.html#equals(java.lang.Object)" class="member-name-link">equals</a><wbr>(<a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Object.html" title="class in java.lang" class="external-link">Object</a>&nbsp;object)</code></div>
 <div class="col-last odd-row-color">&nbsp;</div>
 <div class="col-first even-row-color"><code>final <a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a></code></div>
-<div class="col-second even-row-color"><code><a href="ImmutableMap.html#put(K,V)" class="member-name-link">put</a><wbr>(<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>&nbsp;k,
+<div class="col-second even-row-color"><code><a href="ImmutableMap.html#getOrDefault(java.lang.Object,V)" class="member-name-link">getOrDefault</a><wbr>(<a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Object.html" title="class in java.lang" class="external-link">Object</a>&nbsp;key,
+ <a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&nbsp;defaultValue)</code></div>
+<div class="col-last even-row-color"></div>
+<div class="col-first odd-row-color"><code>int</code></div>
+<div class="col-second odd-row-color"><code><a href="ImmutableMap.html#hashCode()" class="member-name-link">hashCode</a>()</code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
+<div class="col-first even-row-color"><code>final boolean</code></div>
+<div class="col-second even-row-color"><code><a href="ImmutableMap.html#isEmpty()" class="member-name-link">isEmpty</a>()</code></div>
+<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>final <a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a></code></div>
+<div class="col-second odd-row-color"><code><a href="ImmutableMap.html#put(K,V)" class="member-name-link">put</a><wbr>(<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>&nbsp;k,
  <a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&nbsp;v)</code></div>
-<div class="col-last even-row-color">
-<div class="block"><span class="deprecated-label">Deprecated.</span>
-<div class="deprecation-comment">Unsupported operation.</div>
-</div>
-</div>
-<div class="col-first odd-row-color"><code>final void</code></div>
-<div class="col-second odd-row-color"><code><a href="ImmutableMap.html#putAll(java.util.Map)" class="member-name-link">putAll</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.html" title="interface in java.util" class="external-link">Map</a>&lt;? extends <a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>, ? extends <a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;&nbsp;map)</code></div>
 <div class="col-last odd-row-color">
 <div class="block"><span class="deprecated-label">Deprecated.</span>
 <div class="deprecation-comment">Unsupported operation.</div>
 </div>
 </div>
-<div class="col-first even-row-color"><code>final <a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a></code></div>
-<div class="col-second even-row-color"><code><a href="ImmutableMap.html#remove(java.lang.Object)" class="member-name-link">remove</a><wbr>(<a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Object.html" title="class in java.lang" class="external-link">Object</a>&nbsp;o)</code></div>
+<div class="col-first even-row-color"><code>final void</code></div>
+<div class="col-second even-row-color"><code><a href="ImmutableMap.html#putAll(java.util.Map)" class="member-name-link">putAll</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.html" title="interface in java.util" class="external-link">Map</a>&lt;? extends <a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>, ? extends <a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;&nbsp;map)</code></div>
 <div class="col-last even-row-color">
 <div class="block"><span class="deprecated-label">Deprecated.</span>
 <div class="deprecation-comment">Unsupported operation.</div>
 </div>
 </div>
-<div class="col-first odd-row-color"><code>final <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/String.html" title="class in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color"><code><a href="ImmutableMap.html#toString()" class="member-name-link">toString</a>()</code></div>
-<div class="col-last odd-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>final <a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a></code></div>
+<div class="col-second odd-row-color"><code><a href="ImmutableMap.html#remove(java.lang.Object)" class="member-name-link">remove</a><wbr>(<a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Object.html" title="class in java.lang" class="external-link">Object</a>&nbsp;o)</code></div>
+<div class="col-last odd-row-color">
+<div class="block"><span class="deprecated-label">Deprecated.</span>
+<div class="deprecation-comment">Unsupported operation.</div>
+</div>
+</div>
+<div class="col-first even-row-color"><code>final <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/String.html" title="class in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="ImmutableMap.html#toString()" class="member-name-link">toString</a>()</code></div>
+<div class="col-last even-row-color">&nbsp;</div>
 </div>
 </div>
 <div class="inherited-list">
@@ -1425,6 +1426,20 @@ their natural ordering.</div>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.html#get(java.lang.Object)" class="external-link">get</a></code>&nbsp;in interface&nbsp;<code><a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.html" title="interface in java.util" class="external-link">Map</a>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>,<wbr><a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;</code></dd>
 <dt>Specified by:</dt>
 <dd><code><a href="ImmutableMap.html#get(java.lang.Object)">get</a></code>&nbsp;in class&nbsp;<code><a href="ImmutableMap.html" title="class in com.google.common.collect">ImmutableMap</a>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>,<wbr><a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;</code></dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="containsValue(java.lang.Object)">
+<h3>containsValue</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">containsValue</span><wbr><span class="parameters">(<a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Object.html" title="class in java.lang" class="external-link">Object</a>&nbsp;value)</span></div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.html#containsValue(java.lang.Object)" class="external-link">containsValue</a></code>&nbsp;in interface&nbsp;<code><a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.html" title="interface in java.util" class="external-link">Map</a>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>,<wbr><a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;</code></dd>
+<dt>Overrides:</dt>
+<dd><code><a href="ImmutableMap.html#containsValue(java.lang.Object)">containsValue</a></code>&nbsp;in class&nbsp;<code><a href="ImmutableMap.html" title="class in com.google.common.collect">ImmutableMap</a>&lt;<a href="#type-param-K" title="type parameter in ImmutableSortedMap">K</a>,<wbr><a href="#type-param-V" title="type parameter in ImmutableSortedMap">V</a>&gt;</code></dd>
 </dl>
 </div>
 </section>
