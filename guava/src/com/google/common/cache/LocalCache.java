@@ -171,6 +171,12 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
   // TODO(fry): empirically optimize this
   static final int DRAIN_MAX = 16;
 
+  /**
+   * Maximum number of entries to be drained from the recency queue in a single read-triggered
+   * cleanup.
+   */
+  static final int DRAIN_RECENCY_MAX = 256;
+
   // Fields
 
   static final Logger logger = Logger.getLogger(LocalCache.class.getName());
@@ -2123,10 +2129,6 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
 
       ReferenceEntry<K, V> newEntry = map.entryFactory.copyEntry(this, original, newNext, key);
       newEntry.setValueReference(valueReference.copyFor(this.valueReferenceQueue, value, newEntry));
-      if (map.recordsAccess()) {
-        // A concurrent lock-free read may have advanced original's accessTime past its successor.
-        ((AccessQueue<K, V>) accessQueue).ensureNonDecreasingFrom(newEntry);
-      }
       return newEntry;
     }
 
@@ -2951,7 +2953,7 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
       if (map.recordsAccess()) {
         advanceAccessTime(entry, now, /* allowInitialize= */ true);
       }
-      addToAccessQueue(entry);
+      accessQueue.add(entry);
     }
 
     /**
@@ -2970,17 +2972,8 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
       if (map.recordsWrite()) {
         entry.setWriteTime(now);
       }
-      addToAccessQueue(entry);
+      accessQueue.add(entry);
       writeQueue.add(entry);
-    }
-
-    @GuardedBy("this")
-    void addToAccessQueue(ReferenceEntry<K, V> entry) {
-      if (map.recordsAccess()) {
-        ((AccessQueue<K, V>) accessQueue).addOrdered(entry);
-      } else {
-        accessQueue.add(entry);
-      }
     }
 
     /**
@@ -2991,16 +2984,29 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
      */
     @GuardedBy("this")
     void drainRecencyQueue() {
+      drainRecencyQueue(/* maxDrain= */ Integer.MAX_VALUE);
+    }
+
+    /**
+     * Drains up to {@code maxDrain} entries from {@code recencyQueue}. Returns {@code true} if no
+     * backlog remained when draining stopped.
+     */
+    @CanIgnoreReturnValue
+    @GuardedBy("this")
+    boolean drainRecencyQueue(int maxDrain) {
       ReferenceEntry<K, V> e;
-      while ((e = recencyQueue.poll()) != null) {
+      int drained = 0;
+      while (drained < maxDrain && (e = recencyQueue.poll()) != null) {
         // An entry may be in the recency queue despite it being removed from
         // the map . This can occur when the entry was concurrently read while a
         // writer is removing it from the segment or after a clear has removed
         // all the segment's entries.
         if (accessQueue.contains(e)) {
-          addToAccessQueue(e);
+          accessQueue.add(e);
         }
+        drained++;
       }
+      return drained < maxDrain || recencyQueue.isEmpty();
     }
 
     // expiration
@@ -3009,7 +3015,7 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
     void tryExpireEntries(long now) {
       if (tryLock()) {
         try {
-          expireEntries(now);
+          expireEntries(now, DRAIN_RECENCY_MAX);
         } finally {
           unlock();
           // don't call postWriteCleanup as we're in a read
@@ -3019,7 +3025,13 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
 
     @GuardedBy("this")
     void expireEntries(long now) {
-      drainRecencyQueue();
+      expireEntries(now, /* maxRecencyDrain= */ Integer.MAX_VALUE);
+    }
+
+    @CanIgnoreReturnValue
+    @GuardedBy("this")
+    boolean expireEntries(long now, int maxRecencyDrain) {
+      boolean drainedRecency = drainRecencyQueue(maxRecencyDrain);
 
       ReferenceEntry<K, V> e;
       while ((e = writeQueue.peek()) != null && map.isExpired(e, now)) {
@@ -3032,6 +3044,7 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
           throw new AssertionError();
         }
       }
+      return drainedRecency;
     }
 
     // eviction
@@ -4016,7 +4029,9 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
      */
     void postReadCleanup() {
       if ((readCount.incrementAndGet() & DRAIN_THRESHOLD) == 0) {
-        cleanUp();
+        long now = map.ticker.read();
+        runLockedCleanup(now, DRAIN_RECENCY_MAX);
+        runUnlockedCleanup();
       }
     }
 
@@ -4043,13 +4058,25 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
     }
 
     void runLockedCleanup(long now) {
+      runLockedCleanup(now, /* maxRecencyDrain= */ Integer.MAX_VALUE);
+    }
+
+    void runLockedCleanup(long now, int maxRecencyDrain) {
+      boolean drainedRecency = true;
       if (tryLock()) {
         try {
           drainReferenceQueues();
-          expireEntries(now); // calls drainRecencyQueue
-          readCount.set(0);
+          drainedRecency = expireEntries(now, maxRecencyDrain); // calls drainRecencyQueue
+          if (drainedRecency) {
+            readCount.set(0);
+          }
         } finally {
           unlock();
+        }
+        if (!drainedRecency) {
+          // Prime readCount after unlocking so a racing reader sees an unlocked segment and
+          // continues draining the backlog without waiting another DRAIN_THRESHOLD reads.
+          readCount.set(DRAIN_THRESHOLD);
         }
       }
     }
@@ -4424,88 +4451,6 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
       return true;
     }
 
-    /**
-     * Inserts or repositions {@code entry} in non-decreasing {@code accessTime} order, preserving
-     * the O(1) tail-append fast path when {@code entry}'s access time is at least the tail's access
-     * time.
-     */
-    void addOrdered(ReferenceEntry<K, V> entry) {
-      ReferenceEntry<K, V> oldNext = repositionOrdered(entry);
-      repairInversionsBefore(oldNext);
-    }
-
-    /**
-     * If {@code entry} is in this queue and its {@code accessTime} exceeds its successor's (for
-     * example after a concurrent lock-free read advanced the original entry before {@code
-     * copyAccessEntry}), repositions it in non-decreasing {@code accessTime} order.
-     */
-    @SuppressWarnings("ReferenceEquality") // identity checks against AccessQueue sentinel
-    void ensureNonDecreasingFrom(ReferenceEntry<K, V> entry) {
-      ReferenceEntry<K, V> next = entry.getNextInAccessQueue();
-      if (next != head
-          && next != NullEntry.INSTANCE
-          && entry.getAccessTime() - next.getAccessTime() > 0) {
-        addOrdered(entry);
-      }
-    }
-
-    @CanIgnoreReturnValue
-    @SuppressWarnings("ReferenceEquality") // identity checks against AccessQueue sentinel/entries
-    private ReferenceEntry<K, V> repositionOrdered(ReferenceEntry<K, V> entry) {
-      long entryTime = entry.getAccessTime();
-      ReferenceEntry<K, V> tail = head.getPreviousInAccessQueue();
-      if (tail == head) {
-        connectAccessOrder(head, entry);
-        connectAccessOrder(entry, head);
-        return head;
-      }
-      if (tail != entry) {
-        if (entryTime - tail.getAccessTime() >= 0) {
-          ReferenceEntry<K, V> oldNext = entry.getNextInAccessQueue();
-          connectAccessOrder(entry.getPreviousInAccessQueue(), oldNext);
-          connectAccessOrder(tail, entry);
-          connectAccessOrder(entry, head);
-          return oldNext;
-        }
-      } else {
-        ReferenceEntry<K, V> prev = entry.getPreviousInAccessQueue();
-        if (prev == head || entryTime - prev.getAccessTime() >= 0) {
-          return head;
-        }
-      }
-
-      // Unlink entry (no-op if not currently in accessQueue) and walk backward from tail.
-      ReferenceEntry<K, V> oldNext = entry.getNextInAccessQueue();
-      connectAccessOrder(entry.getPreviousInAccessQueue(), oldNext);
-      ReferenceEntry<K, V> prev = head.getPreviousInAccessQueue();
-      while (prev != head && entryTime - prev.getAccessTime() < 0) {
-        prev = prev.getPreviousInAccessQueue();
-      }
-      ReferenceEntry<K, V> next = prev.getNextInAccessQueue();
-      connectAccessOrder(prev, entry);
-      connectAccessOrder(entry, next);
-      return oldNext;
-    }
-
-    /**
-     * Repairs any adjacent access-time inversions exposed before {@code next} after unlinking its
-     * predecessor (such as when a copied entry was temporarily shielded by another entry pending in
-     * {@code recencyQueue}).
-     */
-    @SuppressWarnings("ReferenceEquality") // identity checks against AccessQueue sentinel
-    private void repairInversionsBefore(ReferenceEntry<K, V> next) {
-      if (next == head || next == NullEntry.INSTANCE) {
-        return;
-      }
-      ReferenceEntry<K, V> prev = next.getPreviousInAccessQueue();
-      while (prev != head
-          && prev != NullEntry.INSTANCE
-          && prev.getAccessTime() - next.getAccessTime() > 0) {
-        repositionOrdered(prev);
-        prev = next.getPreviousInAccessQueue();
-      }
-    }
-
     @Override
     public @Nullable ReferenceEntry<K, V> peek() {
       ReferenceEntry<K, V> next = head.getNextInAccessQueue();
@@ -4532,7 +4477,6 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
       ReferenceEntry<K, V> next = e.getNextInAccessQueue();
       connectAccessOrder(previous, next);
       nullifyAccessOrder(e);
-      repairInversionsBefore(next);
 
       return next != NullEntry.INSTANCE;
     }
