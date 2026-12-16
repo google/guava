@@ -224,9 +224,9 @@ final class MapMakerInternalMap<
   /**
    * Returns a fresh {@link MapMakerInternalMap} with {@link MapMaker.Dummy} values but otherwise as
    * specified by the given {@code builder}. The returned {@link MapMakerInternalMap} will be
-   * optimized to saved memory. Since {@link MapMaker.Dummy} is a singleton, we don't need to store
-   * any values at all. Because of this optimization, {@code build.getValueStrength()} must be
-   * {@link Strength#STRONG}.
+   * optimized to save memory. Since {@link MapMaker.Dummy} is a singleton, we don't need to store
+   * any values at all. Because of this optimization, {@code builder.getKeyStrength()} must be
+   * {@link Strength#WEAK} and {@code builder.getValueStrength()} must be {@link Strength#STRONG}.
    *
    * <p>This method is intended to only be used by the internal implementation of {@link Interners},
    * since a map of dummy values is the exact use case there.
@@ -234,17 +234,10 @@ final class MapMakerInternalMap<
   static <K>
       MapMakerInternalMap<K, Dummy, ? extends InternalEntry<K, Dummy, ?>, ?> createWithDummyValues(
           MapMaker builder) {
-    if (builder.getKeyStrength() == Strength.STRONG
-        && builder.getValueStrength() == Strength.STRONG) {
-      return new MapMakerInternalMap<>(builder, StrongKeyDummyValueEntry.Helper.instance());
-    }
-    if (builder.getKeyStrength() == Strength.WEAK
-        && builder.getValueStrength() == Strength.STRONG) {
-      return new MapMakerInternalMap<>(builder, WeakKeyDummyValueEntry.Helper.instance());
-    }
     checkArgument(
-        builder.getValueStrength() != Strength.WEAK, "Map cannot have both weak and dummy values");
-    throw new AssertionError();
+        builder.getKeyStrength() == Strength.WEAK && builder.getValueStrength() == Strength.STRONG,
+        "Map cannot have strong keys or weak values");
+    return new MapMakerInternalMap<>(builder, WeakKeyDummyValueEntry.Helper.instance());
   }
 
   enum Strength {
@@ -570,92 +563,6 @@ final class MapMakerInternalMap<
         return next == null
             ? new StrongKeyWeakValueEntry<>(key, hash)
             : new LinkedStrongKeyWeakValueEntry<>(key, hash, next);
-      }
-    }
-  }
-
-  /** Concrete implementation of {@link InternalEntry} for strong keys and {@link Dummy} values. */
-  private static class StrongKeyDummyValueEntry<K>
-      extends AbstractStrongKeyEntry<K, Dummy, StrongKeyDummyValueEntry<K>>
-      implements StrongValueEntry<K, Dummy, StrongKeyDummyValueEntry<K>> {
-
-    private StrongKeyDummyValueEntry(K key, int hash) {
-      super(key, hash);
-    }
-
-    @Override
-    public final Dummy getValue() {
-      return Dummy.VALUE;
-    }
-
-    private static final class LinkedStrongKeyDummyValueEntry<K>
-        extends StrongKeyDummyValueEntry<K> {
-      private final StrongKeyDummyValueEntry<K> next;
-
-      LinkedStrongKeyDummyValueEntry(K key, int hash, StrongKeyDummyValueEntry<K> next) {
-        super(key, hash);
-        this.next = next;
-      }
-
-      @Override
-      public StrongKeyDummyValueEntry<K> getNext() {
-        return next;
-      }
-    }
-
-    /**
-     * Concrete implementation of {@link InternalEntryHelper} for strong keys and {@link Dummy}
-     * values.
-     */
-    static final class Helper<K>
-        implements InternalEntryHelper<
-            K, Dummy, StrongKeyDummyValueEntry<K>, StrongKeyDummyValueSegment<K>> {
-      private static final Helper<?> INSTANCE = new Helper<>();
-
-      @SuppressWarnings("unchecked")
-      static <K> Helper<K> instance() {
-        return (Helper<K>) INSTANCE;
-      }
-
-      @Override
-      public Strength keyStrength() {
-        return Strength.STRONG;
-      }
-
-      @Override
-      public Strength valueStrength() {
-        return Strength.STRONG;
-      }
-
-      @Override
-      public StrongKeyDummyValueSegment<K> newSegment(
-          MapMakerInternalMap<K, Dummy, StrongKeyDummyValueEntry<K>, StrongKeyDummyValueSegment<K>>
-              map,
-          int initialCapacity) {
-        return new StrongKeyDummyValueSegment<>(map, initialCapacity);
-      }
-
-      @Override
-      public StrongKeyDummyValueEntry<K> copy(
-          StrongKeyDummyValueSegment<K> segment,
-          StrongKeyDummyValueEntry<K> entry,
-          @Nullable StrongKeyDummyValueEntry<K> newNext) {
-        return newEntry(segment, entry.key, entry.hash, newNext);
-      }
-
-      @Override
-      public void setValue(
-          StrongKeyDummyValueSegment<K> segment, StrongKeyDummyValueEntry<K> entry, Dummy value) {}
-
-      @Override
-      public StrongKeyDummyValueEntry<K> newEntry(
-          StrongKeyDummyValueSegment<K> segment,
-          K key,
-          int hash,
-          @Nullable StrongKeyDummyValueEntry<K> next) {
-        return next == null
-            ? new StrongKeyDummyValueEntry<K>(key, hash)
-            : new LinkedStrongKeyDummyValueEntry<>(key, hash, next);
       }
     }
   }
@@ -2099,28 +2006,6 @@ final class MapMakerInternalMap<
     @Override
     void maybeClearReferenceQueues() {
       clearReferenceQueue(queueForValues);
-    }
-  }
-
-  /** Concrete implementation of {@link Segment} for strong keys and {@link Dummy} values. */
-  private static final class StrongKeyDummyValueSegment<K>
-      extends Segment<K, Dummy, StrongKeyDummyValueEntry<K>, StrongKeyDummyValueSegment<K>> {
-    StrongKeyDummyValueSegment(
-        MapMakerInternalMap<K, Dummy, StrongKeyDummyValueEntry<K>, StrongKeyDummyValueSegment<K>>
-            map,
-        int initialCapacity) {
-      super(map, initialCapacity);
-    }
-
-    @Override
-    StrongKeyDummyValueSegment<K> self() {
-      return this;
-    }
-
-    @SuppressWarnings("unchecked")
-    @Override
-    StrongKeyDummyValueEntry<K> castForTesting(InternalEntry<K, Dummy, ?> entry) {
-      return (StrongKeyDummyValueEntry<K>) entry;
     }
   }
 

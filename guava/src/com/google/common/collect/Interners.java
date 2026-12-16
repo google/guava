@@ -24,6 +24,7 @@ import com.google.common.base.Function;
 import com.google.common.collect.MapMaker.Dummy;
 import com.google.common.collect.MapMakerInternalMap.InternalEntry;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
+import java.util.concurrent.ConcurrentHashMap;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -44,7 +45,13 @@ public final class Interners {
    * @since 21.0
    */
   public static final class InternerBuilder {
-    private final MapMaker mapMaker = new MapMaker();
+    /**
+     * {@link MapMaker} that we use directly for weak interners and whose numeric settings we
+     * extract for strong interners.
+     */
+    private final MapMaker mapMaker =
+        new MapMaker().weakKeys().keyEquivalence(Equivalence.equals());
+
     private boolean strong = true;
 
     private InternerBuilder() {}
@@ -84,10 +91,7 @@ public final class Interners {
 
     /** Builds and returns a new interner. */
     public <E> Interner<E> build() {
-      if (!strong) {
-        mapMaker.weakKeys();
-      }
-      return new InternerImpl<>(mapMaker);
+      return strong ? new StrongInterner<>(mapMaker) : new WeakInterner<>(mapMaker);
     }
   }
 
@@ -116,13 +120,34 @@ public final class Interners {
   }
 
   @VisibleForTesting
-  static final class InternerImpl<E> implements Interner<E> {
+  static final class StrongInterner<E> implements Interner<E> {
+    private final ConcurrentHashMap<E, E> map;
+
+    private StrongInterner(MapMaker mapMaker) {
+      this.map =
+          new ConcurrentHashMap<>(
+              mapMaker.getInitialCapacity(), 0.75f, mapMaker.getConcurrencyLevel());
+    }
+
+    @Override
+    public E intern(E sample) {
+      // Try `get` before `putIfAbsent` to avoid locking in the common case.
+      E canonical = map.get(checkNotNull(sample));
+      if (canonical != null) {
+        return canonical;
+      }
+      canonical = map.putIfAbsent(sample, sample);
+      return canonical == null ? sample : canonical;
+    }
+  }
+
+  @VisibleForTesting
+  static final class WeakInterner<E> implements Interner<E> {
     // MapMaker is our friend, we know about this type
     @VisibleForTesting final MapMakerInternalMap<E, Dummy, ?, ?> map;
 
-    private InternerImpl(MapMaker mapMaker) {
-      this.map =
-          MapMakerInternalMap.createWithDummyValues(mapMaker.keyEquivalence(Equivalence.equals()));
+    private WeakInterner(MapMaker mapMaker) {
+      this.map = MapMakerInternalMap.createWithDummyValues(mapMaker);
     }
 
     @Override
@@ -133,7 +158,7 @@ public final class Interners {
         InternalEntry entry = map.getEntry(sample);
         if (entry != null) {
           Object canonical = entry.getKey();
-          if (canonical != null) { // only matters if weak/soft keys are used
+          if (canonical != null) { // null if the weak reference has been collected
             // The compiler would know this is safe if not for our use of raw types (see above).
             @SuppressWarnings("unchecked")
             E result = (E) canonical;

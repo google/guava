@@ -20,7 +20,8 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertThrows;
 
 import com.google.common.base.Function;
-import com.google.common.collect.Interners.InternerImpl;
+import com.google.common.collect.Interners.StrongInterner;
+import com.google.common.collect.Interners.WeakInterner;
 import com.google.common.collect.MapMakerInternalMap.Strength;
 import com.google.common.testing.GcFinalization;
 import com.google.common.testing.NullPointerTester;
@@ -54,8 +55,7 @@ public class InternersTest extends TestCase {
     int concurrencyLevel = 42;
     Interner<Object> interner =
         Interners.newBuilder().strong().concurrencyLevel(concurrencyLevel).build();
-    InternerImpl<Object> internerImpl = (InternerImpl<Object>) interner;
-    assertThat(internerImpl.map.keyStrength()).isEqualTo(Strength.STRONG);
+    assertThat(interner).isInstanceOf(StrongInterner.class);
   }
 
   public void testWeak_simplistic() {
@@ -76,9 +76,9 @@ public class InternersTest extends TestCase {
     int concurrencyLevel = 42;
     Interner<Object> interner =
         Interners.newBuilder().weak().concurrencyLevel(concurrencyLevel).build();
-    InternerImpl<Object> internerImpl = (InternerImpl<Object>) interner;
-    assertThat(internerImpl.map.keyStrength()).isEqualTo(Strength.WEAK);
-    assertEquals(concurrencyLevel, internerImpl.map.concurrencyLevel);
+    WeakInterner<Object> weakInterner = (WeakInterner<Object>) interner;
+    assertThat(weakInterner.map.keyStrength()).isEqualTo(Strength.WEAK);
+    assertEquals(concurrencyLevel, weakInterner.map.concurrencyLevel);
   }
 
 
