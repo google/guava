@@ -250,6 +250,97 @@ public class ImmutableRangeMapTest extends TestCase {
     reserializeAndAssert(nonEmptyRangeMap);
   }
 
+  public void testAsDescendingMapOfRangesComparator() {
+    ImmutableRangeMap<Integer, Integer> rangeMap =
+        ImmutableRangeMap.<Integer, Integer>builder()
+            .put(Range.closedOpen(0, 2), 1)
+            .put(Range.closedOpen(2, 4), 2)
+            .put(Range.closedOpen(4, 6), 3)
+            .build();
+    ImmutableSortedMap<Range<Integer>, Integer> ascending =
+        (ImmutableSortedMap<Range<Integer>, Integer>) rangeMap.asMapOfRanges();
+    ImmutableSortedMap<Range<Integer>, Integer> descending =
+        (ImmutableSortedMap<Range<Integer>, Integer>) rangeMap.asDescendingMapOfRanges();
+    assertThat(ascending.comparator()).isEqualTo(Range.<Integer>rangeLexOrdering());
+    assertThat(descending.comparator()).isEqualTo(Range.<Integer>rangeLexOrdering().reverse());
+    assertThat(descending.keySet())
+        .containsExactly(Range.closedOpen(4, 6), Range.closedOpen(2, 4), Range.closedOpen(0, 2))
+        .inOrder();
+    assertThat(descending.get(Range.closedOpen(2, 4))).isEqualTo(2);
+    assertThat(descending.headMap(Range.closedOpen(2, 4), true).values())
+        .containsExactly(3, 2)
+        .inOrder();
+    assertThat(descending.descendingMap().values()).containsExactly(1, 2, 3).inOrder();
+  }
+
+  /**
+   * {@code subRangeMap(...).asMapOfRanges()} is backed by a lazily computed list (end ranges are
+   * clipped on access), so it exercises the non-array {@code ImmutableSortedMap} view path.
+   */
+  public void testSubRangeMapAsMapOfRangesView() {
+    ImmutableRangeMap<Integer, Integer> rangeMap =
+        ImmutableRangeMap.<Integer, Integer>builder()
+            .put(Range.closedOpen(0, 2), 10)
+            .put(Range.closedOpen(2, 4), 20)
+            .put(Range.closedOpen(4, 6), 30)
+            .put(Range.closedOpen(6, 8), 40)
+            .build();
+    ImmutableSortedMap<Range<Integer>, Integer> view =
+        (ImmutableSortedMap<Range<Integer>, Integer>)
+            rangeMap.subRangeMap(Range.closed(1, 7)).asMapOfRanges();
+    Range<Integer> first = Range.closedOpen(1, 2);
+    Range<Integer> last = Range.closed(6, 7);
+
+    assertThat(view.isPartialView()).isTrue();
+    assertThat(view.size()).isEqualTo(4);
+    assertThat(view.keySet())
+        .containsExactly(first, Range.closedOpen(2, 4), Range.closedOpen(4, 6), last)
+        .inOrder();
+    assertThat(view.values()).containsExactly(10, 20, 30, 40).inOrder();
+    assertThat(view.firstKey()).isEqualTo(first);
+    assertThat(view.lastKey()).isEqualTo(last);
+    assertThat(view.get(first)).isEqualTo(10);
+    assertThat(view.get(last)).isEqualTo(40);
+    assertThat(view.get(Range.closedOpen(0, 2))).isNull();
+    @SuppressWarnings("CollectionIncompatibleType") // testing a key of the wrong type
+    Integer wrongType = view.get("not a range");
+    assertThat(wrongType).isNull();
+    assertThat(view.containsValue(30)).isTrue();
+    assertThat(view.containsValue(50)).isFalse();
+
+    assertThat(view.headMap(Range.closedOpen(4, 6)).values()).containsExactly(10, 20).inOrder();
+    assertThat(view.tailMap(Range.closedOpen(4, 6), false).values()).containsExactly(40);
+    assertThat(view.subMap(Range.closedOpen(2, 4), true, last, false).values())
+        .containsExactly(20, 30)
+        .inOrder();
+    assertThat(view.floorEntry(Range.closedOpen(3, 5)))
+        .isEqualTo(immutableEntry(Range.closedOpen(2, 4), 20));
+    assertThat(view.lowerEntry(Range.closedOpen(4, 6)))
+        .isEqualTo(immutableEntry(Range.closedOpen(2, 4), 20));
+    assertThat(view.ceilingKey(Range.closedOpen(3, 5))).isEqualTo(Range.closedOpen(4, 6));
+    assertThat(view.higherEntry(Range.closedOpen(4, 6))).isEqualTo(immutableEntry(last, 40));
+    assertThat(view.firstEntry()).isEqualTo(immutableEntry(first, 10));
+    assertThat(view.lastEntry()).isEqualTo(immutableEntry(last, 40));
+    assertThat(view.descendingKeySet())
+        .containsExactly(last, Range.closedOpen(4, 6), Range.closedOpen(2, 4), first)
+        .inOrder();
+
+    ImmutableSortedMap<Range<Integer>, Integer> descending = view.descendingMap();
+    assertThat(descending.values()).containsExactly(40, 30, 20, 10).inOrder();
+    assertThat(descending.get(first)).isEqualTo(10);
+    assertThat(descending.headMap(Range.closedOpen(2, 4)).values())
+        .containsExactly(40, 30)
+        .inOrder();
+    assertThat(descending.descendingMap().values()).containsExactly(10, 20, 30, 40).inOrder();
+    assertThat(descending.descendingMap().comparator()).isEqualTo(view.comparator());
+
+    ImmutableSortedMap<Range<Integer>, Integer> copy = ImmutableSortedMap.copyOfSorted(view);
+    assertThat(copy.isPartialView()).isFalse();
+    assertThat(copy.comparator()).isEqualTo(view.comparator());
+    assertThat(view).isEqualTo(copy);
+    assertThat(view.hashCode()).isEqualTo(copy.hashCode());
+  }
+
   // TODO(b/172823566): Use mainline testToImmutableRangeMap once CollectorTester is usable to java7
   public void testToImmutableRangeMap() {
     Range<Integer> rangeOne = Range.closedOpen(1, 5);

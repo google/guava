@@ -845,4 +845,375 @@ public class ImmutableSortedMapTest extends TestCase {
     ImmutableSortedMap.Builder<SuperComparableExample, Object> unusedReverse =
         ImmutableSortedMap.reverseOrder();
   }
+
+  public void testSingletonArrayKey() {
+    Comparator<Object[]> arrayComparator =
+        (a, b) -> String.valueOf(a[0]).compareTo(String.valueOf(b[0]));
+    Object[] objKey = new Object[] {"b"};
+    ImmutableSortedMap<Object[], Integer> objMap =
+        ImmutableSortedMap.<Object[], Integer>orderedBy(arrayComparator)
+            .put(objKey, 42)
+            .buildOrThrow();
+    assertThat(objMap.size()).isEqualTo(1);
+    assertThat(objMap.get(new Object[] {"b"})).isEqualTo(42);
+    assertThat(objMap.get(new Object[] {"a"})).isNull();
+    assertThat(objMap.keySet()).containsExactly((Object) objKey);
+    assertThat(objMap.values()).containsExactly(42);
+    assertThat(objMap.entrySet()).containsExactly(immutableEntry(objKey, 42));
+    assertThat(objMap.headMap(new Object[] {"b"}, true)).isEqualTo(objMap);
+    assertThat(objMap.headMap(new Object[] {"b"}, false)).isEmpty();
+    assertThat(objMap.tailMap(new Object[] {"b"}, true)).isEqualTo(objMap);
+    assertThat(objMap.tailMap(new Object[] {"b"}, false)).isEmpty();
+
+    Comparator<String[]> strArrayComparator = (a, b) -> a[0].compareTo(b[0]);
+    String[] strKey = new String[] {"x"};
+    ImmutableSortedMap<String[], Integer> strMap =
+        ImmutableSortedMap.<String[], Integer>orderedBy(strArrayComparator)
+            .put(strKey, 7)
+            .buildOrThrow();
+    assertThat(strMap.size()).isEqualTo(1);
+    assertThat(strMap.get(new String[] {"x"})).isEqualTo(7);
+    assertThat(strMap.get(new String[] {"y"})).isNull();
+    assertThat(strMap.keySet()).containsExactly((Object) strKey);
+    assertThat(strMap.values()).containsExactly(7);
+  }
+
+  @GwtIncompatible // NavigableMap
+  public void testSingletonArrayKeyDescending() {
+    Comparator<Object[]> arrayComparator =
+        (a, b) -> String.valueOf(a[0]).compareTo(String.valueOf(b[0]));
+    ImmutableSortedMap<Object[], Integer> objMap =
+        ImmutableSortedMap.<Object[], Integer>orderedBy(arrayComparator)
+            .put(new Object[] {"b"}, 42)
+            .buildOrThrow();
+    assertThat(objMap.descendingMap().get(new Object[] {"b"})).isEqualTo(42);
+    assertThat(objMap.descendingMap().size()).isEqualTo(1);
+
+    Comparator<String[]> strArrayComparator = (a, b) -> a[0].compareTo(b[0]);
+    ImmutableSortedMap<String[], Integer> strMap =
+        ImmutableSortedMap.<String[], Integer>orderedBy(strArrayComparator)
+            .put(new String[] {"x"}, 7)
+            .buildOrThrow();
+    assertThat(strMap.descendingMap().get(new String[] {"x"})).isEqualTo(7);
+  }
+
+  @J2ktIncompatible // unchecked cast of non-Comparable to Comparable segfaults on J2KT-native
+  @GwtIncompatible // super-web TreeMap returns value without checking Comparable
+  public void testSingletonNonComparableKeyGetReturnsNull() {
+    Object key = new Object();
+    ImmutableSortedMap<Object, String> map = ImmutableSortedMap.copyOf(singletonMap(key, "v"));
+    assertThat(map.size()).isEqualTo(1);
+    assertThat(map.get(key)).isNull();
+    assertThat(map.get("not-a-key")).isNull();
+    assertThat(map.values()).containsExactly("v");
+  }
+
+  public void testSingletonCaseInsensitiveComparator() {
+    ImmutableSortedMap<String, Integer> map =
+        ImmutableSortedMap.<String, Integer>orderedBy(String.CASE_INSENSITIVE_ORDER)
+            .put("Alpha", 1)
+            .buildOrThrow();
+    assertThat(map.get("alpha")).isEqualTo(1);
+    assertThat(map.get("ALPHA")).isEqualTo(1);
+    assertThat(map.get("beta")).isNull();
+    assertThat(map.entrySet().contains(immutableEntry("Alpha", 1))).isTrue();
+    assertThat(map.entrySet().contains(immutableEntry("alpha", 2))).isFalse();
+  }
+
+  @GwtIncompatible // NavigableMap & super-web SingletonImmutableSet entrySet uses equals instead
+  // of comparator
+  public void testSingletonCaseInsensitiveComparatorJvmAndJ2kt() {
+    ImmutableSortedMap<String, Integer> map =
+        ImmutableSortedMap.<String, Integer>orderedBy(String.CASE_INSENSITIVE_ORDER)
+            .put("Alpha", 1)
+            .buildOrThrow();
+    assertThat(map.entrySet().contains(immutableEntry("alpha", 1))).isTrue();
+    assertThat(map.descendingMap().get("ALPHA")).isEqualTo(1);
+  }
+
+  @GwtIncompatible // NavigableMap
+  public void testChainedSubMapAndDescendingMap() {
+    ImmutableSortedMap<String, Integer> base =
+        ImmutableSortedMap.of("a", 1, "b", 2, "c", 3, "d", 4, "e", 5);
+    ImmutableSortedMap<String, Integer> sub = base.subMap("b", true, "e", false);
+    assertThat(sub.entrySet())
+        .containsExactly(immutableEntry("b", 2), immutableEntry("c", 3), immutableEntry("d", 4))
+        .inOrder();
+    ImmutableSortedMap<String, Integer> descSub = sub.descendingMap();
+    assertThat(descSub.entrySet())
+        .containsExactly(immutableEntry("d", 4), immutableEntry("c", 3), immutableEntry("b", 2))
+        .inOrder();
+    assertThat(descSub.get("c")).isEqualTo(3);
+    assertThat(descSub.get("a")).isNull();
+    assertThat(descSub.get("e")).isNull();
+    assertThat(descSub.lowerKey("c")).isEqualTo("d");
+    assertThat(descSub.higherKey("c")).isEqualTo("b");
+    assertThat(descSub.subMap("d", true, "b", false).entrySet())
+        .containsExactly(immutableEntry("d", 4), immutableEntry("c", 3))
+        .inOrder();
+    assertThat(descSub.subMap("c", true, "c", true).entrySet())
+        .containsExactly(immutableEntry("c", 3));
+    assertThat(descSub.descendingMap().comparator()).isEqualTo(base.comparator());
+    assertThat(descSub.descendingMap().entrySet())
+        .containsExactlyElementsIn(sub.entrySet())
+        .inOrder();
+    assertThat(base.descendingMap().descendingMap().comparator()).isEqualTo(base.comparator());
+
+    // Comparator.reverseOrder() round-trip (symmetric even on JDK 8-9 (before JDK-8171826) and
+    // Android API 24-33, where Collections.reverseOrder wrapped naturalOrder/reverseOrder in
+    // ReverseComparator2).
+    Comparator<String> jdkReverse = Comparator.reverseOrder();
+    ImmutableSortedMap<String, Integer> revBase =
+        ImmutableSortedMap.<String, Integer>orderedBy(jdkReverse)
+            .put("a", 1)
+            .put("b", 2)
+            .put("c", 3)
+            .buildOrThrow();
+    ImmutableSortedMap<String, Integer> revDesc = revBase.descendingMap();
+    assertThat(revDesc.comparator()).isEqualTo(Comparator.<String>naturalOrder());
+    assertThat(revDesc.entrySet())
+        .containsExactly(immutableEntry("a", 1), immutableEntry("b", 2), immutableEntry("c", 3))
+        .inOrder();
+    assertThat(revDesc.descendingMap().comparator()).isEqualTo(jdkReverse);
+  }
+
+  @GwtIncompatible // NavigableMap & incompatible-key CCE
+  @SuppressWarnings("CollectionIncompatibleType")
+  public void testJdkNaturalOrderComparatorLookupAndDescendingRoundTrip() {
+    Comparator<String> jdkNatural = Comparator.naturalOrder();
+    ImmutableSortedMap<String, Integer> map =
+        ImmutableSortedMap.<String, Integer>orderedBy(jdkNatural)
+            .put("a", 1)
+            .put("b", 2)
+            .put("c", 3)
+            .buildOrThrow();
+    assertThat(map.get("b")).isEqualTo(2);
+    assertThat(map.get(42)).isNull();
+    assertThat(map.headMap("b", true).keySet()).containsExactly("a", "b").inOrder();
+    assertThat(map.descendingMap().comparator()).isEqualTo(Comparator.<String>reverseOrder());
+    assertThat(map.descendingMap().descendingMap().comparator()).isEqualTo(jdkNatural);
+  }
+
+  @GwtIncompatible // NavigableMap
+  public void testSingletonArrayValue() {
+    Object[] value = new Object[] {"v"};
+    ImmutableSortedMap<String, Object[]> map = ImmutableSortedMap.of("k", value);
+    assertThat(map.get("k")).isSameInstanceAs(value);
+    assertThat(map.containsValue(value)).isTrue();
+    assertThat(map.values()).hasSize(1);
+    assertThat(map.values().asList().get(0)).isSameInstanceAs(value);
+    assertThat(map.entrySet()).containsExactly(immutableEntry("k", value));
+    assertThat(map.descendingMap().get("k")).isSameInstanceAs(value);
+    Object[] seen = new Object[1];
+    map.forEach((k, v) -> seen[0] = v);
+    assertThat(seen[0]).isSameInstanceAs(value);
+  }
+
+  @GwtIncompatible // NavigableMap
+  public void testSingletonDescendingComparatorRoundTrip() {
+    Comparator<String> jdkNatural = Comparator.naturalOrder();
+    Comparator<String> jdkReverse = Comparator.reverseOrder();
+    ImmutableSortedMap<String, Integer> natOne =
+        ImmutableSortedMap.<String, Integer>orderedBy(jdkNatural).put("a", 1).buildOrThrow();
+    assertThat(natOne.descendingMap().comparator()).isEqualTo(jdkReverse);
+    assertThat(natOne.descendingMap().descendingMap().comparator()).isEqualTo(jdkNatural);
+
+    ImmutableSortedMap<String, Integer> revOne =
+        ImmutableSortedMap.<String, Integer>orderedBy(jdkReverse).put("a", 1).buildOrThrow();
+    assertThat(revOne.descendingMap().comparator()).isEqualTo(jdkNatural);
+    assertThat(revOne.descendingMap().descendingMap().comparator()).isEqualTo(jdkReverse);
+  }
+
+  public void testSubMapToSingletonArrayKey() {
+    Comparator<Object[]> arrayComparator =
+        (a, b) -> String.valueOf(a[0]).compareTo(String.valueOf(b[0]));
+    Object[] keyA = new Object[] {"a"};
+    Object[] keyB = new Object[] {"b"};
+    Object[] keyC = new Object[] {"c"};
+    ImmutableSortedMap<Object[], Integer> map =
+        ImmutableSortedMap.<Object[], Integer>orderedBy(arrayComparator)
+            .put(keyA, 1)
+            .put(keyB, 2)
+            .put(keyC, 3)
+            .buildOrThrow();
+
+    ImmutableSortedMap<Object[], Integer> singleSub =
+        map.subMap(new Object[] {"b"}, true, new Object[] {"b"}, true);
+    assertThat(singleSub.size()).isEqualTo(1);
+    assertThat(singleSub.get(new Object[] {"b"})).isEqualTo(2);
+    assertThat(singleSub.get(new Object[] {"a"})).isNull();
+    assertThat(singleSub.keySet()).containsExactly((Object) keyB);
+    assertThat(singleSub.values()).containsExactly(2);
+    assertThat(singleSub.entrySet()).containsExactly(immutableEntry(keyB, 2));
+
+    ImmutableSortedMap<Object[], Integer> singleHead = map.headMap(new Object[] {"a"}, true);
+    assertThat(singleHead.size()).isEqualTo(1);
+    assertThat(singleHead.get(new Object[] {"a"})).isEqualTo(1);
+
+    ImmutableSortedMap<Object[], Integer> singleTail = map.tailMap(new Object[] {"c"}, true);
+    assertThat(singleTail.size()).isEqualTo(1);
+    assertThat(singleTail.get(new Object[] {"c"})).isEqualTo(3);
+  }
+
+  @GwtIncompatible // fromPreSorted
+  public void testFromPreSortedOversizedBackingArray() {
+    // Default builder capacity grows 4 -> 7 in both current and java7; current trims on build(),
+    // while java7 retains the length-7 backing array and exercises the KeysAndValues fallback.
+    ImmutableList.Builder<String> keyBuilder = ImmutableList.builder();
+    ImmutableList.Builder<Integer> valueBuilder = ImmutableList.builder();
+    for (int i = 0; i < 5; i++) {
+      keyBuilder.add("k" + i);
+      valueBuilder.add(i);
+    }
+    ImmutableSortedMap<String, Integer> map =
+        ImmutableSortedMap.fromPreSorted(
+            Ordering.natural(), keyBuilder.build(), valueBuilder.build());
+    assertThat(map.size()).isEqualTo(5);
+    assertThat(map.get("k2")).isEqualTo(2);
+    assertThat(map.get("missing")).isNull();
+    assertThat(map.keySet()).containsExactly("k0", "k1", "k2", "k3", "k4").inOrder();
+    assertThat(map.values()).containsExactly(0, 1, 2, 3, 4).inOrder();
+    assertThat(map.subMap("k1", true, "k3", true).keySet())
+        .containsExactly("k1", "k2", "k3")
+        .inOrder();
+    assertThat(map.descendingMap().keySet())
+        .containsExactly("k4", "k3", "k2", "k1", "k0")
+        .inOrder();
+  }
+
+  @GwtIncompatible // fromPreSorted
+  public void testFromPreSortedSubListInputs() {
+    // ImmutableList.subList returns null from internalArray() in current (exercising the null-array
+    // KeysAndValues fallback) and exposes a non-null sliced internalArray() with start > 0 or end <
+    // length in java7 (exercising the slice/length guards and KeysAndValues fallback).
+    ImmutableList<String> fullKeys = ImmutableList.of("k0", "k1", "k2", "k3", "k4", "k5");
+    ImmutableList<Integer> fullValues = ImmutableList.of(0, 1, 2, 3, 4, 5);
+
+    ImmutableSortedMap<String, Integer> prefix =
+        ImmutableSortedMap.fromPreSorted(
+            Ordering.natural(), fullKeys.subList(0, 5), fullValues.subList(0, 5));
+    assertThat(prefix.isPartialView()).isTrue();
+    assertThat(prefix.size()).isEqualTo(5);
+    assertThat(prefix.get("k2")).isEqualTo(2);
+    assertThat(prefix.get("k5")).isNull();
+    assertThat(prefix.keySet()).containsExactly("k0", "k1", "k2", "k3", "k4").inOrder();
+    assertThat(prefix.values()).containsExactly(0, 1, 2, 3, 4).inOrder();
+
+    ImmutableSortedMap<String, Integer> shifted =
+        ImmutableSortedMap.fromPreSorted(
+            Ordering.natural(), fullKeys.subList(1, 5), fullValues.subList(1, 5));
+    assertThat(shifted.isPartialView()).isTrue();
+    assertThat(shifted.size()).isEqualTo(4);
+    assertThat(shifted.get("k0")).isNull();
+    assertThat(shifted.get("k2")).isEqualTo(2);
+    assertThat(shifted.get("k5")).isNull();
+    assertThat(shifted.keySet()).containsExactly("k1", "k2", "k3", "k4").inOrder();
+    assertThat(shifted.values()).containsExactly(1, 2, 3, 4).inOrder();
+
+    ImmutableSortedMap<String, Integer> keysOnlySliced =
+        ImmutableSortedMap.fromPreSorted(
+            Ordering.natural(), fullKeys.subList(0, 5), ImmutableList.of(0, 1, 2, 3, 4));
+    assertThat(keysOnlySliced.isPartialView()).isTrue();
+    assertThat(keysOnlySliced.get("k4")).isEqualTo(4);
+    assertThat(keysOnlySliced.get("k5")).isNull();
+
+    ImmutableSortedMap<String, Integer> valuesOnlyPrefixSliced =
+        ImmutableSortedMap.fromPreSorted(
+            Ordering.natural(),
+            ImmutableList.of("k0", "k1", "k2", "k3", "k4"),
+            fullValues.subList(0, 5));
+    assertThat(valuesOnlyPrefixSliced.isPartialView()).isTrue();
+    assertThat(valuesOnlyPrefixSliced.values()).containsExactly(0, 1, 2, 3, 4).inOrder();
+
+    ImmutableSortedMap<String, Integer> valuesOnlySliced =
+        ImmutableSortedMap.fromPreSorted(
+            Ordering.natural(),
+            ImmutableList.of("k0", "k1", "k2", "k3", "k4"),
+            fullValues.subList(1, 6));
+    assertThat(valuesOnlySliced.isPartialView()).isTrue();
+    assertThat(valuesOnlySliced.get("k0")).isEqualTo(1);
+    assertThat(valuesOnlySliced.get("k4")).isEqualTo(5);
+    assertThat(valuesOnlySliced.values()).containsExactly(1, 2, 3, 4, 5).inOrder();
+  }
+
+  @GwtIncompatible // NavigableMap
+  public void testDescendingKeySet_emptyMaps() {
+    ImmutableSortedMap<String, Integer> emptyNatural = ImmutableSortedMap.of();
+    ImmutableSortedSet<String> naturalDesc = emptyNatural.descendingKeySet();
+    assertThat(naturalDesc).isSameInstanceAs(emptyNatural.keySet().descendingSet());
+    assertThat(naturalDesc.comparator().compare("a", "b")).isGreaterThan(0);
+    assertThat(naturalDesc.descendingSet().comparator()).isEqualTo(Ordering.natural());
+
+    Comparator<String> jdkNatural = Comparator.naturalOrder();
+    Comparator<String> jdkReverse = Comparator.reverseOrder();
+    ImmutableSortedMap<String, Integer> emptyJdkNat =
+        ImmutableSortedMap.<String, Integer>orderedBy(jdkNatural).buildOrThrow();
+    assertThat(emptyJdkNat.descendingKeySet().comparator()).isEqualTo(jdkReverse);
+    assertThat(emptyJdkNat.descendingKeySet().descendingSet().comparator().compare("a", "b"))
+        .isLessThan(0);
+
+    ImmutableSortedMap<String, Integer> emptyJdkRev =
+        ImmutableSortedMap.<String, Integer>orderedBy(jdkReverse).buildOrThrow();
+    assertThat(emptyJdkRev.descendingKeySet().comparator()).isEqualTo(jdkNatural);
+    assertThat(emptyJdkRev.descendingKeySet().descendingSet().comparator().compare("a", "b"))
+        .isGreaterThan(0);
+
+    ImmutableSortedMap<String, Integer> emptyCustom =
+        ImmutableSortedMap.<String, Integer>orderedBy(String.CASE_INSENSITIVE_ORDER).buildOrThrow();
+    assertThat(emptyCustom.descendingKeySet().comparator().compare("a", "B")).isGreaterThan(0);
+    assertThat(emptyCustom.descendingKeySet().descendingSet().comparator())
+        .isEqualTo(String.CASE_INSENSITIVE_ORDER);
+  }
+
+  @GwtIncompatible // NavigableMap
+  public void testDescendingKeySet_nonEmptyAndSubMaps() {
+    ImmutableSortedMap<String, Integer> singleton = ImmutableSortedMap.of("a", 1);
+    assertThat(singleton.descendingKeySet()).containsExactly("a");
+    assertThat(singleton.descendingKeySet().comparator().compare("a", "b")).isGreaterThan(0);
+    assertThat(singleton.descendingKeySet().descendingSet().comparator())
+        .isEqualTo(Ordering.natural());
+
+    ImmutableSortedMap<String, Integer> multi =
+        ImmutableSortedMap.of("a", 1, "b", 2, "c", 3, "d", 4);
+    assertThat(multi.descendingKeySet()).containsExactly("d", "c", "b", "a").inOrder();
+    assertThat(multi.descendingKeySet().descendingSet().comparator()).isEqualTo(Ordering.natural());
+
+    ImmutableSortedMap<String, Integer> sub = multi.subMap("b", true, "c", true);
+    assertThat(sub.descendingKeySet()).containsExactly("c", "b").inOrder();
+    assertThat(sub.descendingKeySet().descendingSet().comparator()).isEqualTo(Ordering.natural());
+
+    Comparator<String> jdkNatural = Comparator.naturalOrder();
+    Comparator<String> jdkReverse = Comparator.reverseOrder();
+    ImmutableSortedMap<String, Integer> jdkNatMap =
+        ImmutableSortedMap.<String, Integer>orderedBy(jdkNatural)
+            .put("a", 1)
+            .put("b", 2)
+            .buildOrThrow();
+    assertThat(jdkNatMap.descendingKeySet()).containsExactly("b", "a").inOrder();
+    assertThat(jdkNatMap.descendingKeySet().comparator()).isEqualTo(jdkReverse);
+
+    ImmutableSortedMap<String, Integer> customMap =
+        ImmutableSortedMap.<String, Integer>orderedBy(String.CASE_INSENSITIVE_ORDER)
+            .put("a", 1)
+            .put("b", 2)
+            .buildOrThrow();
+    assertThat(customMap.descendingKeySet()).containsExactly("b", "a").inOrder();
+    assertThat(customMap.descendingKeySet().descendingSet().comparator())
+        .isEqualTo(String.CASE_INSENSITIVE_ORDER);
+  }
+
+  @J2ktIncompatible // kotlin.comparisons.ReversedComparator does not override equals()
+  @GwtIncompatible // NavigableMap
+  public void testDescendingKeySet_comparatorMatchesCollectionsReverseOrder() {
+    ImmutableSortedMap<String, Integer> emptyNatural = ImmutableSortedMap.of();
+    assertThat(emptyNatural.descendingKeySet().comparator())
+        .isEqualTo(Collections.reverseOrder(Ordering.natural()));
+    ImmutableSortedMap<String, Integer> multi = ImmutableSortedMap.of("a", 1, "b", 2);
+    assertThat(multi.descendingKeySet().comparator())
+        .isEqualTo(multi.keySet().descendingSet().comparator());
+    ImmutableSortedMap<String, Integer> emptyCustom =
+        ImmutableSortedMap.<String, Integer>orderedBy(String.CASE_INSENSITIVE_ORDER).buildOrThrow();
+    assertThat(emptyCustom.descendingKeySet().comparator())
+        .isEqualTo(Collections.reverseOrder(String.CASE_INSENSITIVE_ORDER));
+  }
 }

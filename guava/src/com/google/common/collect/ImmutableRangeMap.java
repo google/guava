@@ -311,9 +311,7 @@ public class ImmutableRangeMap<K extends Comparable<?>, V> implements RangeMap<K
     if (ranges.isEmpty()) {
       return ImmutableMap.of();
     }
-    RegularImmutableSortedSet<Range<K>> rangeSet =
-        new RegularImmutableSortedSet<>(ranges, rangeLexOrdering());
-    return new ImmutableSortedMap<>(rangeSet, values);
+    return ImmutableSortedMap.fromPreSorted(rangeLexOrdering(), ranges, values);
   }
 
   @Override
@@ -321,9 +319,8 @@ public class ImmutableRangeMap<K extends Comparable<?>, V> implements RangeMap<K
     if (ranges.isEmpty()) {
       return ImmutableMap.of();
     }
-    RegularImmutableSortedSet<Range<K>> rangeSet =
-        new RegularImmutableSortedSet<>(ranges.reverse(), Range.<K>rangeLexOrdering().reverse());
-    return new ImmutableSortedMap<>(rangeSet, values.reverse());
+    return ImmutableSortedMap.fromPreSorted(
+        Range.<K>rangeLexOrdering().reverse(), ranges.reverse(), values.reverse());
   }
 
   @Override

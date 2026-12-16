@@ -17,9 +17,9 @@
 package com.google.common.collect;
 
 import static com.google.common.base.Preconditions.checkArgument;
+import static com.google.common.base.Preconditions.checkElementIndex;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.collect.CollectPreconditions.checkEntryNotNull;
-import static com.google.common.collect.Maps.keyOrNull;
 import static java.util.Arrays.sort;
 import static java.util.Objects.requireNonNull;
 
@@ -30,10 +30,13 @@ import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.errorprone.annotations.DoNotCall;
 import java.io.InvalidObjectException;
 import java.io.ObjectInputStream;
-import java.util.AbstractMap;
+import java.util.AbstractMap.SimpleImmutableEntry;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.Map;
 import java.util.NavigableMap;
+import java.util.NoSuchElementException;
 import java.util.SortedMap;
 import java.util.Spliterator;
 import java.util.TreeMap;
@@ -149,14 +152,48 @@ public final class ImmutableSortedMap<K, V> extends ImmutableMap<K, V>
    */
   private static final Comparator<?> NATURAL_ORDER = Ordering.natural();
 
+  // Typed as Comparator<String> only to satisfy J2KT's type inference; compared by == in
+  // isNaturalOrder() and reverseComparator().
+  private static final Comparator<?> JDK_NATURAL_ORDER = Comparator.<String>naturalOrder();
+  private static final Comparator<?> JDK_REVERSE_ORDER = Comparator.<String>reverseOrder();
+
   private static final ImmutableSortedMap<Comparable<?>, Object> NATURAL_EMPTY_MAP =
-      new ImmutableSortedMap<>(ImmutableSortedSet.emptySet(Ordering.natural()), ImmutableList.of());
+      new ImmutableSortedMap<>(Ordering.natural(), null, null);
 
   static <K, V> ImmutableSortedMap<K, V> emptyMap(Comparator<? super K> comparator) {
-    if (Ordering.natural().equals(comparator)) {
-      return of();
-    } else {
-      return new ImmutableSortedMap<>(ImmutableSortedSet.emptySet(comparator), ImmutableList.of());
+    return comparator.equals(Ordering.natural())
+        ? of()
+        : new ImmutableSortedMap<>(comparator, null, null);
+  }
+
+  /**
+   * Returns a map over {@code keys} (already strictly sorted by {@code comparator}, without
+   * duplicates) and the parallel {@code values}, without copying. Used by {@link ImmutableRangeMap}
+   * and {@link #descendingMap}. Exact array-backed lists share their arrays; any other list (e.g. a
+   * reversed or sliced list) is wrapped in an O(1) {@link KeysAndValues}.
+   */
+  static <K, V> ImmutableSortedMap<K, V> fromPreSorted(
+      Comparator<? super K> comparator, ImmutableList<K> keys, ImmutableList<V> values) {
+    int size = keys.size();
+    switch (size) {
+      case 0:
+        return emptyMap(comparator);
+      case 1:
+        return of(comparator, keys.get(0), values.get(0));
+      default:
+        Object[] keyArray = keys.internalArray();
+        Object[] valueArray = values.internalArray();
+        if (keyArray != null
+            && valueArray != null
+            && keys.internalArrayStart() == 0
+            && keys.internalArrayEnd() == size
+            && values.internalArrayStart() == 0
+            && values.internalArrayEnd() == size
+            && keyArray.length == size
+            && valueArray.length == size) {
+          return new ImmutableSortedMap<>(comparator, keyArray, valueArray);
+        }
+        return new ImmutableSortedMap<>(comparator, new KeysAndValues(keys, values), null);
     }
   }
 
@@ -179,9 +216,12 @@ public final class ImmutableSortedMap<K, V> extends ImmutableMap<K, V>
 
   /** Returns an immutable map containing a single entry. */
   private static <K, V> ImmutableSortedMap<K, V> of(Comparator<? super K> comparator, K k1, V v1) {
-    return new ImmutableSortedMap<>(
-        new RegularImmutableSortedSet<K>(ImmutableList.of(k1), checkNotNull(comparator)),
-        ImmutableList.of(v1));
+    checkNotNull(comparator);
+    checkEntryNotNull(k1, v1);
+    if (k1 instanceof Object[]) {
+      return new ImmutableSortedMap<>(comparator, new Object[] {k1}, new Object[] {v1});
+    }
+    return new ImmutableSortedMap<>(comparator, k1, v1);
   }
 
   /**
@@ -585,9 +625,7 @@ public final class ImmutableSortedMap<K, V> extends ImmutableMap<K, V>
             prevKey = key;
           }
         }
-        return new ImmutableSortedMap<>(
-            new RegularImmutableSortedSet<K>(new RegularImmutableList<K>(keys), comparator),
-            new RegularImmutableList<V>(values));
+        return new ImmutableSortedMap<>(comparator, keys, values);
     }
   }
 
@@ -786,46 +824,247 @@ public final class ImmutableSortedMap<K, V> extends ImmutableMap<K, V>
     }
   }
 
-  private final transient RegularImmutableSortedSet<K> keySet;
-  private final transient ImmutableList<V> valueList;
-  private final transient @Nullable ImmutableSortedMap<K, V> descendingMap;
+  /**
+   * O(1) view over parallel {@link ImmutableList} keys and values of size {@code >= 2}, used for
+   * {@code subMap}/{@code descendingMap} and non-array {@link ImmutableRangeMap} views.
+   */
+  private static final class KeysAndValues {
+    final ImmutableList<?> keys;
+    final ImmutableList<?> values;
 
-  ImmutableSortedMap(RegularImmutableSortedSet<K> keySet, ImmutableList<V> valueList) {
-    this(keySet, valueList, null);
+    KeysAndValues(ImmutableList<?> keys, ImmutableList<?> values) {
+      this.keys = keys;
+      this.values = values;
+    }
+
+    @SuppressWarnings("unchecked") // caller ensures T matches stored keys (K or Object)
+    <T> ImmutableList<T> unsafeKeys() {
+      return (ImmutableList<T>) keys;
+    }
+
+    @SuppressWarnings("unchecked") // caller ensures T matches stored values (V)
+    <T> ImmutableList<T> unsafeValues() {
+      return (ImmutableList<T>) values;
+    }
   }
 
-  ImmutableSortedMap(
-      RegularImmutableSortedSet<K> keySet,
-      ImmutableList<V> valueList,
-      @Nullable ImmutableSortedMap<K, V> descendingMap) {
-    this.keySet = keySet;
-    this.valueList = valueList;
-    this.descendingMap = descendingMap;
+  /*
+   * To keep every ImmutableSortedMap compact (three reference fields, 24 bytes under 64-bit
+   * compressed oops or 8-byte compact object headers), keyOrKeys and valueOrValues encode four
+   * internal representations depending on the map's size and origin:
+   *
+   * - Empty (size == 0): both keyOrKeys and valueOrValues are null.
+   * - View (size >= 2, created by subMap, descendingMap, or ImmutableRangeMap): keyOrKeys is a
+   *   KeysAndValues wrapping parallel ImmutableLists, and valueOrValues is null.
+   * - Flat parallel arrays (size >= 2, or size == 1 when the key is itself an Object[]):
+   *   keyOrKeys and valueOrValues are equal-length Object[] arrays storing the sorted keys and
+   *   corresponding values.
+   * - Direct singleton (size == 1, when the key is not an Object[]): keyOrKeys stores the single
+   *   key (K) directly and valueOrValues stores the single value (V) directly, avoiding array
+   *   allocations.
+   */
+  private final transient Comparator<? super K> comparator;
+  private final transient @Nullable Object keyOrKeys;
+  private final transient @Nullable Object valueOrValues;
+
+  private ImmutableSortedMap(
+      Comparator<? super K> comparator,
+      @Nullable Object keyOrKeys,
+      @Nullable Object valueOrValues) {
+    this.comparator = comparator;
+    this.keyOrKeys = keyOrKeys;
+    this.valueOrValues = valueOrValues;
+  }
+
+  @SuppressWarnings("ReferenceEquality") // == fast path for singletons
+  private static boolean isNaturalOrder(Comparator<?> comparator) {
+    return comparator == NATURAL_ORDER || comparator == JDK_NATURAL_ORDER;
+  }
+
+  /**
+   * Returns the comparator for a descending view, matching {@code
+   * Collections.reverseOrder(comparator)} while symmetrically mapping {@code
+   * Comparator.naturalOrder()} <-> {@code Comparator.reverseOrder()} (JDK 8-9 (before JDK-8171826)
+   * and Android API 24-33 wrapped them in {@code ReverseComparator2} instead).
+   */
+  @SuppressWarnings({
+    "ReferenceEquality", // == fast path for singletons
+    "unchecked" // natural/reverse comparators support all Comparable K
+  })
+  private static <K> Comparator<? super K> reverseComparator(Comparator<? super K> comparator) {
+    if (comparator == JDK_REVERSE_ORDER) {
+      return (Comparator<? super K>) JDK_NATURAL_ORDER;
+    } else if (comparator == JDK_NATURAL_ORDER) {
+      return (Comparator<? super K>) JDK_REVERSE_ORDER;
+    } else {
+      return Collections.reverseOrder((Comparator<K>) comparator);
+    }
+  }
+
+  /**
+   * Returns {@code null} for natural order (so callers and JDK binary search invoke {@code
+   * Comparable.compareTo} directly instead of dispatching through {@code Comparator.compare}), or
+   * {@link #comparator} cast to {@code Comparator<Object>} otherwise.
+   */
+  @SuppressWarnings("unchecked") // caller ensures keys and comparator are mutually comparable
+  private @Nullable Comparator<Object> unsafeSearchComparator() {
+    return isNaturalOrder(comparator) ? null : (Comparator<Object>) comparator;
+  }
+
+  /**
+   * Compares two keys, calling {@code Comparable.compareTo} directly when {@code searchComparator}
+   * is {@code null} instead of dispatching through {@code Comparator.compare}.
+   */
+  @SuppressWarnings("unchecked") // null searchComparator implies Comparable; CCE handled by callers
+  private static int compare(@Nullable Comparator<Object> searchComparator, Object a, Object b) {
+    if (searchComparator == null) {
+      return ((Comparable<Object>) a).compareTo(b);
+    }
+    return searchComparator.compare(a, b);
+  }
+
+  private int binarySearchKey(Object key) {
+    if (keyOrKeys == null) {
+      return ~0;
+    }
+    Comparator<Object> searchComparator = unsafeSearchComparator();
+    if (valueOrValues == null) {
+      // KeysAndValues.keys contains K, which is comparable with searchComparator.
+      return Collections.binarySearch(
+          ((KeysAndValues) keyOrKeys).<Object>unsafeKeys(), key, searchComparator);
+    } else if (keyOrKeys instanceof Object[]) {
+      return Arrays.binarySearch((Object[]) keyOrKeys, key, searchComparator);
+    } else {
+      int cmp = compare(searchComparator, key, keyOrKeys);
+      return (cmp == 0) ? 0 : ((cmp < 0) ? ~0 : ~1);
+    }
+  }
+
+  @SuppressWarnings("unchecked") // non-null non-KeysAndValues keyOrKeys is K or Object[] of K
+  private ImmutableList<K> keyList() {
+    if (keyOrKeys == null) {
+      return ImmutableList.of();
+    } else if (valueOrValues == null) {
+      // KeysAndValues.keys contains K.
+      return ((KeysAndValues) keyOrKeys).unsafeKeys();
+    } else if (keyOrKeys instanceof Object[]) {
+      return ImmutableList.asImmutableList((Object[]) keyOrKeys);
+    } else {
+      return ImmutableList.of((K) keyOrKeys);
+    }
+  }
+
+  @SuppressWarnings("unchecked") // non-null valueOrValues is V or Object[] of V
+  private ImmutableList<V> valueList() {
+    if (valueOrValues == null) {
+      // KeysAndValues.values contains V.
+      return (keyOrKeys == null) ? ImmutableList.of() : ((KeysAndValues) keyOrKeys).unsafeValues();
+    } else if (keyOrKeys instanceof Object[]) {
+      return ImmutableList.asImmutableList((Object[]) valueOrValues);
+    } else {
+      return ImmutableList.of((V) valueOrValues);
+    }
+  }
+
+  /** Returns the key at {@code index}. Caller must ensure {@code 0 <= index < size()}. */
+  @SuppressWarnings("unchecked") // keys stored in keyOrKeys are K
+  private K keyAt(int index) {
+    // Non-empty map always has non-null keyOrKeys.
+    Object keyOrKeys = requireNonNull(this.keyOrKeys);
+    if (valueOrValues == null) {
+      // KeysAndValues.keys contains K.
+      return ((KeysAndValues) keyOrKeys).<K>unsafeKeys().get(index);
+    } else if (keyOrKeys instanceof Object[]) {
+      return (K) ((Object[]) keyOrKeys)[index];
+    } else {
+      return (K) keyOrKeys;
+    }
+  }
+
+  /** Returns the value at {@code index}. Caller must ensure {@code 0 <= index < size()}. */
+  @SuppressWarnings("unchecked") // values stored in valueOrValues are V
+  private V valueAt(int index) {
+    if (valueOrValues == null) {
+      // Non-empty view has KeysAndValues in keyOrKeys whose values contain V.
+      return ((KeysAndValues) requireNonNull(keyOrKeys)).<V>unsafeValues().get(index);
+    } else if (keyOrKeys instanceof Object[]) {
+      return (V) ((Object[]) valueOrValues)[index];
+    } else {
+      return (V) valueOrValues;
+    }
+  }
+
+  /** Returns the entry at {@code index}. Caller must ensure {@code 0 <= index < size()}. */
+  private Entry<K, V> entryAt(int index) {
+    return new SimpleImmutableEntry<>(keyAt(index), valueAt(index));
   }
 
   @Override
   public int size() {
-    return valueList.size();
+    if (valueOrValues != null) {
+      return (keyOrKeys instanceof Object[]) ? ((Object[]) keyOrKeys).length : 1;
+    }
+    return (keyOrKeys == null) ? 0 : ((KeysAndValues) keyOrKeys).keys.size();
   }
 
+  @SuppressWarnings("unchecked") // stored keys and values are K and V
   @Override
   public void forEach(BiConsumer<? super K, ? super V> action) {
     checkNotNull(action);
-    ImmutableList<K> keyList = keySet.elements;
-    for (int i = 0; i < size(); i++) {
-      action.accept(keyList.get(i), valueList.get(i));
+    if (keyOrKeys == null) {
+      return;
+    } else if (valueOrValues == null) {
+      KeysAndValues keysAndValues = (KeysAndValues) keyOrKeys;
+      // KeysAndValues stores parallel K and V lists.
+      ImmutableList<K> keys = keysAndValues.unsafeKeys();
+      ImmutableList<V> values = keysAndValues.unsafeValues();
+      for (int i = 0, n = keys.size(); i < n; i++) {
+        action.accept(keys.get(i), values.get(i));
+      }
+    } else if (keyOrKeys instanceof Object[]) {
+      Object[] keys = (Object[]) keyOrKeys;
+      Object[] values = (Object[]) valueOrValues;
+      for (int i = 0; i < keys.length; i++) {
+        action.accept((K) keys[i], (V) values[i]);
+      }
+    } else {
+      action.accept((K) keyOrKeys, (V) valueOrValues);
     }
   }
 
   @Override
   public @Nullable V get(@Nullable Object key) {
-    int index = keySet.indexOf(key);
-    return (index == -1) ? null : valueList.get(index);
+    if (key == null || isEmpty()) {
+      return null;
+    }
+    try {
+      int index = binarySearchKey(key);
+      return (index >= 0) ? valueAt(index) : null;
+    } catch (ClassCastException e) {
+      return null;
+    }
+  }
+
+  @Override
+  public boolean containsValue(@Nullable Object value) {
+    if (value == null) {
+      return false;
+    }
+    for (int i = 0, n = size(); i < n; i++) {
+      if (value.equals(valueAt(i))) {
+        return true;
+      }
+    }
+    return false;
   }
 
   @Override
   boolean isPartialView() {
-    return keySet.isPartialView() || valueList.isPartialView();
+    if (valueOrValues != null || keyOrKeys == null) {
+      return false;
+    }
+    KeysAndValues keysAndValues = (KeysAndValues) keyOrKeys;
+    return keysAndValues.keys.isPartialView() || keysAndValues.values.isPartialView();
   }
 
   /** Returns an immutable set of the mappings in this map, sorted by the key ordering. */
@@ -842,12 +1081,16 @@ public final class ImmutableSortedMap<K, V> extends ImmutableMap<K, V>
 
     @Override
     public Spliterator<Entry<K, V>> spliterator() {
-      return asList().spliterator();
+      return CollectSpliterators.indexed(
+          size(), SPLITERATOR_CHARACTERISTICS, ImmutableSortedMap.this::entryAt);
     }
 
     @Override
     public void forEach(Consumer<? super Entry<K, V>> action) {
-      asList().forEach(action);
+      checkNotNull(action);
+      // Delegate to ImmutableSortedMap.forEach to inspect keyOrKeys/valueOrValues once rather than
+      // per entry.
+      ImmutableSortedMap.this.forEach((k, v) -> action.accept(new SimpleImmutableEntry<>(k, v)));
     }
 
     @Override
@@ -855,14 +1098,8 @@ public final class ImmutableSortedMap<K, V> extends ImmutableMap<K, V>
       return new ImmutableAsList<Entry<K, V>>() {
         @Override
         public Entry<K, V> get(int index) {
-          return new AbstractMap.SimpleImmutableEntry<>(
-              keySet.elements.get(index), valueList.get(index));
-        }
-
-        @Override
-        public Spliterator<Entry<K, V>> spliterator() {
-          return CollectSpliterators.indexed(
-              size(), ImmutableSet.SPLITERATOR_CHARACTERISTICS, this::get);
+          checkElementIndex(index, size());
+          return entryAt(index);
         }
 
         @Override
@@ -899,7 +1136,9 @@ public final class ImmutableSortedMap<K, V> extends ImmutableMap<K, V>
   /** Returns an immutable sorted set of the keys in this map. */
   @Override
   public ImmutableSortedSet<K> keySet() {
-    return keySet;
+    return isEmpty()
+        ? ImmutableSortedSet.emptySet(comparator)
+        : new RegularImmutableSortedSet<>(keyList(), comparator);
   }
 
   /**
@@ -908,7 +1147,7 @@ public final class ImmutableSortedMap<K, V> extends ImmutableMap<K, V>
    */
   @Override
   public ImmutableCollection<V> values() {
-    return valueList;
+    return valueList();
   }
 
   /**
@@ -918,27 +1157,69 @@ public final class ImmutableSortedMap<K, V> extends ImmutableMap<K, V>
    */
   @Override
   public Comparator<? super K> comparator() {
-    return keySet().comparator();
+    return comparator;
   }
 
   @Override
   public K firstKey() {
-    return keySet().first();
+    if (isEmpty()) {
+      throw new NoSuchElementException();
+    }
+    return keyAt(0);
   }
 
   @Override
   public K lastKey() {
-    return keySet().last();
+    if (isEmpty()) {
+      throw new NoSuchElementException();
+    }
+    return keyAt(size() - 1);
   }
 
+  /**
+   * Returns the inclusive start index for {@code tailMap(fromKey, inclusive)}—roughly, the index of
+   * the first entry that is included in the {@code tailMap}.
+   *
+   * <p>Returns {@code 0} if all entries qualify for the {@code tailMap} or {@code size()} if no
+   * entries qualify.
+   */
+  private int fromIndex(K fromKey, boolean inclusive) {
+    int pos = binarySearchKey(checkNotNull(fromKey));
+    return (pos >= 0) ? (inclusive ? pos : pos + 1) : ~pos;
+  }
+
+  /**
+   * Returns the exclusive end index for {@code headMap(toKey, inclusive)}—roughly, the index of the
+   * first entry that is omitted from the {@code headMap}.
+   *
+   * <p>Returns {@code 0} if no entries qualify for the {@code headMap} or {@code size()} if all
+   * entries qualify.
+   *
+   * <p>To find the index of the last entry that is included in the {@code headMap}, subtract 1,
+   * keeping in mind that this will result in {@code -1} if no entries qualify.
+   */
+  private int toIndex(K toKey, boolean inclusive) {
+    int pos = binarySearchKey(checkNotNull(toKey));
+    return (pos >= 0) ? (inclusive ? pos + 1 : pos) : ~pos;
+  }
+
+  /**
+   * Returns a submap for the slice {@code [fromIndex, toIndex)}. Caller must ensure {@code 0 <=
+   * fromIndex <= toIndex <= size()}.
+   */
   private ImmutableSortedMap<K, V> getSubMap(int fromIndex, int toIndex) {
     if (fromIndex == 0 && toIndex == size()) {
       return this;
     } else if (fromIndex == toIndex) {
-      return emptyMap(comparator());
+      return emptyMap(comparator);
+    } else if (toIndex - fromIndex == 1) {
+      return of(comparator, keyAt(fromIndex), valueAt(fromIndex));
     } else {
       return new ImmutableSortedMap<>(
-          keySet.getSubSet(fromIndex, toIndex), valueList.subList(fromIndex, toIndex));
+          comparator,
+          new KeysAndValues(
+              keyList().subList(fromIndex, toIndex), valueList().subList(fromIndex, toIndex)),
+          null);
     }
   }
 
@@ -969,7 +1250,7 @@ public final class ImmutableSortedMap<K, V> extends ImmutableMap<K, V>
    */
   @Override
   public ImmutableSortedMap<K, V> headMap(K toKey, boolean inclusive) {
-    return getSubMap(0, keySet.toIndex(checkNotNull(toKey), inclusive));
+    return getSubMap(0, toIndex(toKey, inclusive));
   }
 
   /**
@@ -1005,12 +1286,24 @@ public final class ImmutableSortedMap<K, V> extends ImmutableMap<K, V>
       K fromKey, boolean fromInclusive, K toKey, boolean toInclusive) {
     checkNotNull(fromKey);
     checkNotNull(toKey);
+    int toIndex = toIndex(toKey, toInclusive);
+    if (toIndex == 0) {
+      return emptyMapOrThrow(fromKey, toKey);
+    }
+    int fromIndex = fromIndex(fromKey, fromInclusive);
+    if (fromIndex >= toIndex) {
+      return emptyMapOrThrow(fromKey, toKey);
+    }
+    return getSubMap(fromIndex, toIndex);
+  }
+
+  private ImmutableSortedMap<K, V> emptyMapOrThrow(K fromKey, K toKey) {
     checkArgument(
-        comparator().compare(fromKey, toKey) <= 0,
+        comparator.compare(fromKey, toKey) <= 0,
         "expected fromKey <= toKey but %s > %s",
         fromKey,
         toKey);
-    return headMap(toKey, toInclusive).tailMap(fromKey, fromInclusive);
+    return emptyMap(comparator);
   }
 
   /**
@@ -1040,57 +1333,65 @@ public final class ImmutableSortedMap<K, V> extends ImmutableMap<K, V>
    */
   @Override
   public ImmutableSortedMap<K, V> tailMap(K fromKey, boolean inclusive) {
-    return getSubMap(keySet.fromIndex(checkNotNull(fromKey), inclusive), size());
+    return getSubMap(fromIndex(fromKey, inclusive), size());
   }
 
   @Override
   public @Nullable Entry<K, V> lowerEntry(K key) {
-    return headMap(key, false).lastEntry();
+    int index = toIndex(key, /* inclusive= */ false) - 1;
+    return (index == -1) ? null : entryAt(index);
   }
 
   @Override
   public @Nullable K lowerKey(K key) {
-    return keyOrNull(lowerEntry(key));
+    int index = toIndex(key, /* inclusive= */ false) - 1;
+    return (index == -1) ? null : keyAt(index);
   }
 
   @Override
   public @Nullable Entry<K, V> floorEntry(K key) {
-    return headMap(key, true).lastEntry();
+    int index = toIndex(key, /* inclusive= */ true) - 1;
+    return (index == -1) ? null : entryAt(index);
   }
 
   @Override
   public @Nullable K floorKey(K key) {
-    return keyOrNull(floorEntry(key));
+    int index = toIndex(key, /* inclusive= */ true) - 1;
+    return (index == -1) ? null : keyAt(index);
   }
 
   @Override
   public @Nullable Entry<K, V> ceilingEntry(K key) {
-    return tailMap(key, true).firstEntry();
+    int index = fromIndex(key, /* inclusive= */ true);
+    return (index == size()) ? null : entryAt(index);
   }
 
   @Override
   public @Nullable K ceilingKey(K key) {
-    return keyOrNull(ceilingEntry(key));
+    int index = fromIndex(key, /* inclusive= */ true);
+    return (index == size()) ? null : keyAt(index);
   }
 
   @Override
   public @Nullable Entry<K, V> higherEntry(K key) {
-    return tailMap(key, false).firstEntry();
+    int index = fromIndex(key, /* inclusive= */ false);
+    return (index == size()) ? null : entryAt(index);
   }
 
   @Override
   public @Nullable K higherKey(K key) {
-    return keyOrNull(higherEntry(key));
+    int index = fromIndex(key, /* inclusive= */ false);
+    return (index == size()) ? null : keyAt(index);
   }
 
   @Override
   public @Nullable Entry<K, V> firstEntry() {
-    return isEmpty() ? null : entrySet().asList().get(0);
+    return isEmpty() ? null : entryAt(0);
   }
 
   @Override
   public @Nullable Entry<K, V> lastEntry() {
-    return isEmpty() ? null : entrySet().asList().get(size() - 1);
+    return isEmpty() ? null : entryAt(size() - 1);
   }
 
   /**
@@ -1123,31 +1424,31 @@ public final class ImmutableSortedMap<K, V> extends ImmutableMap<K, V>
 
   @Override
   public ImmutableSortedMap<K, V> descendingMap() {
-    // TODO(kevinb): The descendingMap is never actually cached at all. Either:
-    //
-    // - Cache it, and annotate the field with @LazyInit.
-    // - Simplify the code below, and consider eliminating the field (b/287198172), which is also
-    //   set by one of the constructors.
-    ImmutableSortedMap<K, V> result = descendingMap;
-    if (result == null) {
-      if (isEmpty()) {
-        return emptyMap(Ordering.from(comparator()).reverse());
-      } else {
-        return new ImmutableSortedMap<>(
-            (RegularImmutableSortedSet<K>) keySet.descendingSet(), valueList.reverse(), this);
-      }
+    if (isEmpty()) {
+      // Same comparator as the previous implementation used for empty descending maps.
+      return emptyMap(Ordering.from(comparator).reverse());
+    } else if (size() == 1) {
+      return new ImmutableSortedMap<>(reverseComparator(comparator), keyOrKeys, valueOrValues);
     }
-    return result;
+    return fromPreSorted(reverseComparator(comparator), keyList().reverse(), valueList().reverse());
   }
 
   @Override
   public ImmutableSortedSet<K> navigableKeySet() {
-    return keySet;
+    return keySet();
   }
 
   @Override
   public ImmutableSortedSet<K> descendingKeySet() {
-    return keySet.descendingSet();
+    if (isEmpty()) {
+      // Reuse the cached singleton for natural order; avoid keySet().descendingSet() for other
+      // comparators (and non-empty maps below) to prevent a J2ObjC retain cycle.
+      return comparator.equals(Ordering.natural())
+          ? ImmutableSortedSet.<K>of().descendingSet()
+          : ImmutableSortedSet.emptySet(reverseComparator(comparator));
+    } else {
+      return new RegularImmutableSortedSet<>(keyList().reverse(), reverseComparator(comparator));
+    }
   }
 
   /**
