@@ -469,55 +469,16 @@ abstract class AbstractIteratorTester<E extends @Nullable Object, I extends Iter
     referenceException.assertPermitted(targetException);
   }
 
-  private static final IteratorOperation REMOVE_METHOD =
-      new IteratorOperation() {
-        @Override
-        public @Nullable Object execute(Iterator<?> iterator) {
-          iterator.remove();
-          return null;
-        }
-      };
+  private static final IteratorOperation NEXT_METHOD = Iterator::next;
 
-  private static final IteratorOperation NEXT_METHOD =
-      new IteratorOperation() {
-        @Override
-        public @Nullable Object execute(Iterator<?> iterator) {
-          return iterator.next();
-        }
-      };
-
-  private static final IteratorOperation PREVIOUS_METHOD =
-      new IteratorOperation() {
-        @Override
-        public @Nullable Object execute(Iterator<?> iterator) {
-          return ((ListIterator<?>) iterator).previous();
-        }
-      };
-
-  private final IteratorOperation newAddMethod() {
-    Object toInsert = elementsToInsert.next();
-    return new IteratorOperation() {
-      @Override
-      public @Nullable Object execute(Iterator<?> iterator) {
-        @SuppressWarnings("unchecked")
-        ListIterator<Object> rawIterator = (ListIterator<Object>) iterator;
-        rawIterator.add(toInsert);
-        return null;
-      }
-    };
+  @FunctionalInterface
+  private interface StimulusAction<E extends @Nullable Object, T extends Iterator<E>> {
+    void executeAndCompare(ListIterator<E> reference, T target);
   }
 
-  private final IteratorOperation newSetMethod() {
-    E toInsert = elementsToInsert.next();
-    return new IteratorOperation() {
-      @Override
-      public @Nullable Object execute(Iterator<?> iterator) {
-        @SuppressWarnings("unchecked")
-        ListIterator<E> li = (ListIterator<E>) iterator;
-        li.set(toInsert);
-        return null;
-      }
-    };
+  @FunctionalInterface
+  private interface ElementMutation<E extends @Nullable Object> {
+    void apply(ListIterator<E> iterator, E element);
   }
 
   abstract static class Stimulus<E extends @Nullable Object, T extends Iterator<E>> {
@@ -539,74 +500,76 @@ abstract class AbstractIteratorTester<E extends @Nullable Object, I extends Iter
     }
   }
 
+  private static <E extends @Nullable Object, T extends Iterator<E>> Stimulus<E, T> stimulus(
+      String toString, StimulusAction<E, T> action) {
+    return new Stimulus<E, T>(toString) {
+      @Override
+      void executeAndCompare(ListIterator<E> reference, T target) {
+        action.executeAndCompare(reference, target);
+      }
+    };
+  }
+
+  private Stimulus<E, ListIterator<E>> elementMutationStimulus(
+      String toString, ElementMutation<E> mutation) {
+    return stimulus(
+        toString,
+        (reference, target) -> {
+          E toInsert = elementsToInsert.next();
+          internalExecuteAndCompare(
+              reference,
+              target,
+              iterator -> {
+                @SuppressWarnings("unchecked") // only used by Stimulus<E, ListIterator<E>>
+                ListIterator<E> li = (ListIterator<E>) iterator;
+                mutation.apply(li, toInsert);
+                return null;
+              });
+        });
+  }
+
   final Stimulus<E, Iterator<E>> hasNext =
-      new Stimulus<E, Iterator<E>>("hasNext") {
-        @Override
-        void executeAndCompare(ListIterator<E> reference, Iterator<E> target) {
-          assertEquals(reference.hasNext(), target.hasNext());
-        }
-      };
+      stimulus(
+          "hasNext", (reference, target) -> assertEquals(reference.hasNext(), target.hasNext()));
   final Stimulus<E, Iterator<E>> next =
-      new Stimulus<E, Iterator<E>>("next") {
-        @Override
-        void executeAndCompare(ListIterator<E> reference, Iterator<E> target) {
-          internalExecuteAndCompare(reference, target, NEXT_METHOD);
-        }
-      };
+      stimulus(
+          "next", (reference, target) -> internalExecuteAndCompare(reference, target, NEXT_METHOD));
   final Stimulus<E, Iterator<E>> remove =
-      new Stimulus<E, Iterator<E>>("remove") {
-        @Override
-        void executeAndCompare(ListIterator<E> reference, Iterator<E> target) {
-          internalExecuteAndCompare(reference, target, REMOVE_METHOD);
-        }
-      };
+      stimulus(
+          "remove",
+          (reference, target) ->
+              internalExecuteAndCompare(
+                  reference,
+                  target,
+                  iterator -> {
+                    iterator.remove();
+                    return null;
+                  }));
 
   final List<Stimulus<E, Iterator<E>>> iteratorStimuli() {
     return asList(hasNext, next, remove);
   }
 
   final Stimulus<E, ListIterator<E>> hasPrevious =
-      new Stimulus<E, ListIterator<E>>("hasPrevious") {
-        @Override
-        void executeAndCompare(ListIterator<E> reference, ListIterator<E> target) {
-          assertEquals(reference.hasPrevious(), target.hasPrevious());
-        }
-      };
+      stimulus(
+          "hasPrevious",
+          (reference, target) -> assertEquals(reference.hasPrevious(), target.hasPrevious()));
   final Stimulus<E, ListIterator<E>> nextIndex =
-      new Stimulus<E, ListIterator<E>>("nextIndex") {
-        @Override
-        void executeAndCompare(ListIterator<E> reference, ListIterator<E> target) {
-          assertEquals(reference.nextIndex(), target.nextIndex());
-        }
-      };
+      stimulus(
+          "nextIndex",
+          (reference, target) -> assertEquals(reference.nextIndex(), target.nextIndex()));
   final Stimulus<E, ListIterator<E>> previousIndex =
-      new Stimulus<E, ListIterator<E>>("previousIndex") {
-        @Override
-        void executeAndCompare(ListIterator<E> reference, ListIterator<E> target) {
-          assertEquals(reference.previousIndex(), target.previousIndex());
-        }
-      };
+      stimulus(
+          "previousIndex",
+          (reference, target) -> assertEquals(reference.previousIndex(), target.previousIndex()));
   final Stimulus<E, ListIterator<E>> previous =
-      new Stimulus<E, ListIterator<E>>("previous") {
-        @Override
-        void executeAndCompare(ListIterator<E> reference, ListIterator<E> target) {
-          internalExecuteAndCompare(reference, target, PREVIOUS_METHOD);
-        }
-      };
-  final Stimulus<E, ListIterator<E>> add =
-      new Stimulus<E, ListIterator<E>>("add") {
-        @Override
-        void executeAndCompare(ListIterator<E> reference, ListIterator<E> target) {
-          internalExecuteAndCompare(reference, target, newAddMethod());
-        }
-      };
-  final Stimulus<E, ListIterator<E>> set =
-      new Stimulus<E, ListIterator<E>>("set") {
-        @Override
-        void executeAndCompare(ListIterator<E> reference, ListIterator<E> target) {
-          internalExecuteAndCompare(reference, target, newSetMethod());
-        }
-      };
+      stimulus(
+          "previous",
+          (reference, target) ->
+              internalExecuteAndCompare(
+                  reference, target, iterator -> ((ListIterator<?>) iterator).previous()));
+  final Stimulus<E, ListIterator<E>> add = elementMutationStimulus("add", ListIterator::add);
+  final Stimulus<E, ListIterator<E>> set = elementMutationStimulus("set", ListIterator::set);
 
   final List<Stimulus<E, ListIterator<E>>> listIteratorStimuli() {
     return asList(hasPrevious, nextIndex, previousIndex, previous, add, set);
