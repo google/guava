@@ -16,11 +16,14 @@
 
 package com.google.common.collect.testing;
 
+import static java.util.Collections.singleton;
+
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
 import java.util.Set;
 import junit.framework.Test;
 import junit.framework.TestCase;
+import junit.framework.TestSuite;
 
 /**
  * Unit test for {@link MinimalSet}.
@@ -30,16 +33,27 @@ import junit.framework.TestCase;
 @AndroidIncompatible // test-suite builders
 public class MinimalSetTest extends TestCase {
   public static Test suite() {
-    return SetTestSuiteBuilder.using(
-            new TestStringSetGenerator() {
-              @Override
-              protected Set<String> create(String[] elements) {
-                return MinimalSet.of(elements);
-              }
-            })
-        .named("MinimalSet")
-        .withFeatures(
-            CollectionFeature.ALLOWS_NULL_VALUES, CollectionFeature.NONE, CollectionSize.ANY)
-        .createTestSuite();
+    TestSuite suite = new TestSuite();
+    suite.addTestSuite(MinimalSetTest.class);
+    suite.addTest(
+        SetTestSuiteBuilder.using(
+                new TestStringSetGenerator() {
+                  @Override
+                  protected Set<String> create(String[] elements) {
+                    return MinimalSet.of(elements);
+                  }
+                })
+            .named("MinimalSet")
+            .withFeatures(
+                CollectionFeature.ALLOWS_NULL_VALUES, CollectionFeature.NONE, CollectionSize.ANY)
+            .createTestSuite());
+    return suite;
+  }
+
+  public void testEqualsIncompatibleElementType() {
+    Set<String> set = MinimalSet.ofClassAndContents(String.class, new String[0], singleton("a"));
+    assertTrue(set.equals(singleton("a")));
+    assertFalse(set.equals(singleton(1)));
+    assertFalse(set.equals(MinimalSet.of(1)));
   }
 }

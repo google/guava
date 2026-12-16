@@ -72,7 +72,11 @@ public final class MinimalSet<E extends @Nullable Object> extends MinimalCollect
   public boolean equals(@Nullable Object object) {
     if (object instanceof Set) {
       Set<?> that = (Set<?>) object;
-      return (this.size() == that.size()) && this.containsAll(that);
+      try {
+        return (this.size() == that.size()) && this.containsAll(that);
+      } catch (NullPointerException | ClassCastException ignored) {
+        return false;
+      }
     }
     return false;
   }
