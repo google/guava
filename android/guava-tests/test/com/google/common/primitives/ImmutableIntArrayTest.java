@@ -33,7 +33,15 @@ import com.google.common.collect.testing.TestListGenerator;
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.testing.EqualsTester;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InvalidObjectException;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
+import java.io.ObjectStreamConstants;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Iterator;
@@ -415,6 +423,103 @@ public class ImmutableIntArrayTest extends TestCase {
     ImmutableIntArray iia2 = reserialize(iia);
     assertThat(iia2).isEqualTo(iia);
     assertDoesntActuallyTrim(iia2);
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // ObjectInputStream
+  public void testDeserializationRejectsInvalidBounds() throws Exception {
+    ImmutableIntArray original = ImmutableIntArray.of(100, 200, 300, 400, 500, 600, 700);
+    byte[] validBytes = serialize(original);
+    // The first match is the serialized `end` field (written before `array`), with length 7
+    // avoiding metadata collisions.
+    int endOffset = Bytes.indexOf(validBytes, Ints.toByteArray(original.length()));
+    assertThat(endOffset).isAtLeast(0);
+
+    for (int forgedEnd : new int[] {original.length() + 1, -1}) {
+      byte[] forged = validBytes.clone();
+      System.arraycopy(Ints.toByteArray(forgedEnd), 0, forged, endOffset, Ints.BYTES);
+      try (ObjectInputStream ois = new ObjectInputStream(new ByteArrayInputStream(forged))) {
+        assertThrows(InvalidObjectException.class, ois::readObject);
+      }
+    }
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // ObjectInputStream
+  public void testDeserializationRejectsNullArray() throws Exception {
+    ImmutableIntArray original = ImmutableIntArray.of(100, 200, 300, 400, 500, 600, 700);
+    byte[] validBytes = serialize(original);
+    int endOffset = Bytes.indexOf(validBytes, Ints.toByteArray(original.length()));
+    assertThat(endOffset).isAtLeast(0);
+
+    // `array` is serialized immediately after the 4-byte `end` field.
+    byte[] forged = Arrays.copyOf(validBytes, endOffset + Ints.BYTES + 1);
+    System.arraycopy(Ints.toByteArray(0), 0, forged, endOffset, Ints.BYTES);
+    forged[endOffset + Ints.BYTES] = ObjectStreamConstants.TC_NULL;
+    try (ObjectInputStream ois = new ObjectInputStream(new ByteArrayInputStream(forged))) {
+      assertThrows(InvalidObjectException.class, ois::readObject);
+    }
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // ObjectInputStream
+  public void testDeserializationDefensiveCopy() throws Exception {
+    int[] sharedArray = new int[] {100, 200, 300};
+    // Replacing both the outer array and ImmutableIntArray's backing array with `sharedArray`
+    // causes ObjectOutputStream to emit a TC_REFERENCE alias in the stream.
+    class SharedArrayOutputStream extends ObjectOutputStream {
+      SharedArrayOutputStream(ByteArrayOutputStream out) throws IOException {
+        super(out);
+        enableReplaceObject(true);
+      }
+
+      @Override
+      protected Object replaceObject(Object obj) throws IOException {
+        return obj instanceof int[] ? sharedArray : obj;
+      }
+    }
+
+    ByteArrayOutputStream baos = new ByteArrayOutputStream();
+    try (ObjectOutputStream oos = new SharedArrayOutputStream(baos)) {
+      oos.writeObject(new Object[] {sharedArray, ImmutableIntArray.of(100, 200, 300)});
+    }
+
+    Object[] deserialized;
+    try (ObjectInputStream ois =
+        new ObjectInputStream(new ByteArrayInputStream(baos.toByteArray()))) {
+      deserialized = (Object[]) ois.readObject();
+    }
+    int[] deserializedSharedArray = (int[]) deserialized[0];
+    deserializedSharedArray[0] = 999;
+    assertThat(deserialized[1]).isEqualTo(ImmutableIntArray.of(100, 200, 300));
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // ObjectInputStream
+  public void testDeserializationTrimsPartialArray() throws Exception {
+    ImmutableIntArray original = ImmutableIntArray.of(100, 200, 300, 400, 500, 600, 700);
+    byte[] validBytes = serialize(original);
+    int endOffset = Bytes.indexOf(validBytes, Ints.toByteArray(original.length()));
+    assertThat(endOffset).isAtLeast(0);
+
+    byte[] forged = validBytes.clone();
+    System.arraycopy(Ints.toByteArray(3), 0, forged, endOffset, Ints.BYTES);
+    ImmutableIntArray deserialized;
+    try (ObjectInputStream ois = new ObjectInputStream(new ByteArrayInputStream(forged))) {
+      deserialized = (ImmutableIntArray) ois.readObject();
+    }
+    assertThat(deserialized).isEqualTo(ImmutableIntArray.of(100, 200, 300));
+    assertDoesntActuallyTrim(deserialized);
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // ObjectOutputStream
+  private static byte[] serialize(ImmutableIntArray array) throws IOException {
+    ByteArrayOutputStream baos = new ByteArrayOutputStream();
+    try (ObjectOutputStream oos = new ObjectOutputStream(baos)) {
+      oos.writeObject(array);
+    }
+    return baos.toByteArray();
   }
 
   private static void assertActuallyTrims(ImmutableIntArray iia) {

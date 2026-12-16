@@ -24,6 +24,9 @@ import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.base.Preconditions;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.errorprone.annotations.Immutable;
+import java.io.IOException;
+import java.io.InvalidObjectException;
+import java.io.ObjectInputStream;
 import java.io.Serializable;
 import java.util.AbstractList;
 import java.util.Arrays;
@@ -647,8 +650,17 @@ public final class ImmutableDoubleArray implements Serializable {
     return trimmed();
   }
 
+  @GwtIncompatible
+  @J2ktIncompatible
+    private void readObject(ObjectInputStream stream) throws IOException, ClassNotFoundException {
+    stream.defaultReadObject();
+    if (array == null || end < 0 || end > array.length) {
+      throw new InvalidObjectException("Invalid array bounds");
+    }
+  }
+
   Object readResolve() {
-    return isEmpty() ? EMPTY : this;
+    return isEmpty() ? EMPTY : new ImmutableDoubleArray(Arrays.copyOf(array, end));
   }
 
   @GwtIncompatible @J2ktIncompatible   private static final long serialVersionUID = 679347448744984100L;
