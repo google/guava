@@ -153,14 +153,8 @@ public abstract class ByteSource {
     if (sizeIfKnown.isPresent()) {
       return sizeIfKnown.get() == 0L;
     }
-    Closer closer = Closer.create();
-    try {
-      InputStream in = closer.register(openStream());
+    try (InputStream in = openStream()) {
       return in.read() == -1;
-    } catch (Throwable e) {
-      throw closer.rethrow(e);
-    } finally {
-      closer.close();
     }
   }
 
@@ -217,14 +211,8 @@ public abstract class ByteSource {
       closer.close();
     }
 
-    closer = Closer.create();
-    try {
-      InputStream in = closer.register(openStream());
+    try (InputStream in = openStream()) {
       return ByteStreams.exhaust(in);
-    } catch (Throwable e) {
-      throw closer.rethrow(e);
-    } finally {
-      closer.close();
     }
   }
 
@@ -250,14 +238,8 @@ public abstract class ByteSource {
   public long copyTo(OutputStream output) throws IOException {
     checkNotNull(output);
 
-    Closer closer = Closer.create();
-    try {
-      InputStream in = closer.register(openStream());
+    try (InputStream in = openStream()) {
       return ByteStreams.copy(in, output);
-    } catch (Throwable e) {
-      throw closer.rethrow(e);
-    } finally {
-      closer.close();
     }
   }
 
@@ -272,15 +254,9 @@ public abstract class ByteSource {
   public long copyTo(ByteSink sink) throws IOException {
     checkNotNull(sink);
 
-    Closer closer = Closer.create();
-    try {
-      InputStream in = closer.register(openStream());
-      OutputStream out = closer.register(sink.openStream());
+    try (InputStream in = openStream();
+        OutputStream out = sink.openStream()) {
       return ByteStreams.copy(in, out);
-    } catch (Throwable e) {
-      throw closer.rethrow(e);
-    } finally {
-      closer.close();
     }
   }
 
@@ -290,17 +266,11 @@ public abstract class ByteSource {
    * @throws IOException if an I/O error occurs while reading from this source
    */
   public byte[] read() throws IOException {
-    Closer closer = Closer.create();
-    try {
-      InputStream in = closer.register(openStream());
+    try (InputStream in = openStream()) {
       Optional<Long> size = sizeIfKnown();
       return size.isPresent()
           ? ByteStreams.toByteArray(in, size.get())
           : ByteStreams.toByteArray(in);
-    } catch (Throwable e) {
-      throw closer.rethrow(e);
-    } finally {
-      closer.close();
     }
   }
 
@@ -318,14 +288,8 @@ public abstract class ByteSource {
   public <T extends @Nullable Object> T read(ByteProcessor<T> processor) throws IOException {
     checkNotNull(processor);
 
-    Closer closer = Closer.create();
-    try {
-      InputStream in = closer.register(openStream());
+    try (InputStream in = openStream()) {
       return ByteStreams.readBytes(in, processor);
-    } catch (Throwable e) {
-      throw closer.rethrow(e);
-    } finally {
-      closer.close();
     }
   }
 
@@ -349,14 +313,9 @@ public abstract class ByteSource {
   public boolean contentEquals(ByteSource other) throws IOException {
     checkNotNull(other);
 
-    Closer closer = Closer.create();
-    try {
-      return ByteStreams.contentsEqual(
-          closer.register(openStream()), closer.register(other.openStream()));
-    } catch (Throwable e) {
-      throw closer.rethrow(e);
-    } finally {
-      closer.close();
+    try (InputStream in1 = openStream();
+        InputStream in2 = other.openStream()) {
+      return ByteStreams.contentsEqual(in1, in2);
     }
   }
 
@@ -508,12 +467,8 @@ public abstract class ByteSource {
         try {
           skipped = ByteStreams.skipUpTo(in, offset);
         } catch (Throwable e) {
-          Closer closer = Closer.create();
-          closer.register(in);
-          try {
-            throw closer.rethrow(e);
-          } finally {
-            closer.close();
+          try (InputStream closeMe = in) {
+            throw e;
           }
         }
 

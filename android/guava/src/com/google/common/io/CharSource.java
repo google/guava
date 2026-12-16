@@ -211,14 +211,8 @@ public abstract class CharSource {
       return lengthIfKnown.get();
     }
 
-    Closer closer = Closer.create();
-    try {
-      Reader reader = closer.register(openStream());
+    try (Reader reader = openStream()) {
       return countBySkipping(reader);
-    } catch (Throwable e) {
-      throw closer.rethrow(e);
-    } finally {
-      closer.close();
     }
   }
 
@@ -243,14 +237,8 @@ public abstract class CharSource {
   public long copyTo(Appendable appendable) throws IOException {
     checkNotNull(appendable);
 
-    Closer closer = Closer.create();
-    try {
-      Reader reader = closer.register(openStream());
+    try (Reader reader = openStream()) {
       return CharStreams.copy(reader, appendable);
-    } catch (Throwable e) {
-      throw closer.rethrow(e);
-    } finally {
-      closer.close();
     }
   }
 
@@ -265,15 +253,9 @@ public abstract class CharSource {
   public long copyTo(CharSink sink) throws IOException {
     checkNotNull(sink);
 
-    Closer closer = Closer.create();
-    try {
-      Reader reader = closer.register(openStream());
-      Writer writer = closer.register(sink.openStream());
+    try (Reader reader = openStream();
+        Writer writer = sink.openStream()) {
       return CharStreams.copy(reader, writer);
-    } catch (Throwable e) {
-      throw closer.rethrow(e);
-    } finally {
-      closer.close();
     }
   }
 
@@ -283,14 +265,8 @@ public abstract class CharSource {
    * @throws IOException if an I/O error occurs while reading from this source
    */
   public String read() throws IOException {
-    Closer closer = Closer.create();
-    try {
-      Reader reader = closer.register(openStream());
+    try (Reader reader = openStream()) {
       return CharStreams.toString(reader);
-    } catch (Throwable e) {
-      throw closer.rethrow(e);
-    } finally {
-      closer.close();
     }
   }
 
@@ -305,14 +281,8 @@ public abstract class CharSource {
    * @throws IOException if an I/O error occurs while reading from this source
    */
   public @Nullable String readFirstLine() throws IOException {
-    Closer closer = Closer.create();
-    try {
-      BufferedReader reader = closer.register(openBufferedStream());
+    try (BufferedReader reader = openBufferedStream()) {
       return reader.readLine();
-    } catch (Throwable e) {
-      throw closer.rethrow(e);
-    } finally {
-      closer.close();
     }
   }
 
@@ -328,19 +298,13 @@ public abstract class CharSource {
    * @throws IOException if an I/O error occurs while reading from this source
    */
   public ImmutableList<String> readLines() throws IOException {
-    Closer closer = Closer.create();
-    try {
-      BufferedReader reader = closer.register(openBufferedStream());
+    try (BufferedReader reader = openBufferedStream()) {
       List<String> result = new ArrayList<>();
       String line;
       while ((line = reader.readLine()) != null) {
         result.add(line);
       }
       return ImmutableList.copyOf(result);
-    } catch (Throwable e) {
-      throw closer.rethrow(e);
-    } finally {
-      closer.close();
     }
   }
 
@@ -363,14 +327,8 @@ public abstract class CharSource {
   public <T extends @Nullable Object> T readLines(LineProcessor<T> processor) throws IOException {
     checkNotNull(processor);
 
-    Closer closer = Closer.create();
-    try {
-      Reader reader = closer.register(openStream());
+    try (Reader reader = openStream()) {
       return CharStreams.readLines(reader, processor);
-    } catch (Throwable e) {
-      throw closer.rethrow(e);
-    } finally {
-      closer.close();
     }
   }
 
@@ -413,14 +371,8 @@ public abstract class CharSource {
     if (lengthIfKnown.isPresent()) {
       return lengthIfKnown.get() == 0L;
     }
-    Closer closer = Closer.create();
-    try {
-      Reader reader = closer.register(openStream());
+    try (Reader reader = openStream()) {
       return reader.read() == -1;
-    } catch (Throwable e) {
-      throw closer.rethrow(e);
-    } finally {
-      closer.close();
     }
   }
 
@@ -655,15 +607,9 @@ public abstract class CharSource {
     @Override
     public long copyTo(CharSink sink) throws IOException {
       checkNotNull(sink);
-      Closer closer = Closer.create();
-      try {
-        Writer writer = closer.register(sink.openStream());
+      try (Writer writer = sink.openStream()) {
         writer.write((String) seq);
         return seq.length();
-      } catch (Throwable e) {
-        throw closer.rethrow(e);
-      } finally {
-        closer.close();
       }
     }
   }

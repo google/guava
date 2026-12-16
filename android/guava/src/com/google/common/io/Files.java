@@ -150,14 +150,8 @@ public final class Files {
 
     @Override
     public byte[] read() throws IOException {
-      Closer closer = Closer.create();
-      try {
-        FileInputStream in = closer.register(openStream());
+      try (FileInputStream in = openStream()) {
         return ByteStreams.toByteArray(in, in.getChannel().size());
-      } catch (Throwable e) {
-        throw closer.rethrow(e);
-      } finally {
-        closer.close();
       }
     }
 
@@ -697,16 +691,9 @@ public final class Files {
     checkNotNull(file);
     checkNotNull(mode);
 
-    Closer closer = Closer.create();
-    try {
-      RandomAccessFile raf =
-          closer.register(new RandomAccessFile(file, mode == MapMode.READ_ONLY ? "r" : "rw"));
-      FileChannel channel = closer.register(raf.getChannel());
+    try (RandomAccessFile raf = new RandomAccessFile(file, mode == MapMode.READ_ONLY ? "r" : "rw");
+        FileChannel channel = raf.getChannel()) {
       return channel.map(mode, 0, size == -1 ? channel.size() : size);
-    } catch (Throwable e) {
-      throw closer.rethrow(e);
-    } finally {
-      closer.close();
     }
   }
 
