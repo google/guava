@@ -44,7 +44,7 @@ import org.jspecify.annotations.NullUnmarked;
  * @author Christopher Swenson
  */
 @NullUnmarked
-final class BenchmarkHelpers {
+public final class BenchmarkHelpers {
   /** So far, this is the best way to test various implementations of {@link Set} subclasses. */
   public interface CollectionsImplEnum {
     <E extends Comparable<E>> Collection<E> create(Collection<E> contents);
@@ -254,7 +254,7 @@ final class BenchmarkHelpers {
     };
   }
 
-  enum SortedMapImpl implements MapsImplEnum {
+  public enum SortedMapImpl implements MapsImplEnum {
     TreeMapImpl {
       @Override
       public <K extends Comparable<K>, V> SortedMap<K, V> create(Map<K, V> map) {
@@ -277,7 +277,7 @@ final class BenchmarkHelpers {
     };
   }
 
-  enum BiMapImpl implements MapsImplEnum {
+  public enum BiMapImpl implements MapsImplEnum {
     HashBiMapImpl {
       @Override
       public <K extends Comparable<K>, V> BiMap<K, V> create(Map<K, V> map) {
@@ -295,7 +295,7 @@ final class BenchmarkHelpers {
     public abstract <K extends Comparable<K>, V> BiMap<K, V> create(Map<K, V> map);
   }
 
-  enum MultisetImpl implements CollectionsImplEnum {
+  public enum MultisetImpl implements CollectionsImplEnum {
     HashMultisetImpl {
       @Override
       public <E extends Comparable<E>> Multiset<E> create(Collection<E> contents) {
@@ -322,7 +322,7 @@ final class BenchmarkHelpers {
     };
   }
 
-  enum SortedMultisetImpl implements CollectionsImplEnum {
+  public enum SortedMultisetImpl implements CollectionsImplEnum {
     TreeMultisetImpl {
       @Override
       public <E extends Comparable<E>> SortedMultiset<E> create(Collection<E> contents) {
@@ -337,7 +337,7 @@ final class BenchmarkHelpers {
     };
   }
 
-  enum QueueImpl implements CollectionsImplEnum {
+  public enum QueueImpl implements CollectionsImplEnum {
     MinMaxPriorityQueueImpl {
       @Override
       public <E extends Comparable<E>> Queue<E> create(Collection<E> contents) {
@@ -346,7 +346,7 @@ final class BenchmarkHelpers {
     };
   }
 
-  enum TableImpl {
+  public enum TableImpl {
     HashBasedTableImpl {
       @Override
       <R extends Comparable<R>, C extends Comparable<C>, V> Table<R, C, V> create(
