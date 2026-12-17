@@ -20,11 +20,14 @@ import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.collect.NullnessCasts.uncheckedCastNullableTToT;
 import static java.lang.Math.max;
+import static java.lang.Math.min;
 import static java.util.Arrays.asList;
 import static java.util.Arrays.sort;
+import static java.util.Collections.emptyList;
 import static java.util.Collections.unmodifiableList;
 
 import com.google.common.annotations.GwtCompatible;
+import com.google.common.annotations.VisibleForTesting;
 import com.google.common.math.IntMath;
 import java.math.RoundingMode;
 import java.util.Arrays;
@@ -46,10 +49,14 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>This uses the same efficient implementation as {@link Ordering#leastOf(Iterable, int)},
  * offering expected O(n + k log k) performance (worst case O(n log k)) for n calls to {@link
- * #offer} and a call to {@link #topK}, with O(k) memory. In comparison, quickselect has the same
- * asymptotics but requires O(n) memory, and a {@code PriorityQueue} implementation takes O(n log
- * k). In benchmarks, this implementation performs at least as well as either implementation, and
- * degrades more gracefully for worst-case input.
+ * #offer} and a call to {@link #topK}, with O(min(n, k)) memory. In comparison, quickselect has the
+ * same asymptotics but requires O(n) memory, and a {@code PriorityQueue} implementation takes O(n
+ * log k). In benchmarks, this implementation performs at least as well as either implementation,
+ * and degrades more gracefully for worst-case input.
+ *
+ * <p>For {@code k > Integer.MAX_VALUE / 2}, capping the internal buffer size at {@code
+ * Integer.MAX_VALUE} leaves fewer than {@code k} slack slots before trimming, so {@link #offer}
+ * degrades from amortized O(1) toward O(k) per qualifying element on descending inputs.
  *
  * <p>The implementation does not necessarily use a <i>stable</i> sorting algorithm; when multiple
  * equivalent elements are added to it, it is undefined which will come first in the output.
@@ -60,12 +67,18 @@ import org.jspecify.annotations.Nullable;
 final class TopKSelector<
     T extends @Nullable Object> {
 
+  private static final int INITIAL_BUFFER_SIZE = 16;
+
+  private static final int MAX_ARRAY_SIZE = Integer.MAX_VALUE - 8;
+
+  private static final @Nullable Object[] EMPTY_BUFFER = new Object[0];
+
   /**
    * Returns a {@code TopKSelector} that collects the lowest {@code k} elements added to it,
    * relative to the natural ordering of the elements, and returns them via {@link #topK} in
    * ascending order.
    *
-   * @throws IllegalArgumentException if {@code k < 0} or {@code k > Integer.MAX_VALUE / 2}
+   * @throws IllegalArgumentException if {@code k < 0}
    */
   public static <T extends Comparable<? super T>> TopKSelector<T> least(int k) {
     return least(k, Ordering.natural());
@@ -75,7 +88,7 @@ final class TopKSelector<
    * Returns a {@code TopKSelector} that collects the lowest {@code k} elements added to it,
    * relative to the specified comparator, and returns them via {@link #topK} in ascending order.
    *
-   * @throws IllegalArgumentException if {@code k < 0} or {@code k > Integer.MAX_VALUE / 2}
+   * @throws IllegalArgumentException if {@code k < 0}
    */
   public static <T extends @Nullable Object> TopKSelector<T> least(
       int k, Comparator<? super T> comparator) {
@@ -87,7 +100,7 @@ final class TopKSelector<
    * relative to the natural ordering of the elements, and returns them via {@link #topK} in
    * descending order.
    *
-   * @throws IllegalArgumentException if {@code k < 0} or {@code k > Integer.MAX_VALUE / 2}
+   * @throws IllegalArgumentException if {@code k < 0}
    */
   public static <T extends Comparable<? super T>> TopKSelector<T> greatest(int k) {
     return greatest(k, Ordering.natural());
@@ -97,7 +110,7 @@ final class TopKSelector<
    * Returns a {@code TopKSelector} that collects the greatest {@code k} elements added to it,
    * relative to the specified comparator, and returns them via {@link #topK} in descending order.
    *
-   * @throws IllegalArgumentException if {@code k < 0} or {@code k > Integer.MAX_VALUE / 2}
+   * @throws IllegalArgumentException if {@code k < 0}
    */
   public static <T extends @Nullable Object> TopKSelector<T> greatest(
       int k, Comparator<? super T> comparator) {
@@ -105,14 +118,16 @@ final class TopKSelector<
   }
 
   private final int k;
+  private final int maxBufferSize;
   private final Comparator<? super T> comparator;
 
   /*
    * We are currently considering the elements in buffer in the range [0, bufferSize) as candidates
-   * for the top k elements. Whenever the buffer is filled, we quickselect the top k elements to the
-   * range [0, k) and ignore the remaining elements.
+   * for the top k elements. The buffer grows lazily up to maxBufferSize (min(2k, MAX_VALUE)).
+   * Whenever the buffer reaches maxBufferSize, we quickselect the top k elements to the range
+   * [0, k) and ignore the remaining elements.
    */
-  private final @Nullable T[] buffer;
+  private @Nullable T[] buffer;
   private int bufferSize;
 
   /**
@@ -126,25 +141,55 @@ final class TopKSelector<
     this.comparator = checkNotNull(comparator, "comparator");
     this.k = k;
     checkArgument(k >= 0, "k (%s) must be >= 0", k);
-    checkArgument(k <= Integer.MAX_VALUE / 2, "k (%s) must be <= Integer.MAX_VALUE / 2", k);
-    this.buffer = (T[]) new Object[Math.multiplyExact(k, 2)];
+    this.maxBufferSize = IntMath.saturatedMultiply(k, 2);
+    this.buffer = (T[]) EMPTY_BUFFER;
     this.bufferSize = 0;
     this.threshold = null;
   }
 
+  @SuppressWarnings("unchecked") // safe because buffer only stores T elements
+  private void ensureCapacity(int minCapacity) {
+    if (buffer.length == 0) {
+      int initialCapacity = min(maxBufferSize, max(INITIAL_BUFFER_SIZE, minCapacity));
+      buffer = (T[]) new Object[initialCapacity];
+      return;
+    }
+    int newCapacity = expandedBufferCapacity(buffer.length, minCapacity, maxBufferSize);
+    buffer = Arrays.copyOf(buffer, newCapacity);
+  }
+
+  @VisibleForTesting
+  static int expandedBufferCapacity(int currentCapacity, int minCapacity, int maxBufferSize) {
+    int newCapacity =
+        min(
+            maxBufferSize,
+            ImmutableCollection.Builder.expandedCapacity(currentCapacity, minCapacity));
+    if (newCapacity > MAX_ARRAY_SIZE && minCapacity <= MAX_ARRAY_SIZE) {
+      return MAX_ARRAY_SIZE;
+    }
+    return newCapacity;
+  }
+
+  private void append(@ParametricNullness T elem) {
+    if (bufferSize == buffer.length) {
+      ensureCapacity(bufferSize + 1);
+    }
+    buffer[bufferSize++] = elem;
+  }
+
   /**
    * Adds {@code elem} as a candidate for the top {@code k} elements. This operation takes amortized
-   * O(1) time.
+   * O(1) time (for {@code k <= Integer.MAX_VALUE / 2}; see class documentation for larger {@code
+   * k}).
    */
   public void offer(@ParametricNullness T elem) {
     if (k == 0) {
       return;
     } else if (bufferSize == 0) {
-      buffer[0] = elem;
+      append(elem);
       threshold = elem;
-      bufferSize = 1;
     } else if (bufferSize < k) {
-      buffer[bufferSize++] = elem;
+      append(elem);
       // uncheckedCastNullableTToT is safe because bufferSize > 0.
       if (comparator.compare(elem, uncheckedCastNullableTToT(threshold)) > 0) {
         threshold = elem;
@@ -152,20 +197,20 @@ final class TopKSelector<
       // uncheckedCastNullableTToT is safe because bufferSize > 0.
     } else if (comparator.compare(elem, uncheckedCastNullableTToT(threshold)) < 0) {
       // Otherwise, we can ignore elem; we've seen k better elements.
-      buffer[bufferSize++] = elem;
-      if (bufferSize == 2 * k) {
+      append(elem);
+      if (bufferSize == maxBufferSize) {
         trim();
       }
     }
   }
 
   /**
-   * Quickselects the top k elements from the 2k elements in the buffer. O(k) expected time, O(k log
-   * k) worst case.
+   * Quickselects the top k elements from the elements in the buffer. O(k) expected time, O(k log k)
+   * worst case.
    */
   private void trim() {
     int left = 0;
-    int right = 2 * k - 1;
+    int right = bufferSize - 1;
 
     int minThresholdPosition = 0;
     // The leftmost position at which the greatest of the k lower elements
@@ -282,6 +327,9 @@ final class TopKSelector<
    * this {@code TopKSelector}. This method returns in O(k log k) time.
    */
   public List<T> topK() {
+    if (bufferSize == 0) {
+      return emptyList();
+    }
     @SuppressWarnings("nullness") // safe because we pass sort() a range that contains real Ts
     T[] castBuffer = buffer;
     sort(castBuffer, 0, bufferSize, comparator);

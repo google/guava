@@ -29,6 +29,7 @@ import java.util.Comparator;
 import java.util.List;
 import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Tests for {@code TopKSelector}.
@@ -118,5 +119,112 @@ public class TopKSelectorTest extends TestCase {
     TopKSelector<Integer> top = TopKSelector.least(7);
     top.offerAll(Ints.asList(5, 7, 6, 2, 4, 3, 1, 0, 0, 0, 0, 0, 0, 0));
     assertThat(top.topK()).isEqualTo(Ints.asList(0, 0, 0, 0, 0, 0, 0));
+  }
+
+  public void testLargeKSmallInputDoesNotOom() {
+    for (int k :
+        new int[] {
+          1_000_000_000, Integer.MAX_VALUE / 2, Integer.MAX_VALUE / 2 + 1, Integer.MAX_VALUE
+        }) {
+      TopKSelector<Integer> empty = TopKSelector.least(k);
+      assertThat(empty.topK()).isEmpty();
+
+      TopKSelector<Integer> least = TopKSelector.least(k);
+      least.offerAll(ImmutableList.of(3, 1, 4, 1, 5));
+      assertThat(least.topK()).containsExactly(1, 1, 3, 4, 5).inOrder();
+
+      TopKSelector<Integer> greatest = TopKSelector.greatest(k);
+      greatest.offerAll(ImmutableList.of(3, 1, 4, 1, 5));
+      assertThat(greatest.topK()).containsExactly(5, 4, 3, 1, 1).inOrder();
+
+      TopKSelector<Integer> leastResized = TopKSelector.least(k);
+      ContiguousSet<Integer> twentyFive = ContiguousSet.closedOpen(0, 25);
+      leastResized.offerAll(twentyFive.asList().reverse());
+      assertThat(leastResized.topK()).containsExactlyElementsIn(twentyFive).inOrder();
+    }
+  }
+
+  public void testOfferedMany_variousOrders() {
+    int k = 50;
+    int n = 500;
+    TopKSelector<Integer> ascending = TopKSelector.least(k);
+    TopKSelector<Integer> descending = TopKSelector.least(k);
+    TopKSelector<Integer> permuted = TopKSelector.least(k);
+    for (int i = 0; i < n; i++) {
+      ascending.offer(i);
+      descending.offer(n - 1 - i);
+      // 37 is coprime to n (500), so (i * 37) % n visits every element in [0, n) once.
+      permuted.offer((i * 37) % n);
+    }
+    ContiguousSet<Integer> expected = ContiguousSet.closedOpen(0, k);
+    assertThat(ascending.topK()).containsExactlyElementsIn(expected).inOrder();
+    assertThat(descending.topK()).containsExactlyElementsIn(expected).inOrder();
+    assertThat(permuted.topK()).containsExactlyElementsIn(expected).inOrder();
+  }
+
+  public void testOfferAfterTopK() {
+    TopKSelector<Integer> top = TopKSelector.least(3);
+    assertThat(top.topK()).isEmpty();
+    top.offer(5);
+    top.offer(2);
+    assertThat(top.topK()).containsExactly(2, 5).inOrder();
+    top.offer(4);
+    top.offer(1);
+    assertThat(top.topK()).containsExactly(1, 2, 4).inOrder();
+    top.offer(0);
+    assertThat(top.topK()).containsExactly(0, 1, 2).inOrder();
+  }
+
+  public void testOfferAfterTopK_largerK() {
+    int k = 20;
+    TopKSelector<Integer> top = TopKSelector.least(k);
+    assertThat(top.topK()).isEmpty();
+    top.offerAll(ContiguousSet.closedOpen(45, 55));
+    assertThat(top.topK()).containsExactlyElementsIn(ContiguousSet.closedOpen(45, 55)).inOrder();
+    top.offerAll(ContiguousSet.closedOpen(25, 45));
+    assertThat(top.topK()).containsExactlyElementsIn(ContiguousSet.closedOpen(25, 45)).inOrder();
+    top.offerAll(ContiguousSet.closedOpen(0, 25));
+    assertThat(top.topK()).containsExactlyElementsIn(ContiguousSet.closedOpen(0, 20)).inOrder();
+  }
+
+  public void testNullElements() {
+    TopKSelector<@Nullable Integer> top =
+        TopKSelector.<@Nullable Integer>least(3, Ordering.<Integer>natural().nullsFirst());
+    top.offer(3);
+    top.offer(null);
+    top.offer(1);
+    top.offer(2);
+    assertThat(top.topK()).containsExactly(null, 1, 2).inOrder();
+  }
+
+  public void testNullElementsLargeK() {
+    TopKSelector<@Nullable Integer> largeK =
+        TopKSelector.<@Nullable Integer>least(
+            Integer.MAX_VALUE, Ordering.<Integer>natural().nullsLast());
+    largeK.offer(2);
+    largeK.offer(null);
+    largeK.offer(1);
+    assertThat(largeK.topK()).containsExactly(1, 2, null).inOrder();
+  }
+
+  public void testExpandedBufferCapacity_clampsToMaxArraySizeBeforeOverflow() {
+    // Regression test: expandedCapacity(1_431_655_765, 1_431_655_766) overflows int to MAX_VALUE,
+    // which must clamp to Integer.MAX_VALUE - 8 while minCapacity <= Integer.MAX_VALUE - 8.
+    assertThat(TopKSelector.expandedBufferCapacity(1_431_655_765, 1_431_655_766, Integer.MAX_VALUE))
+        .isEqualTo(Integer.MAX_VALUE - 8);
+  }
+
+  public void testExpandedBufferCapacity_growsPastMaxArraySizeWhenMinCapacityRequiresIt() {
+    assertThat(
+            TopKSelector.expandedBufferCapacity(
+                Integer.MAX_VALUE - 8, Integer.MAX_VALUE - 7, Integer.MAX_VALUE))
+        .isEqualTo(Integer.MAX_VALUE);
+  }
+
+  public void testExpandedBufferCapacity_capsAtMaxBufferSizePastMaxArraySize() {
+    assertThat(
+            TopKSelector.expandedBufferCapacity(
+                Integer.MAX_VALUE - 8, Integer.MAX_VALUE - 7, Integer.MAX_VALUE - 2))
+        .isEqualTo(Integer.MAX_VALUE - 2);
   }
 }
