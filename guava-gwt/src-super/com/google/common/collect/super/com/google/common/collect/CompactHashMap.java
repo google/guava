@@ -20,6 +20,7 @@ import static com.google.common.base.Preconditions.checkArgument;
 
 import java.io.Serializable;
 import java.util.Collection;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -100,6 +101,15 @@ class CompactHashMap<K extends @Nullable Object, V extends @Nullable Object>
   @Override
   public Set<Entry<K, V>> entrySet() {
     return new EntrySetView();
+  }
+
+  /**
+   * Returns an iterator over entries that may reuse a single mutable {@link Entry} instance across
+   * calls to {@link Iterator#next()}. Callers must extract key and value before advancing or
+   * modifying the iterator and must not retain a reference to a returned entry across steps.
+   */
+  final Iterator<Entry<K, V>> entryReusingIterator() {
+    return delegate.entrySet().iterator();
   }
 
   // ForwardingMap does not forward Java 8 default methods, which would allocate entrySet()
