@@ -234,7 +234,11 @@ public final class InetAddresses {
         }
         ipString = ipString.substring(0, percentIndex);
       }
-      return textToNumericFormatV6(ipString);
+      byte[] bytes = textToNumericFormatV6(ipString);
+      if (bytes != null && percentIndex != -1 && isMappedIPv4AddressBytes(bytes)) {
+        return null; // Scope IDs are not supported for IPv4-mapped addresses.
+      }
+      return bytes;
     } else if (hasDot) {
       if (percentIndex != -1) {
         return null; // Scope IDs are not supported for IPV4
@@ -960,20 +964,24 @@ public final class InetAddresses {
    */
   public static boolean isMappedIPv4Address(String ipString) {
     byte[] bytes = ipStringToBytes(ipString, null);
-    if (bytes != null && bytes.length == 16) {
-      for (int i = 0; i < 10; i++) {
-        if (bytes[i] != 0) {
-          return false;
-        }
-      }
-      for (int i = 10; i < 12; i++) {
-        if (bytes[i] != (byte) 0xff) {
-          return false;
-        }
-      }
-      return true;
+    return bytes != null && isMappedIPv4AddressBytes(bytes);
+  }
+
+  private static boolean isMappedIPv4AddressBytes(byte[] bytes) {
+    if (bytes.length != 16) {
+      return false;
     }
-    return false;
+    for (int i = 0; i < 10; i++) {
+      if (bytes[i] != 0) {
+        return false;
+      }
+    }
+    for (int i = 10; i < 12; i++) {
+      if (bytes[i] != (byte) 0xff) {
+        return false;
+      }
+    }
+    return true;
   }
 
   /**

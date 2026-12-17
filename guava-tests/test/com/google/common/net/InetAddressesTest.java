@@ -229,6 +229,15 @@ public class InetAddressesTest extends TestCase {
     }
   }
 
+  public void testMappedIPv4AddressWithScopeId() {
+    assertFalse(InetAddresses.isInetAddress("::ffff:c000:201%1"));
+    assertFalse(InetAddresses.isUriInetAddress("[::ffff:c000:201%1]"));
+    IllegalArgumentException ex =
+        assertThrows(
+            IllegalArgumentException.class, () -> InetAddresses.forString("::ffff:c000:201%1"));
+    assertThat(ex).hasMessageThat().contains("is not an IP string literal");
+  }
+
   public void testIPv6AddressWithScopeId() throws SocketException {
     ImmutableSet<String> ipStrings =
         ImmutableSet.of(
