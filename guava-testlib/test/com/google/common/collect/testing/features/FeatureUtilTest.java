@@ -41,12 +41,12 @@ import java.lang.annotation.Inherited;
 import java.lang.annotation.Retention;
 import java.lang.reflect.Method;
 import java.util.Set;
-import junit.framework.TestCase;
+import org.junit.Test;
 
 /**
  * @author George van den Driessche
  */
-public class FeatureUtilTest extends TestCase {
+public class FeatureUtilTest {
   enum ExampleFeature implements Feature<Object> {
     FOO,
     IMPLIES_FOO,
@@ -89,16 +89,19 @@ public class FeatureUtilTest extends TestCase {
     }
   }
 
+  @Test
   public void testTestFeatureEnums() {
     // Haha! Let's test our own test rig!
     assertGoodFeatureEnum(ExampleFeature.class);
   }
 
+  @Test
   public void testAddImpliedFeatures_returnsSameSetInstance() {
     Set<Feature<?>> features = newHashSet(FOO);
     assertThat(addImpliedFeatures(features)).isSameInstanceAs(features);
   }
 
+  @Test
   public void testAddImpliedFeatures_addsImpliedFeatures() {
     assertThat(addImpliedFeatures(newHashSet(FOO))).containsExactly(FOO);
 
@@ -109,11 +112,13 @@ public class FeatureUtilTest extends TestCase {
         .containsExactly(IMPLIES_IMPLIES_FOO_AND_IMPLIES_BAR, IMPLIES_FOO, FOO, IMPLIES_BAR, BAR);
   }
 
+  @Test
   public void testImpliedFeatures_returnsNewSetInstance() {
     Set<Feature<?>> features = newHashSet(IMPLIES_FOO);
     assertThat(impliedFeatures(features)).isNotSameInstanceAs(features);
   }
 
+  @Test
   public void testImpliedFeatures_returnsImpliedFeatures() {
     assertThat(impliedFeatures(newHashSet(FOO))).isEmpty();
 
@@ -123,6 +128,7 @@ public class FeatureUtilTest extends TestCase {
         .containsExactly(IMPLIES_FOO, FOO, IMPLIES_BAR, BAR);
   }
 
+  @Test
   public void testBuildTesterRequirements_class_notAnnotated() throws Exception {
     class Tester {}
 
@@ -132,6 +138,7 @@ public class FeatureUtilTest extends TestCase {
     assertThat(requirements.getAbsentFeatures()).isEmpty();
   }
 
+  @Test
   public void testBuildTesterRequirements_class_empty() throws Exception {
     @Require
     class Tester {}
@@ -142,6 +149,7 @@ public class FeatureUtilTest extends TestCase {
     assertThat(requirements.getAbsentFeatures()).isEmpty();
   }
 
+  @Test
   public void testBuildTesterRequirements_class_present() throws Exception {
     @Require({IMPLIES_IMPLIES_FOO, IMPLIES_BAR})
     class Tester {}
@@ -153,6 +161,7 @@ public class FeatureUtilTest extends TestCase {
     assertThat(requirements.getAbsentFeatures()).isEmpty();
   }
 
+  @Test
   public void testBuildTesterRequirements_class_absent() throws Exception {
     @Require(absent = {IMPLIES_IMPLIES_FOO, IMPLIES_BAR})
     class Tester {}
@@ -163,6 +172,7 @@ public class FeatureUtilTest extends TestCase {
     assertThat(requirements.getAbsentFeatures()).containsExactly(IMPLIES_IMPLIES_FOO, IMPLIES_BAR);
   }
 
+  @Test
   public void testBuildTesterRequirements_class_present_and_absent() throws Exception {
     @Require(value = IMPLIES_FOO, absent = IMPLIES_IMPLIES_FOO)
     class Tester {}
@@ -173,6 +183,7 @@ public class FeatureUtilTest extends TestCase {
     assertThat(requirements.getAbsentFeatures()).containsExactly(IMPLIES_IMPLIES_FOO);
   }
 
+  @Test
   public void testBuildTesterRequirements_class_present_method_present() throws Exception {
     @Require(IMPLIES_BAR)
     class Tester {
@@ -188,6 +199,7 @@ public class FeatureUtilTest extends TestCase {
     assertThat(requirements.getAbsentFeatures()).isEmpty();
   }
 
+  @Test
   public void testBuildTesterRequirements_class_absent_method_absent() throws Exception {
     @Require(absent = IMPLIES_BAR)
     class Tester {
@@ -202,6 +214,7 @@ public class FeatureUtilTest extends TestCase {
     assertThat(requirements.getAbsentFeatures()).containsExactly(IMPLIES_IMPLIES_FOO, IMPLIES_BAR);
   }
 
+  @Test
   public void testBuildTesterRequirements_class_present_method_absent() throws Exception {
     @Require(IMPLIES_IMPLIES_FOO)
     class Tester {
@@ -218,6 +231,7 @@ public class FeatureUtilTest extends TestCase {
         .containsExactly(IMPLIES_IMPLIES_FOO_AND_IMPLIES_BAR);
   }
 
+  @Test
   public void testBuildTesterRequirements_class_absent_method_present() throws Exception {
     @Require(absent = IMPLIES_IMPLIES_FOO_AND_IMPLIES_BAR)
     class Tester {
@@ -234,6 +248,7 @@ public class FeatureUtilTest extends TestCase {
         .containsExactly(IMPLIES_IMPLIES_FOO_AND_IMPLIES_BAR);
   }
 
+  @Test
   public void testBuildTesterRequirements_classClassConflict() {
     @Require(value = FOO, absent = FOO)
     class Tester {}
@@ -245,6 +260,7 @@ public class FeatureUtilTest extends TestCase {
     assertThat(e.getSource()).isEqualTo(Tester.class.getAnnotation(Require.class));
   }
 
+  @Test
   public void testBuildTesterRequirements_classClassConflict_inherited() {
     @Require(FOO)
     abstract class BaseTester {}
@@ -258,6 +274,7 @@ public class FeatureUtilTest extends TestCase {
     assertThat(e.getSource()).isEqualTo(Tester.class);
   }
 
+  @Test
   public void testBuildTesterRequirements_classClassConflict_implied() {
     @Require(value = IMPLIES_FOO, absent = FOO)
     class Tester {}
@@ -269,6 +286,7 @@ public class FeatureUtilTest extends TestCase {
     assertThat(e.getSource()).isEqualTo(Tester.class.getAnnotation(Require.class));
   }
 
+  @Test
   public void testBuildTesterRequirements_methodClassConflict() throws Exception {
     @Require(IMPLIES_FOO)
     class Tester {
@@ -284,6 +302,7 @@ public class FeatureUtilTest extends TestCase {
     assertThat(e.getSource()).isEqualTo(method);
   }
 
+  @Test
   public void testBuildDeclaredTesterRequirements() throws Exception {
     @Require(IMPLIES_FOO)
     abstract class BaseTester {}
@@ -296,6 +315,7 @@ public class FeatureUtilTest extends TestCase {
     assertThat(requirements.getAbsentFeatures()).isEmpty();
   }
 
+  @Test
   public void testGetTesterAnnotations_class() {
     @Require
     @NotTesterAnnotation
@@ -305,6 +325,7 @@ public class FeatureUtilTest extends TestCase {
         .containsExactly(Tester.class.getAnnotation(Require.class));
   }
 
+  @Test
   public void testGetTesterAnnotations_method() throws Exception {
     class Tester {
       @Keep

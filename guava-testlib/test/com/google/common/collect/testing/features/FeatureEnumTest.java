@@ -17,6 +17,8 @@
 package com.google.common.collect.testing.features;
 
 import static com.google.common.truth.Truth.assertWithMessage;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import com.google.errorprone.annotations.FormatMethod;
 import java.lang.annotation.Annotation;
@@ -25,7 +27,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.reflect.Method;
 import java.util.Locale;
-import junit.framework.TestCase;
+import org.junit.Test;
 
 /**
  * Since annotations have some reusability issues that force copy and paste all over the place, it's
@@ -33,7 +35,7 @@ import junit.framework.TestCase;
  *
  * @author George van den Driessche
  */
-public class FeatureEnumTest extends TestCase {
+public class FeatureEnumTest {
   private static void assertGoodTesterAnnotation(Class<? extends Annotation> annotationClass) {
     assertWithMessage(
             rootLocaleFormat("%s must be annotated with @TesterAnnotation.", annotationClass))
@@ -103,6 +105,7 @@ public class FeatureEnumTest extends TestCase {
     }
   }
 
+  @Test
   public void testFeatureEnums() {
     assertGoodFeatureEnum(CollectionFeature.class);
     assertGoodFeatureEnum(ListFeature.class);
