@@ -11085,9 +11085,9 @@
  // returns {"foo", "quux"}
  }
 
- <p>This {@code Collector} uses O(k) memory and takes expected time O(n) (worst-case O(n log
- k)), as opposed to e.g. {@code Stream.sorted(comparator).limit(k)}, which currently takes O(n
- log n) time and O(n) space.
+ <p>This {@code Collector} uses O(min(n, k)) memory and takes expected time O(n) (worst-case O(n
+ log k)), as opposed to e.g. {@code Stream.sorted(comparator).limit(k)}, which currently takes
+ O(n log n) time and O(n) space.
 
  @throws IllegalArgumentException if {@code k < 0}
  @since 33.2.0 (available since 22.0 in guava-jre)]]>
@@ -11112,9 +11112,9 @@
  // returns {"elephant", "banana"}
  }
 
- <p>This {@code Collector} uses O(k) memory and takes expected time O(n) (worst-case O(n log
- k)), as opposed to e.g. {@code Stream.sorted(comparator.reversed()).limit(k)}, which currently
- takes O(n log n) time and O(n) space.
+ <p>This {@code Collector} uses O(min(n, k)) memory and takes expected time O(n) (worst-case O(n
+ log k)), as opposed to e.g. {@code Stream.sorted(comparator.reversed()).limit(k)}, which
+ currently takes O(n log n) time and O(n) space.
 
  @throws IllegalArgumentException if {@code k < 0}
  @since 33.2.0 (available since 22.0 in guava-jre)]]>

@@ -290,9 +290,9 @@ are broken arbitrarily.
 </div>
 
 
-<p>This <code>Collector</code> uses O(k) memory and takes expected time O(n) (worst-case O(n log
-k)), as opposed to e.g. <code>Stream.sorted(comparator).limit(k)</code>, which currently takes O(n
-log n) time and O(n) space.</div>
+<p>This <code>Collector</code> uses O(min(n, k)) memory and takes expected time O(n) (worst-case O(n
+log k)), as opposed to e.g. <code>Stream.sorted(comparator).limit(k)</code>, which currently takes
+O(n log n) time and O(n) space.</div>
 <dl class="notes">
 <dt>Throws:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class in java.lang" class="external-link">IllegalArgumentException</a></code> - if <code>k &lt; 0</code></dd>
@@ -323,9 +323,9 @@ are broken arbitrarily.
 </div>
 
 
-<p>This <code>Collector</code> uses O(k) memory and takes expected time O(n) (worst-case O(n log
-k)), as opposed to e.g. <code>Stream.sorted(comparator.reversed()).limit(k)</code>, which currently
-takes O(n log n) time and O(n) space.</div>
+<p>This <code>Collector</code> uses O(min(n, k)) memory and takes expected time O(n) (worst-case O(n
+log k)), as opposed to e.g. <code>Stream.sorted(comparator.reversed()).limit(k)</code>, which
+currently takes O(n log n) time and O(n) space.</div>
 <dl class="notes">
 <dt>Throws:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class in java.lang" class="external-link">IllegalArgumentException</a></code> - if <code>k &lt; 0</code></dd>
