@@ -49,6 +49,7 @@ import com.google.common.collect.testing.google.MapGenerators.ImmutableMapKeyLis
 import com.google.common.collect.testing.google.MapGenerators.ImmutableMapUnhashableValuesGenerator;
 import com.google.common.collect.testing.google.MapGenerators.ImmutableMapValueListGenerator;
 import com.google.common.collect.testing.google.MapGenerators.ImmutableMapValuesAsSingletonSetGenerator;
+import com.google.common.primitives.Ints;
 import com.google.common.testing.CollectorTester;
 import com.google.common.testing.EqualsTester;
 import com.google.common.testing.NullPointerTester;
@@ -1576,6 +1577,9 @@ public class ImmutableMapTest extends TestCase {
   public void testDuplicateKeyException_tier1PreservesDistinctToString() {
     ImmutableMap.Builder<Object, Integer> linearBuilder =
         ImmutableMap.<Object, Integer>builder()
+            // 3 entries so buildOrThrow exercises the n >= 3 Tier-1 byte[] path rather than
+            // create2().
+            .put("filler", 0)
             .put(new CaseInsensitiveKey("Foo"), 1)
             .put(new CaseInsensitiveKey("foo"), 2);
     IllegalArgumentException linearEx =
@@ -2418,6 +2422,205 @@ public class ImmutableMapTest extends TestCase {
         assertThat(copy.get("k" + i)).isEqualTo(i);
       }
     }
+  }
+
+  private static Object[][] createTwoEntryKeysBySlot(int perSlot) {
+    Object[][] keysBySlot = new Object[4][perSlot];
+    int[] counts = new int[4];
+    for (int h = 0; Ints.min(counts) < perSlot; h++) {
+      int slot = Hashing.smear(h) & 3;
+      int idx = counts[slot];
+      if (idx < perSlot) {
+        int fixedHash = h;
+        String label = "k[" + slot + "," + idx + "]";
+        keysBySlot[slot][idx] =
+            new Object() {
+              @Override
+              public int hashCode() {
+                return fixedHash;
+              }
+
+              @Override
+              public boolean equals(@Nullable Object other) {
+                return this == other;
+              }
+
+              @Override
+              public String toString() {
+                return label;
+              }
+            };
+        counts[slot]++;
+      }
+    }
+    return keysBySlot;
+  }
+
+  public void testTwoEntrySharedTables_allSlotPairs() {
+    // Construct 3 distinct keys per 2-entry hash slot (s in 0..3) so all 16 (s1, s2) table
+    // configurations, wrap-around diagonal collisions, and equal-slot misses run.
+    Object[][] keysBySlot = createTwoEntryKeysBySlot(3);
+
+    for (int s1 = 0; s1 < 4; s1++) {
+      Object k1 = keysBySlot[s1][0];
+      for (int s2 = 0; s2 < 4; s2++) {
+        Object k2 = s1 == s2 ? keysBySlot[s2][1] : keysBySlot[s2][0];
+        List<ImmutableMap<Object, String>> variants = new ArrayList<>();
+        variants.add(ImmutableMap.of(k1, "v1", k2, "v2"));
+        variants.add(ImmutableMap.ofEntries(immutableEntry(k1, "v1"), immutableEntry(k2, "v2")));
+        variants.add(
+            ImmutableMap.<Object, String>builderWithExpectedSize(2)
+                .put(k1, "v1")
+                .put(k2, "v2")
+                .buildOrThrow());
+        variants.add(
+            ImmutableMap.<Object, String>builder().put(k1, "v1").put(k2, "v2").buildOrThrow());
+        variants.add(
+            ImmutableMap.<Object, String>builderWithExpectedSize(2)
+                .put(k1, "v1")
+                .put(k2, "v2")
+                .buildKeepingLast());
+        variants.add(
+            ImmutableMap.<Object, String>builder()
+                .put(k1, "stale")
+                .put(k2, "v2")
+                .put(k1, "v1")
+                .buildKeepingLast());
+
+        for (ImmutableMap<Object, String> map : variants) {
+          assertThat(map).containsExactly(k1, "v1", k2, "v2").inOrder();
+          assertThat(map.get(k1)).isEqualTo("v1");
+          assertThat(map.get(k2)).isEqualTo("v2");
+          assertThat(map.containsKey(k1)).isTrue();
+          assertThat(map.containsKey(k2)).isTrue();
+          for (int missSlot = 0; missSlot < 4; missSlot++) {
+            assertThat(map.get(keysBySlot[missSlot][2])).isNull();
+          }
+          // Non-exact miss when s1 == s2 must probe past both entries and terminate at 0.
+          if (s1 == s2) {
+            Object extraSameSlot =
+                new Object() {
+                  @Override
+                  public int hashCode() {
+                    return k1.hashCode();
+                  }
+
+                  @Override
+                  public boolean equals(@Nullable Object other) {
+                    return this == other;
+                  }
+                };
+            assertThat(map.get(extraSameSlot)).isNull();
+          }
+        }
+      }
+    }
+  }
+
+  private static final class FixedHashEqualKey {
+    private final int fixedHash;
+    private final String label;
+
+    FixedHashEqualKey(int fixedHash, String label) {
+      this.fixedHash = fixedHash;
+      this.label = label;
+    }
+
+    @Override
+    public int hashCode() {
+      return fixedHash;
+    }
+
+    @Override
+    public boolean equals(@Nullable Object other) {
+      return other instanceof FixedHashEqualKey
+          && ((FixedHashEqualKey) other).fixedHash == fixedHash;
+    }
+
+    @Override
+    public String toString() {
+      return label;
+    }
+  }
+
+  public void testTwoEntrySharedTables_duplicateKeys() {
+    Object[][] keysBySlot = createTwoEntryKeysBySlot(1);
+    for (int slot = 0; slot < 4; slot++) {
+      int fixedHash = keysBySlot[slot][0].hashCode();
+      FixedHashEqualKey firstKey = new FixedHashEqualKey(fixedHash, "first[" + slot + "]");
+      FixedHashEqualKey secondKey = new FixedHashEqualKey(fixedHash, "second[" + slot + "]");
+      assertThrows(
+          IllegalArgumentException.class, () -> ImmutableMap.of(firstKey, "v1", secondKey, "v2"));
+      Entry<FixedHashEqualKey, String> dupEntry1 = immutableEntry(firstKey, "v1");
+      Entry<FixedHashEqualKey, String> dupEntry2 = immutableEntry(secondKey, "v2");
+      assertThrows(
+          IllegalArgumentException.class, () -> ImmutableMap.ofEntries(dupEntry1, dupEntry2));
+      Builder<FixedHashEqualKey, String> dupBuilder =
+          ImmutableMap.<FixedHashEqualKey, String>builderWithExpectedSize(2)
+              .put(firstKey, "v1")
+              .put(secondKey, "v2");
+      assertThrows(IllegalArgumentException.class, dupBuilder::buildOrThrow);
+    }
+  }
+
+  @GwtIncompatible // super-web ImmutableMap reports duplicate keys differently
+  public void testTwoEntrySharedTables_duplicateKeyMessageOrder() {
+    Object[][] keysBySlot = createTwoEntryKeysBySlot(1);
+    for (int slot = 0; slot < 4; slot++) {
+      int fixedHash = keysBySlot[slot][0].hashCode();
+      FixedHashEqualKey firstKey = new FixedHashEqualKey(fixedHash, "first[" + slot + "]");
+      FixedHashEqualKey secondKey = new FixedHashEqualKey(fixedHash, "second[" + slot + "]");
+      String expectedConflict = secondKey + "=v2 and " + firstKey + "=v1";
+      IllegalArgumentException ofException =
+          assertThrows(
+              IllegalArgumentException.class,
+              () -> ImmutableMap.of(firstKey, "v1", secondKey, "v2"));
+      assertThat(ofException).hasMessageThat().contains(expectedConflict);
+
+      Entry<FixedHashEqualKey, String> dupEntry1 = immutableEntry(firstKey, "v1");
+      Entry<FixedHashEqualKey, String> dupEntry2 = immutableEntry(secondKey, "v2");
+      IllegalArgumentException ofEntriesException =
+          assertThrows(
+              IllegalArgumentException.class, () -> ImmutableMap.ofEntries(dupEntry1, dupEntry2));
+      assertThat(ofEntriesException).hasMessageThat().contains(expectedConflict);
+
+      Builder<FixedHashEqualKey, String> dupBuilder =
+          ImmutableMap.<FixedHashEqualKey, String>builderWithExpectedSize(2)
+              .put(firstKey, "v1")
+              .put(secondKey, "v2");
+      IllegalArgumentException builderException =
+          assertThrows(IllegalArgumentException.class, dupBuilder::buildOrThrow);
+      assertThat(builderException).hasMessageThat().contains(expectedConflict);
+    }
+  }
+
+  public void testTwoEntrySharedTables_buildKeepingLastDuplicateCollapsesToSingleEntry() {
+    Object[][] keysBySlot = createTwoEntryKeysBySlot(1);
+    for (int slot = 0; slot < 4; slot++) {
+      int fixedHash = keysBySlot[slot][0].hashCode();
+      FixedHashEqualKey firstKey = new FixedHashEqualKey(fixedHash, "first[" + slot + "]");
+      FixedHashEqualKey secondKey = new FixedHashEqualKey(fixedHash, "second[" + slot + "]");
+      Builder<FixedHashEqualKey, String> builder =
+          ImmutableMap.<FixedHashEqualKey, String>builderWithExpectedSize(2)
+              .put(firstKey, "v1")
+              .put(secondKey, "v2");
+      ImmutableMap<FixedHashEqualKey, String> map = builder.buildKeepingLast();
+      assertThat(map).containsExactly(firstKey, "v2");
+      assertThat(map.keySet().iterator().next()).isSameInstanceAs(firstKey);
+      assertThrows(IllegalArgumentException.class, builder::buildOrThrow);
+    }
+  }
+
+  // super-web buildKeepingLast() returns RegularImmutableMap for 2-put deduplicated builders.
+  @GwtIncompatible
+  public void testTwoEntrySharedTables_buildKeepingLastDuplicateUsesSingletonImmutableBiMap() {
+    ImmutableMap<String, Integer> deduped =
+        ImmutableMap.<String, Integer>builderWithExpectedSize(2)
+            .put("a", 1)
+            .put("a", 2)
+            .buildKeepingLast();
+    assertThat(deduped).isInstanceOf(SingletonImmutableBiMap.class);
+    assertThat(deduped).containsExactly("a", 2);
   }
 
   @GwtIncompatible // package-private Builder.combine

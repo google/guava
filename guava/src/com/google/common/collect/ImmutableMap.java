@@ -149,7 +149,7 @@ public abstract class ImmutableMap<K, V> implements Map<K, V>, Serializable {
   public static <K, V> ImmutableMap<K, V> of(K k1, V v1, K k2, V v2) {
     checkEntryNotNull(k1, v1);
     checkEntryNotNull(k2, v2);
-    return RegularImmutableMap.createSmall(2, new Object[] {k1, v1, k2, v2});
+    return RegularImmutableMap.create2(new Object[] {k1, v1, k2, v2});
   }
 
   /**

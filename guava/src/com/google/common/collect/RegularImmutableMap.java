@@ -64,7 +64,8 @@ import org.jspecify.annotations.Nullable;
  *   <li><strong>Tier 1 ({@code 2 <= n <= 255}), linear-probing {@code byte[]}:</strong> Power-of-2
  *       length ({@code 4..512}) at {@code <= 50%} load factor. Each slot stores a 1-based entry
  *       index ({@code 1..255}, referencing {@code alternatingKeysAndValues[2 * (idx - 1)]}) or
- *       {@code 0} for empty slots, avoiding {@code Arrays.fill} at construction.
+ *       {@code 0} for empty slots, avoiding {@code Arrays.fill} at construction. For {@code n ==
+ *       2}, all maps share 16 preallocated 4-byte tables ({@link #twoEntryTables}).
  *   <li><strong>Tiers 2–4 ({@code n >= 256})</strong> — SWAR SwissTable in {@code long[]}, managed
  *       by {@link SwarTables}, recovering the group count from {@code table.length} to avoid an
  *       extra field on the map object.
@@ -164,7 +165,68 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
   }
 
   /**
-   * Creates a small map ({@code 2 <= n <= 16}) from an exact-length array of non-null keys and
+   * 16 preallocated 4-byte Tier-1 hash tables indexed by {@code (slot1 << 2) | slot2}. All 2-entry
+   * {@code RegularImmutableMap} tables are read-only and never mutated after construction, so
+   * sharing these avoids a 16–24 B {@code byte[4]} allocation per live 2-entry map. Empty slots
+   * hold {@code 0}; occupied slots hold 1-based entry indices {@code 1} and {@code 2}. Diagonal
+   * entries ({@code slot1 == slot2}) store {@code 2} at {@code (slot1 + 1) & 3}.
+   */
+  private static final byte[][] twoEntryTables = createTwoEntryTables();
+
+  private static byte[][] createTwoEntryTables() {
+    byte[][] tables = new byte[16][4];
+    for (int slot1 = 0; slot1 < 4; slot1++) {
+      for (int slot2 = 0; slot2 < 4; slot2++) {
+        byte[] table = tables[(slot1 << 2) | slot2];
+        table[slot1] = 1;
+        // Linear probing: if key2 collides with slot1, place entry 2 in the next slot mod 4.
+        int effectiveSlot2 = (slot1 == slot2) ? ((slot1 + 1) & 3) : slot2;
+        table[effectiveSlot2] = 2;
+      }
+    }
+    return tables;
+  }
+
+  /**
+   * Creates a 2-entry map from an exact-length array of non-null keys and values, using one of the
+   * shared {@link #twoEntryTables} and throwing on duplicate keys.
+   */
+  static <K, V> ImmutableMap<K, V> create2(Object[] alternatingKeysAndValues) {
+    Object key1 = alternatingKeysAndValues[0];
+    Object key2 = alternatingKeysAndValues[2];
+    int slot1 = Hashing.smear(key1.hashCode()) & 3;
+    int slot2 = Hashing.smear(key2.hashCode()) & 3;
+    if (slot1 == slot2 && key2.equals(key1)) {
+      throw duplicateKeyException(
+          alternatingKeysAndValues, /* laterIndex= */ 1, /* earlierIndex= */ 0);
+    }
+    return new RegularImmutableMap<>(
+        twoEntryTables[(slot1 << 2) | slot2], alternatingKeysAndValues);
+  }
+
+  /**
+   * Creates a 2-entry map (or 1-entry map if the keys are equal, keeping the first key and last
+   * value) from an exact-length array of non-null keys and values, using one of the shared {@link
+   * #twoEntryTables}.
+   */
+  private static <K, V> ImmutableMap<K, V> create2KeepingLast(Object[] alternatingKeysAndValues) {
+    Object key1 = alternatingKeysAndValues[0];
+    Object key2 = alternatingKeysAndValues[2];
+    int slot1 = Hashing.smear(key1.hashCode()) & 3;
+    int slot2 = Hashing.smear(key2.hashCode()) & 3;
+    if (slot1 == slot2 && key2.equals(key1)) {
+      @SuppressWarnings("unchecked") // callers store K at even indices and V at odd indices
+      K key = (K) key1;
+      @SuppressWarnings("unchecked") // callers store K at even indices and V at odd indices
+      V value = (V) alternatingKeysAndValues[3];
+      return of(key, value);
+    }
+    return new RegularImmutableMap<>(
+        twoEntryTables[(slot1 << 2) | slot2], alternatingKeysAndValues);
+  }
+
+  /**
+   * Creates a small map ({@code 3 <= n <= 16}) from an exact-length array of non-null keys and
    * values, throwing on duplicate keys.
    *
    * <p>A table of at most 32 slots can never exceed {@link #maxLinearProbes} or contain a run that
@@ -192,8 +254,9 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
 
   /**
    * Trims {@code rawAlternatingKeysAndValues} if over-allocated and dispatches construction to
-   * {@link #createSmall} ({@code throwIfDuplicateKeys && n <= 16}), the Tier-1 {@code byte[]}
-   * builder ({@code n <= 255}), or the Tiers 2–4 SWAR {@code long[]} builder ({@code n >= 256}).
+   * {@link #create2} / {@link #create2KeepingLast} ({@code n == 2}), {@link #createSmall} ({@code
+   * throwIfDuplicateKeys && 3 <= n <= 16}), the Tier-1 {@code byte[]} builder ({@code 3 <= n <=
+   * 255}), or the Tiers 2–4 SWAR {@code long[]} builder ({@code n >= 256}).
    */
   private static <K, V> ImmutableMap<K, V> createCheckingFlooding(
       int n, @Nullable Object[] rawAlternatingKeysAndValues, boolean throwIfDuplicateKeys)
@@ -204,7 +267,11 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
             ? rawAlternatingKeysAndValues
             : Arrays.copyOf(rawAlternatingKeysAndValues, 2 * n, Object[].class);
     boolean canWriteToArray = alternatingKeysAndValues != rawAlternatingKeysAndValues;
-    if (throwIfDuplicateKeys && n <= 16) {
+    if (n == 2) {
+      return throwIfDuplicateKeys
+          ? create2(alternatingKeysAndValues)
+          : create2KeepingLast(alternatingKeysAndValues);
+    } else if (throwIfDuplicateKeys && n <= 16) {
       return createSmall(n, alternatingKeysAndValues);
     } else if (n <= LINEAR_MAX_SIZE) {
       return createLinearByte(n, alternatingKeysAndValues, canWriteToArray, throwIfDuplicateKeys);
@@ -213,7 +280,7 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
     }
   }
 
-  /** Builds a Tier-1 linear-probing {@code byte[]} map for {@code 2 <= n <= 255}. */
+  /** Builds a Tier-1 linear-probing {@code byte[]} map for {@code 3 <= n <= 255}. */
   private static <K, V> ImmutableMap<K, V> createLinearByte(
       int n,
       Object[] alternatingKeysAndValues,
