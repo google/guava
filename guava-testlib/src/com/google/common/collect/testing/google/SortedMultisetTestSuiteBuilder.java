@@ -24,6 +24,7 @@ import static com.google.common.collect.testing.features.CollectionFeature.SERIA
 import static com.google.common.testing.SerializableTester.reserialize;
 import static java.util.Arrays.asList;
 import static java.util.Collections.emptySet;
+import static java.util.Collections.singleton;
 import static java.util.Collections.sort;
 
 import com.google.common.annotations.GwtIncompatible;
@@ -62,11 +63,28 @@ public class SortedMultisetTestSuiteBuilder<E> extends MultisetTestSuiteBuilder<
   }
 
   @Override
-  public TestSuite createTestSuite() {
-    withFeatures(KNOWN_ORDER);
-    TestSuite suite = super.createTestSuite();
-    for (TestSuite subSuite : createDerivedSuites(this)) {
-      suite.addTest(subSuite);
+  protected Set<Feature<?>> requiredFeatures() {
+    return singleton(KNOWN_ORDER);
+  }
+
+  /**
+   * {@inheritDoc}
+   *
+   * @since NEXT
+   */
+  @Override
+  protected List<FeatureSpecificTestSuiteBuilder<?, ?>> createSuiteBuilders() {
+    List<FeatureSpecificTestSuiteBuilder<?, ?>> builders =
+        new ArrayList<>(super.createSuiteBuilders());
+    builders.addAll(createDerivedSuiteBuilders(this));
+    return builders;
+  }
+
+  @Override
+  protected TestSuite buildTestSuite() {
+    TestSuite suite = super.buildTestSuite();
+    for (FeatureSpecificTestSuiteBuilder<?, ?> subBuilder : createDerivedSuiteBuilders(this)) {
+      suite.addTest(subBuilder.createTestSuite());
     }
     return suite;
   }
@@ -80,7 +98,7 @@ public class SortedMultisetTestSuiteBuilder<E> extends MultisetTestSuiteBuilder<
   }
 
   @Override
-  TestSuite createElementSetTestSuite(
+  FeatureSpecificTestSuiteBuilder<?, ?> createElementSetTestSuiteBuilder(
       FeatureSpecificTestSuiteBuilder<?, ? extends OneSizeTestContainerGenerator<Collection<E>, E>>
           parentBuilder) {
     // TODO(lowasser): make a SortedElementSetGenerator
@@ -89,7 +107,8 @@ public class SortedMultisetTestSuiteBuilder<E> extends MultisetTestSuiteBuilder<
         .named(getName() + ".elementSet")
         .withFeatures(computeElementSetFeatures(parentBuilder.getFeatures()))
         .suppressing(parentBuilder.getSuppressedTests())
-        .createTestSuite();
+        .withSetUp(parentBuilder.getSetUp())
+        .withTearDown(parentBuilder.getTearDown());
   }
 
   /**
@@ -113,32 +132,41 @@ public class SortedMultisetTestSuiteBuilder<E> extends MultisetTestSuiteBuilder<
     NO_BOUND;
   }
 
-  final List<TestSuite> createDerivedSuites(SortedMultisetTestSuiteBuilder<E> parentBuilder) {
-    List<TestSuite> derivedSuites = new ArrayList<>();
+  final List<FeatureSpecificTestSuiteBuilder<?, ?>> createDerivedSuiteBuilders(
+      SortedMultisetTestSuiteBuilder<E> parentBuilder) {
+    List<FeatureSpecificTestSuiteBuilder<?, ?>> derivedSuites = new ArrayList<>();
 
     if (!parentBuilder.getFeatures().contains(NoRecurse.DESCENDING)) {
-      derivedSuites.add(createDescendingSuite(parentBuilder));
+      derivedSuites.add(createDescendingSuiteBuilder(parentBuilder));
     }
 
     if (parentBuilder.getFeatures().contains(SERIALIZABLE)) {
-      derivedSuites.add(createReserializedSuite(parentBuilder));
+      derivedSuites.add(createReserializedSuiteBuilder(parentBuilder));
     }
 
     if (!parentBuilder.getFeatures().contains(NoRecurse.SUBMULTISET)) {
-      derivedSuites.add(createSubMultisetSuite(parentBuilder, Bound.NO_BOUND, Bound.EXCLUSIVE));
-      derivedSuites.add(createSubMultisetSuite(parentBuilder, Bound.NO_BOUND, Bound.INCLUSIVE));
-      derivedSuites.add(createSubMultisetSuite(parentBuilder, Bound.EXCLUSIVE, Bound.NO_BOUND));
-      derivedSuites.add(createSubMultisetSuite(parentBuilder, Bound.EXCLUSIVE, Bound.EXCLUSIVE));
-      derivedSuites.add(createSubMultisetSuite(parentBuilder, Bound.EXCLUSIVE, Bound.INCLUSIVE));
-      derivedSuites.add(createSubMultisetSuite(parentBuilder, Bound.INCLUSIVE, Bound.NO_BOUND));
-      derivedSuites.add(createSubMultisetSuite(parentBuilder, Bound.INCLUSIVE, Bound.EXCLUSIVE));
-      derivedSuites.add(createSubMultisetSuite(parentBuilder, Bound.INCLUSIVE, Bound.INCLUSIVE));
+      derivedSuites.add(
+          createSubMultisetSuiteBuilder(parentBuilder, Bound.NO_BOUND, Bound.EXCLUSIVE));
+      derivedSuites.add(
+          createSubMultisetSuiteBuilder(parentBuilder, Bound.NO_BOUND, Bound.INCLUSIVE));
+      derivedSuites.add(
+          createSubMultisetSuiteBuilder(parentBuilder, Bound.EXCLUSIVE, Bound.NO_BOUND));
+      derivedSuites.add(
+          createSubMultisetSuiteBuilder(parentBuilder, Bound.EXCLUSIVE, Bound.EXCLUSIVE));
+      derivedSuites.add(
+          createSubMultisetSuiteBuilder(parentBuilder, Bound.EXCLUSIVE, Bound.INCLUSIVE));
+      derivedSuites.add(
+          createSubMultisetSuiteBuilder(parentBuilder, Bound.INCLUSIVE, Bound.NO_BOUND));
+      derivedSuites.add(
+          createSubMultisetSuiteBuilder(parentBuilder, Bound.INCLUSIVE, Bound.EXCLUSIVE));
+      derivedSuites.add(
+          createSubMultisetSuiteBuilder(parentBuilder, Bound.INCLUSIVE, Bound.INCLUSIVE));
     }
 
     return derivedSuites;
   }
 
-  private TestSuite createSubMultisetSuite(
+  private FeatureSpecificTestSuiteBuilder<?, ?> createSubMultisetSuiteBuilder(
       SortedMultisetTestSuiteBuilder<E> parentBuilder, Bound from, Bound to) {
     TestMultisetGenerator<E> delegate =
         (TestMultisetGenerator<E>) parentBuilder.getSubjectGenerator();
@@ -213,7 +241,8 @@ public class SortedMultisetTestSuiteBuilder<E> extends MultisetTestSuiteBuilder<
         .named(parentBuilder.getName() + " subMultiset " + from + "-" + to)
         .withFeatures(features)
         .suppressing(parentBuilder.getSuppressedTests())
-        .createTestSuite();
+        .withSetUp(parentBuilder.getSetUp())
+        .withTearDown(parentBuilder.getTearDown());
   }
 
   /**
@@ -233,7 +262,8 @@ public class SortedMultisetTestSuiteBuilder<E> extends MultisetTestSuiteBuilder<
     return result;
   }
 
-  private TestSuite createDescendingSuite(SortedMultisetTestSuiteBuilder<E> parentBuilder) {
+  private FeatureSpecificTestSuiteBuilder<?, ?> createDescendingSuiteBuilder(
+      SortedMultisetTestSuiteBuilder<E> parentBuilder) {
     TestMultisetGenerator<E> delegate =
         (TestMultisetGenerator<E>) parentBuilder.getSubjectGenerator();
 
@@ -259,10 +289,12 @@ public class SortedMultisetTestSuiteBuilder<E> extends MultisetTestSuiteBuilder<
         .named(parentBuilder.getName() + " descending")
         .withFeatures(features)
         .suppressing(parentBuilder.getSuppressedTests())
-        .createTestSuite();
+        .withSetUp(parentBuilder.getSetUp())
+        .withTearDown(parentBuilder.getTearDown());
   }
 
-  private TestSuite createReserializedSuite(SortedMultisetTestSuiteBuilder<E> parentBuilder) {
+  private FeatureSpecificTestSuiteBuilder<?, ?> createReserializedSuiteBuilder(
+      SortedMultisetTestSuiteBuilder<E> parentBuilder) {
     TestMultisetGenerator<E> delegate =
         (TestMultisetGenerator<E>) parentBuilder.getSubjectGenerator();
 
@@ -277,10 +309,11 @@ public class SortedMultisetTestSuiteBuilder<E> extends MultisetTestSuiteBuilder<
                 return reserialize((SortedMultiset<E>) super.create(entries));
               }
             })
-        .named(parentBuilder.getName() + " reserialized")
+        .named(parentBuilder.getName() + " sorted reserialized")
         .withFeatures(features)
         .suppressing(parentBuilder.getSuppressedTests())
-        .createTestSuite();
+        .withSetUp(parentBuilder.getSetUp())
+        .withTearDown(parentBuilder.getTearDown());
   }
 
   private static class ForwardingTestMultisetGenerator<E> implements TestMultisetGenerator<E> {

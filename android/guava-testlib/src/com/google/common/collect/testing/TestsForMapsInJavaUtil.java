@@ -45,6 +45,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentSkipListMap;
 import junit.framework.Test;
 import junit.framework.TestSuite;
+import org.junit.runner.Runner;
 
 /**
  * Generates a test suite covering the {@link Map} implementations in the {@link java.util} package.
@@ -77,6 +78,32 @@ public class TestsForMapsInJavaUtil {
     suite.addTest(testsForConcurrentSkipListMapNatural());
     suite.addTest(testsForConcurrentSkipListMapWithComparator());
     return suite;
+  }
+
+  /**
+   * Returns a JUnit 4 {@link Runner} covering all {@code java.util} {@link Map} implementations,
+   * applying any {@code suppressFor*()} overrides.
+   *
+   * @since NEXT
+   */
+  public Runner allTestsRunner() {
+    return TestSuiteBuilderRunner.fromBuilders(
+        "java.util Maps",
+        builderForCheckedMap(),
+        builderForCheckedSortedMap(),
+        builderForEmptyMap(),
+        builderForSingletonMap(),
+        builderForHashMap(),
+        builderForHashtable(),
+        builderForLinkedHashMap(),
+        builderForTreeMapNatural(),
+        builderForTreeMapWithComparator(),
+        builderForUnmodifiableMap(),
+        builderForUnmodifiableSortedMap(),
+        builderForEnumMap(),
+        builderForConcurrentHashMap(),
+        builderForConcurrentSkipListMapNatural(),
+        builderForConcurrentSkipListMapWithComparator());
   }
 
   protected Collection<Method> suppressForCheckedMap() {
@@ -140,6 +167,10 @@ public class TestsForMapsInJavaUtil {
   }
 
   public Test testsForCheckedMap() {
+    return builderForCheckedMap().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForCheckedMap() {
     return MapTestSuiteBuilder.using(
             new TestStringMapGenerator() {
               @Override
@@ -160,11 +191,14 @@ public class TestsForMapsInJavaUtil {
             CollectionFeature.SUPPORTS_ITERATOR_REMOVE,
             CollectionFeature.SERIALIZABLE,
             CollectionSize.ANY)
-        .suppressing(suppressForCheckedMap())
-        .createTestSuite();
+        .suppressing(suppressForCheckedMap());
   }
 
   public Test testsForCheckedSortedMap() {
+    return builderForCheckedSortedMap().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForCheckedSortedMap() {
     return SortedMapTestSuiteBuilder.using(
             new TestStringSortedMapGenerator() {
               @Override
@@ -184,11 +218,14 @@ public class TestsForMapsInJavaUtil {
             CollectionFeature.SUPPORTS_ITERATOR_REMOVE,
             CollectionFeature.SERIALIZABLE,
             CollectionSize.ANY)
-        .suppressing(suppressForCheckedSortedMap())
-        .createTestSuite();
+        .suppressing(suppressForCheckedSortedMap());
   }
 
   public Test testsForEmptyMap() {
+    return builderForEmptyMap().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForEmptyMap() {
     return MapTestSuiteBuilder.using(
             new TestStringMapGenerator() {
               @Override
@@ -198,11 +235,14 @@ public class TestsForMapsInJavaUtil {
             })
         .named("emptyMap")
         .withFeatures(CollectionFeature.SERIALIZABLE, CollectionSize.ZERO)
-        .suppressing(suppressForEmptyMap())
-        .createTestSuite();
+        .suppressing(suppressForEmptyMap());
   }
 
   public Test testsForSingletonMap() {
+    return builderForSingletonMap().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForSingletonMap() {
     return MapTestSuiteBuilder.using(
             new TestStringMapGenerator() {
               @Override
@@ -217,11 +257,14 @@ public class TestsForMapsInJavaUtil {
             MapFeature.ALLOWS_ANY_NULL_QUERIES,
             CollectionFeature.SERIALIZABLE,
             CollectionSize.ONE)
-        .suppressing(suppressForSingletonMap())
-        .createTestSuite();
+        .suppressing(suppressForSingletonMap());
   }
 
   public Test testsForHashMap() {
+    return builderForHashMap().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForHashMap() {
     return MapTestSuiteBuilder.using(
             new TestStringMapGenerator() {
               @Override
@@ -239,11 +282,14 @@ public class TestsForMapsInJavaUtil {
             CollectionFeature.SUPPORTS_ITERATOR_REMOVE,
             CollectionFeature.SERIALIZABLE,
             CollectionSize.ANY)
-        .suppressing(suppressForHashMap())
-        .createTestSuite();
+        .suppressing(suppressForHashMap());
   }
 
   public Test testsForHashtable() {
+    return builderForHashtable().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForHashtable() {
     return MapTestSuiteBuilder.using(
             new TestStringMapGenerator() {
               @Override
@@ -264,11 +310,14 @@ public class TestsForMapsInJavaUtil {
             CollectionFeature.SUPPORTS_REMOVE,
             CollectionSize.ANY)
         .named("Hashtable")
-        .suppressing(suppressForHashtable())
-        .createTestSuite();
+        .suppressing(suppressForHashtable());
   }
 
   public Test testsForLinkedHashMap() {
+    return builderForLinkedHashMap().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForLinkedHashMap() {
     return MapTestSuiteBuilder.using(
             new TestStringMapGenerator() {
               @Override
@@ -287,11 +336,14 @@ public class TestsForMapsInJavaUtil {
             CollectionFeature.KNOWN_ORDER,
             CollectionFeature.SERIALIZABLE,
             CollectionSize.ANY)
-        .suppressing(suppressForLinkedHashMap())
-        .createTestSuite();
+        .suppressing(suppressForLinkedHashMap());
   }
 
   public Test testsForTreeMapNatural() {
+    return builderForTreeMapNatural().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForTreeMapNatural() {
     return NavigableMapTestSuiteBuilder.using(
             new TestStringSortedMapGenerator() {
               @Override
@@ -312,11 +364,14 @@ public class TestsForMapsInJavaUtil {
             CollectionFeature.KNOWN_ORDER,
             CollectionFeature.SERIALIZABLE,
             CollectionSize.ANY)
-        .suppressing(suppressForTreeMapNatural())
-        .createTestSuite();
+        .suppressing(suppressForTreeMapNatural());
   }
 
   public Test testsForTreeMapWithComparator() {
+    return builderForTreeMapWithComparator().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForTreeMapWithComparator() {
     return NavigableMapTestSuiteBuilder.using(
             new TestStringSortedMapGenerator() {
               @Override
@@ -336,11 +391,14 @@ public class TestsForMapsInJavaUtil {
             CollectionFeature.KNOWN_ORDER,
             CollectionFeature.SERIALIZABLE,
             CollectionSize.ANY)
-        .suppressing(suppressForTreeMapWithComparator())
-        .createTestSuite();
+        .suppressing(suppressForTreeMapWithComparator());
   }
 
   public Test testsForUnmodifiableMap() {
+    return builderForUnmodifiableMap().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForUnmodifiableMap() {
     return MapTestSuiteBuilder.using(
             new TestStringMapGenerator() {
               @Override
@@ -355,11 +413,14 @@ public class TestsForMapsInJavaUtil {
             MapFeature.ALLOWS_ANY_NULL_QUERIES,
             CollectionFeature.SERIALIZABLE,
             CollectionSize.ANY)
-        .suppressing(suppressForUnmodifiableMap())
-        .createTestSuite();
+        .suppressing(suppressForUnmodifiableMap());
   }
 
   public Test testsForUnmodifiableSortedMap() {
+    return builderForUnmodifiableSortedMap().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForUnmodifiableSortedMap() {
     return MapTestSuiteBuilder.using(
             new TestStringSortedMapGenerator() {
               @Override
@@ -374,11 +435,14 @@ public class TestsForMapsInJavaUtil {
             CollectionFeature.KNOWN_ORDER,
             CollectionFeature.SERIALIZABLE,
             CollectionSize.ANY)
-        .suppressing(suppressForUnmodifiableSortedMap())
-        .createTestSuite();
+        .suppressing(suppressForUnmodifiableSortedMap());
   }
 
   public Test testsForEnumMap() {
+    return builderForEnumMap().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForEnumMap() {
     return MapTestSuiteBuilder.using(
             new TestEnumMapGenerator() {
               @Override
@@ -395,11 +459,14 @@ public class TestsForMapsInJavaUtil {
             CollectionFeature.KNOWN_ORDER,
             CollectionFeature.SERIALIZABLE,
             CollectionSize.ANY)
-        .suppressing(suppressForEnumMap())
-        .createTestSuite();
+        .suppressing(suppressForEnumMap());
   }
 
   public Test testsForConcurrentHashMap() {
+    return builderForConcurrentHashMap().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForConcurrentHashMap() {
     return ConcurrentMapTestSuiteBuilder.using(
             new TestStringMapGenerator() {
               @Override
@@ -413,11 +480,14 @@ public class TestsForMapsInJavaUtil {
             CollectionFeature.SUPPORTS_ITERATOR_REMOVE,
             CollectionFeature.SERIALIZABLE,
             CollectionSize.ANY)
-        .suppressing(suppressForConcurrentHashMap())
-        .createTestSuite();
+        .suppressing(suppressForConcurrentHashMap());
   }
 
   public Test testsForConcurrentSkipListMapNatural() {
+    return builderForConcurrentSkipListMapNatural().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForConcurrentSkipListMapNatural() {
     return ConcurrentNavigableMapTestSuiteBuilder.using(
             new TestStringSortedMapGenerator() {
               @Override
@@ -432,11 +502,14 @@ public class TestsForMapsInJavaUtil {
             CollectionFeature.KNOWN_ORDER,
             CollectionFeature.SERIALIZABLE,
             CollectionSize.ANY)
-        .suppressing(suppressForConcurrentSkipListMap())
-        .createTestSuite();
+        .suppressing(suppressForConcurrentSkipListMap());
   }
 
   public Test testsForConcurrentSkipListMapWithComparator() {
+    return builderForConcurrentSkipListMapWithComparator().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForConcurrentSkipListMapWithComparator() {
     return ConcurrentNavigableMapTestSuiteBuilder.using(
             new TestStringSortedMapGenerator() {
               @Override
@@ -453,8 +526,7 @@ public class TestsForMapsInJavaUtil {
             CollectionFeature.KNOWN_ORDER,
             CollectionFeature.SERIALIZABLE,
             CollectionSize.ANY)
-        .suppressing(suppressForConcurrentSkipListMap())
-        .createTestSuite();
+        .suppressing(suppressForConcurrentSkipListMap());
   }
 
   // TODO: IdentityHashMap, AbstractMap

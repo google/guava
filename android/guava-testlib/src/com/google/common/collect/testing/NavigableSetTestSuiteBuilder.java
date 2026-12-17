@@ -32,7 +32,6 @@ import java.util.List;
 import java.util.NavigableSet;
 import java.util.Set;
 import java.util.SortedSet;
-import junit.framework.TestSuite;
 
 /**
  * Creates, based on your criteria, a JUnit test suite that exhaustively tests a NavigableSet
@@ -47,21 +46,22 @@ public final class NavigableSetTestSuiteBuilder<E> extends SortedSetTestSuiteBui
   }
 
   @Override
-  protected List<TestSuite> createDerivedSuites(
+  protected List<FeatureSpecificTestSuiteBuilder<?, ?>> createDerivedSuiteBuilders(
       FeatureSpecificTestSuiteBuilder<?, ? extends OneSizeTestContainerGenerator<Collection<E>, E>>
           parentBuilder) {
-    List<TestSuite> derivedSuites = new ArrayList<>(super.createDerivedSuites(parentBuilder));
+    List<FeatureSpecificTestSuiteBuilder<?, ?>> derivedSuites =
+        new ArrayList<>(super.createDerivedSuiteBuilders(parentBuilder));
 
     if (!parentBuilder.getFeatures().contains(SUBSET_VIEW)) {
       // Other combinations are inherited from SortedSetTestSuiteBuilder.
-      derivedSuites.add(createSubsetSuite(parentBuilder, Bound.NO_BOUND, Bound.INCLUSIVE));
-      derivedSuites.add(createSubsetSuite(parentBuilder, Bound.EXCLUSIVE, Bound.NO_BOUND));
-      derivedSuites.add(createSubsetSuite(parentBuilder, Bound.EXCLUSIVE, Bound.EXCLUSIVE));
-      derivedSuites.add(createSubsetSuite(parentBuilder, Bound.EXCLUSIVE, Bound.INCLUSIVE));
-      derivedSuites.add(createSubsetSuite(parentBuilder, Bound.INCLUSIVE, Bound.INCLUSIVE));
+      derivedSuites.add(createSubsetSuiteBuilder(parentBuilder, Bound.NO_BOUND, Bound.INCLUSIVE));
+      derivedSuites.add(createSubsetSuiteBuilder(parentBuilder, Bound.EXCLUSIVE, Bound.NO_BOUND));
+      derivedSuites.add(createSubsetSuiteBuilder(parentBuilder, Bound.EXCLUSIVE, Bound.EXCLUSIVE));
+      derivedSuites.add(createSubsetSuiteBuilder(parentBuilder, Bound.EXCLUSIVE, Bound.INCLUSIVE));
+      derivedSuites.add(createSubsetSuiteBuilder(parentBuilder, Bound.INCLUSIVE, Bound.INCLUSIVE));
     }
     if (!parentBuilder.getFeatures().contains(DESCENDING_VIEW)) {
-      derivedSuites.add(createDescendingSuite(parentBuilder));
+      derivedSuites.add(createDescendingSuiteBuilder(parentBuilder));
     }
     return derivedSuites;
   }
@@ -98,8 +98,8 @@ public final class NavigableSetTestSuiteBuilder<E> extends SortedSetTestSuiteBui
     return using(new NavigableSetSubsetTestSetGenerator<E>(delegate, to, from));
   }
 
-  /** Create a suite whose maps are descending views of other maps. */
-  private TestSuite createDescendingSuite(
+  /** Create a suite builder whose sets are descending views of other sets. */
+  private FeatureSpecificTestSuiteBuilder<?, ?> createDescendingSuiteBuilder(
       FeatureSpecificTestSuiteBuilder<?, ? extends OneSizeTestContainerGenerator<Collection<E>, E>>
           parentBuilder) {
     TestSetGenerator<E> delegate =
@@ -141,7 +141,8 @@ public final class NavigableSetTestSuiteBuilder<E> extends SortedSetTestSuiteBui
         .named(parentBuilder.getName() + " descending")
         .withFeatures(features)
         .suppressing(parentBuilder.getSuppressedTests())
-        .createTestSuite();
+        .withSetUp(parentBuilder.getSetUp())
+        .withTearDown(parentBuilder.getTearDown());
   }
 
   @SuppressWarnings("rawtypes") // class literals

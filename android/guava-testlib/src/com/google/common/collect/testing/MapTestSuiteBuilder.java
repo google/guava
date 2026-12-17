@@ -48,7 +48,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
-import junit.framework.TestSuite;
 
 /**
  * Creates, based on your criteria, a JUnit test suite that exhaustively tests a Map implementation.
@@ -85,7 +84,7 @@ public class MapTestSuiteBuilder<K, V>
   }
 
   @Override
-  protected List<TestSuite> createDerivedSuites(
+  protected List<FeatureSpecificTestSuiteBuilder<?, ?>> createDerivedSuiteBuilders(
       FeatureSpecificTestSuiteBuilder<
               ?, ? extends OneSizeTestContainerGenerator<Map<K, V>, Entry<K, V>>>
           parentBuilder) {
@@ -93,7 +92,8 @@ public class MapTestSuiteBuilder<K, V>
     // derived suites, to check that mutations to the derived collections are
     // reflected in the underlying map.
 
-    List<TestSuite> derivedSuites = super.createDerivedSuites(parentBuilder);
+    List<FeatureSpecificTestSuiteBuilder<?, ?>> derivedSuites =
+        super.createDerivedSuiteBuilders(parentBuilder);
 
     if (parentBuilder.getFeatures().contains(CollectionFeature.SERIALIZABLE)) {
       derivedSuites.add(
@@ -102,8 +102,7 @@ public class MapTestSuiteBuilder<K, V>
               .named(parentBuilder.getName() + " reserialized")
               .suppressing(parentBuilder.getSuppressedTests())
               .withSetUp(parentBuilder.getSetUp())
-              .withTearDown(parentBuilder.getTearDown())
-              .createTestSuite());
+              .withTearDown(parentBuilder.getTearDown()));
     }
 
     derivedSuites.add(
@@ -113,8 +112,7 @@ public class MapTestSuiteBuilder<K, V>
             .named(parentBuilder.getName() + " entrySet")
             .suppressing(parentBuilder.getSuppressedTests())
             .withSetUp(parentBuilder.getSetUp())
-            .withTearDown(parentBuilder.getTearDown())
-            .createTestSuite());
+            .withTearDown(parentBuilder.getTearDown()));
 
     derivedSuites.add(
         createDerivedKeySetSuite(keySetGenerator(parentBuilder.getSubjectGenerator()))
@@ -122,8 +120,7 @@ public class MapTestSuiteBuilder<K, V>
             .named(parentBuilder.getName() + " keys")
             .suppressing(parentBuilder.getSuppressedTests())
             .withSetUp(parentBuilder.getSetUp())
-            .withTearDown(parentBuilder.getTearDown())
-            .createTestSuite());
+            .withTearDown(parentBuilder.getTearDown()));
 
     derivedSuites.add(
         createDerivedValueCollectionSuite(
@@ -132,8 +129,7 @@ public class MapTestSuiteBuilder<K, V>
             .withFeatures(computeValuesCollectionFeatures(parentBuilder.getFeatures()))
             .suppressing(parentBuilder.getSuppressedTests())
             .withSetUp(parentBuilder.getSetUp())
-            .withTearDown(parentBuilder.getTearDown())
-            .createTestSuite());
+            .withTearDown(parentBuilder.getTearDown()));
 
     return derivedSuites;
   }

@@ -32,7 +32,6 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.NavigableMap;
 import java.util.SortedMap;
-import junit.framework.TestSuite;
 
 /**
  * Creates, based on your criteria, a JUnit test suite that exhaustively tests a NavigableMap
@@ -56,23 +55,24 @@ public class NavigableMapTestSuiteBuilder<K, V> extends SortedMapTestSuiteBuilde
   }
 
   @Override
-  protected List<TestSuite> createDerivedSuites(
+  protected List<FeatureSpecificTestSuiteBuilder<?, ?>> createDerivedSuiteBuilders(
       FeatureSpecificTestSuiteBuilder<
               ?, ? extends OneSizeTestContainerGenerator<Map<K, V>, Entry<K, V>>>
           parentBuilder) {
-    List<TestSuite> derivedSuites = super.createDerivedSuites(parentBuilder);
+    List<FeatureSpecificTestSuiteBuilder<?, ?>> derivedSuites =
+        super.createDerivedSuiteBuilders(parentBuilder);
 
     if (!parentBuilder.getFeatures().contains(NoRecurse.DESCENDING)) {
-      derivedSuites.add(createDescendingSuite(parentBuilder));
+      derivedSuites.add(createDescendingSuiteBuilder(parentBuilder));
     }
 
     if (!parentBuilder.getFeatures().contains(NoRecurse.SUBMAP)) {
       // Other combinations are inherited from SortedMapTestSuiteBuilder.
-      derivedSuites.add(createSubmapSuite(parentBuilder, Bound.NO_BOUND, Bound.INCLUSIVE));
-      derivedSuites.add(createSubmapSuite(parentBuilder, Bound.EXCLUSIVE, Bound.NO_BOUND));
-      derivedSuites.add(createSubmapSuite(parentBuilder, Bound.EXCLUSIVE, Bound.EXCLUSIVE));
-      derivedSuites.add(createSubmapSuite(parentBuilder, Bound.EXCLUSIVE, Bound.INCLUSIVE));
-      derivedSuites.add(createSubmapSuite(parentBuilder, Bound.INCLUSIVE, Bound.INCLUSIVE));
+      derivedSuites.add(createSubmapSuiteBuilder(parentBuilder, Bound.NO_BOUND, Bound.INCLUSIVE));
+      derivedSuites.add(createSubmapSuiteBuilder(parentBuilder, Bound.EXCLUSIVE, Bound.NO_BOUND));
+      derivedSuites.add(createSubmapSuiteBuilder(parentBuilder, Bound.EXCLUSIVE, Bound.EXCLUSIVE));
+      derivedSuites.add(createSubmapSuiteBuilder(parentBuilder, Bound.EXCLUSIVE, Bound.INCLUSIVE));
+      derivedSuites.add(createSubmapSuiteBuilder(parentBuilder, Bound.INCLUSIVE, Bound.INCLUSIVE));
     }
 
     return derivedSuites;
@@ -116,8 +116,8 @@ public class NavigableMapTestSuiteBuilder<K, V> extends SortedMapTestSuiteBuilde
     return subSuiteUsing(new NavigableMapSubmapTestMapGenerator<K, V>(delegate, to, from));
   }
 
-  /** Create a suite whose maps are descending views of other maps. */
-  private TestSuite createDescendingSuite(
+  /** Create a suite builder whose maps are descending views of other maps. */
+  private FeatureSpecificTestSuiteBuilder<?, ?> createDescendingSuiteBuilder(
       FeatureSpecificTestSuiteBuilder<
               ?, ? extends OneSizeTestContainerGenerator<Map<K, V>, Entry<K, V>>>
           parentBuilder) {
@@ -132,7 +132,8 @@ public class NavigableMapTestSuiteBuilder<K, V> extends SortedMapTestSuiteBuilde
         .named(parentBuilder.getName() + " descending")
         .withFeatures(features)
         .suppressing(parentBuilder.getSuppressedTests())
-        .createTestSuite();
+        .withSetUp(parentBuilder.getSetUp())
+        .withTearDown(parentBuilder.getTearDown());
   }
 
   NavigableMapTestSuiteBuilder<K, V> subSuiteUsing(TestSortedMapGenerator<K, V> generator) {

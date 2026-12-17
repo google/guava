@@ -36,6 +36,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.PriorityBlockingQueue;
 import junit.framework.Test;
 import junit.framework.TestSuite;
+import org.junit.runner.Runner;
 
 /**
  * Generates a test suite covering the {@link Queue} implementations in the {@link java.util}
@@ -62,6 +63,27 @@ public class TestsForQueuesInJavaUtil {
     suite.addTest(testsForPriorityBlockingQueue());
     suite.addTest(testsForPriorityQueue());
     return suite;
+  }
+
+  /**
+   * Returns a JUnit 4 {@link Runner} covering all {@code java.util} {@link Queue} implementations,
+   * applying any {@code suppressFor*()} overrides.
+   *
+   * @since NEXT
+   */
+  public Runner allTestsRunner() {
+    return TestSuiteBuilderRunner.fromBuilders(
+        "java.util Queues",
+        builderForArrayDeque(),
+        builderForLinkedList(),
+        builderForArrayBlockingQueue(),
+        builderForCheckedQueue(),
+        builderForConcurrentLinkedDeque(),
+        builderForConcurrentLinkedQueue(),
+        builderForLinkedBlockingDeque(),
+        builderForLinkedBlockingQueue(),
+        builderForPriorityBlockingQueue(),
+        builderForPriorityQueue());
   }
 
   protected Collection<Method> suppressForCheckedQueue() {
@@ -105,6 +127,10 @@ public class TestsForQueuesInJavaUtil {
   }
 
   public Test testsForCheckedQueue() {
+    return builderForCheckedQueue().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForCheckedQueue() {
     return QueueTestSuiteBuilder.using(
             new TestStringQueueGenerator() {
               @Override
@@ -121,11 +147,14 @@ public class TestsForQueuesInJavaUtil {
             CollectionFeature.RESTRICTS_ELEMENTS,
             CollectionSize.ANY)
         // don't skip collection tests since checkedQueue() is not tested by TestsForListsInJavaUtil
-        .suppressing(suppressForCheckedQueue())
-        .createTestSuite();
+        .suppressing(suppressForCheckedQueue());
   }
 
   public Test testsForArrayDeque() {
+    return builderForArrayDeque().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForArrayDeque() {
     return QueueTestSuiteBuilder.using(
             new TestStringQueueGenerator() {
               @Override
@@ -136,11 +165,14 @@ public class TestsForQueuesInJavaUtil {
         .named("ArrayDeque")
         .withFeatures(
             CollectionFeature.GENERAL_PURPOSE, CollectionFeature.KNOWN_ORDER, CollectionSize.ANY)
-        .suppressing(suppressForArrayDeque())
-        .createTestSuite();
+        .suppressing(suppressForArrayDeque());
   }
 
   public Test testsForLinkedList() {
+    return builderForLinkedList().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForLinkedList() {
     return QueueTestSuiteBuilder.using(
             new TestStringQueueGenerator() {
               @Override
@@ -157,11 +189,14 @@ public class TestsForQueuesInJavaUtil {
             CollectionFeature.KNOWN_ORDER,
             CollectionSize.ANY)
         .skipCollectionTests() // already covered in TestsForListsInJavaUtil
-        .suppressing(suppressForLinkedList())
-        .createTestSuite();
+        .suppressing(suppressForLinkedList());
   }
 
   public Test testsForArrayBlockingQueue() {
+    return builderForArrayBlockingQueue().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForArrayBlockingQueue() {
     return QueueTestSuiteBuilder.using(
             new TestStringQueueGenerator() {
               @Override
@@ -172,11 +207,14 @@ public class TestsForQueuesInJavaUtil {
         .named("ArrayBlockingQueue")
         .withFeatures(
             CollectionFeature.GENERAL_PURPOSE, CollectionFeature.KNOWN_ORDER, CollectionSize.ANY)
-        .suppressing(suppressForArrayBlockingQueue())
-        .createTestSuite();
+        .suppressing(suppressForArrayBlockingQueue());
   }
 
   public Test testsForConcurrentLinkedDeque() {
+    return builderForConcurrentLinkedDeque().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForConcurrentLinkedDeque() {
     return QueueTestSuiteBuilder.using(
             new TestStringQueueGenerator() {
               @Override
@@ -187,11 +225,14 @@ public class TestsForQueuesInJavaUtil {
         .named("ConcurrentLinkedDeque")
         .withFeatures(
             CollectionFeature.GENERAL_PURPOSE, CollectionFeature.KNOWN_ORDER, CollectionSize.ANY)
-        .suppressing(suppressForConcurrentLinkedDeque())
-        .createTestSuite();
+        .suppressing(suppressForConcurrentLinkedDeque());
   }
 
   public Test testsForConcurrentLinkedQueue() {
+    return builderForConcurrentLinkedQueue().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForConcurrentLinkedQueue() {
     return QueueTestSuiteBuilder.using(
             new TestStringQueueGenerator() {
               @Override
@@ -202,11 +243,14 @@ public class TestsForQueuesInJavaUtil {
         .named("ConcurrentLinkedQueue")
         .withFeatures(
             CollectionFeature.GENERAL_PURPOSE, CollectionFeature.KNOWN_ORDER, CollectionSize.ANY)
-        .suppressing(suppressForConcurrentLinkedQueue())
-        .createTestSuite();
+        .suppressing(suppressForConcurrentLinkedQueue());
   }
 
   public Test testsForLinkedBlockingDeque() {
+    return builderForLinkedBlockingDeque().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForLinkedBlockingDeque() {
     return QueueTestSuiteBuilder.using(
             new TestStringQueueGenerator() {
               @Override
@@ -217,11 +261,14 @@ public class TestsForQueuesInJavaUtil {
         .named("LinkedBlockingDeque")
         .withFeatures(
             CollectionFeature.GENERAL_PURPOSE, CollectionFeature.KNOWN_ORDER, CollectionSize.ANY)
-        .suppressing(suppressForLinkedBlockingDeque())
-        .createTestSuite();
+        .suppressing(suppressForLinkedBlockingDeque());
   }
 
   public Test testsForLinkedBlockingQueue() {
+    return builderForLinkedBlockingQueue().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForLinkedBlockingQueue() {
     return QueueTestSuiteBuilder.using(
             new TestStringQueueGenerator() {
               @Override
@@ -232,8 +279,7 @@ public class TestsForQueuesInJavaUtil {
         .named("LinkedBlockingQueue")
         .withFeatures(
             CollectionFeature.GENERAL_PURPOSE, CollectionFeature.KNOWN_ORDER, CollectionSize.ANY)
-        .suppressing(suppressForLinkedBlockingQueue())
-        .createTestSuite();
+        .suppressing(suppressForLinkedBlockingQueue());
   }
 
   // Not specifying KNOWN_ORDER for PriorityQueue and PriorityBlockingQueue
@@ -242,6 +288,10 @@ public class TestsForQueuesInJavaUtil {
   // don't.
 
   public Test testsForPriorityBlockingQueue() {
+    return builderForPriorityBlockingQueue().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForPriorityBlockingQueue() {
     return QueueTestSuiteBuilder.using(
             new TestStringQueueGenerator() {
               @Override
@@ -251,11 +301,14 @@ public class TestsForQueuesInJavaUtil {
             })
         .named("PriorityBlockingQueue")
         .withFeatures(CollectionFeature.GENERAL_PURPOSE, CollectionSize.ANY)
-        .suppressing(suppressForPriorityBlockingQueue())
-        .createTestSuite();
+        .suppressing(suppressForPriorityBlockingQueue());
   }
 
   public Test testsForPriorityQueue() {
+    return builderForPriorityQueue().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForPriorityQueue() {
     return QueueTestSuiteBuilder.using(
             new TestStringQueueGenerator() {
               @Override
@@ -265,7 +318,6 @@ public class TestsForQueuesInJavaUtil {
             })
         .named("PriorityQueue")
         .withFeatures(CollectionFeature.GENERAL_PURPOSE, CollectionSize.ANY)
-        .suppressing(suppressForPriorityQueue())
-        .createTestSuite();
+        .suppressing(suppressForPriorityQueue());
   }
 }

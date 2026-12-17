@@ -18,20 +18,22 @@ package com.google.common.collect.testing;
 
 import org.jspecify.annotations.Nullable;
 import org.junit.Ignore;
+import org.junit.Test;
 
 /** Support class added to a suite as part of {@link FeatureSpecificTestSuiteBuilderTest}. */
 /*
- * @Ignore affects the Android test runner (and only the Android test runner): It respects JUnit 4
- * annotations even on JUnit 3 tests.
+ * @Ignore affects test runners that respect JUnit 4 annotations.
  *
  * TODO(b/225350400): Remove @Ignore, which doesn't seem like it should be necessary and probably
  * soon won't be.
  */
-@SuppressWarnings("JUnit4ClassUsedInJUnit3")
 @Ignore
+@SuppressWarnings(
+    "JUnitAmbiguousTestClass") // Fixture extends AbstractTester (TestCase) with @Test.
 public final class MyTester extends AbstractTester<@Nullable Void> {
   static int timesTestClassWasRun = 0;
 
+  @Test
   public void testNothing() {
     timesTestClassWasRun++;
   }

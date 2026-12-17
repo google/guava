@@ -22,6 +22,8 @@ import static com.google.common.collect.testing.Helpers.getMethod;
 import static com.google.common.collect.testing.features.FeatureUtil.addImpliedFeatures;
 import static java.util.Arrays.asList;
 import static java.util.Collections.disjoint;
+import static java.util.Collections.emptySet;
+import static java.util.Collections.singletonList;
 import static java.util.Collections.unmodifiableSet;
 import static java.util.logging.Level.FINER;
 
@@ -173,11 +175,20 @@ public abstract class FeatureSpecificTestSuiteBuilder<
     return suppressedTests;
   }
 
-  private static final Logger logger =
-      Logger.getLogger(FeatureSpecificTestSuiteBuilder.class.getName());
+  static final Logger logger = Logger.getLogger(FeatureSpecificTestSuiteBuilder.class.getName());
 
-  /** Creates a runnable JUnit test suite based on the criteria already given. */
-  public TestSuite createTestSuite() {
+  /**
+   * Returns features that this builder automatically requires in addition to those passed to {@link
+   * #withFeatures}.
+   *
+   * @since NEXT
+   */
+  protected Set<Feature<?>> requiredFeatures() {
+    return emptySet();
+  }
+
+  private void prepareAndValidate() {
+    withFeatures(requiredFeatures());
     checkCanCreate();
 
     logger.fine(" Testing: " + name);
@@ -186,7 +197,52 @@ public abstract class FeatureSpecificTestSuiteBuilder<
     addImpliedFeatures(features);
 
     logger.fine("Expanded: " + formatFeatureSet(features));
+  }
 
+  /**
+   * Prepares, validates, and expands this builder into the flat sequence of single-suite builders
+   * whose testers should be executed.
+   */
+  @SuppressWarnings("ReferenceEquality") // using == to detect direct self-return without recursion
+  final List<FeatureSpecificTestSuiteBuilder<?, ?>> expandSuiteBuilders() {
+    prepareAndValidate();
+    List<FeatureSpecificTestSuiteBuilder<?, ?>> builders = createSuiteBuilders();
+    if (builders.size() == 1 && builders.get(0) == this) {
+      return builders;
+    }
+    List<FeatureSpecificTestSuiteBuilder<?, ?>> leafBuilders = new ArrayList<>();
+    for (FeatureSpecificTestSuiteBuilder<?, ?> builder : builders) {
+      if (builder == this) {
+        leafBuilders.add(this);
+      } else {
+        leafBuilders.addAll(builder.expandSuiteBuilders());
+      }
+    }
+    return leafBuilders;
+  }
+
+  /**
+   * Returns the sequence of builders representing this already-validated suite builder. Returned
+   * builders other than {@code this} are recursively expanded by {@link TestSuiteBuilderRunner}.
+   *
+   * @since NEXT
+   */
+  protected List<FeatureSpecificTestSuiteBuilder<?, ?>> createSuiteBuilders() {
+    return singletonList(this);
+  }
+
+  /** Creates a runnable JUnit 3 test suite based on the criteria already given. */
+  public TestSuite createTestSuite() {
+    prepareAndValidate();
+    return buildTestSuite();
+  }
+
+  /**
+   * Builds a JUnit 3 {@link TestSuite} for this already-prepared and validated builder.
+   *
+   * @since NEXT
+   */
+  protected TestSuite buildTestSuite() {
     @SuppressWarnings("rawtypes") // class literals
     List<Class<? extends AbstractTester>> testers = getTesters();
 
@@ -203,16 +259,20 @@ public abstract class FeatureSpecificTestSuiteBuilder<
     return suite;
   }
 
-  /** Throw {@link IllegalStateException} if {@link #createTestSuite()} can't be called yet. */
+  /**
+   * Throw {@link IllegalStateException} if {@link #createTestSuite()} or {@link
+   * TestSuiteBuilderRunner#fromBuilder(FeatureSpecificTestSuiteBuilder)} can't be called yet.
+   */
   protected void checkCanCreate() {
     if (subjectGenerator == null) {
-      throw new IllegalStateException("Call using() before createTestSuite().");
+      throw new IllegalStateException("Call using() before creating a test suite or runner.");
     }
     if (name == null) {
-      throw new IllegalStateException("Call named() before createTestSuite().");
+      throw new IllegalStateException("Call named() before creating a test suite or runner.");
     }
     if (features == null) {
-      throw new IllegalStateException("Call withFeatures() before createTestSuite().");
+      throw new IllegalStateException(
+          "Call withFeatures() before creating a test suite or runner.");
     }
   }
 
@@ -227,8 +287,12 @@ public abstract class FeatureSpecificTestSuiteBuilder<
       logger.finer(Platform.format("%s: including by default: %s", test, e.getMessage()));
       return true;
     }
+    return matches(method);
+  }
+
+  boolean matches(Method method) {
     if (suppressedTests.contains(method)) {
-      logger.finer(Platform.format("%s: excluding because it was explicitly suppressed.", test));
+      logger.finer(Platform.format("%s: excluding because it was explicitly suppressed.", method));
       return false;
     }
     TesterRequirements requirements;

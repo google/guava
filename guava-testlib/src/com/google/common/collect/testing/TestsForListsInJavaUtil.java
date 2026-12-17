@@ -45,6 +45,7 @@ import java.util.Vector;
 import java.util.concurrent.CopyOnWriteArrayList;
 import junit.framework.Test;
 import junit.framework.TestSuite;
+import org.junit.runner.Runner;
 
 /**
  * Generates a test suite covering the {@link List} implementations in the {@link java.util}
@@ -72,6 +73,28 @@ public class TestsForListsInJavaUtil {
     suite.addTest(testsForAbstractSequentialList());
     suite.addTest(testsForVector());
     return suite;
+  }
+
+  /**
+   * Returns a JUnit 4 {@link Runner} covering all {@code java.util} {@link List} implementations,
+   * applying any {@code suppressFor*()} overrides.
+   *
+   * @since NEXT
+   */
+  public Runner allTestsRunner() {
+    return TestSuiteBuilderRunner.fromBuilders(
+        "java.util Lists",
+        builderForEmptyList(),
+        builderForSingletonList(),
+        builderForArraysAsList(),
+        builderForArrayList(),
+        builderForLinkedList(),
+        builderForCopyOnWriteArrayList(),
+        builderForUnmodifiableList(),
+        builderForCheckedList(),
+        builderForAbstractList(),
+        builderForAbstractSequentialList(),
+        builderForVector());
   }
 
   protected Collection<Method> suppressForEmptyList() {
@@ -126,6 +149,11 @@ public class TestsForListsInJavaUtil {
 
   @SuppressWarnings("EmptyList") // We specifically want to test emptyList()
   public Test testsForEmptyList() {
+    return builderForEmptyList().createTestSuite();
+  }
+
+  @SuppressWarnings("EmptyList") // We specifically want to test emptyList()
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForEmptyList() {
     return ListTestSuiteBuilder.using(
             new TestStringListGenerator() {
               @Override
@@ -135,11 +163,14 @@ public class TestsForListsInJavaUtil {
             })
         .named("emptyList")
         .withFeatures(CollectionFeature.SERIALIZABLE, CollectionSize.ZERO)
-        .suppressing(suppressForEmptyList())
-        .createTestSuite();
+        .suppressing(suppressForEmptyList());
   }
 
   public Test testsForSingletonList() {
+    return builderForSingletonList().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForSingletonList() {
     return ListTestSuiteBuilder.using(
             new TestStringListGenerator() {
               @Override
@@ -152,11 +183,14 @@ public class TestsForListsInJavaUtil {
             CollectionFeature.SERIALIZABLE,
             CollectionFeature.ALLOWS_NULL_VALUES,
             CollectionSize.ONE)
-        .suppressing(suppressForSingletonList())
-        .createTestSuite();
+        .suppressing(suppressForSingletonList());
   }
 
   public Test testsForArraysAsList() {
+    return builderForArraysAsList().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForArraysAsList() {
     return ListTestSuiteBuilder.using(
             new TestStringListGenerator() {
               @Override
@@ -170,11 +204,14 @@ public class TestsForListsInJavaUtil {
             CollectionFeature.SERIALIZABLE,
             CollectionFeature.ALLOWS_NULL_VALUES,
             CollectionSize.ANY)
-        .suppressing(suppressForArraysAsList())
-        .createTestSuite();
+        .suppressing(suppressForArraysAsList());
   }
 
   public Test testsForArrayList() {
+    return builderForArrayList().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForArrayList() {
     return ListTestSuiteBuilder.using(
             new TestStringListGenerator() {
               @Override
@@ -189,13 +226,17 @@ public class TestsForListsInJavaUtil {
             CollectionFeature.ALLOWS_NULL_VALUES,
             CollectionFeature.FAILS_FAST_ON_CONCURRENT_MODIFICATION,
             CollectionSize.ANY)
-        .suppressing(suppressForArrayList())
-        .createTestSuite();
+        .suppressing(suppressForArrayList());
   }
 
   // We are testing LinkedList / testing our tests on LinkedList.
   @SuppressWarnings("JdkObsolete")
   public Test testsForLinkedList() {
+    return builderForLinkedList().createTestSuite();
+  }
+
+  @SuppressWarnings("JdkObsolete")
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForLinkedList() {
     return ListTestSuiteBuilder.using(
             new TestStringListGenerator() {
               @Override
@@ -210,11 +251,14 @@ public class TestsForListsInJavaUtil {
             CollectionFeature.ALLOWS_NULL_VALUES,
             CollectionFeature.FAILS_FAST_ON_CONCURRENT_MODIFICATION,
             CollectionSize.ANY)
-        .suppressing(suppressForLinkedList())
-        .createTestSuite();
+        .suppressing(suppressForLinkedList());
   }
 
   public Test testsForCopyOnWriteArrayList() {
+    return builderForCopyOnWriteArrayList().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForCopyOnWriteArrayList() {
     return ListTestSuiteBuilder.using(
             new TestStringListGenerator() {
               @Override
@@ -232,11 +276,14 @@ public class TestsForListsInJavaUtil {
             CollectionFeature.SERIALIZABLE,
             CollectionFeature.ALLOWS_NULL_VALUES,
             CollectionSize.ANY)
-        .suppressing(suppressForCopyOnWriteArrayList())
-        .createTestSuite();
+        .suppressing(suppressForCopyOnWriteArrayList());
   }
 
   public Test testsForUnmodifiableList() {
+    return builderForUnmodifiableList().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForUnmodifiableList() {
     return ListTestSuiteBuilder.using(
             new TestStringListGenerator() {
               @Override
@@ -251,11 +298,14 @@ public class TestsForListsInJavaUtil {
             CollectionFeature.SERIALIZABLE,
             CollectionFeature.ALLOWS_NULL_VALUES,
             CollectionSize.ANY)
-        .suppressing(suppressForUnmodifiableList())
-        .createTestSuite();
+        .suppressing(suppressForUnmodifiableList());
   }
 
   public Test testsForCheckedList() {
+    return builderForCheckedList().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForCheckedList() {
     return ListTestSuiteBuilder.using(
             new TestStringListGenerator() {
               @Override
@@ -272,11 +322,14 @@ public class TestsForListsInJavaUtil {
             CollectionFeature.RESTRICTS_ELEMENTS,
             CollectionFeature.ALLOWS_NULL_VALUES,
             CollectionSize.ANY)
-        .suppressing(suppressForCheckedList())
-        .createTestSuite();
+        .suppressing(suppressForCheckedList());
   }
 
   public Test testsForAbstractList() {
+    return builderForAbstractList().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForAbstractList() {
     return ListTestSuiteBuilder.using(
             new TestStringListGenerator() {
               @Override
@@ -297,11 +350,14 @@ public class TestsForListsInJavaUtil {
         .named("AbstractList")
         .withFeatures(
             CollectionFeature.NONE, CollectionFeature.ALLOWS_NULL_VALUES, CollectionSize.ANY)
-        .suppressing(suppressForAbstractList())
-        .createTestSuite();
+        .suppressing(suppressForAbstractList());
   }
 
   public Test testsForAbstractSequentialList() {
+    return builderForAbstractSequentialList().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForAbstractSequentialList() {
     return ListTestSuiteBuilder.using(
             new TestStringListGenerator() {
               @Override
@@ -325,13 +381,17 @@ public class TestsForListsInJavaUtil {
         .named("AbstractSequentialList")
         .withFeatures(
             ListFeature.GENERAL_PURPOSE, CollectionFeature.ALLOWS_NULL_VALUES, CollectionSize.ANY)
-        .suppressing(suppressForAbstractSequentialList())
-        .createTestSuite();
+        .suppressing(suppressForAbstractSequentialList());
   }
 
   // We are testing Vector / testing our tests on Vector.
   @SuppressWarnings("JdkObsolete")
   private Test testsForVector() {
+    return builderForVector().createTestSuite();
+  }
+
+  @SuppressWarnings("JdkObsolete")
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForVector() {
     return ListTestSuiteBuilder.using(
             new TestStringListGenerator() {
               @Override
@@ -346,7 +406,6 @@ public class TestsForListsInJavaUtil {
             CollectionFeature.FAILS_FAST_ON_CONCURRENT_MODIFICATION,
             CollectionFeature.SERIALIZABLE,
             CollectionSize.ANY)
-        .suppressing(suppressForVector())
-        .createTestSuite();
+        .suppressing(suppressForVector());
   }
 }

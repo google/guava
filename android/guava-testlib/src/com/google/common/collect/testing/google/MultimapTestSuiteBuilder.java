@@ -55,7 +55,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
-import junit.framework.TestSuite;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Creates, based on your criteria, a JUnit test suite that exhaustively tests a {@code Multimap}
@@ -101,14 +101,15 @@ public class MultimapTestSuiteBuilder<K, V, M extends Multimap<K, V>>
   }
 
   @Override
-  protected List<TestSuite> createDerivedSuites(
+  protected List<FeatureSpecificTestSuiteBuilder<?, ?>> createDerivedSuiteBuilders(
       FeatureSpecificTestSuiteBuilder<?, ? extends OneSizeTestContainerGenerator<M, Entry<K, V>>>
           parentBuilder) {
     // TODO: Once invariant support is added, supply invariants to each of the
     // derived suites, to check that mutations to the derived collections are
     // reflected in the underlying map.
 
-    List<TestSuite> derivedSuites = super.createDerivedSuites(parentBuilder);
+    List<FeatureSpecificTestSuiteBuilder<?, ?>> derivedSuites =
+        super.createDerivedSuiteBuilders(parentBuilder);
 
     if (parentBuilder.getFeatures().contains(CollectionFeature.SERIALIZABLE)) {
       derivedSuites.add(
@@ -117,8 +118,7 @@ public class MultimapTestSuiteBuilder<K, V, M extends Multimap<K, V>>
               .named(parentBuilder.getName() + " reserialized")
               .suppressing(parentBuilder.getSuppressedTests())
               .withSetUp(parentBuilder.getSetUp())
-              .withTearDown(parentBuilder.getTearDown())
-              .createTestSuite());
+              .withTearDown(parentBuilder.getTearDown()));
     }
 
     derivedSuites.add(
@@ -127,19 +127,22 @@ public class MultimapTestSuiteBuilder<K, V, M extends Multimap<K, V>>
             .named(parentBuilder.getName() + ".asMap")
             .suppressing(parentBuilder.getSuppressedTests())
             .withSetUp(parentBuilder.getSetUp())
-            .withTearDown(parentBuilder.getTearDown())
-            .createTestSuite());
+            .withTearDown(parentBuilder.getTearDown()));
 
-    derivedSuites.add(computeEntriesTestSuite(parentBuilder));
-    derivedSuites.add(computeMultimapGetTestSuite(parentBuilder));
-    derivedSuites.add(computeMultimapAsMapGetTestSuite(parentBuilder));
-    derivedSuites.add(computeKeysTestSuite(parentBuilder));
-    derivedSuites.add(computeValuesTestSuite(parentBuilder));
+    derivedSuites.add(computeEntriesTestSuiteBuilder(parentBuilder));
+    derivedSuites.add(computeMultimapGetTestSuiteBuilder(parentBuilder));
+    FeatureSpecificTestSuiteBuilder<?, ?> asMapGetBuilder =
+        computeMultimapAsMapGetTestSuiteBuilder(parentBuilder);
+    if (asMapGetBuilder != null) {
+      derivedSuites.add(asMapGetBuilder);
+    }
+    derivedSuites.add(computeKeysTestSuiteBuilder(parentBuilder));
+    derivedSuites.add(computeValuesTestSuiteBuilder(parentBuilder));
 
     return derivedSuites;
   }
 
-  final TestSuite computeValuesTestSuite(
+  final FeatureSpecificTestSuiteBuilder<?, ?> computeValuesTestSuiteBuilder(
       FeatureSpecificTestSuiteBuilder<?, ? extends OneSizeTestContainerGenerator<M, Entry<K, V>>>
           parentBuilder) {
     return CollectionTestSuiteBuilder.using(
@@ -147,10 +150,11 @@ public class MultimapTestSuiteBuilder<K, V, M extends Multimap<K, V>>
         .withFeatures(computeValuesFeatures(parentBuilder.getFeatures()))
         .named(parentBuilder.getName() + ".values")
         .suppressing(parentBuilder.getSuppressedTests())
-        .createTestSuite();
+        .withSetUp(parentBuilder.getSetUp())
+        .withTearDown(parentBuilder.getTearDown());
   }
 
-  TestSuite computeEntriesTestSuite(
+  FeatureSpecificTestSuiteBuilder<?, ?> computeEntriesTestSuiteBuilder(
       FeatureSpecificTestSuiteBuilder<?, ? extends OneSizeTestContainerGenerator<M, Entry<K, V>>>
           parentBuilder) {
     return CollectionTestSuiteBuilder.using(
@@ -159,11 +163,10 @@ public class MultimapTestSuiteBuilder<K, V, M extends Multimap<K, V>>
         .named(parentBuilder.getName() + ".entries")
         .suppressing(parentBuilder.getSuppressedTests())
         .withSetUp(parentBuilder.getSetUp())
-        .withTearDown(parentBuilder.getTearDown())
-        .createTestSuite();
+        .withTearDown(parentBuilder.getTearDown());
   }
 
-  TestSuite computeMultimapGetTestSuite(
+  FeatureSpecificTestSuiteBuilder<?, ?> computeMultimapGetTestSuiteBuilder(
       FeatureSpecificTestSuiteBuilder<?, ? extends OneSizeTestContainerGenerator<M, Entry<K, V>>>
           parentBuilder) {
     return CollectionTestSuiteBuilder.using(
@@ -172,16 +175,15 @@ public class MultimapTestSuiteBuilder<K, V, M extends Multimap<K, V>>
         .named(parentBuilder.getName() + ".get[key]")
         .suppressing(parentBuilder.getSuppressedTests())
         .withSetUp(parentBuilder.getSetUp())
-        .withTearDown(parentBuilder.getTearDown())
-        .createTestSuite();
+        .withTearDown(parentBuilder.getTearDown());
   }
 
-  TestSuite computeMultimapAsMapGetTestSuite(
+  @Nullable FeatureSpecificTestSuiteBuilder<?, ?> computeMultimapAsMapGetTestSuiteBuilder(
       FeatureSpecificTestSuiteBuilder<?, ? extends OneSizeTestContainerGenerator<M, Entry<K, V>>>
           parentBuilder) {
     Set<Feature<?>> features = computeMultimapAsMapGetFeatures(parentBuilder.getFeatures());
     if (Collections.disjoint(features, EnumSet.allOf(CollectionSize.class))) {
-      return new TestSuite();
+      return null;
     } else {
       return CollectionTestSuiteBuilder.using(
               new MultimapAsMapGetGenerator<K, V, M>(parentBuilder.getSubjectGenerator()))
@@ -189,12 +191,11 @@ public class MultimapTestSuiteBuilder<K, V, M extends Multimap<K, V>>
           .named(parentBuilder.getName() + ".asMap[].get[key]")
           .suppressing(parentBuilder.getSuppressedTests())
           .withSetUp(parentBuilder.getSetUp())
-          .withTearDown(parentBuilder.getTearDown())
-          .createTestSuite();
+          .withTearDown(parentBuilder.getTearDown());
     }
   }
 
-  final TestSuite computeKeysTestSuite(
+  final FeatureSpecificTestSuiteBuilder<?, ?> computeKeysTestSuiteBuilder(
       FeatureSpecificTestSuiteBuilder<?, ? extends OneSizeTestContainerGenerator<M, Entry<K, V>>>
           parentBuilder) {
     return MultisetTestSuiteBuilder.using(
@@ -203,8 +204,7 @@ public class MultimapTestSuiteBuilder<K, V, M extends Multimap<K, V>>
         .named(parentBuilder.getName() + ".keys")
         .suppressing(parentBuilder.getSuppressedTests())
         .withSetUp(parentBuilder.getSetUp())
-        .withTearDown(parentBuilder.getTearDown())
-        .createTestSuite();
+        .withTearDown(parentBuilder.getTearDown());
   }
 
   static Set<Feature<?>> computeDerivedCollectionFeatures(Set<Feature<?>> multimapFeatures) {

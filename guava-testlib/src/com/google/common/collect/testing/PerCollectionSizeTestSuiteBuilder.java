@@ -53,11 +53,37 @@ public abstract class PerCollectionSizeTestSuiteBuilder<
   private static final Logger logger =
       Logger.getLogger(PerCollectionSizeTestSuiteBuilder.class.getName());
 
-  /** Creates a runnable JUnit test suite based on the criteria already given. */
+  /**
+   * {@inheritDoc}
+   *
+   * @since NEXT
+   */
   @Override
-  public TestSuite createTestSuite() {
-    checkCanCreate();
+  protected List<FeatureSpecificTestSuiteBuilder<?, ?>> createSuiteBuilders() {
+    List<FeatureSpecificTestSuiteBuilder<?, ?>> builders = new ArrayList<>();
+    for (OneSizeTestSuiteBuilder<T, E> oneSizeBuilder : createOneSizeBuilders()) {
+      builders.add(oneSizeBuilder);
+      builders.addAll(createDerivedSuiteBuilders(oneSizeBuilder));
+    }
+    return builders;
+  }
 
+  @Override
+  protected TestSuite buildTestSuite() {
+    String name = getName();
+    TestSuite suite = new TestSuite(name);
+    for (OneSizeTestSuiteBuilder<T, E> oneSizeBuilder : createOneSizeBuilders()) {
+      TestSuite oneSizeSuite = oneSizeBuilder.createTestSuite();
+      suite.addTest(oneSizeSuite);
+
+      for (TestSuite derivedSuite : createDerivedSuites(oneSizeBuilder)) {
+        oneSizeSuite.addTest(derivedSuite);
+      }
+    }
+    return suite;
+  }
+
+  private List<OneSizeTestSuiteBuilder<T, E>> createOneSizeBuilders() {
     String name = getName();
     // Copy this set, so we can modify it.
     Set<Feature<?>> features = copyToSet(getFeatures());
@@ -83,7 +109,7 @@ public abstract class PerCollectionSizeTestSuiteBuilder<
               + "FeatureSpecificTestSuiteBuilder.withFeatures().)");
     }
 
-    TestSuite suite = new TestSuite(name);
+    List<OneSizeTestSuiteBuilder<T, E>> builders = new ArrayList<>();
     for (Feature<?> collectionSize : sizesToTest) {
       String oneSizeName =
           Platform.format(
@@ -94,28 +120,46 @@ public abstract class PerCollectionSizeTestSuiteBuilder<
       oneSizeFeatures.add(collectionSize);
       Set<Method> oneSizeSuppressedTests = getSuppressedTests();
 
-      OneSizeTestSuiteBuilder<T, E> oneSizeBuilder =
+      builders.add(
           new OneSizeTestSuiteBuilder<T, E>(testers)
               .named(oneSizeName)
               .usingGenerator(oneSizeGenerator)
               .withFeatures(oneSizeFeatures)
               .withSetUp(getSetUp())
               .withTearDown(getTearDown())
-              .suppressing(oneSizeSuppressedTests);
-      TestSuite oneSizeSuite = oneSizeBuilder.createTestSuite();
-      suite.addTest(oneSizeSuite);
-
-      for (TestSuite derivedSuite : createDerivedSuites(oneSizeBuilder)) {
-        oneSizeSuite.addTest(derivedSuite);
-      }
+              .suppressing(oneSizeSuppressedTests));
     }
-    return suite;
+    return builders;
   }
 
-  protected List<TestSuite> createDerivedSuites(
+  /**
+   * Creates builders for derived test suites (such as view or reserialized suites) for a single
+   * collection size. Both {@link TestSuiteBuilderRunner} and the default {@link
+   * #createDerivedSuites} implementation use this method; subclasses supporting {@link
+   * TestSuiteBuilderRunner} should override this method rather than {@link #createDerivedSuites}.
+   *
+   * @since NEXT
+   */
+  protected List<FeatureSpecificTestSuiteBuilder<?, ?>> createDerivedSuiteBuilders(
       FeatureSpecificTestSuiteBuilder<?, ? extends OneSizeTestContainerGenerator<T, E>>
           parentBuilder) {
     return new ArrayList<>();
+  }
+
+  /**
+   * Creates legacy JUnit 3 derived test suites for a single collection size, delegating by default
+   * to {@link #createDerivedSuiteBuilders}. Subclasses overriding only this method will not have
+   * their derived suites included by {@link TestSuiteBuilderRunner}.
+   */
+  protected List<TestSuite> createDerivedSuites(
+      FeatureSpecificTestSuiteBuilder<?, ? extends OneSizeTestContainerGenerator<T, E>>
+          parentBuilder) {
+    List<TestSuite> derivedSuites = new ArrayList<>();
+    for (FeatureSpecificTestSuiteBuilder<?, ?> derivedBuilder :
+        createDerivedSuiteBuilders(parentBuilder)) {
+      derivedSuites.add(derivedBuilder.createTestSuite());
+    }
+    return derivedSuites;
   }
 
   /** Builds a test suite for one particular {@link CollectionSize}. */

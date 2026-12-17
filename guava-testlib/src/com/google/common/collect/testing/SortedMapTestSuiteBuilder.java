@@ -19,6 +19,7 @@ package com.google.common.collect.testing;
 import static com.google.common.collect.testing.Helpers.copyToList;
 import static com.google.common.collect.testing.features.CollectionFeature.KNOWN_ORDER;
 import static java.util.Collections.emptySet;
+import static java.util.Collections.singleton;
 
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.collect.testing.DerivedCollectionGenerators.Bound;
@@ -30,7 +31,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -55,26 +55,22 @@ public class SortedMapTestSuiteBuilder<K, V> extends MapTestSuiteBuilder<K, V> {
   }
 
   @Override
-  public TestSuite createTestSuite() {
-    if (!getFeatures().contains(KNOWN_ORDER)) {
-      List<Feature<?>> features = copyToList(getFeatures());
-      features.add(KNOWN_ORDER);
-      withFeatures(features);
-    }
-    return super.createTestSuite();
+  protected Set<Feature<?>> requiredFeatures() {
+    return singleton(KNOWN_ORDER);
   }
 
   @Override
-  protected List<TestSuite> createDerivedSuites(
+  protected List<FeatureSpecificTestSuiteBuilder<?, ?>> createDerivedSuiteBuilders(
       FeatureSpecificTestSuiteBuilder<
               ?, ? extends OneSizeTestContainerGenerator<Map<K, V>, Entry<K, V>>>
           parentBuilder) {
-    List<TestSuite> derivedSuites = super.createDerivedSuites(parentBuilder);
+    List<FeatureSpecificTestSuiteBuilder<?, ?>> derivedSuites =
+        super.createDerivedSuiteBuilders(parentBuilder);
 
     if (!parentBuilder.getFeatures().contains(NoRecurse.SUBMAP)) {
-      derivedSuites.add(createSubmapSuite(parentBuilder, Bound.NO_BOUND, Bound.EXCLUSIVE));
-      derivedSuites.add(createSubmapSuite(parentBuilder, Bound.INCLUSIVE, Bound.NO_BOUND));
-      derivedSuites.add(createSubmapSuite(parentBuilder, Bound.INCLUSIVE, Bound.EXCLUSIVE));
+      derivedSuites.add(createSubmapSuiteBuilder(parentBuilder, Bound.NO_BOUND, Bound.EXCLUSIVE));
+      derivedSuites.add(createSubmapSuiteBuilder(parentBuilder, Bound.INCLUSIVE, Bound.NO_BOUND));
+      derivedSuites.add(createSubmapSuiteBuilder(parentBuilder, Bound.INCLUSIVE, Bound.EXCLUSIVE));
     }
 
     return derivedSuites;
@@ -102,12 +98,12 @@ public class SortedMapTestSuiteBuilder<K, V> extends MapTestSuiteBuilder<K, V> {
   }
 
   /**
-   * Creates a suite whose map has some elements filtered out of view.
+   * Creates a suite builder whose map has some elements filtered out of view.
    *
    * <p>Because the map may be ascending or descending, this test must derive the relative order of
    * these extreme values rather than relying on their regular sort ordering.
    */
-  final TestSuite createSubmapSuite(
+  final FeatureSpecificTestSuiteBuilder<?, ?> createSubmapSuiteBuilder(
       FeatureSpecificTestSuiteBuilder<
               ?, ? extends OneSizeTestContainerGenerator<Map<K, V>, Entry<K, V>>>
           parentBuilder,
@@ -125,8 +121,7 @@ public class SortedMapTestSuiteBuilder<K, V> extends MapTestSuiteBuilder<K, V> {
         .withFeatures(features)
         .suppressing(parentBuilder.getSuppressedTests())
         .withSetUp(parentBuilder.getSetUp())
-        .withTearDown(parentBuilder.getTearDown())
-        .createTestSuite();
+        .withTearDown(parentBuilder.getTearDown());
   }
 
   /** Like using() but overrideable by NavigableMapTestSuiteBuilder. */

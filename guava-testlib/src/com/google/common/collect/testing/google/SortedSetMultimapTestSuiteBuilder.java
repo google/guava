@@ -31,7 +31,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map.Entry;
 import java.util.Set;
-import junit.framework.TestSuite;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Creates, based on your criteria, a JUnit test suite that exhaustively tests a {@code
@@ -65,7 +65,7 @@ public class SortedSetMultimapTestSuiteBuilder<K, V>
   }
 
   @Override
-  TestSuite computeMultimapGetTestSuite(
+  FeatureSpecificTestSuiteBuilder<?, ?> computeMultimapGetTestSuiteBuilder(
       FeatureSpecificTestSuiteBuilder<
               ?, ? extends OneSizeTestContainerGenerator<SetMultimap<K, V>, Entry<K, V>>>
           parentBuilder) {
@@ -75,17 +75,18 @@ public class SortedSetMultimapTestSuiteBuilder<K, V>
         .withFeatures(computeMultimapGetFeatures(parentBuilder.getFeatures()))
         .named(parentBuilder.getName() + ".get[key]")
         .suppressing(parentBuilder.getSuppressedTests())
-        .createTestSuite();
+        .withSetUp(parentBuilder.getSetUp())
+        .withTearDown(parentBuilder.getTearDown());
   }
 
   @Override
-  TestSuite computeMultimapAsMapGetTestSuite(
+  @Nullable FeatureSpecificTestSuiteBuilder<?, ?> computeMultimapAsMapGetTestSuiteBuilder(
       FeatureSpecificTestSuiteBuilder<
               ?, ? extends OneSizeTestContainerGenerator<SetMultimap<K, V>, Entry<K, V>>>
           parentBuilder) {
     Set<Feature<?>> features = computeMultimapAsMapGetFeatures(parentBuilder.getFeatures());
     if (Collections.disjoint(features, EnumSet.allOf(CollectionSize.class))) {
-      return new TestSuite();
+      return null;
     } else {
       return SortedSetTestSuiteBuilder.using(
               new SetMultimapTestSuiteBuilder.MultimapAsMapGetGenerator<K, V>(
@@ -93,7 +94,8 @@ public class SortedSetMultimapTestSuiteBuilder<K, V>
           .withFeatures(features)
           .named(parentBuilder.getName() + ".asMap[].get[key]")
           .suppressing(parentBuilder.getSuppressedTests())
-          .createTestSuite();
+          .withSetUp(parentBuilder.getSetUp())
+          .withTearDown(parentBuilder.getTearDown());
     }
   }
 }

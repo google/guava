@@ -41,6 +41,7 @@ import java.util.concurrent.ConcurrentSkipListSet;
 import java.util.concurrent.CopyOnWriteArraySet;
 import junit.framework.Test;
 import junit.framework.TestSuite;
+import org.junit.runner.Runner;
 
 /**
  * Generates a test suite covering the {@link Set} implementations in the {@link java.util} package.
@@ -73,6 +74,32 @@ public class TestsForSetsInJavaUtil {
     suite.addTest(testsForConcurrentSkipListSetWithComparator());
 
     return suite;
+  }
+
+  /**
+   * Returns a JUnit 4 {@link Runner} covering all {@code java.util} {@link Set} implementations,
+   * applying any {@code suppressFor*()} overrides.
+   *
+   * @since NEXT
+   */
+  public Runner allTestsRunner() {
+    return TestSuiteBuilderRunner.fromBuilders(
+        "java.util Sets",
+        builderForEmptySet(),
+        builderForSingletonSet(),
+        builderForHashSet(),
+        builderForLinkedHashSet(),
+        builderForEnumSet(),
+        builderForTreeSetNatural(),
+        builderForTreeSetWithComparator(),
+        builderForCopyOnWriteArraySet(),
+        builderForUnmodifiableSet(),
+        builderForCheckedSet(),
+        builderForCheckedSortedSet(),
+        builderForAbstractSet(),
+        builderForBadlyCollidingHashSet(),
+        builderForConcurrentSkipListSetNatural(),
+        builderForConcurrentSkipListSetWithComparator());
   }
 
   protected Collection<Method> suppressForEmptySet() {
@@ -132,6 +159,10 @@ public class TestsForSetsInJavaUtil {
   }
 
   public Test testsForEmptySet() {
+    return builderForEmptySet().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForEmptySet() {
     return SetTestSuiteBuilder.using(
             new TestStringSetGenerator() {
               @Override
@@ -141,11 +172,14 @@ public class TestsForSetsInJavaUtil {
             })
         .named("emptySet")
         .withFeatures(CollectionFeature.SERIALIZABLE, CollectionSize.ZERO)
-        .suppressing(suppressForEmptySet())
-        .createTestSuite();
+        .suppressing(suppressForEmptySet());
   }
 
   public Test testsForSingletonSet() {
+    return builderForSingletonSet().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForSingletonSet() {
     return SetTestSuiteBuilder.using(
             new TestStringSetGenerator() {
               @Override
@@ -158,11 +192,14 @@ public class TestsForSetsInJavaUtil {
             CollectionFeature.SERIALIZABLE,
             CollectionFeature.ALLOWS_NULL_VALUES,
             CollectionSize.ONE)
-        .suppressing(suppressForSingletonSet())
-        .createTestSuite();
+        .suppressing(suppressForSingletonSet());
   }
 
   public Test testsForHashSet() {
+    return builderForHashSet().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForHashSet() {
     return SetTestSuiteBuilder.using(
             new TestStringSetGenerator() {
               @Override
@@ -177,11 +214,14 @@ public class TestsForSetsInJavaUtil {
             CollectionFeature.ALLOWS_NULL_VALUES,
             CollectionFeature.FAILS_FAST_ON_CONCURRENT_MODIFICATION,
             CollectionSize.ANY)
-        .suppressing(suppressForHashSet())
-        .createTestSuite();
+        .suppressing(suppressForHashSet());
   }
 
   public Test testsForLinkedHashSet() {
+    return builderForLinkedHashSet().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForLinkedHashSet() {
     return SetTestSuiteBuilder.using(
             new TestStringSetGenerator() {
               @Override
@@ -197,11 +237,14 @@ public class TestsForSetsInJavaUtil {
             CollectionFeature.KNOWN_ORDER,
             CollectionFeature.FAILS_FAST_ON_CONCURRENT_MODIFICATION,
             CollectionSize.ANY)
-        .suppressing(suppressForLinkedHashSet())
-        .createTestSuite();
+        .suppressing(suppressForLinkedHashSet());
   }
 
   public Test testsForEnumSet() {
+    return builderForEnumSet().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForEnumSet() {
     return SetTestSuiteBuilder.using(
             new TestEnumSetGenerator() {
               @Override
@@ -218,11 +261,14 @@ public class TestsForSetsInJavaUtil {
             CollectionFeature.KNOWN_ORDER,
             CollectionFeature.RESTRICTS_ELEMENTS,
             CollectionSize.ANY)
-        .suppressing(suppressForEnumSet())
-        .createTestSuite();
+        .suppressing(suppressForEnumSet());
   }
 
   public Test testsForTreeSetNatural() {
+    return builderForTreeSetNatural().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForTreeSetNatural() {
     return NavigableSetTestSuiteBuilder.using(
             new TestStringSortedSetGenerator() {
               @Override
@@ -237,11 +283,14 @@ public class TestsForSetsInJavaUtil {
             CollectionFeature.KNOWN_ORDER,
             CollectionFeature.FAILS_FAST_ON_CONCURRENT_MODIFICATION,
             CollectionSize.ANY)
-        .suppressing(suppressForTreeSetNatural())
-        .createTestSuite();
+        .suppressing(suppressForTreeSetNatural());
   }
 
   public Test testsForTreeSetWithComparator() {
+    return builderForTreeSetWithComparator().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForTreeSetWithComparator() {
     return NavigableSetTestSuiteBuilder.using(
             new TestStringSortedSetGenerator() {
               @Override
@@ -259,11 +308,14 @@ public class TestsForSetsInJavaUtil {
             CollectionFeature.KNOWN_ORDER,
             CollectionFeature.FAILS_FAST_ON_CONCURRENT_MODIFICATION,
             CollectionSize.ANY)
-        .suppressing(suppressForTreeSetWithComparator())
-        .createTestSuite();
+        .suppressing(suppressForTreeSetWithComparator());
   }
 
   public Test testsForCopyOnWriteArraySet() {
+    return builderForCopyOnWriteArraySet().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForCopyOnWriteArraySet() {
     return SetTestSuiteBuilder.using(
             new TestStringSetGenerator() {
               @Override
@@ -279,11 +331,14 @@ public class TestsForSetsInJavaUtil {
             CollectionFeature.ALLOWS_NULL_VALUES,
             CollectionFeature.KNOWN_ORDER,
             CollectionSize.ANY)
-        .suppressing(suppressForCopyOnWriteArraySet())
-        .createTestSuite();
+        .suppressing(suppressForCopyOnWriteArraySet());
   }
 
   public Test testsForUnmodifiableSet() {
+    return builderForUnmodifiableSet().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForUnmodifiableSet() {
     return SetTestSuiteBuilder.using(
             new TestStringSetGenerator() {
               @Override
@@ -299,11 +354,14 @@ public class TestsForSetsInJavaUtil {
             CollectionFeature.SERIALIZABLE,
             CollectionFeature.ALLOWS_NULL_VALUES,
             CollectionSize.ANY)
-        .suppressing(suppressForUnmodifiableSet())
-        .createTestSuite();
+        .suppressing(suppressForUnmodifiableSet());
   }
 
   public Test testsForCheckedSet() {
+    return builderForCheckedSet().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForCheckedSet() {
     return SetTestSuiteBuilder.using(
             new TestStringSetGenerator() {
               @Override
@@ -320,11 +378,14 @@ public class TestsForSetsInJavaUtil {
             CollectionFeature.ALLOWS_NULL_VALUES,
             CollectionFeature.RESTRICTS_ELEMENTS,
             CollectionSize.ANY)
-        .suppressing(suppressForCheckedSet())
-        .createTestSuite();
+        .suppressing(suppressForCheckedSet());
   }
 
   public Test testsForCheckedSortedSet() {
+    return builderForCheckedSortedSet().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForCheckedSortedSet() {
     return SortedSetTestSuiteBuilder.using(
             new TestStringSortedSetGenerator() {
               @Override
@@ -342,11 +403,14 @@ public class TestsForSetsInJavaUtil {
             CollectionFeature.FAILS_FAST_ON_CONCURRENT_MODIFICATION,
             CollectionFeature.RESTRICTS_ELEMENTS,
             CollectionSize.ANY)
-        .suppressing(suppressForCheckedSortedSet())
-        .createTestSuite();
+        .suppressing(suppressForCheckedSortedSet());
   }
 
   public Test testsForAbstractSet() {
+    return builderForAbstractSet().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForAbstractSet() {
     return SetTestSuiteBuilder.using(
             new TestStringSetGenerator() {
               @Override
@@ -371,11 +435,14 @@ public class TestsForSetsInJavaUtil {
             CollectionFeature.ALLOWS_NULL_VALUES,
             CollectionFeature.KNOWN_ORDER, // in this case, anyway
             CollectionSize.ANY)
-        .suppressing(suppressForAbstractSet())
-        .createTestSuite();
+        .suppressing(suppressForAbstractSet());
   }
 
   public Test testsForBadlyCollidingHashSet() {
+    return builderForBadlyCollidingHashSet().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForBadlyCollidingHashSet() {
     return SetTestSuiteBuilder.using(
             new TestCollidingSetGenerator() {
               @Override
@@ -388,11 +455,14 @@ public class TestsForSetsInJavaUtil {
             SetFeature.GENERAL_PURPOSE,
             CollectionFeature.ALLOWS_NULL_VALUES,
             CollectionSize.SEVERAL)
-        .suppressing(suppressForHashSet())
-        .createTestSuite();
+        .suppressing(suppressForHashSet());
   }
 
   public Test testsForConcurrentSkipListSetNatural() {
+    return builderForConcurrentSkipListSetNatural().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForConcurrentSkipListSetNatural() {
     return SetTestSuiteBuilder.using(
             new TestStringSortedSetGenerator() {
               @Override
@@ -406,11 +476,14 @@ public class TestsForSetsInJavaUtil {
             CollectionFeature.SERIALIZABLE,
             CollectionFeature.KNOWN_ORDER,
             CollectionSize.ANY)
-        .suppressing(suppressForConcurrentSkipListSetNatural())
-        .createTestSuite();
+        .suppressing(suppressForConcurrentSkipListSetNatural());
   }
 
   public Test testsForConcurrentSkipListSetWithComparator() {
+    return builderForConcurrentSkipListSetWithComparator().createTestSuite();
+  }
+
+  private FeatureSpecificTestSuiteBuilder<?, ?> builderForConcurrentSkipListSetWithComparator() {
     return SetTestSuiteBuilder.using(
             new TestStringSortedSetGenerator() {
               @Override
@@ -427,8 +500,7 @@ public class TestsForSetsInJavaUtil {
             CollectionFeature.SERIALIZABLE,
             CollectionFeature.KNOWN_ORDER,
             CollectionSize.ANY)
-        .suppressing(suppressForConcurrentSkipListSetWithComparator())
-        .createTestSuite();
+        .suppressing(suppressForConcurrentSkipListSetWithComparator());
   }
 
   private static String[] dedupe(String[] elements) {

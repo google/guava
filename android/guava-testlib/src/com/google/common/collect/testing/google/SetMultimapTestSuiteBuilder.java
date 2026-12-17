@@ -32,7 +32,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map.Entry;
 import java.util.Set;
-import junit.framework.TestSuite;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Creates, based on your criteria, a JUnit test suite that exhaustively tests a {@code SetMultimap}
@@ -64,7 +64,7 @@ public class SetMultimapTestSuiteBuilder<K, V>
   }
 
   @Override
-  TestSuite computeMultimapGetTestSuite(
+  FeatureSpecificTestSuiteBuilder<?, ?> computeMultimapGetTestSuiteBuilder(
       FeatureSpecificTestSuiteBuilder<
               ?, ? extends OneSizeTestContainerGenerator<SetMultimap<K, V>, Entry<K, V>>>
           parentBuilder) {
@@ -73,29 +73,31 @@ public class SetMultimapTestSuiteBuilder<K, V>
         .withFeatures(computeMultimapGetFeatures(parentBuilder.getFeatures()))
         .named(parentBuilder.getName() + ".get[key]")
         .suppressing(parentBuilder.getSuppressedTests())
-        .createTestSuite();
+        .withSetUp(parentBuilder.getSetUp())
+        .withTearDown(parentBuilder.getTearDown());
   }
 
   @Override
-  TestSuite computeMultimapAsMapGetTestSuite(
+  @Nullable FeatureSpecificTestSuiteBuilder<?, ?> computeMultimapAsMapGetTestSuiteBuilder(
       FeatureSpecificTestSuiteBuilder<
               ?, ? extends OneSizeTestContainerGenerator<SetMultimap<K, V>, Entry<K, V>>>
           parentBuilder) {
     Set<Feature<?>> features = computeMultimapAsMapGetFeatures(parentBuilder.getFeatures());
     if (Collections.disjoint(features, EnumSet.allOf(CollectionSize.class))) {
-      return new TestSuite();
+      return null;
     } else {
       return SetTestSuiteBuilder.using(
               new MultimapAsMapGetGenerator<K, V>(parentBuilder.getSubjectGenerator()))
           .withFeatures(features)
           .named(parentBuilder.getName() + ".asMap[].get[key]")
           .suppressing(parentBuilder.getSuppressedTests())
-          .createTestSuite();
+          .withSetUp(parentBuilder.getSetUp())
+          .withTearDown(parentBuilder.getTearDown());
     }
   }
 
   @Override
-  TestSuite computeEntriesTestSuite(
+  FeatureSpecificTestSuiteBuilder<?, ?> computeEntriesTestSuiteBuilder(
       FeatureSpecificTestSuiteBuilder<
               ?, ? extends OneSizeTestContainerGenerator<SetMultimap<K, V>, Entry<K, V>>>
           parentBuilder) {
@@ -104,7 +106,8 @@ public class SetMultimapTestSuiteBuilder<K, V>
         .withFeatures(computeEntriesFeatures(parentBuilder.getFeatures()))
         .named(parentBuilder.getName() + ".entries")
         .suppressing(parentBuilder.getSuppressedTests())
-        .createTestSuite();
+        .withSetUp(parentBuilder.getSetUp())
+        .withTearDown(parentBuilder.getTearDown());
   }
 
   private static final class EntriesGenerator<K, V>

@@ -21,6 +21,7 @@ import static com.google.common.collect.testing.features.CollectionFeature.KNOWN
 import static com.google.common.collect.testing.features.CollectionFeature.SERIALIZABLE;
 import static com.google.common.collect.testing.features.CollectionFeature.SERIALIZABLE_INCLUDING_VIEWS;
 import static com.google.common.testing.SerializableTester.reserialize;
+import static java.util.Collections.singleton;
 
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.collect.testing.features.CollectionFeature;
@@ -50,7 +51,6 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import junit.framework.TestSuite;
 
 /**
  * Creates, based on your criteria, a JUnit test suite that exhaustively tests a List
@@ -98,16 +98,16 @@ public final class ListTestSuiteBuilder<E>
    * iteration ordering corresponding to the insertion order.
    */
   @Override
-  public TestSuite createTestSuite() {
-    withFeatures(KNOWN_ORDER);
-    return super.createTestSuite();
+  protected Set<Feature<?>> requiredFeatures() {
+    return singleton(KNOWN_ORDER);
   }
 
   @Override
-  protected List<TestSuite> createDerivedSuites(
+  protected List<FeatureSpecificTestSuiteBuilder<?, ?>> createDerivedSuiteBuilders(
       FeatureSpecificTestSuiteBuilder<?, ? extends OneSizeTestContainerGenerator<Collection<E>, E>>
           parentBuilder) {
-    List<TestSuite> derivedSuites = new ArrayList<>(super.createDerivedSuites(parentBuilder));
+    List<FeatureSpecificTestSuiteBuilder<?, ?>> derivedSuites =
+        new ArrayList<>(super.createDerivedSuiteBuilders(parentBuilder));
 
     if (parentBuilder.getFeatures().contains(SERIALIZABLE)) {
       derivedSuites.add(
@@ -116,8 +116,7 @@ public final class ListTestSuiteBuilder<E>
               .withFeatures(computeReserializedCollectionFeatures(parentBuilder.getFeatures()))
               .suppressing(parentBuilder.getSuppressedTests())
               .withSetUp(parentBuilder.getSetUp())
-              .withTearDown(parentBuilder.getTearDown())
-              .createTestSuite());
+              .withTearDown(parentBuilder.getTearDown()));
     }
     return derivedSuites;
   }

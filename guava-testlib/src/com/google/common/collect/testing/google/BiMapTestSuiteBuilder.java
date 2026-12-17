@@ -38,7 +38,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map.Entry;
 import java.util.Set;
-import junit.framework.TestSuite;
 
 /**
  * Creates, based on your criteria, a JUnit test suite that exhaustively tests a {@code BiMap}
@@ -76,11 +75,12 @@ public class BiMapTestSuiteBuilder<K, V>
   }
 
   @Override
-  protected List<TestSuite> createDerivedSuites(
+  protected List<FeatureSpecificTestSuiteBuilder<?, ?>> createDerivedSuiteBuilders(
       FeatureSpecificTestSuiteBuilder<
               ?, ? extends OneSizeTestContainerGenerator<BiMap<K, V>, Entry<K, V>>>
           parentBuilder) {
-    List<TestSuite> derived = super.createDerivedSuites(parentBuilder);
+    List<FeatureSpecificTestSuiteBuilder<?, ?>> derived =
+        super.createDerivedSuiteBuilders(parentBuilder);
     // TODO(cpovirk): consider using this approach (derived suites instead of extension) in
     // ListTestSuiteBuilder, etc.?
     derived.add(
@@ -91,8 +91,7 @@ public class BiMapTestSuiteBuilder<K, V>
             .suppressing(SetCreationTester.class.getMethods())
             // BiMap.entrySet() duplicate-handling behavior is too confusing for SetCreationTester
             .withSetUp(parentBuilder.getSetUp())
-            .withTearDown(parentBuilder.getTearDown())
-            .createTestSuite());
+            .withTearDown(parentBuilder.getTearDown()));
     /*
      * TODO(cpovirk): the Map tests duplicate most of this effort by using a
      * CollectionTestSuiteBuilder on values(). It would be nice to avoid that
@@ -106,8 +105,7 @@ public class BiMapTestSuiteBuilder<K, V>
             .suppressing(SetCreationTester.class.getMethods())
             // BiMap.values() duplicate-handling behavior is too confusing for SetCreationTester
             .withSetUp(parentBuilder.getSetUp())
-            .withTearDown(parentBuilder.getTearDown())
-            .createTestSuite());
+            .withTearDown(parentBuilder.getTearDown()));
     if (!parentBuilder.getFeatures().contains(NoRecurse.INVERSE)) {
       derived.add(
           using(new InverseBiMapGenerator<K, V>(parentBuilder.getSubjectGenerator()))
@@ -115,8 +113,7 @@ public class BiMapTestSuiteBuilder<K, V>
               .named(parentBuilder.getName() + " inverse")
               .suppressing(parentBuilder.getSuppressedTests())
               .withSetUp(parentBuilder.getSetUp())
-              .withTearDown(parentBuilder.getTearDown())
-              .createTestSuite());
+              .withTearDown(parentBuilder.getTearDown()));
     }
 
     return derived;

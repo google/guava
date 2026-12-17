@@ -43,7 +43,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import junit.framework.TestSuite;
 
 /**
  * Creates, based on your criteria, a JUnit test suite that exhaustively tests a {@code Multiset}
@@ -118,12 +117,13 @@ public class MultisetTestSuiteBuilder<E>
   }
 
   @Override
-  protected List<TestSuite> createDerivedSuites(
+  protected List<FeatureSpecificTestSuiteBuilder<?, ?>> createDerivedSuiteBuilders(
       FeatureSpecificTestSuiteBuilder<?, ? extends OneSizeTestContainerGenerator<Collection<E>, E>>
           parentBuilder) {
-    List<TestSuite> derivedSuites = new ArrayList<>(super.createDerivedSuites(parentBuilder));
+    List<FeatureSpecificTestSuiteBuilder<?, ?>> derivedSuites =
+        new ArrayList<>(super.createDerivedSuiteBuilders(parentBuilder));
 
-    derivedSuites.add(createElementSetTestSuite(parentBuilder));
+    derivedSuites.add(createElementSetTestSuiteBuilder(parentBuilder));
 
     if (!parentBuilder.getFeatures().contains(NoRecurse.NO_ENTRY_SET)) {
       derivedSuites.add(
@@ -132,8 +132,7 @@ public class MultisetTestSuiteBuilder<E>
               .withFeatures(computeEntrySetFeatures(parentBuilder.getFeatures()))
               .suppressing(parentBuilder.getSuppressedTests())
               .withSetUp(parentBuilder.getSetUp())
-              .withTearDown(parentBuilder.getTearDown())
-              .createTestSuite());
+              .withTearDown(parentBuilder.getTearDown()));
     }
 
     if (parentBuilder.getFeatures().contains(CollectionFeature.SERIALIZABLE)) {
@@ -143,13 +142,12 @@ public class MultisetTestSuiteBuilder<E>
               .withFeatures(computeReserializedMultisetFeatures(parentBuilder.getFeatures()))
               .suppressing(parentBuilder.getSuppressedTests())
               .withSetUp(parentBuilder.getSetUp())
-              .withTearDown(parentBuilder.getTearDown())
-              .createTestSuite());
+              .withTearDown(parentBuilder.getTearDown()));
     }
     return derivedSuites;
   }
 
-  TestSuite createElementSetTestSuite(
+  FeatureSpecificTestSuiteBuilder<?, ?> createElementSetTestSuiteBuilder(
       FeatureSpecificTestSuiteBuilder<?, ? extends OneSizeTestContainerGenerator<Collection<E>, E>>
           parentBuilder) {
     return SetTestSuiteBuilder.using(
@@ -158,8 +156,7 @@ public class MultisetTestSuiteBuilder<E>
         .withFeatures(computeElementSetFeatures(parentBuilder.getFeatures()))
         .suppressing(parentBuilder.getSuppressedTests())
         .withSetUp(parentBuilder.getSetUp())
-        .withTearDown(parentBuilder.getTearDown())
-        .createTestSuite();
+        .withTearDown(parentBuilder.getTearDown());
   }
 
   static final class ElementSetGenerator<E> implements TestSetGenerator<E> {
