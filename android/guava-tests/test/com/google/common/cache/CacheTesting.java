@@ -36,12 +36,14 @@ import com.google.common.testing.EqualsTester;
 import com.google.common.testing.FakeTicker;
 import com.google.common.util.concurrent.ListenableFuture;
 import java.lang.ref.Reference;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 import org.jspecify.annotations.NullUnmarked;
@@ -165,30 +167,27 @@ final class CacheTesting {
     for (Segment<K, V> segment : localCache.segments) {
       segment.lock();
       try {
-        AtomicReferenceArray<ReferenceEntry<K, V>> table = segment.table;
         int tableEntries = 0;
         long tableWeight = 0;
-        for (int i = 0; i < table.length(); i++) {
-          for (ReferenceEntry<K, V> e = table.get(i); e != null; e = e.getNext()) {
-            ValueReference<K, V> valueRef = e.getValueReference();
-            assertWithMessage("entry %s should not be loading", e.getKey())
-                .that(valueRef.isLoading())
-                .isFalse();
-            assertWithMessage("entry %s should be active", e.getKey())
-                .that(valueRef.isActive())
-                .isTrue();
-            tableEntries++;
-            tableWeight += valueRef.getWeight();
-            if (localCache.usesAccessQueue()) {
-              assertWithMessage("accessQueue missing entry %s", e.getKey())
-                  .that(segment.accessQueue)
-                  .contains(e);
-            }
-            if (localCache.usesWriteQueue()) {
-              assertWithMessage("writeQueue missing entry %s", e.getKey())
-                  .that(segment.writeQueue)
-                  .contains(e);
-            }
+        for (ReferenceEntry<K, V> e : segmentEntries(segment)) {
+          ValueReference<K, V> valueRef = e.getValueReference();
+          assertWithMessage("entry %s should not be loading", e.getKey())
+              .that(valueRef.isLoading())
+              .isFalse();
+          assertWithMessage("entry %s should be active", e.getKey())
+              .that(valueRef.isActive())
+              .isTrue();
+          tableEntries++;
+          tableWeight += valueRef.getWeight();
+          if (localCache.usesAccessQueue()) {
+            assertWithMessage("accessQueue missing entry %s", e.getKey())
+                .that(segment.accessQueue)
+                .contains(e);
+          }
+          if (localCache.usesWriteQueue()) {
+            assertWithMessage("writeQueue missing entry %s", e.getKey())
+                .that(segment.writeQueue)
+                .contains(e);
           }
         }
         assertWithMessage("segment.count").that(segment.count).isEqualTo(tableEntries);
@@ -459,16 +458,31 @@ final class CacheTesting {
     return map.size();
   }
 
-  static <K, V> Map<K, V> segmentTable(Segment<K, V> segment) {
+  private static <K, V> List<ReferenceEntry<K, V>> segmentEntries(Segment<K, V> segment) {
+    List<ReferenceEntry<K, V>> entries = new ArrayList<>();
     AtomicReferenceArray<? extends ReferenceEntry<K, V>> table = segment.table;
-    Map<K, V> map = new LinkedHashMap<>();
+    if (table == null) {
+      ConcurrentHashMap<Object, ReferenceEntry<K, V>> flooded = segment.floodedTable;
+      if (flooded != null) {
+        entries.addAll(flooded.values());
+      }
+      return entries;
+    }
     for (int i = 0; i < table.length(); i++) {
       for (ReferenceEntry<K, V> entry = table.get(i); entry != null; entry = entry.getNext()) {
-        K key = entry.getKey();
-        V value = entry.getValueReference().get();
-        if (key != null && value != null) {
-          assertThat(map.put(key, value)).isNull();
-        }
+        entries.add(entry);
+      }
+    }
+    return entries;
+  }
+
+  static <K, V> Map<K, V> segmentTable(Segment<K, V> segment) {
+    Map<K, V> map = new LinkedHashMap<>();
+    for (ReferenceEntry<K, V> entry : segmentEntries(segment)) {
+      K key = entry.getKey();
+      V value = entry.getValueReference().get();
+      if (key != null && value != null) {
+        assertThat(map.put(key, value)).isNull();
       }
     }
     return map;
