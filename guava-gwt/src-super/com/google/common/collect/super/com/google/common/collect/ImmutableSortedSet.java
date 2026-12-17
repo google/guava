@@ -32,7 +32,7 @@ import java.util.TreeSet;
 import java.util.stream.Collector;
 import org.jspecify.annotations.Nullable;
 
-public abstract class ImmutableSortedSet<E> extends ForwardingImmutableSet<E>
+public class ImmutableSortedSet<E> extends ForwardingImmutableSet<E>
     implements SortedSet<E>, SortedIterable<E> {
   // TODO(cpovirk): split into ImmutableSortedSet/ForwardingImmutableSortedSet?
 
@@ -49,10 +49,9 @@ public abstract class ImmutableSortedSet<E> extends ForwardingImmutableSet<E>
 
   private static final Comparator<?> NATURAL_ORDER = Ordering.natural();
 
-  // TODO(b/345814817): Move this to RegularImmutableSortedSet?
-  @SuppressWarnings({"unchecked", "ClassInitializationDeadlock"})
+  @SuppressWarnings("unchecked")
   private static final ImmutableSortedSet<Object> NATURAL_EMPTY_SET =
-      new RegularImmutableSortedSet<Object>(
+      new ImmutableSortedSet<Object>(
           new TreeSet<Object>((Comparator<Object>) NATURAL_ORDER), false);
 
   static <E> ImmutableSortedSet<E> emptySet(Comparator<? super E> comparator) {
@@ -60,7 +59,7 @@ public abstract class ImmutableSortedSet<E> extends ForwardingImmutableSet<E>
     if (NATURAL_ORDER.equals(comparator)) {
       return of();
     } else {
-      return new RegularImmutableSortedSet<E>(new TreeSet<E>(comparator), false);
+      return new ImmutableSortedSet<E>(new TreeSet<E>(comparator), false);
     }
   }
 
@@ -122,7 +121,7 @@ public abstract class ImmutableSortedSet<E> extends ForwardingImmutableSet<E>
           checkNotNull(element);
           delegate.add(element);
         }
-        return new RegularImmutableSortedSet<E>(delegate, false);
+        return new ImmutableSortedSet<E>(delegate, false);
     }
   }
 
@@ -184,10 +183,7 @@ public abstract class ImmutableSortedSet<E> extends ForwardingImmutableSet<E>
     if (hasSameComparator && (elements instanceof ImmutableSortedSet)) {
       @SuppressWarnings("unchecked")
       ImmutableSortedSet<E> result = (ImmutableSortedSet<E>) elements;
-      boolean isSubset =
-          (result instanceof RegularImmutableSortedSet)
-              && ((RegularImmutableSortedSet) result).isSubset;
-      if (!isSubset) {
+      if (!result.isSubset) {
         // Only return the original copy if this immutable sorted set isn't
         // a subset of another, to avoid memory leak.
         return result;
@@ -208,7 +204,7 @@ public abstract class ImmutableSortedSet<E> extends ForwardingImmutableSet<E>
       checkNotNull(element);
       delegate.add(element);
     }
-    return new RegularImmutableSortedSet<E>(delegate, false);
+    return new ImmutableSortedSet<E>(delegate, false);
   }
 
   private static boolean hasSameComparator(Iterable<?> elements, Comparator<?> comparator) {
@@ -227,10 +223,13 @@ public abstract class ImmutableSortedSet<E> extends ForwardingImmutableSet<E>
       SortedSet<E> delegate, boolean isSubset) {
     return delegate.isEmpty()
         ? emptySet(requireNonNull(delegate.comparator()))
-        : new RegularImmutableSortedSet<E>(delegate, isSubset);
+        : new ImmutableSortedSet<E>(delegate, isSubset);
   }
 
-  private final transient SortedSet<E> sortedDelegate;
+  private final SortedSet<E> sortedDelegate;
+
+  /** true if this set is a subset of another immutable sorted set. */
+  private final boolean isSubset;
 
   /**
    * Scary constructor for ContiguousSet. This constructor (in this file, the GWT emulation of
@@ -244,12 +243,18 @@ public abstract class ImmutableSortedSet<E> extends ForwardingImmutableSet<E>
    * implemented in terms of sortedDelegate (except comparator()).
    */
   ImmutableSortedSet(Comparator<? super E> comparator) {
-    this(Sets.newTreeSet(comparator));
+    this(Sets.newTreeSet(comparator), false);
   }
 
-  ImmutableSortedSet(SortedSet<E> sortedDelegate) {
+  private ImmutableSortedSet(SortedSet<E> sortedDelegate, boolean isSubset) {
     super(sortedDelegate);
     this.sortedDelegate = Collections.unmodifiableSortedSet(sortedDelegate);
+    this.isSubset = isSubset;
+  }
+
+  @Override
+  ImmutableList<E> createAsList() {
+    return new ImmutableSortedAsList<>(this, ImmutableList.asImmutableList(toArray()));
   }
 
   @Override

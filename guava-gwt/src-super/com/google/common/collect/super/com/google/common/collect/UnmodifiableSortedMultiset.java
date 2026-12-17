@@ -16,7 +16,6 @@
 
 package com.google.common.collect;
 
-import com.google.common.annotations.GwtIncompatible;
 import com.google.common.collect.Multisets.UnmodifiableMultiset;
 import java.util.Collections;
 import java.util.Comparator;
@@ -49,7 +48,7 @@ final class UnmodifiableSortedMultiset<E extends @Nullable Object> extends Unmod
     return Collections.unmodifiableSortedSet(delegate().elementSet());
   }
 
-  private transient @Nullable UnmodifiableSortedMultiset<E> descendingMultiset;
+  private @Nullable UnmodifiableSortedMultiset<E> descendingMultiset;
 
   @Override
   public SortedMultiset<E> descendingMultiset() {
@@ -98,6 +97,4 @@ final class UnmodifiableSortedMultiset<E extends @Nullable Object> extends Unmod
   public SortedMultiset<E> tailMultiset(E lowerBound, BoundType boundType) {
     return Multisets.unmodifiableSortedMultiset(delegate().tailMultiset(lowerBound, boundType));
   }
-
-  @GwtIncompatible private static final long serialVersionUID = 0;
 }

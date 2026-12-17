@@ -18,6 +18,9 @@ package com.google.common.collect;
 
 import static com.google.common.collect.CollectPreconditions.checkEntryNotNull;
 import static com.google.common.collect.CollectPreconditions.checkNonnegative;
+import static java.util.Collections.emptyMap;
+import static java.util.Collections.singletonMap;
+import static java.util.Objects.requireNonNull;
 
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import java.util.Comparator;
@@ -27,8 +30,10 @@ import java.util.function.Function;
 import java.util.stream.Collector;
 import org.jspecify.annotations.Nullable;
 
-public abstract class ImmutableBiMap<K, V> extends ForwardingImmutableMap<K, V>
+public final class ImmutableBiMap<K, V> extends ForwardingImmutableMap<K, V>
     implements BiMap<K, V> {
+  private static final ImmutableBiMap<Object, Object> EMPTY = createEmpty();
+
   public static <T extends @Nullable Object, K, V>
       Collector<T, ?, ImmutableBiMap<K, V>> toImmutableBiMap(
           Function<? super T, ? extends K> keyFunction,
@@ -39,41 +44,39 @@ public abstract class ImmutableBiMap<K, V> extends ForwardingImmutableMap<K, V>
   // Casting to any type is safe because the set will never hold any elements.
   @SuppressWarnings("unchecked")
   public static <K, V> ImmutableBiMap<K, V> of() {
-    return (ImmutableBiMap<K, V>) RegularImmutableBiMap.EMPTY;
+    return (ImmutableBiMap<K, V>) EMPTY;
   }
 
   public static <K, V> ImmutableBiMap<K, V> of(K k1, V v1) {
     checkEntryNotNull(k1, v1);
-    return new SingletonImmutableBiMap<K, V>(k1, v1);
+    return create(singletonMap(k1, v1), singletonMap(v1, k1));
   }
 
   public static <K, V> ImmutableBiMap<K, V> of(K k1, V v1, K k2, V v2) {
-    return new RegularImmutableBiMap<K, V>(ImmutableMap.of(k1, v1, k2, v2));
+    return create(ImmutableMap.of(k1, v1, k2, v2));
   }
 
   public static <K, V> ImmutableBiMap<K, V> of(K k1, V v1, K k2, V v2, K k3, V v3) {
-    return new RegularImmutableBiMap<K, V>(ImmutableMap.of(k1, v1, k2, v2, k3, v3));
+    return create(ImmutableMap.of(k1, v1, k2, v2, k3, v3));
   }
 
   public static <K, V> ImmutableBiMap<K, V> of(K k1, V v1, K k2, V v2, K k3, V v3, K k4, V v4) {
-    return new RegularImmutableBiMap<K, V>(ImmutableMap.of(k1, v1, k2, v2, k3, v3, k4, v4));
+    return create(ImmutableMap.of(k1, v1, k2, v2, k3, v3, k4, v4));
   }
 
   public static <K, V> ImmutableBiMap<K, V> of(
       K k1, V v1, K k2, V v2, K k3, V v3, K k4, V v4, K k5, V v5) {
-    return new RegularImmutableBiMap<K, V>(ImmutableMap.of(k1, v1, k2, v2, k3, v3, k4, v4, k5, v5));
+    return create(ImmutableMap.of(k1, v1, k2, v2, k3, v3, k4, v4, k5, v5));
   }
 
   public static <K, V> ImmutableBiMap<K, V> of(
       K k1, V v1, K k2, V v2, K k3, V v3, K k4, V v4, K k5, V v5, K k6, V v6) {
-    return new RegularImmutableBiMap<K, V>(
-        ImmutableMap.of(k1, v1, k2, v2, k3, v3, k4, v4, k5, v5, k6, v6));
+    return create(ImmutableMap.of(k1, v1, k2, v2, k3, v3, k4, v4, k5, v5, k6, v6));
   }
 
   public static <K, V> ImmutableBiMap<K, V> of(
       K k1, V v1, K k2, V v2, K k3, V v3, K k4, V v4, K k5, V v5, K k6, V v6, K k7, V v7) {
-    return new RegularImmutableBiMap<K, V>(
-        ImmutableMap.of(k1, v1, k2, v2, k3, v3, k4, v4, k5, v5, k6, v6, k7, v7));
+    return create(ImmutableMap.of(k1, v1, k2, v2, k3, v3, k4, v4, k5, v5, k6, v6, k7, v7));
   }
 
   public static <K, V> ImmutableBiMap<K, V> of(
@@ -93,8 +96,7 @@ public abstract class ImmutableBiMap<K, V> extends ForwardingImmutableMap<K, V>
       V v7,
       K k8,
       V v8) {
-    return new RegularImmutableBiMap<K, V>(
-        ImmutableMap.of(k1, v1, k2, v2, k3, v3, k4, v4, k5, v5, k6, v6, k7, v7, k8, v8));
+    return create(ImmutableMap.of(k1, v1, k2, v2, k3, v3, k4, v4, k5, v5, k6, v6, k7, v7, k8, v8));
   }
 
   public static <K, V> ImmutableBiMap<K, V> of(
@@ -116,7 +118,7 @@ public abstract class ImmutableBiMap<K, V> extends ForwardingImmutableMap<K, V>
       V v8,
       K k9,
       V v9) {
-    return new RegularImmutableBiMap<K, V>(
+    return create(
         ImmutableMap.of(k1, v1, k2, v2, k3, v3, k4, v4, k5, v5, k6, v6, k7, v7, k8, v8, k9, v9));
   }
 
@@ -141,14 +143,14 @@ public abstract class ImmutableBiMap<K, V> extends ForwardingImmutableMap<K, V>
       V v9,
       K k10,
       V v10) {
-    return new RegularImmutableBiMap<K, V>(
+    return create(
         ImmutableMap.of(
             k1, v1, k2, v2, k3, v3, k4, v4, k5, v5, k6, v6, k7, v7, k8, v8, k9, v9, k10, v10));
   }
 
   @SafeVarargs
   public static <K, V> ImmutableBiMap<K, V> ofEntries(Entry<? extends K, ? extends V>... entries) {
-    return new RegularImmutableBiMap<K, V>(ImmutableMap.ofEntries(entries));
+    return create(ImmutableMap.ofEntries(entries));
   }
 
   public static <K, V> Builder<K, V> builder() {
@@ -220,7 +222,7 @@ public abstract class ImmutableBiMap<K, V> extends ForwardingImmutableMap<K, V>
       if (map.isEmpty()) {
         return of();
       }
-      return new RegularImmutableBiMap<K, V>(super.buildOrThrow());
+      return create(map);
     }
 
     @Override
@@ -241,7 +243,7 @@ public abstract class ImmutableBiMap<K, V> extends ForwardingImmutableMap<K, V>
     }
 
     ImmutableMap<K, V> immutableMap = ImmutableMap.copyOf(map);
-    return new RegularImmutableBiMap<K, V>(immutableMap);
+    return create(immutableMap);
   }
 
   public static <K, V> ImmutableBiMap<K, V> copyOf(
@@ -249,11 +251,43 @@ public abstract class ImmutableBiMap<K, V> extends ForwardingImmutableMap<K, V>
     return new Builder<K, V>().putAll(entries).build();
   }
 
-  ImmutableBiMap(Map<K, V> delegate) {
+  private static ImmutableBiMap<Object, Object> createEmpty() {
+    ImmutableBiMap<Object, Object> empty = new ImmutableBiMap<>(emptyMap());
+    empty.inverse = empty;
+    return empty;
+  }
+
+  private static <K, V> ImmutableBiMap<K, V> create(ImmutableMap<K, V> delegate) {
+    return create(delegate, createBackwardMap(delegate));
+  }
+
+  private static <K, V> ImmutableBiMap<K, V> create(
+      Map<K, V> delegate, Map<V, K> backwardDelegate) {
+    ImmutableBiMap<K, V> forward = new ImmutableBiMap<>(delegate);
+    ImmutableBiMap<V, K> backward = new ImmutableBiMap<>(backwardDelegate);
+    forward.inverse = backward;
+    backward.inverse = forward;
+    return forward;
+  }
+
+  private @Nullable ImmutableBiMap<V, K> inverse; // initialized before returning
+
+  private ImmutableBiMap(Map<K, V> delegate) {
     super(delegate);
   }
 
-  public abstract ImmutableBiMap<V, K> inverse();
+  private static <K, V> ImmutableMap<V, K> createBackwardMap(ImmutableMap<K, V> delegate) {
+    ImmutableMap.Builder<V, K> builder = ImmutableMap.builderWithExpectedSize(delegate.size());
+    for (Entry<K, V> entry : delegate.entrySet()) {
+      builder.put(entry.getValue(), entry.getKey());
+    }
+    return builder.buildOrThrow();
+  }
+
+  @Override
+  public ImmutableBiMap<V, K> inverse() {
+    return requireNonNull(inverse);
+  }
 
   @Override
   public ImmutableSet<V> values() {

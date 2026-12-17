@@ -82,7 +82,7 @@ public abstract class ImmutableCollection<E> extends AbstractCollection<E> imple
     throw new UnsupportedOperationException();
   }
 
-  private transient @Nullable ImmutableList<E> asList;
+  private @Nullable ImmutableList<E> asList;
 
   public ImmutableList<E> asList() {
     ImmutableList<E> list = asList;

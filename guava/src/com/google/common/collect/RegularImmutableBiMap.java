@@ -26,7 +26,6 @@ import static com.google.common.collect.RegularImmutableMap.MAX_HASH_BUCKET_LENG
 import static com.google.common.collect.RegularImmutableMap.checkNoConflictInKeyBucket;
 import static java.util.Objects.requireNonNull;
 
-import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.annotations.VisibleForTesting;
@@ -46,7 +45,7 @@ import org.jspecify.annotations.Nullable;
  *
  * @author Louis Wasserman
  */
-@GwtCompatible
+@GwtIncompatible
 @SuppressWarnings("serial") // uses writeReplace(), not default serialization
 final class RegularImmutableBiMap<K, V> extends ImmutableBiMap<K, V> {
   @SuppressWarnings("unchecked") // TODO(cpovirk): Consider storing Entry<?, ?>[] instead.
@@ -292,7 +291,6 @@ final class RegularImmutableBiMap<K, V> extends ImmutableBiMap<K, V> {
           @SuppressWarnings("RedundantOverride")
           @Override
           @J2ktIncompatible
-          @GwtIncompatible
                     Object writeReplace() {
             return super.writeReplace();
           }
@@ -303,7 +301,6 @@ final class RegularImmutableBiMap<K, V> extends ImmutableBiMap<K, V> {
       @SuppressWarnings("RedundantOverride")
       @Override
       @J2ktIncompatible
-      @GwtIncompatible
             Object writeReplace() {
         return super.writeReplace();
       }
@@ -316,7 +313,6 @@ final class RegularImmutableBiMap<K, V> extends ImmutableBiMap<K, V> {
 
     @Override
     @J2ktIncompatible
-    @GwtIncompatible
         Object writeReplace() {
       return new InverseSerializedForm<>(RegularImmutableBiMap.this);
     }
@@ -339,14 +335,13 @@ final class RegularImmutableBiMap<K, V> extends ImmutableBiMap<K, V> {
       return forward.inverse();
     }
 
-    @GwtIncompatible private static final long serialVersionUID = 1;
+    private static final long serialVersionUID = 1;
   }
 
   // redeclare to help optimizers with b/310253115
   @SuppressWarnings("RedundantOverride")
   @Override
   @J2ktIncompatible
-  @GwtIncompatible
     Object writeReplace() {
     return super.writeReplace();
   }

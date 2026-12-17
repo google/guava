@@ -17,6 +17,7 @@
 package com.google.common.collect;
 
 import static com.google.common.base.Preconditions.checkNotNull;
+import static java.util.Collections.emptyList;
 
 import java.util.Collection;
 import java.util.List;
@@ -27,11 +28,20 @@ import org.jspecify.annotations.Nullable;
  *
  * @author Hayward Chan
  */
-abstract class ForwardingImmutableList<E> extends ImmutableList<E> {
+final class ForwardingImmutableList<E> extends ImmutableList<E> {
+  static final ImmutableList<Object> EMPTY = new ForwardingImmutableList<Object>(emptyList());
 
   private final List<E> delegate;
 
-  ForwardingImmutableList(List<E> delegate) {
+  /**
+   * Wraps {@code delegate} without copying or wrapping in {@code Collections.unmodifiableList}.
+   * Callers must ensure {@code delegate} is not mutated after passing it here.
+   */
+  static <E> ForwardingImmutableList<E> unsafeWrap(List<E> delegate) {
+    return new ForwardingImmutableList<E>(delegate);
+  }
+
+  private ForwardingImmutableList(List<E> delegate) {
     checkNotNull(delegate);
     this.delegate = delegate;
   }

@@ -27,7 +27,7 @@ import org.jspecify.annotations.Nullable;
  */
 final class ForwardingImmutableCollection<E> extends ImmutableCollection<E> {
 
-  final transient Collection<E> delegate;
+  final Collection<E> delegate;
 
   ForwardingImmutableCollection(Collection<E> delegate) {
     this.delegate = delegate;

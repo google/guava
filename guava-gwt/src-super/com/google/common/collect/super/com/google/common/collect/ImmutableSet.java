@@ -41,7 +41,7 @@ public abstract class ImmutableSet<E> extends ImmutableCollection<E> implements 
   // Casting to any type is safe because the set will never hold any elements.
   @SuppressWarnings({"unchecked"})
   public static <E> ImmutableSet<E> of() {
-    return (ImmutableSet<E>) RegularImmutableSet.EMPTY;
+    return (ImmutableSet<E>) ForwardingImmutableSet.EMPTY;
   }
 
   public static <E> ImmutableSet<E> of(E e1) {
@@ -137,7 +137,7 @@ public abstract class ImmutableSet<E> extends ImmutableCollection<E> implements 
       case 1:
         return new SingletonImmutableSet<E>(delegate.iterator().next());
       default:
-        return new RegularImmutableSet<E>(delegate);
+        return new ForwardingImmutableSet<E>(delegate);
     }
   }
 
@@ -155,7 +155,7 @@ public abstract class ImmutableSet<E> extends ImmutableCollection<E> implements 
       case 1:
         return new SingletonImmutableSet<E>(set.iterator().next());
       default:
-        return new RegularImmutableSet<E>(set);
+        return new ForwardingImmutableSet<E>(set);
     }
   }
 
@@ -175,7 +175,7 @@ public abstract class ImmutableSet<E> extends ImmutableCollection<E> implements 
   public abstract UnmodifiableIterator<E> iterator();
 
   abstract static class CachingAsList<E> extends ImmutableSet<E> {
-    @LazyInit private transient ImmutableList<E> asList;
+    @LazyInit private ImmutableList<E> asList;
 
     @Override
     public ImmutableList<E> asList() {

@@ -18,6 +18,7 @@ package com.google.common.collect;
 
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.collect.ObjectArrays.checkElementsNotNull;
+import static java.util.Collections.singletonList;
 
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.errorprone.annotations.DoNotCall;
@@ -46,11 +47,11 @@ public abstract class ImmutableList<E> extends ImmutableCollection<E>
   // Casting to any type is safe because the list will never hold any elements.
   @SuppressWarnings("unchecked")
   public static <E> ImmutableList<E> of() {
-    return (ImmutableList<E>) RegularImmutableList.EMPTY;
+    return (ImmutableList<E>) ForwardingImmutableList.EMPTY;
   }
 
   public static <E> ImmutableList<E> of(E e1) {
-    return new SingletonImmutableList<E>(checkNotNull(e1));
+    return ForwardingImmutableList.unsafeWrap(singletonList(checkNotNull(e1)));
   }
 
   public static <E> ImmutableList<E> of(E e1, E e2) {
@@ -166,7 +167,7 @@ public abstract class ImmutableList<E> extends ImmutableCollection<E>
       default:
         @SuppressWarnings("unchecked")
         List<E> castedList = (List<E>) list;
-        return RegularImmutableList.unsafeWrap(castedList);
+        return ForwardingImmutableList.unsafeWrap(castedList);
     }
   }
 
@@ -186,7 +187,7 @@ public abstract class ImmutableList<E> extends ImmutableCollection<E>
       default:
         @SuppressWarnings("unchecked") // caller is responsible for getting this right
         E[] castedArray = (E[]) elements;
-        return RegularImmutableList.unsafeWrap(Arrays.asList(castedArray));
+        return ForwardingImmutableList.unsafeWrap(Arrays.asList(castedArray));
     }
   }
 

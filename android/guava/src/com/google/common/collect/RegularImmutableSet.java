@@ -19,7 +19,6 @@ package com.google.common.collect;
 import static com.google.common.collect.Hashing.smearedHash;
 import static java.lang.System.arraycopy;
 
-import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.annotations.VisibleForTesting;
@@ -30,7 +29,7 @@ import org.jspecify.annotations.Nullable;
  *
  * @author Kevin Bourrillion
  */
-@GwtCompatible
+@GwtIncompatible
 @SuppressWarnings("serial") // uses writeReplace(), not default serialization
 final class RegularImmutableSet<E> extends ImmutableSet<E> {
   private static final Object[] EMPTY_ARRAY = new Object[0];
@@ -79,7 +78,7 @@ final class RegularImmutableSet<E> extends ImmutableSet<E> {
 
   // We're careful to put only E instances into the array in the mainline.
   // (In the backport, we don't need this suppression, but we keep it to minimize diffs.)
-  @SuppressWarnings("unchecked")
+  @SuppressWarnings({"unchecked", "UnnecessaryJavacSuppressWarnings"})
   @Override
   public UnmodifiableIterator<E> iterator() {
     return asList().iterator();
@@ -130,7 +129,6 @@ final class RegularImmutableSet<E> extends ImmutableSet<E> {
   @SuppressWarnings("RedundantOverride")
   @Override
   @J2ktIncompatible
-  @GwtIncompatible
     Object writeReplace() {
     return super.writeReplace();
   }

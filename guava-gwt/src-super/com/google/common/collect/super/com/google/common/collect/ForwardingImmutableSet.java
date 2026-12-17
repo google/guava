@@ -16,6 +16,8 @@
 
 package com.google.common.collect;
 
+import static java.util.Collections.emptySet;
+
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Set;
@@ -27,8 +29,10 @@ import org.jspecify.annotations.Nullable;
  * @author Hayward Chan
  */
 @SuppressWarnings("serial") // Serialization only done in GWT.
-public abstract class ForwardingImmutableSet<E> extends ImmutableSet<E> {
-  private final transient Set<E> delegate;
+class ForwardingImmutableSet<E> extends ImmutableSet<E> {
+  static final ImmutableSet<Object> EMPTY = new ForwardingImmutableSet<Object>(emptySet());
+
+  private final Set<E> delegate;
 
   ForwardingImmutableSet(Set<E> delegate) {
     // TODO(cpovirk): are we over-wrapping?

@@ -38,7 +38,7 @@ public final class ImmutableSortedMap<K, V> extends ForwardingImmutableMap<K, V>
   @SuppressWarnings("unchecked")
   static final Comparator<?> NATURAL_ORDER = Ordering.natural();
 
-  private final transient SortedMap<K, V> sortedDelegate;
+  private final SortedMap<K, V> sortedDelegate;
 
   // The comparator used by this map.  It's the same as that of sortedDelegate,
   // except that when sortedDelegate's comparator is null, it points to a
@@ -46,7 +46,7 @@ public final class ImmutableSortedMap<K, V> extends ForwardingImmutableMap<K, V>
   // (cpovirk: Is sortedDelegate's comparator really ever null?)
   // The comparator will likely also differ because of our nullAccepting hack.
   // See the bottom of the file for more information about it.
-  private final transient Comparator<? super K> comparator;
+  private final Comparator<? super K> comparator;
 
   ImmutableSortedMap(SortedMap<K, V> delegate, Comparator<? super K> comparator) {
     super(delegate);
@@ -401,7 +401,7 @@ public final class ImmutableSortedMap<K, V> extends ForwardingImmutableMap<K, V>
     }
   }
 
-  private transient @Nullable ImmutableSortedSet<K> keySet;
+  private @Nullable ImmutableSortedSet<K> keySet;
 
   @Override
   public ImmutableSortedSet<K> keySet() {

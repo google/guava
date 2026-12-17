@@ -17,6 +17,7 @@
 package com.google.common.collect;
 
 import static com.google.common.base.Preconditions.checkNotNull;
+import static java.util.Collections.emptyMap;
 
 import com.google.common.collect.ForwardingSet.SimpleForwardingSet;
 import java.util.Collections;
@@ -28,15 +29,20 @@ import org.jspecify.annotations.Nullable;
  *
  * @author Hayward Chan
  */
-public abstract class ForwardingImmutableMap<K, V> extends ImmutableMap<K, V> {
+class ForwardingImmutableMap<K, V> extends ImmutableMap<K, V> {
+  static final ImmutableMap<Object, Object> EMPTY =
+      new ForwardingImmutableMap<Object, Object>(emptyMap());
 
-  final transient Map<K, V> delegate;
+  final Map<K, V> delegate;
 
   ForwardingImmutableMap(Map<? extends K, ? extends V> delegate) {
     this.delegate = Collections.unmodifiableMap(delegate);
   }
 
-  @SuppressWarnings("unchecked")
+  ForwardingImmutableMap(Entry<? extends K, ? extends V>... entries) {
+    this(/* throwIfDuplicateKeys= */ true, entries);
+  }
+
   ForwardingImmutableMap(boolean throwIfDuplicateKeys, Entry<? extends K, ? extends V>... entries) {
     Map<K, V> delegate = Maps.newLinkedHashMap();
     for (Entry<? extends K, ? extends V> entry : entries) {

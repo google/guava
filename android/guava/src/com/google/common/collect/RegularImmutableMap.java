@@ -20,7 +20,6 @@ import static com.google.common.base.Preconditions.checkElementIndex;
 import static com.google.common.base.Preconditions.checkPositionIndex;
 import static java.util.Objects.requireNonNull;
 
-import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.annotations.VisibleForTesting;
@@ -34,7 +33,7 @@ import org.jspecify.annotations.Nullable;
  *
  * @author Louis Wasserman
  */
-@GwtCompatible
+@GwtIncompatible
 final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
   private static final int ABSENT = 0;
 
@@ -484,7 +483,6 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
     @SuppressWarnings("RedundantOverride")
     @Override
     @J2ktIncompatible
-    @GwtIncompatible
         Object writeReplace() {
       return super.writeReplace();
     }
@@ -577,7 +575,6 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
     @SuppressWarnings("RedundantOverride")
     @Override
     @J2ktIncompatible
-    @GwtIncompatible
         Object writeReplace() {
       return super.writeReplace();
     }
@@ -612,12 +609,11 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
   @SuppressWarnings("RedundantOverride")
   @Override
   @J2ktIncompatible
-  @GwtIncompatible
     Object writeReplace() {
     return super.writeReplace();
   }
 
   // This class is never actually serialized directly, but we have to make the
   // warning go away (and suppressing would suppress for all nested classes too)
-  @GwtIncompatible @J2ktIncompatible private static final long serialVersionUID = 0;
+  @J2ktIncompatible private static final long serialVersionUID = 0;
 }

@@ -34,7 +34,7 @@ abstract class DescendingMultiset<E extends @Nullable Object> extends Forwarding
     implements SortedMultiset<E> {
   abstract SortedMultiset<E> forwardMultiset();
 
-  @Nullable private transient Comparator<? super E> comparator;
+  @Nullable private Comparator<? super E> comparator;
 
   @Override
   public Comparator<? super E> comparator() {
@@ -45,7 +45,7 @@ abstract class DescendingMultiset<E extends @Nullable Object> extends Forwarding
     return result;
   }
 
-  @Nullable private transient SortedSet<E> elementSet;
+  @Nullable private SortedSet<E> elementSet;
 
   @Override
   public SortedSet<E> elementSet() {
@@ -106,7 +106,7 @@ abstract class DescendingMultiset<E extends @Nullable Object> extends Forwarding
 
   abstract Iterator<Entry<E>> entryIterator();
 
-  @Nullable private transient Set<Entry<E>> entrySet;
+  @Nullable private Set<Entry<E>> entrySet;
 
   @Override
   public Set<Entry<E>> entrySet() {

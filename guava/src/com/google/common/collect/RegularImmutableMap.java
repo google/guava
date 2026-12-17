@@ -21,7 +21,6 @@ import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.base.Preconditions.checkPositionIndex;
 import static java.util.Objects.requireNonNull;
 
-import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.annotations.VisibleForTesting;
@@ -88,7 +87,7 @@ import org.jspecify.annotations.Nullable;
  * @author Kevin Bourrillion
  * @author Gregory Kick
  */
-@GwtCompatible
+@GwtIncompatible
 final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
   private static final Object[] EMPTY_ARRAY = new Object[0];
 
@@ -656,7 +655,6 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
     }
 
     @Override
-    @GwtIncompatible // not used in GWT
     int copyIntoArray(@Nullable Object[] dst, int offset) {
       Object[] alternatingKeysAndValues = map.alternatingKeysAndValues;
       for (int i = 0; i < alternatingKeysAndValues.length; i += 2) {
@@ -684,13 +682,11 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
     @SuppressWarnings("RedundantOverride")
     @Override
     @J2ktIncompatible
-    @GwtIncompatible
         Object writeReplace() {
       return super.writeReplace();
     }
 
     // No longer used for new writes, but kept so that old data can still be read.
-    @GwtIncompatible
     @J2ktIncompatible
     @SuppressWarnings("unused")
     private static final class SerializedForm<K> implements Serializable {
@@ -761,7 +757,6 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
     }
 
     @Override
-    @GwtIncompatible // not used in GWT
     int copyIntoArray(@Nullable Object[] dst, int offset) {
       Object[] alternatingKeysAndValues = map.alternatingKeysAndValues;
       for (int i = 1; i < alternatingKeysAndValues.length; i += 2) {
@@ -774,13 +769,11 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
     @SuppressWarnings("RedundantOverride")
     @Override
     @J2ktIncompatible
-    @GwtIncompatible
         Object writeReplace() {
       return super.writeReplace();
     }
 
     // No longer used for new writes, but kept so that old data can still be read.
-    @GwtIncompatible
     @J2ktIncompatible
     @SuppressWarnings("unused")
     private static final class SerializedForm<V> implements Serializable {
@@ -802,14 +795,13 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
   @SuppressWarnings("RedundantOverride")
   @Override
   @J2ktIncompatible
-  @GwtIncompatible
     Object writeReplace() {
     return super.writeReplace();
   }
 
   // This class is never actually serialized directly, but we have to make the
   // warning go away (and suppressing would suppress for all nested classes too)
-  @GwtIncompatible @J2ktIncompatible private static final long serialVersionUID = 0;
+  @J2ktIncompatible private static final long serialVersionUID = 0;
 
   // -------------------------------------------------------------------------
   // Legacy helpers retained for RegularImmutableBiMap and JdkBackedImmutableBiMap

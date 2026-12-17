@@ -20,6 +20,7 @@ import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.base.Preconditions.checkState;
 import static com.google.common.collect.CollectPreconditions.checkEntryNotNull;
 import static com.google.common.collect.Iterables.getOnlyElement;
+import static java.util.Collections.singletonMap;
 
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import java.io.Serializable;
@@ -84,35 +85,36 @@ public abstract class ImmutableMap<K, V> implements Map<K, V>, Serializable {
 
   @SuppressWarnings("unchecked") // An empty map works for all types.
   public static <K, V> ImmutableMap<K, V> of() {
-    return (ImmutableMap<K, V>) RegularImmutableMap.EMPTY;
+    return (ImmutableMap<K, V>) ForwardingImmutableMap.EMPTY;
   }
 
   public static <K, V> ImmutableMap<K, V> of(K k1, V v1) {
-    return ImmutableBiMap.of(k1, v1);
+    checkEntryNotNull(k1, v1);
+    return new ForwardingImmutableMap<K, V>(singletonMap(k1, v1));
   }
 
   public static <K, V> ImmutableMap<K, V> of(K k1, V v1, K k2, V v2) {
-    return new RegularImmutableMap<K, V>(entryOf(k1, v1), entryOf(k2, v2));
+    return new ForwardingImmutableMap<K, V>(entryOf(k1, v1), entryOf(k2, v2));
   }
 
   public static <K, V> ImmutableMap<K, V> of(K k1, V v1, K k2, V v2, K k3, V v3) {
-    return new RegularImmutableMap<K, V>(entryOf(k1, v1), entryOf(k2, v2), entryOf(k3, v3));
+    return new ForwardingImmutableMap<K, V>(entryOf(k1, v1), entryOf(k2, v2), entryOf(k3, v3));
   }
 
   public static <K, V> ImmutableMap<K, V> of(K k1, V v1, K k2, V v2, K k3, V v3, K k4, V v4) {
-    return new RegularImmutableMap<K, V>(
+    return new ForwardingImmutableMap<K, V>(
         entryOf(k1, v1), entryOf(k2, v2), entryOf(k3, v3), entryOf(k4, v4));
   }
 
   public static <K, V> ImmutableMap<K, V> of(
       K k1, V v1, K k2, V v2, K k3, V v3, K k4, V v4, K k5, V v5) {
-    return new RegularImmutableMap<K, V>(
+    return new ForwardingImmutableMap<K, V>(
         entryOf(k1, v1), entryOf(k2, v2), entryOf(k3, v3), entryOf(k4, v4), entryOf(k5, v5));
   }
 
   public static <K, V> ImmutableMap<K, V> of(
       K k1, V v1, K k2, V v2, K k3, V v3, K k4, V v4, K k5, V v5, K k6, V v6) {
-    return new RegularImmutableMap<K, V>(
+    return new ForwardingImmutableMap<K, V>(
         entryOf(k1, v1),
         entryOf(k2, v2),
         entryOf(k3, v3),
@@ -123,7 +125,7 @@ public abstract class ImmutableMap<K, V> implements Map<K, V>, Serializable {
 
   public static <K, V> ImmutableMap<K, V> of(
       K k1, V v1, K k2, V v2, K k3, V v3, K k4, V v4, K k5, V v5, K k6, V v6, K k7, V v7) {
-    return new RegularImmutableMap<K, V>(
+    return new ForwardingImmutableMap<K, V>(
         entryOf(k1, v1),
         entryOf(k2, v2),
         entryOf(k3, v3),
@@ -150,7 +152,7 @@ public abstract class ImmutableMap<K, V> implements Map<K, V>, Serializable {
       V v7,
       K k8,
       V v8) {
-    return new RegularImmutableMap<K, V>(
+    return new ForwardingImmutableMap<K, V>(
         entryOf(k1, v1),
         entryOf(k2, v2),
         entryOf(k3, v3),
@@ -180,7 +182,7 @@ public abstract class ImmutableMap<K, V> implements Map<K, V>, Serializable {
       V v8,
       K k9,
       V v9) {
-    return new RegularImmutableMap<K, V>(
+    return new ForwardingImmutableMap<K, V>(
         entryOf(k1, v1),
         entryOf(k2, v2),
         entryOf(k3, v3),
@@ -213,7 +215,7 @@ public abstract class ImmutableMap<K, V> implements Map<K, V>, Serializable {
       V v9,
       K k10,
       V v10) {
-    return new RegularImmutableMap<K, V>(
+    return new ForwardingImmutableMap<K, V>(
         entryOf(k1, v1),
         entryOf(k2, v2),
         entryOf(k3, v3),
@@ -230,7 +232,7 @@ public abstract class ImmutableMap<K, V> implements Map<K, V>, Serializable {
 
   @SafeVarargs
   public static <K, V> ImmutableMap<K, V> ofEntries(Entry<? extends K, ? extends V>... entries) {
-    return new RegularImmutableMap<>(entries);
+    return new ForwardingImmutableMap<>(entries);
   }
 
   /** ImmutableMap.ofEntries API that is friendly to use from JavaScript. */
@@ -238,7 +240,7 @@ public abstract class ImmutableMap<K, V> implements Map<K, V>, Serializable {
   @JsMethod(name = "ofEntries")
   // TODO(b/587964621): Change to ? extends K,V once J2CL supports bounds in TS/JS.
   static <K, V> ImmutableMap<K, V> jsOfEntries(Entry<K, V>... entries) {
-    return new RegularImmutableMap<>(entries);
+    return new ForwardingImmutableMap<>(entries);
   }
 
   public static <K, V> Builder<K, V> builder() {
@@ -350,7 +352,7 @@ public abstract class ImmutableMap<K, V> implements Map<K, V>, Serializable {
       default:
         @SuppressWarnings("unchecked") // TODO(cpovirk): Consider storing an Entry<?, ?>[].
         Entry<K, V>[] entryArray = entries.toArray((Entry<K, V>[]) new Entry<?, ?>[entries.size()]);
-        return new RegularImmutableMap<K, V>(throwIfDuplicateKeys, entryArray);
+        return new ForwardingImmutableMap<K, V>(throwIfDuplicateKeys, entryArray);
     }
   }
 
@@ -384,7 +386,7 @@ public abstract class ImmutableMap<K, V> implements Map<K, V>, Serializable {
         for (Entry<? extends K, ? extends V> e : map.entrySet()) {
           orderPreservingCopy.put(checkNotNull(e.getKey()), checkNotNull(e.getValue()));
         }
-        return new RegularImmutableMap<K, V>(orderPreservingCopy);
+        return new ForwardingImmutableMap<K, V>(orderPreservingCopy);
     }
   }
 
@@ -445,7 +447,7 @@ public abstract class ImmutableMap<K, V> implements Map<K, V>, Serializable {
     }
   }
 
-  private transient @Nullable ImmutableSet<Entry<K, V>> cachedEntrySet = null;
+  private @Nullable ImmutableSet<Entry<K, V>> cachedEntrySet = null;
 
   @Override
   public final ImmutableSet<Entry<K, V>> entrySet() {
@@ -457,7 +459,7 @@ public abstract class ImmutableMap<K, V> implements Map<K, V>, Serializable {
 
   abstract ImmutableSet<Entry<K, V>> createEntrySet();
 
-  private transient @Nullable ImmutableSet<K> cachedKeySet = null;
+  private @Nullable ImmutableSet<K> cachedKeySet = null;
 
   @Override
   public ImmutableSet<K> keySet() {
@@ -486,7 +488,7 @@ public abstract class ImmutableMap<K, V> implements Map<K, V>, Serializable {
     };
   }
 
-  private transient @Nullable ImmutableCollection<V> cachedValues = null;
+  private @Nullable ImmutableCollection<V> cachedValues = null;
 
   @Override
   public ImmutableCollection<V> values() {
@@ -497,7 +499,7 @@ public abstract class ImmutableMap<K, V> implements Map<K, V>, Serializable {
   }
 
   // cached so that this.multimapView().inverse() only computes inverse once
-  private transient @Nullable ImmutableSetMultimap<K, V> multimapView;
+  private @Nullable ImmutableSetMultimap<K, V> multimapView;
 
   public ImmutableSetMultimap<K, V> asMultimap() {
     ImmutableSetMultimap<K, V> result = multimapView;

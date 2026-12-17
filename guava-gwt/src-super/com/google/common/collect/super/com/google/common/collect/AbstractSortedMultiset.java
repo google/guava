@@ -107,7 +107,7 @@ abstract class AbstractSortedMultiset<E extends @Nullable Object> extends Abstra
     return Multisets.iteratorImpl(descendingMultiset());
   }
 
-  @Nullable private transient SortedMultiset<E> descendingMultiset;
+  @Nullable private SortedMultiset<E> descendingMultiset;
 
   @Override
   public SortedMultiset<E> descendingMultiset() {
