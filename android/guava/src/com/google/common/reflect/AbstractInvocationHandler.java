@@ -14,6 +14,7 @@
 
 package com.google.common.reflect;
 
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
@@ -58,6 +59,7 @@ public abstract class AbstractInvocationHandler implements InvocationHandler {
    *   <li>other method calls are dispatched to {@link #handleInvocation}.
    * </ul>
    */
+  @CanIgnoreReturnValue
   @SuppressWarnings("ReferenceEquality") // == fast path
   @Override
   public final @Nullable Object invoke(

@@ -18,6 +18,7 @@ package com.google.common.collect;
 
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import java.util.Collection;
 import java.util.concurrent.BlockingDeque;
 import java.util.concurrent.TimeUnit;
@@ -123,11 +124,13 @@ public abstract class ForwardingBlockingDeque<E> extends ForwardingDeque<E>
     return delegate().poll(timeout, unit);
   }
 
+  @CanIgnoreReturnValue
   @Override
   public int drainTo(Collection<? super E> c) {
     return delegate().drainTo(c);
   }
 
+  @CanIgnoreReturnValue
   @Override
   public int drainTo(Collection<? super E> c, int maxElements) {
     return delegate().drainTo(c, maxElements);

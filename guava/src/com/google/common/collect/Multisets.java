@@ -1028,6 +1028,7 @@ public final class Multisets {
     @Override
     public abstract Iterator<E> iterator();
 
+    @CanIgnoreReturnValue
     @Override
     public boolean remove(@Nullable Object o) {
       return multiset().remove(o, Integer.MAX_VALUE) > 0;

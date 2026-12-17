@@ -95,11 +95,13 @@ public final class Sets {
    * implementation.
    */
   abstract static class ImprovedAbstractSet<E extends @Nullable Object> extends AbstractSet<E> {
+    @CanIgnoreReturnValue
     @Override
     public boolean removeAll(Collection<?> c) {
       return removeAllImpl(this, c);
     }
 
+    @CanIgnoreReturnValue
     @Override
     public boolean retainAll(Collection<?> c) {
       return super.retainAll(checkNotNull(c)); // GWT compatibility

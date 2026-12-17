@@ -33,6 +33,7 @@ import static java.util.Objects.requireNonNull;
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import java.io.Serializable;
 import java.util.AbstractCollection;
 import java.util.AbstractMap;
@@ -193,6 +194,7 @@ abstract class AbstractMapBasedMultimap<K extends @Nullable Object, V extends @N
 
   // Modification Operations
 
+  @CanIgnoreReturnValue
   @Override
   public boolean put(@ParametricNullness K key, @ParametricNullness V value) {
     Collection<V> collection = map.get(key);
@@ -229,6 +231,7 @@ abstract class AbstractMapBasedMultimap<K extends @Nullable Object, V extends @N
    *
    * <p>The returned collection is immutable.
    */
+  @CanIgnoreReturnValue
   @Override
   public Collection<V> replaceValues(@ParametricNullness K key, Iterable<? extends V> values) {
     Iterator<? extends V> iterator = values.iterator();
@@ -258,6 +261,7 @@ abstract class AbstractMapBasedMultimap<K extends @Nullable Object, V extends @N
    *
    * <p>The returned collection is immutable.
    */
+  @CanIgnoreReturnValue
   @Override
   public Collection<V> removeAll(@Nullable Object key) {
     Collection<V> collection = map.remove(key);

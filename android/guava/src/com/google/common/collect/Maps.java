@@ -3735,6 +3735,7 @@ public final class Maps {
       return map().containsKey(o);
     }
 
+    @CanIgnoreReturnValue
     @Override
     public boolean remove(@Nullable Object o) {
       if (contains(o)) {
@@ -3906,6 +3907,7 @@ public final class Maps {
       return valueIterator(map().entrySet().iterator());
     }
 
+    @CanIgnoreReturnValue
     @Override
     public boolean remove(@Nullable Object o) {
       try {
@@ -3921,6 +3923,7 @@ public final class Maps {
       }
     }
 
+    @CanIgnoreReturnValue
     @Override
     public boolean removeAll(Collection<?> c) {
       try {
@@ -3936,6 +3939,7 @@ public final class Maps {
       }
     }
 
+    @CanIgnoreReturnValue
     @Override
     public boolean retainAll(Collection<?> c) {
       try {
@@ -4002,6 +4006,7 @@ public final class Maps {
       return map().isEmpty();
     }
 
+    @CanIgnoreReturnValue
     @Override
     public boolean remove(@Nullable Object o) {
       /*
@@ -4015,6 +4020,7 @@ public final class Maps {
       return false;
     }
 
+    @CanIgnoreReturnValue
     @Override
     public boolean removeAll(Collection<?> c) {
       try {
@@ -4025,6 +4031,7 @@ public final class Maps {
       }
     }
 
+    @CanIgnoreReturnValue
     @Override
     public boolean retainAll(Collection<?> c) {
       try {
