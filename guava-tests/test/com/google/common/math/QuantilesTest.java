@@ -135,6 +135,15 @@ public class QuantilesTest extends TestCase {
         .of(SIXTEEN_SQUARES_MEDIAN);
   }
 
+  public void testMedian_oppositeFiniteExtremes() {
+    assertThat(median().compute(-Double.MAX_VALUE, Double.MAX_VALUE)).isEqualTo(0.0);
+  }
+
+  public void testQuartiles_overflowInProduct() {
+    assertThat(quartiles().index(3).compute(0.0, Double.MAX_VALUE))
+        .isEqualTo(0.75 * Double.MAX_VALUE);
+  }
+
   public void testMedian_computeInPlace() {
     double[] dataset = Doubles.toArray(SIXTEEN_SQUARES_DOUBLES);
     assertThat(median().computeInPlace(dataset)).isWithin(ALLOWED_ERROR).of(SIXTEEN_SQUARES_MEDIAN);
