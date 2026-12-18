@@ -490,7 +490,12 @@ public final class Quantiles {
       // Return POSITIVE_INFINITY when NEGATIVE_INFINITY < lower <= upper == POSITIVE_INFINITY:
       return POSITIVE_INFINITY;
     }
-    return lower + (upper - lower) * remainder / scale;
+    double numerator = (upper - lower) * remainder;
+    if (numerator == POSITIVE_INFINITY) {
+      // The difference or the product overflowed despite both endpoints being finite.
+      return lower * ((scale - remainder) / scale) + upper * (remainder / scale);
+    }
+    return lower + numerator / scale;
   }
 
   private static void checkIndex(int index, int scale) {
