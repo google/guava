@@ -37,6 +37,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
 import static java.util.Collections.nCopies;
 import static java.util.concurrent.TimeUnit.MILLISECONDS;
+import static java.util.concurrent.TimeUnit.MINUTES;
 import static java.util.concurrent.TimeUnit.NANOSECONDS;
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.junit.Assert.assertThrows;
@@ -106,6 +107,109 @@ public class LocalCacheMapComputeTest extends TestCase {
     // simultaneous insertion for same key, expect 1 winner
     doParallelCacheOp(count, n -> cache.asMap().computeIfAbsent(key, k -> "value" + n));
     assertThat(cache.size()).isEqualTo(1);
+  }
+
+  public void testComputeIfAbsentDoesNotRefreshWriteTime() {
+    // https://github.com/google/guava/issues/3700
+    FakeTicker ticker = new FakeTicker();
+    Cache<String, String> cache =
+        CacheBuilder.newBuilder().expireAfterWrite(10, MINUTES).ticker(ticker).build();
+    cache.put("key", "value");
+    ticker.advance(9, MINUTES);
+    AtomicBoolean functionCalled = new AtomicBoolean();
+    assertThat(
+            cache
+                .asMap()
+                .computeIfAbsent(
+                    "key",
+                    k -> {
+                      functionCalled.set(true);
+                      return "new value";
+                    }))
+        .isEqualTo("value");
+    assertThat(functionCalled.get()).isFalse();
+    // 11 minutes after the write, but only 2 minutes after the computeIfAbsent call: the entry
+    // must expire based on its write time, not on the computeIfAbsent call.
+    ticker.advance(2, MINUTES);
+    cache.cleanUp();
+    assertThat(cache.getIfPresent("key")).isNull();
+  }
+
+  public void testComputeIfAbsentStillRefreshesAccessTime() {
+    FakeTicker ticker = new FakeTicker();
+    Cache<String, String> cache =
+        CacheBuilder.newBuilder().expireAfterAccess(10, MINUTES).ticker(ticker).build();
+    cache.put("key", "value");
+    ticker.advance(9, MINUTES);
+    cache.asMap().computeIfAbsent("key", k -> "new value");
+    // 9 minutes after the access, the entry must still be present.
+    ticker.advance(9, MINUTES);
+    cache.cleanUp();
+    assertThat(cache.size()).isEqualTo(1);
+    // 11 minutes after the access, it must be gone.
+    ticker.advance(2, MINUTES);
+    cache.cleanUp();
+    assertThat(cache.size()).isEqualTo(0);
+  }
+
+  public void testComputeIfAbsentPreservesWriteQueueOrder() {
+    // https://github.com/google/guava/issues/3700
+    FakeTicker ticker = new FakeTicker();
+    Cache<String, String> cache =
+        CacheBuilder.newBuilder()
+            .concurrencyLevel(1)
+            .expireAfterWrite(10, MINUTES)
+            .ticker(ticker)
+            .build();
+    cache.put("A", "a");
+    ticker.advance(5, MINUTES);
+    cache.put("B", "b");
+    ticker.advance(1, MINUTES);
+    assertThat(cache.asMap().computeIfAbsent("A", k -> "new a")).isEqualTo("a");
+    // 11 minutes after A was written, but only 6 minutes after B was written: A is expired and
+    // cleanUp must evict it. If computeIfAbsent had moved A to the tail of the write queue,
+    // cleanUp would see the unexpired B at the head, stop, and leave the expired A counted in
+    // size().
+    ticker.advance(5, MINUTES);
+    cache.cleanUp();
+    assertThat(cache.size()).isEqualTo(1);
+    assertThat(cache.getIfPresent("A")).isNull();
+    assertThat(cache.getIfPresent("B")).isEqualTo("b");
+  }
+
+  public void testComputeUnchangedValueExpiredDuringReentrantRead() {
+    // The remapping function advances time past B's expiration and reads another expired key,
+    // which runs cleanup while B is still in the write queue. B must expire with the others
+    // instead of being put back with a fresh write time when the function returns it unchanged.
+    FakeTicker ticker = new FakeTicker();
+    Cache<String, String> cache =
+        CacheBuilder.newBuilder()
+            .concurrencyLevel(1)
+            .expireAfterWrite(10, MINUTES)
+            .ticker(ticker)
+            .build();
+    cache.put("A", "a");
+    ticker.advance(1, MINUTES);
+    cache.put("B", "b");
+    ticker.advance(1, MINUTES);
+    cache.put("C", "c");
+    ticker.advance(1, MINUTES);
+    cache.put("D", "d");
+    assertThat(
+            cache
+                .asMap()
+                .compute(
+                    "B",
+                    (k, v) -> {
+                      ticker.advance(9, MINUTES);
+                      assertThat(cache.getIfPresent("A")).isNull();
+                      return v;
+                    }))
+        .isEqualTo("b");
+    cache.cleanUp();
+    assertThat(cache.size()).isEqualTo(1);
+    assertThat(cache.getIfPresent("B")).isNull();
+    assertThat(cache.getIfPresent("D")).isEqualTo("d");
   }
 
   public void testComputeIfAbsentEviction() {
