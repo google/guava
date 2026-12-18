@@ -64,7 +64,13 @@ public final class StatsAccumulator {
       if (isFinite(value) && isFinite(mean)) {
         // Art of Computer Programming vol. 2, Knuth, 4.2.2, (15) and (16)
         double delta = value - mean;
-        mean += delta / count;
+        if (isFinite(delta)) {
+          mean += delta / count;
+        } else {
+          // The mean and the value are finite, but their difference overflowed. Average them in
+          // weighted form instead, so the intermediate subtraction cannot overflow.
+          mean = mean * ((double) (count - 1) / count) + value / count;
+        }
         sumOfSquaresOfDeltas += delta * (value - mean);
       } else {
         mean = calculateNewMeanNonFinite(mean, value);
@@ -201,12 +207,27 @@ public final class StatsAccumulator {
       min = otherMin;
       max = otherMax;
     } else {
+      long previousCount = count;
       count += otherCount;
       if (isFinite(mean) && isFinite(otherMean)) {
         // This is a generalized version of the calculation in add(double) above.
         double delta = otherMean - mean;
-        mean += delta * otherCount / count;
-        sumOfSquaresOfDeltas += otherSumOfSquaresOfDeltas + delta * (otherMean - mean) * otherCount;
+        if (isFinite(delta)) {
+          // Scale the difference before multiplying by otherCount so that the product cannot
+          // overflow when the combined mean is finite.
+          mean += delta * ((double) otherCount / count);
+          sumOfSquaresOfDeltas +=
+              otherSumOfSquaresOfDeltas + delta * (otherMean - mean) * otherCount;
+        } else {
+          // Both means are finite, but their difference overflowed. Weight each mean separately
+          // instead of taking the overflowing difference first.
+          mean =
+              mean * ((double) previousCount / count)
+                  + otherMean * ((double) otherCount / count);
+          // The between-group contribution is delta^2 * previousCount * otherCount / count, which
+          // overflows together with delta.
+          sumOfSquaresOfDeltas = Double.POSITIVE_INFINITY;
+        }
       } else {
         mean = calculateNewMeanNonFinite(mean, otherMean);
         sumOfSquaresOfDeltas = NaN;

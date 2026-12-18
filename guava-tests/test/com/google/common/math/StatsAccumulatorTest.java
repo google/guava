@@ -283,6 +283,39 @@ public class StatsAccumulatorTest extends TestCase {
         .of(LONG_MANY_VALUES_MEAN);
   }
 
+  public void testMeanWithOppositeExtremeValues() {
+    StatsAccumulator accumulator = new StatsAccumulator();
+    accumulator.add(-Double.MAX_VALUE);
+    accumulator.add(Double.MAX_VALUE);
+
+    assertThat(accumulator.mean()).isEqualTo(0.0);
+    assertThat(accumulator.populationVariance()).isPositiveInfinity();
+    assertThat(accumulator.sampleVariance()).isPositiveInfinity();
+  }
+
+  public void testMeanWithOppositeExtremeValuesByAddAllStats() {
+    StatsAccumulator accumulator = new StatsAccumulator();
+    accumulator.addAll(Stats.of(-Double.MAX_VALUE));
+    accumulator.addAll(Stats.of(Double.MAX_VALUE));
+
+    assertThat(accumulator.count()).isEqualTo(2);
+    assertThat(accumulator.mean()).isEqualTo(0.0);
+    assertThat(accumulator.populationVariance()).isPositiveInfinity();
+    assertThat(accumulator.sampleVariance()).isPositiveInfinity();
+  }
+
+  public void testMeanWithLargeCountByAddAllStats() {
+    long count = 1_000_000_000_000_000_000L;
+    double mean = 1e306;
+    Stats largeStats = new Stats(count, mean, 0.0, mean, mean);
+    StatsAccumulator accumulator = new StatsAccumulator();
+    accumulator.add(0.0);
+    accumulator.addAll(largeStats);
+
+    assertThat(accumulator.mean()).isFinite();
+    assertThat(accumulator.mean()).isWithin(mean * 1e-12).of(mean);
+  }
+
   public void testSum() {
     assertThat(emptyAccumulator.sum()).isEqualTo(0.0);
     assertThat(emptyAccumulatorByAddAllEmptyIterable.sum()).isEqualTo(0.0);
