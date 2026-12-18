@@ -269,7 +269,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   public void testCreation_arrayOfArray() {
-    String[] array = new String[] {"a"};
+    String[] array = {"a"};
     Set<String[]> set = ImmutableSet.of(array);
     assertEquals(singleton(array), set);
   }

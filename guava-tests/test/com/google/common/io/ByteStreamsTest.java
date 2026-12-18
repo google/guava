@@ -135,7 +135,7 @@ public class ByteStreamsTest extends IoTestCase {
     in.close();
   }
 
-  private static final byte[] bytes = new byte[] {0x12, 0x34, 0x56, 0x78, 0x76, 0x54, 0x32, 0x10};
+  private static final byte[] bytes = {0x12, 0x34, 0x56, 0x78, 0x76, 0x54, 0x32, 0x10};
 
   public void testNewDataInput_empty() {
     byte[] b = new byte[0];
@@ -330,8 +330,9 @@ public class ByteStreamsTest extends IoTestCase {
   }
 
   // Hardcoded because of Android problems. See testUtf16Expected.
-  private static final byte[] utf16ExpectedWithBom =
-      new byte[] {-2, -1, 0, 114, 0, -55, 0, 115, 0, 117, 0, 109, 0, -55};
+  private static final byte[] utf16ExpectedWithBom = {
+    -2, -1, 0, 114, 0, -55, 0, 115, 0, 117, 0, 109, 0, -55
+  };
 
   public void testNewDataOutput_writeChars() {
     ByteArrayDataOutput out = newDataOutput();

@@ -58,25 +58,24 @@ public class FloatsTest extends TestCase {
   private static final float LEAST = Float.NEGATIVE_INFINITY;
   private static final float GREATEST = Float.POSITIVE_INFINITY;
 
-  private static final float[] NUMBERS =
-      new float[] {
-        LEAST,
-        -Float.MAX_VALUE,
-        -1f,
-        -0f,
-        0f,
-        1f,
-        Float.MAX_VALUE,
-        GREATEST,
-        Float.MIN_NORMAL,
-        -Float.MIN_NORMAL,
-        Floats.MIN_POSITIVE_VALUE,
-        -Floats.MIN_POSITIVE_VALUE,
-        Integer.MIN_VALUE,
-        Integer.MAX_VALUE,
-        Long.MIN_VALUE,
-        Long.MAX_VALUE
-      };
+  private static final float[] NUMBERS = {
+    LEAST,
+    -Float.MAX_VALUE,
+    -1f,
+    -0f,
+    0f,
+    1f,
+    Float.MAX_VALUE,
+    GREATEST,
+    Float.MIN_NORMAL,
+    -Float.MIN_NORMAL,
+    Floats.MIN_POSITIVE_VALUE,
+    -Floats.MIN_POSITIVE_VALUE,
+    Integer.MIN_VALUE,
+    Integer.MAX_VALUE,
+    Long.MIN_VALUE,
+    Long.MAX_VALUE
+  };
 
   private static final float[] VALUES = Floats.concat(NUMBERS, new float[] {NaN});
 

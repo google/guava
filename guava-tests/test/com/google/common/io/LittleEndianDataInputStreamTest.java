@@ -148,7 +148,7 @@ public class LittleEndianDataInputStreamTest extends IoTestCase {
   }
 
   public void testSkipBytes_negative() throws IOException {
-    byte[] data = new byte[] {0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
+    byte[] data = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
     File file = createTempFile();
     Files.write(data, file);
     // Unlike most streams, FileInputStream moves backward when asked to skip a negative count.
@@ -162,7 +162,7 @@ public class LittleEndianDataInputStreamTest extends IoTestCase {
   }
 
   public void testSkipBytes_shortSkip() throws IOException {
-    byte[] data = new byte[] {0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
+    byte[] data = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
     // A delegate that skips at most one byte per call, as BufferedInputStream can.
     InputStream oneAtATime =
         new FilterInputStream(new ByteArrayInputStream(data)) {
@@ -178,7 +178,7 @@ public class LittleEndianDataInputStreamTest extends IoTestCase {
   }
 
   public void testSkipBytes_zeroSkip() throws IOException {
-    byte[] data = new byte[] {0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
+    byte[] data = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
     // A delegate whose skip returns 0 before EOF, as CipherInputStream can.
     InputStream zeroSkipper =
         new FilterInputStream(new ByteArrayInputStream(data)) {

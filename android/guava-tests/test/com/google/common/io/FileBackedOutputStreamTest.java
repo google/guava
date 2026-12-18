@@ -238,7 +238,7 @@ public class FileBackedOutputStreamTest extends IoTestCase {
     assertThat(file).isNotNull();
 
     assertThat(file.delete()).isTrue();
-    byte[] replacementBytes = new byte[] {9, 9, 9};
+    byte[] replacementBytes = {9, 9, 9};
     Files.write(replacementBytes, file);
 
     out.write(chunk2);

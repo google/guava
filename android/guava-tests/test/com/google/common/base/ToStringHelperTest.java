@@ -588,7 +588,7 @@ public class ToStringHelperTest extends TestCase {
     String[] strings = {"hello", "world"};
     int[] ints = {2, 42};
     Object[] objects = {"obj"};
-    @Nullable String[] arrayWithNull = new @Nullable String[] {null};
+    @Nullable String[] arrayWithNull = {null};
     Object[] empty = {};
     String toTest =
         MoreObjects.toStringHelper("TSH")

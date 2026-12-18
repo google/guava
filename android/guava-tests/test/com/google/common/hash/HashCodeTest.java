@@ -108,7 +108,7 @@ public class HashCodeTest extends TestCase {
   }
 
   public void testFromBytes_copyOccurs() {
-    byte[] bytes = new byte[] {(byte) 0xcd, (byte) 0xab, (byte) 0x00, (byte) 0x00};
+    byte[] bytes = {(byte) 0xcd, (byte) 0xab, (byte) 0x00, (byte) 0x00};
     HashCode hashCode = HashCode.fromBytes(bytes);
     int expectedInt = 0x0000abcd;
     String expectedToString = "cdab0000";
@@ -123,7 +123,7 @@ public class HashCodeTest extends TestCase {
   }
 
   public void testFromBytesNoCopy_noCopyOccurs() {
-    byte[] bytes = new byte[] {(byte) 0xcd, (byte) 0xab, (byte) 0x00, (byte) 0x00};
+    byte[] bytes = {(byte) 0xcd, (byte) 0xab, (byte) 0x00, (byte) 0x00};
     HashCode hashCode = HashCode.fromBytesNoCopy(bytes);
 
     assertEquals(0x0000abcd, hashCode.asInt());
@@ -136,7 +136,7 @@ public class HashCodeTest extends TestCase {
   }
 
   public void testGetBytesInternal_noCloneOccurs() {
-    byte[] bytes = new byte[] {(byte) 0xcd, (byte) 0xab, (byte) 0x00, (byte) 0x00};
+    byte[] bytes = {(byte) 0xcd, (byte) 0xab, (byte) 0x00, (byte) 0x00};
     HashCode hashCode = HashCode.fromBytes(bytes);
 
     assertEquals(0x0000abcd, hashCode.asInt());
@@ -174,7 +174,7 @@ public class HashCodeTest extends TestCase {
   }
 
   public void testToString() {
-    byte[] data = new byte[] {127, -128, 5, -1, 14};
+    byte[] data = {127, -128, 5, -1, 14};
     assertThat(HashCode.fromBytes(data).toString()).isEqualTo("7f8005ff0e");
     assertThat(base16().lowerCase().encode(data)).isEqualTo("7f8005ff0e");
   }

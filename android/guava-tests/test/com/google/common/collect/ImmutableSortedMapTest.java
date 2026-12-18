@@ -779,7 +779,7 @@ public class ImmutableSortedMapTest extends TestCase {
   public void testSingletonArrayKey() {
     Comparator<Object[]> arrayComparator =
         (a, b) -> String.valueOf(a[0]).compareTo(String.valueOf(b[0]));
-    Object[] objKey = new Object[] {"b"};
+    Object[] objKey = {"b"};
     ImmutableSortedMap<Object[], Integer> objMap =
         ImmutableSortedMap.<Object[], Integer>orderedBy(arrayComparator)
             .put(objKey, 42)
@@ -796,7 +796,7 @@ public class ImmutableSortedMapTest extends TestCase {
     assertThat(objMap.tailMap(new Object[] {"b"}, false)).isEmpty();
 
     Comparator<String[]> strArrayComparator = (a, b) -> a[0].compareTo(b[0]);
-    String[] strKey = new String[] {"x"};
+    String[] strKey = {"x"};
     ImmutableSortedMap<String[], Integer> strMap =
         ImmutableSortedMap.<String[], Integer>orderedBy(strArrayComparator)
             .put(strKey, 7)
@@ -926,7 +926,7 @@ public class ImmutableSortedMapTest extends TestCase {
 
   @GwtIncompatible // NavigableMap
   public void testSingletonArrayValue() {
-    Object[] value = new Object[] {"v"};
+    Object[] value = {"v"};
     ImmutableSortedMap<String, Object[]> map = ImmutableSortedMap.of("k", value);
     assertThat(map.get("k")).isSameInstanceAs(value);
     assertThat(map.containsValue(value)).isTrue();
@@ -957,9 +957,9 @@ public class ImmutableSortedMapTest extends TestCase {
   public void testSubMapToSingletonArrayKey() {
     Comparator<Object[]> arrayComparator =
         (a, b) -> String.valueOf(a[0]).compareTo(String.valueOf(b[0]));
-    Object[] keyA = new Object[] {"a"};
-    Object[] keyB = new Object[] {"b"};
-    Object[] keyC = new Object[] {"c"};
+    Object[] keyA = {"a"};
+    Object[] keyB = {"b"};
+    Object[] keyC = {"c"};
     ImmutableSortedMap<Object[], Integer> map =
         ImmutableSortedMap.<Object[], Integer>orderedBy(arrayComparator)
             .put(keyA, 1)

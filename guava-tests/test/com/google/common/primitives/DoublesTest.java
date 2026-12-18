@@ -59,29 +59,28 @@ public class DoublesTest extends TestCase {
   private static final double LEAST = Double.NEGATIVE_INFINITY;
   private static final double GREATEST = Double.POSITIVE_INFINITY;
 
-  private static final double[] NUMBERS =
-      new double[] {
-        LEAST,
-        -Double.MAX_VALUE,
-        -1.0,
-        -0.5,
-        -0.1,
-        -0.0,
-        0.0,
-        0.1,
-        0.5,
-        1.0,
-        Double.MAX_VALUE,
-        GREATEST,
-        Double.MIN_NORMAL,
-        -Double.MIN_NORMAL,
-        Doubles.MIN_POSITIVE_VALUE,
-        -Doubles.MIN_POSITIVE_VALUE,
-        Integer.MIN_VALUE,
-        Integer.MAX_VALUE,
-        Long.MIN_VALUE,
-        Long.MAX_VALUE
-      };
+  private static final double[] NUMBERS = {
+    LEAST,
+    -Double.MAX_VALUE,
+    -1.0,
+    -0.5,
+    -0.1,
+    -0.0,
+    0.0,
+    0.1,
+    0.5,
+    1.0,
+    Double.MAX_VALUE,
+    GREATEST,
+    Double.MIN_NORMAL,
+    -Double.MIN_NORMAL,
+    Doubles.MIN_POSITIVE_VALUE,
+    -Doubles.MIN_POSITIVE_VALUE,
+    Integer.MIN_VALUE,
+    Integer.MAX_VALUE,
+    Long.MIN_VALUE,
+    Long.MAX_VALUE
+  };
 
   private static final double[] VALUES = Doubles.concat(NUMBERS, new double[] {NaN});
 

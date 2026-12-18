@@ -220,14 +220,14 @@ public class ImmutableMultisetTest extends TestCase {
   }
 
   public void testCreation_arrayOfOneElement() {
-    String[] array = new String[] {"a"};
+    String[] array = {"a"};
     Multiset<String> multiset = ImmutableMultiset.copyOf(array);
     assertEquals(HashMultiset.create(asList("a")), multiset);
   }
 
   @SuppressWarnings("ArrayAsKeyOfSetOrMap")
   public void testCreation_arrayOfArray() {
-    String[] array = new String[] {"a"};
+    String[] array = {"a"};
     Multiset<String[]> multiset = ImmutableMultiset.of(array);
     Multiset<String[]> expected = HashMultiset.create();
     expected.add(array);
@@ -235,7 +235,7 @@ public class ImmutableMultisetTest extends TestCase {
   }
 
   public void testCreation_arrayContainingOnlyNull() {
-    @Nullable String[] array = new @Nullable String[] {null};
+    @Nullable String[] array = {null};
     assertThrows(NullPointerException.class, () -> ImmutableMultiset.copyOf(array));
   }
 

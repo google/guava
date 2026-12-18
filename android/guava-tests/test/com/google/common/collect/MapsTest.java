@@ -219,14 +219,13 @@ public class MapsTest extends TestCase {
   }
 
   public void testCapacityForLargeSizes() {
-    int[] largeExpectedSizes =
-        new int[] {
-          Integer.MAX_VALUE / 2 - 1,
-          Integer.MAX_VALUE / 2,
-          Integer.MAX_VALUE / 2 + 1,
-          Integer.MAX_VALUE - 1,
-          Integer.MAX_VALUE
-        };
+    int[] largeExpectedSizes = {
+      Integer.MAX_VALUE / 2 - 1,
+      Integer.MAX_VALUE / 2,
+      Integer.MAX_VALUE / 2 + 1,
+      Integer.MAX_VALUE - 1,
+      Integer.MAX_VALUE
+    };
     for (int expectedSize : largeExpectedSizes) {
       int capacity = Maps.capacity(expectedSize);
       assertTrue(

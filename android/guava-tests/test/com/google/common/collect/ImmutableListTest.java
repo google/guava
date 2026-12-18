@@ -217,7 +217,7 @@ public class ImmutableListTest extends TestCase {
   }
 
   public void testCreation_arrayOfArray() {
-    String[] array = new String[] {"a"};
+    String[] array = {"a"};
     List<String[]> list = ImmutableList.of(array);
     assertEquals(singletonList(array), list);
   }
@@ -229,7 +229,7 @@ public class ImmutableListTest extends TestCase {
   }
 
   public void testCopyOf_arrayOfOneElement() {
-    String[] array = new String[] {"a"};
+    String[] array = {"a"};
     List<String> list = ImmutableList.copyOf(array);
     assertEquals(singletonList("a"), list);
   }
@@ -239,7 +239,7 @@ public class ImmutableListTest extends TestCase {
   }
 
   public void testCopyOf_arrayContainingOnlyNull() {
-    @Nullable String[] array = new @Nullable String[] {null};
+    @Nullable String[] array = {null};
     assertThrows(NullPointerException.class, () -> ImmutableList.copyOf(array));
   }
 
@@ -349,7 +349,7 @@ public class ImmutableListTest extends TestCase {
   }
 
   public void testBuilderAddArrayHandlesNulls() {
-    @Nullable String[] elements = new @Nullable String[] {"a", null, "b"};
+    @Nullable String[] elements = {"a", null, "b"};
     ImmutableList.Builder<String> builder = ImmutableList.builder();
     assertThrows(NullPointerException.class, () -> builder.add(elements));
     ImmutableList<String> result = builder.build();

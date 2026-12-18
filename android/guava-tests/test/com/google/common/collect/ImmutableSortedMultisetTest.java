@@ -176,7 +176,7 @@ public class ImmutableSortedMultisetTest extends TestCase {
   }
 
   public void testCreation_arrayOfOneElement() {
-    String[] array = new String[] {"a"};
+    String[] array = {"a"};
     Multiset<String> multiset = ImmutableSortedMultiset.copyOf(array);
     assertEquals(HashMultiset.create(asList("a")), multiset);
   }
@@ -185,7 +185,7 @@ public class ImmutableSortedMultisetTest extends TestCase {
   public void testCreation_arrayOfArray() {
     Comparator<String[]> comparator =
         Ordering.natural().lexicographical().onResultOf(Arrays::asList);
-    String[] array = new String[] {"a"};
+    String[] array = {"a"};
     Multiset<String[]> multiset = ImmutableSortedMultiset.orderedBy(comparator).add(array).build();
     Multiset<String[]> expected = HashMultiset.create();
     expected.add(array);
@@ -193,7 +193,7 @@ public class ImmutableSortedMultisetTest extends TestCase {
   }
 
   public void testCreation_arrayContainingOnlyNull() {
-    String[] array = new String[] {null};
+    String[] array = {null};
     assertThrows(NullPointerException.class, () -> ImmutableSortedMultiset.copyOf(array));
   }
 

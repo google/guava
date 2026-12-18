@@ -38,7 +38,7 @@ import org.jspecify.annotations.NullUnmarked;
 public class HashingInputStreamTest extends TestCase {
   private Hasher hasher;
   private HashFunction hashFunction;
-  private static final byte[] testBytes = new byte[] {'y', 'a', 'm', 's'};
+  private static final byte[] testBytes = {'y', 'a', 'm', 's'};
   private ByteArrayInputStream buffer;
 
   @SuppressWarnings("DoNotMock")

@@ -109,7 +109,7 @@ public class ImmutableIntArrayTest extends TestCase {
   }
 
   public void testCopyOf_array_nonempty() {
-    int[] array = new int[] {0, 1, 3};
+    int[] array = {0, 1, 3};
     ImmutableIntArray iia = ImmutableIntArray.copyOf(array);
     array[2] = 2;
     assertThat(iia.asList()).containsExactly(0, 1, 3).inOrder();
@@ -464,7 +464,7 @@ public class ImmutableIntArrayTest extends TestCase {
   @J2ktIncompatible
   @GwtIncompatible // ObjectInputStream
   public void testDeserializationDefensiveCopy() throws Exception {
-    int[] sharedArray = new int[] {100, 200, 300};
+    int[] sharedArray = {100, 200, 300};
     // Replacing both the outer array and ImmutableIntArray's backing array with `sharedArray`
     // causes ObjectOutputStream to emit a TC_REFERENCE alias in the stream.
     class SharedArrayOutputStream extends ObjectOutputStream {

@@ -86,7 +86,7 @@ public class ArrayBasedCharEscaperTest extends TestCase {
   public void testReplacementPriority() {
     CharEscaper replacingEscaper =
         new ArrayBasedCharEscaper(SIMPLE_REPLACEMENTS, ' ', '~') {
-          final char[] unknown = new char[] {'?'};
+          final char[] unknown = {'?'};
 
           @Override
           protected char[] escapeUnsafe(char c) {

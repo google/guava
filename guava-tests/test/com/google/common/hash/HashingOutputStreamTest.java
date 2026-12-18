@@ -59,7 +59,7 @@ public class HashingOutputStreamTest extends TestCase {
   }
 
   public void testWrite_putByteArray() throws Exception {
-    byte[] buf = new byte[] {'y', 'a', 'm', 's'};
+    byte[] buf = {'y', 'a', 'm', 's'};
     HashingOutputStream out = new HashingOutputStream(hashFunction, buffer);
     out.write(buf);
 
@@ -69,7 +69,7 @@ public class HashingOutputStreamTest extends TestCase {
   }
 
   public void testWrite_putByteArrayAtPos() throws Exception {
-    byte[] buf = new byte[] {'y', 'a', 'm', 's'};
+    byte[] buf = {'y', 'a', 'm', 's'};
     HashingOutputStream out = new HashingOutputStream(hashFunction, buffer);
     out.write(buf, 0, 3);
 
@@ -79,7 +79,7 @@ public class HashingOutputStreamTest extends TestCase {
   }
 
   public void testHash_hashesCorrectly() throws Exception {
-    byte[] buf = new byte[] {'y', 'a', 'm', 's'};
+    byte[] buf = {'y', 'a', 'm', 's'};
     HashCode expectedHash = sha512().hashBytes(buf);
     HashingOutputStream out = new HashingOutputStream(sha512(), buffer);
 

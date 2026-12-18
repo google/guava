@@ -221,7 +221,7 @@ public class IterablesTest extends TestCase {
 
   @GwtIncompatible // Iterables.toArray(Iterable, Class)
   public void testToArray() {
-    String[] sourceArray = new String[] {"a", "b", "c"};
+    String[] sourceArray = {"a", "b", "c"};
     Iterable<String> iterable = asList(sourceArray);
     String[] newArray = Iterables.toArray(iterable, String.class);
     assertThat(newArray).isEqualTo(sourceArray);

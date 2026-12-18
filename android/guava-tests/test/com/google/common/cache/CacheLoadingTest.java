@@ -460,7 +460,7 @@ public class CacheLoadingTest extends TestCase {
         };
     LoadingCache<Object, Object> cache = CacheBuilder.newBuilder().build(loader);
 
-    Object[] lookupKeys = new Object[] {new Object(), new Object(), new Object()};
+    Object[] lookupKeys = {new Object(), new Object(), new Object()};
     Map<Object, Object> result = cache.getAll(asList(lookupKeys));
     assertThat(result.keySet()).containsExactlyElementsIn(asList(lookupKeys));
     for (Entry<Object, Object> entry : result.entrySet()) {
@@ -498,7 +498,7 @@ public class CacheLoadingTest extends TestCase {
     cache.asMap().put(extraKey, extraKey);
     assertThat(cache.asMap().get(extraKey)).isSameInstanceAs(extraKey);
 
-    Object[] lookupKeys = new Object[] {new Object(), new Object(), new Object()};
+    Object[] lookupKeys = {new Object(), new Object(), new Object()};
     Map<Object, Object> result = cache.getAll(asList(lookupKeys));
     assertThat(result.keySet()).containsExactlyElementsIn(asList(lookupKeys));
     for (Entry<Object, Object> entry : result.entrySet()) {
@@ -537,7 +537,7 @@ public class CacheLoadingTest extends TestCase {
     cache.asMap().put(extraKey, extraKey);
     assertThat(cache.asMap().get(extraKey)).isSameInstanceAs(extraKey);
 
-    Object[] lookupKeys = new Object[] {new Object(), new Object(), new Object()};
+    Object[] lookupKeys = {new Object(), new Object(), new Object()};
     assertThrows(InvalidCacheLoadException.class, () -> cache.getAll(asList(lookupKeys)));
 
     for (Object key : lookupKeys) {
@@ -573,7 +573,7 @@ public class CacheLoadingTest extends TestCase {
     cache.asMap().put(extraKey, extraKey);
     assertThat(cache.asMap().get(extraKey)).isSameInstanceAs(extraKey);
 
-    Object[] lookupKeys = new Object[] {new Object(), new Object(), new Object()};
+    Object[] lookupKeys = {new Object(), new Object(), new Object()};
     assertThrows(InvalidCacheLoadException.class, () -> cache.getAll(asList(lookupKeys)));
 
     for (Object key : lookupKeys) {
@@ -603,7 +603,7 @@ public class CacheLoadingTest extends TestCase {
         };
     LoadingCache<Object, Object> cache = CacheBuilder.newBuilder().build(loader);
 
-    Object[] lookupKeys = new Object[] {new Object(), new Object(), new Object()};
+    Object[] lookupKeys = {new Object(), new Object(), new Object()};
     assertThrows(InvalidCacheLoadException.class, () -> cache.getAll(asList(lookupKeys)));
     assertThat(cache.asMap().get(extraKey)).isSameInstanceAs(extraValue);
   }

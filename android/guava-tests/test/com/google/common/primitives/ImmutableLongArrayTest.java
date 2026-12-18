@@ -111,7 +111,7 @@ public class ImmutableLongArrayTest extends TestCase {
   }
 
   public void testCopyOf_array_nonempty() {
-    long[] array = new long[] {0, 1, 3};
+    long[] array = {0, 1, 3};
     ImmutableLongArray iia = ImmutableLongArray.copyOf(array);
     array[2] = 2;
     assertThat(iia.asList()).containsExactly(0L, 1L, 3L).inOrder();
@@ -467,7 +467,7 @@ public class ImmutableLongArrayTest extends TestCase {
   @J2ktIncompatible
   @GwtIncompatible // ObjectInputStream
   public void testDeserializationDefensiveCopy() throws Exception {
-    long[] sharedArray = new long[] {100L, 200L, 300L};
+    long[] sharedArray = {100L, 200L, 300L};
     // Replacing both the outer array and ImmutableLongArray's backing array with `sharedArray`
     // causes ObjectOutputStream to emit a TC_REFERENCE alias in the stream.
     class SharedArrayOutputStream extends ObjectOutputStream {

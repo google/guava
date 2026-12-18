@@ -132,7 +132,7 @@ public abstract class AbstractImmutableSetTest extends TestCase {
   }
 
   public void testCopyOf_arrayOfOneElement() {
-    String[] array = new String[] {"a"};
+    String[] array = {"a"};
     Set<String> set = copyOf(array);
     assertEquals(singleton("a"), set);
   }
@@ -142,7 +142,7 @@ public abstract class AbstractImmutableSetTest extends TestCase {
   }
 
   public void testCopyOf_arrayContainingOnlyNull() {
-    @Nullable String[] array = new @Nullable String[] {null};
+    @Nullable String[] array = {null};
     assertThrows(NullPointerException.class, () -> copyOf(array));
   }
 

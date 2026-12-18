@@ -794,7 +794,7 @@ public class SwarTablesTest extends TestCase {
     // Simulates buildKeepingLast compaction where candidate key lives at a later index in
     // alternatingKeysAndValues
     // while the compacted entryIndex is smaller.
-    Object[] alternatingKeysAndValues = new Object[] {"a", "v0", "b", "v1", "c", "v2"};
+    Object[] alternatingKeysAndValues = {"a", "v0", "b", "v1", "c", "v2"};
     long[] table = new long[2 * SwarTables.STRIDE_16];
     assertThat(
             SwarTables.insertAlternating(
@@ -898,8 +898,7 @@ public class SwarTablesTest extends TestCase {
     // When maxProbes = 2 and both group 0 and group 1 are full, inserting into group 0 fails with
     // FLOODED after checking 2 full groups; raising maxProbes to 3 probes linearly (0 -> 1 -> 2)
     // and writes into group 2, where lookupAlternatingLarge finds it in Tier 2 (STRIDE_16).
-    Object[] alternatingKeysAndValues =
-        new Object[] {"unused-key", "unused-val", "probe-key", "probe-val"};
+    Object[] alternatingKeysAndValues = {"unused-key", "unused-val", "probe-key", "probe-val"};
     int group0DistinctH2 = 0x0000_0010; // fastRange(h, 5) == 0, low7 = 0x10 (tag 0x90 != 0x80)
     int[] strides = {SwarTables.STRIDE_16, SwarTables.STRIDE_24, SwarTables.STRIDE_32};
     for (int stride : strides) {
