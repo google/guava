@@ -17,10 +17,12 @@
 package com.google.common.io;
 
 import static com.google.common.base.StandardSystemProperty.OS_NAME;
+import static com.google.common.io.ByteStreams.toByteArray;
 import static com.google.common.io.FileBackedOutputStream.reachabilityFence;
 import static com.google.common.primitives.Bytes.concat;
 import static com.google.common.testing.GcFinalization.awaitClear;
 import static com.google.common.testing.GcFinalization.awaitDone;
+import static com.google.common.testing.GcFinalization.awaitFullGc;
 import static com.google.common.truth.Truth.assertThat;
 import static java.lang.Math.min;
 import static java.nio.file.attribute.PosixFilePermission.OWNER_READ;
@@ -29,6 +31,7 @@ import static org.junit.Assert.assertThrows;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.lang.ref.WeakReference;
 import java.nio.file.attribute.PosixFileAttributeView;
@@ -204,6 +207,53 @@ public class FileBackedOutputStreamTest extends IoTestCase {
   }
 
 
+  public void testOpenStreamKeepsFileAliveUntilClosed() throws Exception {
+    byte[] data = newPreFilledByteArray(100);
+    StreamAndWeakByteSource leaked = openStreamAndLeakSource(data);
+    InputStream in = leaked.stream;
+    File file = leaked.file;
+    WeakReference<ByteSource> sourceRef = leaked.sourceRef;
+    leaked = null;
+
+    try {
+      awaitFullGc();
+      assertThat(file.exists()).isTrue();
+      assertThat(toByteArray(in)).isEqualTo(data);
+    } finally {
+      in.close();
+    }
+
+    try {
+      awaitClear(sourceRef);
+      awaitDone(() -> !file.exists());
+    } finally {
+      reachabilityFence(in);
+    }
+  }
+
+  private static StreamAndWeakByteSource openStreamAndLeakSource(byte[] data) throws IOException {
+    FileBackedOutputStream out =
+        new FileBackedOutputStream(0, /* resetWhenGarbageCollected= */ true);
+    out.write(data);
+    out.close();
+    File file = out.getFile();
+    InputStream stream = out.asByteSource().openStream();
+    return new StreamAndWeakByteSource(stream, file, new WeakReference<>(out.asByteSource()));
+  }
+
+  private static final class StreamAndWeakByteSource {
+    final InputStream stream;
+    final File file;
+    final WeakReference<ByteSource> sourceRef;
+
+    StreamAndWeakByteSource(InputStream stream, File file, WeakReference<ByteSource> sourceRef) {
+      this.stream = stream;
+      this.file = file;
+      this.sourceRef = sourceRef;
+    }
+  }
+
+
   public void testResetWhenGarbageCollected() throws Exception {
     FileAndWeakByteSource fileAndSource = leakFileBackedOutputStream();
     File file = fileAndSource.file;
@@ -255,8 +305,12 @@ public class FileBackedOutputStreamTest extends IoTestCase {
         new FileBackedOutputStream(0, /* resetWhenGarbageCollected= */ true);
     out.write(new byte[10]);
     File file = out.getFile();
-    assertThat(file.exists()).isTrue();
-    reachabilityFence(out); // not sure if this is necessary even in theory
-    return new FileAndWeakByteSource(file, new WeakReference<>(out.asByteSource()));
+    ByteSource source = out.asByteSource();
+    try {
+      assertThat(file.exists()).isTrue();
+    } finally {
+      reachabilityFence(source);
+    }
+    return new FileAndWeakByteSource(file, new WeakReference<>(source));
   }
 }

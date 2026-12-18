@@ -95,7 +95,11 @@ public final class FileBackedOutputStream extends OutputStream {
   /** Returns the file holding the data (possibly null). */
   @VisibleForTesting
   @Nullable File getFile() {
-    return state.getFile();
+    try {
+      return state.getFile();
+    } finally {
+      reachabilityFence(byteSource);
+    }
   }
 
   /**
@@ -171,7 +175,11 @@ public final class FileBackedOutputStream extends OutputStream {
 
     @Override
     public InputStream openStream() throws IOException {
-      return state.openInputStream();
+      try {
+        return state.openInputStream(this);
+      } finally {
+        reachabilityFence(this);
+      }
     }
   }
 
@@ -268,9 +276,9 @@ public final class FileBackedOutputStream extends OutputStream {
       return fileAndChannel != null ? fileAndChannel.file : null;
     }
 
-    synchronized InputStream openInputStream() throws IOException {
+    synchronized InputStream openInputStream(FbosByteSource byteSource) {
       if (fileAndChannel != null) {
-        return new ChannelInputStream(fileAndChannel.channel);
+        return new ChannelInputStream(fileAndChannel.channel, byteSource);
       } else {
         // requireNonNull is safe because we always have either `fileAndChannel` or `memory`.
         requireNonNull(memory);
@@ -383,14 +391,20 @@ public final class FileBackedOutputStream extends OutputStream {
   private static final class ChannelInputStream extends InputStream {
     final FileChannel channel;
 
+    // Keeps the tracked ByteSource reachable while this stream is open so GC cannot close channel.
+    // Cleared on close() so retaining a closed InputStream does not delay cleanup.
+    @GuardedBy("this")
+    @Nullable FbosByteSource byteSource;
+
     @GuardedBy("this")
     long position;
 
     @GuardedBy("this")
     boolean closed;
 
-    ChannelInputStream(FileChannel channel) {
+    ChannelInputStream(FileChannel channel, FbosByteSource byteSource) {
       this.channel = channel;
+      this.byteSource = byteSource;
     }
 
     @Override
@@ -401,43 +415,56 @@ public final class FileBackedOutputStream extends OutputStream {
 
     @Override
     public synchronized int read(byte[] b, int off, int len) throws IOException {
-      ByteBuffer buf = ByteBuffer.wrap(b, off, len);
-      checkOpen();
-      if (len == 0) {
-        return 0;
+      try {
+        ByteBuffer buf = ByteBuffer.wrap(b, off, len);
+        checkOpen();
+        if (len == 0) {
+          return 0;
+        }
+        int read = channel.read(buf, position);
+        if (read > 0) {
+          position += read;
+        }
+        return read;
+      } finally {
+        reachabilityFence(byteSource);
       }
-      int read = channel.read(buf, position);
-      if (read > 0) {
-        position += read;
-      }
-      return read;
     }
 
     @Override
     public synchronized long skip(long n) throws IOException {
-      checkOpen();
-      if (n <= 0) {
-        return 0;
+      try {
+        checkOpen();
+        if (n <= 0) {
+          return 0;
+        }
+        long available = channel.size() - position;
+        if (available <= 0) {
+          return 0;
+        }
+        long skipped = min(n, available);
+        position += skipped;
+        return skipped;
+      } finally {
+        reachabilityFence(byteSource);
       }
-      long available = channel.size() - position;
-      if (available <= 0) {
-        return 0;
-      }
-      long skipped = min(n, available);
-      position += skipped;
-      return skipped;
     }
 
     @Override
     public synchronized int available() throws IOException {
-      checkOpen();
-      return Ints.saturatedCast(max(0, channel.size() - position));
+      try {
+        checkOpen();
+        return Ints.saturatedCast(max(0, channel.size() - position));
+      } finally {
+        reachabilityFence(byteSource);
+      }
     }
 
     @Override
     public synchronized void close() {
       // Do not close the FileChannel; it must stay open for subsequent reads via asByteSource().
       closed = true;
+      byteSource = null;
     }
 
     @GuardedBy("this")
