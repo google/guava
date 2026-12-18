@@ -29,9 +29,13 @@ import static com.google.common.cache.TestingWeighers.countingWeigher;
 import static com.google.common.cache.TestingWeighers.negativeOrWeightedWeigher;
 import static com.google.common.cache.TestingWeighers.throwingOrMappedWeigher;
 import static com.google.common.cache.TestingWeighers.throwingOrWeightedWeigher;
+import static com.google.common.collect.Lists.cartesianProduct;
+import static com.google.common.collect.Lists.transform;
 import static com.google.common.collect.Maps.immutableEntry;
+import static com.google.common.testing.GcFinalization.awaitClear;
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
+import static java.util.Collections.nCopies;
 import static java.util.concurrent.TimeUnit.MILLISECONDS;
 import static java.util.concurrent.TimeUnit.NANOSECONDS;
 import static java.util.concurrent.TimeUnit.SECONDS;
@@ -39,10 +43,12 @@ import static org.junit.Assert.assertThrows;
 
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
+import com.google.common.base.Joiner;
 import com.google.common.cache.LocalCache.LoadingValueReference;
 import com.google.common.cache.LocalCache.LocalManualCache;
 import com.google.common.cache.LocalCache.Segment;
 import com.google.common.cache.TestingRemovalListeners.QueuingRemovalListener;
+import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.testing.FakeTicker;
 import com.google.common.util.concurrent.Futures;
@@ -51,6 +57,7 @@ import com.google.common.util.concurrent.SettableFuture;
 import com.google.common.util.concurrent.UncheckedExecutionException;
 import com.google.common.util.concurrent.Uninterruptibles;
 import java.io.IOException;
+import java.lang.ref.WeakReference;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -2378,6 +2385,354 @@ public class LocalCacheMapComputeTest extends TestCase {
                 return reloadFuture;
               }
             });
+  }
+
+  public void testComputeReentrantPutTriggeringFloodMigration_updatesEntry() {
+    Cache<String, String> cache = CacheBuilder.newBuilder().concurrencyLevel(1).build();
+    Segment<String, String> segment = singleSegment(cache);
+    List<String> colliding =
+        new ArrayList<>(
+            transform(
+                cartesianProduct(nCopies(4, ImmutableList.of("Aa", "BB"))),
+                strs -> Joiner.on("").join(strs)));
+    String target = colliding.get(0);
+    cache.put(target, "initial");
+
+    String updated =
+        cache
+            .asMap()
+            .compute(
+                target,
+                (k, old) -> {
+                  for (int i = 1; i < colliding.size(); i++) {
+                    cache.put(colliding.get(i), "flood-" + i);
+                  }
+                  return "updated";
+                });
+    assertThat(updated).isEqualTo("updated");
+    assertThat(segment.isFloodedForTesting()).isTrue();
+    assertThat(cache.getIfPresent(target)).isEqualTo("updated");
+    assertThat(cache.size()).isEqualTo(colliding.size());
+    assertSegmentConsistent(cache);
+    CacheTesting.checkValidState(cache);
+  }
+
+  public void testComputeReentrantPutTriggeringFloodMigration_removesEntry() {
+    Cache<String, String> cache = CacheBuilder.newBuilder().concurrencyLevel(1).build();
+    Segment<String, String> segment = singleSegment(cache);
+    List<String> colliding =
+        new ArrayList<>(
+            transform(
+                cartesianProduct(nCopies(4, ImmutableList.of("Aa", "BB"))),
+                strs -> Joiner.on("").join(strs)));
+    String target = colliding.get(0);
+    cache.put(target, "initial");
+
+    String removed =
+        cache
+            .asMap()
+            .compute(
+                target,
+                (k, old) -> {
+                  for (int i = 1; i < colliding.size(); i++) {
+                    cache.put(colliding.get(i), "flood-" + i);
+                  }
+                  return null;
+                });
+    assertThat(removed).isNull();
+    assertThat(segment.isFloodedForTesting()).isTrue();
+    assertThat(cache.getIfPresent(target)).isNull();
+    assertThat(cache.size()).isEqualTo(colliding.size() - 1);
+    assertSegmentConsistent(cache);
+    CacheTesting.checkValidState(cache);
+  }
+
+  public void testCompute_insertAndUpdateOnFloodedSegment() {
+    Cache<String, String> cache = CacheBuilder.newBuilder().concurrencyLevel(1).build();
+    Segment<String, String> segment = singleSegment(cache);
+    List<String> colliding =
+        new ArrayList<>(
+            transform(
+                cartesianProduct(nCopies(10, ImmutableList.of("Aa", "BB"))),
+                strs -> Joiner.on("").join(strs)));
+
+    for (String key : colliding) {
+      String value = cache.asMap().computeIfAbsent(key, k -> "val-" + k);
+      assertThat(value).isEqualTo("val-" + key);
+    }
+    assertThat(segment.isFloodedForTesting()).isTrue();
+    assertThat(cache.size()).isEqualTo(colliding.size());
+    for (int i = 0; i < 20; i++) {
+      String key = colliding.get(i);
+      String updated = cache.asMap().compute(key, (k, v) -> v + "!");
+      assertThat(updated).isEqualTo("val-" + key + "!");
+    }
+    assertSegmentConsistent(cache);
+    CacheTesting.checkValidState(cache);
+  }
+
+  public void testPreMigrationRefreshingEntry_detachesWhenComputeKeepsOldValueAfterFailedReload()
+      throws Exception {
+    SettableFuture<Object> reloadFuture = SettableFuture.create();
+    LoadingCache<Object, Object> cache =
+        CacheBuilder.newBuilder()
+            .concurrencyLevel(1)
+            .build(
+                new CacheLoader<Object, Object>() {
+                  @Override
+                  public Object load(Object key) {
+                    return "unused";
+                  }
+
+                  @Override
+                  public ListenableFuture<Object> reload(Object key, Object oldValue) {
+                    return reloadFuture;
+                  }
+                });
+    Segment<Object, Object> segment = singleSegment(cache);
+
+    AtomicReference<Object> tailKeyBox = new AtomicReference<>();
+    List<Object> retainedKeys = new ArrayList<>();
+    List<Object> retainedValues = new ArrayList<>();
+    ImmutableList<WeakReference<Object>> tailRefs =
+        populateCollidingPartialBucket(cache, 8, tailKeyBox, retainedKeys, retainedValues);
+    Object headKey = collidingString(8);
+    Object initialValue = new Object();
+    cache.put(headKey, initialValue);
+
+    cache.refresh(headKey);
+    cache.put(collidingString(9), "flood-9");
+    assertThat(segment.isFloodedForTesting()).isTrue();
+
+    AsyncCall<Object> computeThread =
+        AsyncCall.create("compute-keep-old", () -> cache.asMap().compute(headKey, (k, old) -> old));
+    computeThread.start();
+    awaitWaiting(computeThread.thread);
+
+    reloadFuture.setException(new IllegalStateException("reload failed"));
+    computeThread.awaitDone();
+    computeThread.joinUninterruptibly();
+    assertThat(computeThread.error.get()).isNull();
+    assertThat(computeThread.result.get()).isSameInstanceAs(initialValue);
+
+    invalidateBoxedKey(cache, tailKeyBox);
+    awaitClear(tailRefs.get(0));
+    awaitClear(tailRefs.get(1));
+    assertThat(cache.getIfPresent(headKey)).isSameInstanceAs(initialValue);
+    CacheTesting.checkValidState(cache);
+  }
+
+  public void testPreMigrationInitialLoad_detachesWhenComputeReplacesAfterLoad() throws Exception {
+    CountDownLatch loadStarted = new CountDownLatch(1);
+    CountDownLatch releaseLoad = new CountDownLatch(1);
+    Object loadingKey = collidingString(8);
+    LoadingCache<Object, Object> cache =
+        CacheBuilder.newBuilder()
+            .concurrencyLevel(1)
+            .build(
+                new CacheLoader<Object, Object>() {
+                  @Override
+                  public Object load(Object key) throws InterruptedException {
+                    loadStarted.countDown();
+                    assertWithMessage("timed out waiting to release load")
+                        .that(releaseLoad.await(5, SECONDS))
+                        .isTrue();
+                    return "loaded-8";
+                  }
+                });
+    Segment<Object, Object> segment = singleSegment(cache);
+
+    AtomicReference<Object> tailKeyBox = new AtomicReference<>();
+    List<Object> retainedKeys = new ArrayList<>();
+    List<Object> retainedValues = new ArrayList<>();
+    ImmutableList<WeakReference<Object>> tailRefs =
+        populateCollidingPartialBucket(cache, 8, tailKeyBox, retainedKeys, retainedValues);
+
+    AsyncCall<Object> loaderThread = AsyncCall.create("loader", () -> cache.get(loadingKey));
+    loaderThread.start();
+    assertWithMessage("timed out waiting for load to start")
+        .that(loadStarted.await(5, SECONDS))
+        .isTrue();
+
+    cache.put(collidingString(9), "flood-9");
+    assertThat(segment.isFloodedForTesting()).isTrue();
+
+    Object computedValue = new Object();
+    AsyncCall<Object> computeThread =
+        AsyncCall.create(
+            "compute-replace", () -> cache.asMap().compute(loadingKey, (k, old) -> computedValue));
+    computeThread.start();
+    awaitWaiting(computeThread.thread);
+
+    releaseLoad.countDown();
+    loaderThread.awaitDone();
+    loaderThread.joinUninterruptibly();
+    computeThread.awaitDone();
+    computeThread.joinUninterruptibly();
+    assertThat(loaderThread.error.get()).isNull();
+    assertThat(computeThread.error.get()).isNull();
+    assertThat(computeThread.result.get()).isSameInstanceAs(computedValue);
+
+    invalidateBoxedKey(cache, tailKeyBox);
+    awaitClear(tailRefs.get(0));
+    awaitClear(tailRefs.get(1));
+    assertThat(cache.getIfPresent(loadingKey)).isSameInstanceAs(computedValue);
+    CacheTesting.checkValidState(cache);
+  }
+
+  public void testComputeReturningNull_afterWaitingOnLoadingEntryInFloodedSegment()
+      throws Exception {
+    CountDownLatch loadStarted = new CountDownLatch(1);
+    CountDownLatch releaseLoad = new CountDownLatch(1);
+    LoadingCache<String, String> cache =
+        CacheBuilder.newBuilder()
+            .concurrencyLevel(1)
+            .build(
+                new CacheLoader<String, String>() {
+                  @Override
+                  public String load(String key) throws InterruptedException {
+                    loadStarted.countDown();
+                    assertWithMessage("timed out waiting to release load")
+                        .that(releaseLoad.await(5, SECONDS))
+                        .isTrue();
+                    return "loaded-15";
+                  }
+                });
+    Segment<String, String> segment = singleSegment(cache);
+    for (int i = 0; i < 15; i++) {
+      cache.put(collidingString(i), "v" + i);
+    }
+    assertThat(segment.isFloodedForTesting()).isTrue();
+
+    String targetKey = collidingString(15);
+    AsyncCall<String> loaderThread = AsyncCall.create("loader", () -> cache.get(targetKey));
+    loaderThread.start();
+    assertWithMessage("timed out waiting for load to start")
+        .that(loadStarted.await(5, SECONDS))
+        .isTrue();
+
+    AtomicReference<String> seenPrevious = new AtomicReference<>();
+    AsyncCall<String> computeThread =
+        AsyncCall.create(
+            "compute-null",
+            () ->
+                cache
+                    .asMap()
+                    .compute(
+                        targetKey,
+                        (k, old) -> {
+                          seenPrevious.set(old);
+                          return null;
+                        }));
+    computeThread.start();
+    awaitWaiting(computeThread.thread);
+
+    releaseLoad.countDown();
+    loaderThread.awaitDone();
+    loaderThread.joinUninterruptibly();
+    computeThread.awaitDone();
+    computeThread.joinUninterruptibly();
+
+    assertThat(loaderThread.error.get()).isNull();
+    assertThat(computeThread.error.get()).isNull();
+    assertThat(seenPrevious.get()).isEqualTo("loaded-15");
+    assertThat(computeThread.result.get()).isNull();
+    assertThat(cache.getIfPresent(targetKey)).isNull();
+    assertThat(cache.size()).isEqualTo(15);
+    assertSegmentConsistent(cache);
+    CacheTesting.checkValidState(cache);
+  }
+
+  public void testComputeReturningNull_afterWaitingOnRefreshingEntryInFloodedSegment()
+      throws Exception {
+    SettableFuture<String> reloadFuture = SettableFuture.create();
+    LoadingCache<String, String> cache =
+        CacheBuilder.newBuilder()
+            .concurrencyLevel(1)
+            .build(
+                new CacheLoader<String, String>() {
+                  @Override
+                  public String load(String key) {
+                    return "unused";
+                  }
+
+                  @Override
+                  public ListenableFuture<String> reload(String key, String oldValue) {
+                    return reloadFuture;
+                  }
+                });
+    Segment<String, String> segment = singleSegment(cache);
+    for (int i = 0; i < 16; i++) {
+      cache.put(collidingString(i), "v" + i);
+    }
+    assertThat(segment.isFloodedForTesting()).isTrue();
+
+    String targetKey = collidingString(15);
+    cache.refresh(targetKey);
+
+    AtomicReference<String> seenPrevious = new AtomicReference<>();
+    AsyncCall<String> computeThread =
+        AsyncCall.create(
+            "compute-null-refresh",
+            () ->
+                cache
+                    .asMap()
+                    .compute(
+                        targetKey,
+                        (k, old) -> {
+                          seenPrevious.set(old);
+                          return null;
+                        }));
+    computeThread.start();
+    awaitWaiting(computeThread.thread);
+
+    reloadFuture.set("refreshed-15");
+    computeThread.awaitDone();
+    computeThread.joinUninterruptibly();
+
+    assertThat(computeThread.error.get()).isNull();
+    assertThat(seenPrevious.get()).isEqualTo("refreshed-15");
+    assertThat(computeThread.result.get()).isNull();
+    assertThat(cache.getIfPresent(targetKey)).isNull();
+    assertThat(cache.size()).isEqualTo(15);
+    assertSegmentConsistent(cache);
+    CacheTesting.checkValidState(cache);
+  }
+
+  private static String collidingString(int index) {
+    StringBuilder sb = new StringBuilder(10);
+    for (int bit = 4; bit >= 0; bit--) {
+      sb.append(((index >> bit) & 1) == 0 ? "Aa" : "BB");
+    }
+    return sb.toString();
+  }
+
+  private static ImmutableList<WeakReference<Object>> populateCollidingPartialBucket(
+      Cache<Object, Object> cache,
+      int count,
+      AtomicReference<Object> tailKeyBox,
+      List<Object> retainedKeys,
+      List<Object> retainedValues) {
+    Object tailKey = collidingString(0);
+    Object tailValue = new Object();
+    tailKeyBox.set(tailKey);
+    cache.put(tailKey, tailValue);
+    for (int i = 1; i < count; i++) {
+      Object key = collidingString(i);
+      Object value = new Object();
+      retainedKeys.add(key);
+      retainedValues.add(value);
+      cache.put(key, value);
+    }
+    return ImmutableList.of(new WeakReference<>(tailKey), new WeakReference<>(tailValue));
+  }
+
+  private static void invalidateBoxedKey(
+      Cache<Object, Object> cache, AtomicReference<Object> keyBox) {
+    Object key = keyBox.getAndSet(null);
+    if (key != null) {
+      cache.invalidate(key);
+    }
   }
 
   private static final class AsyncCall<T> {
