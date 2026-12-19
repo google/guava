@@ -156,6 +156,21 @@ public abstract class AbstractTableTest<C extends @Nullable Character>
     }
   }
 
+  public void testRetainedRowViewAfterRowMapRemove() {
+    if (supportsRemove()) {
+      table = create("foo", 1, 'a');
+      Map<Integer, C> row = table.row("foo");
+      row.get(1); // Prime the retained row view's backing map.
+
+      Map<Integer, C> removed = table.rowMap().remove("foo");
+      row.put(2, cellValue('b'));
+
+      assertEquals(ImmutableMap.of(1, 'a'), removed);
+      assertEquals(ImmutableMap.of(2, 'b'), table.row("foo"));
+      assertEquals(ImmutableMap.of(2, 'b'), row);
+    }
+  }
+
   @SuppressWarnings("unchecked") // C can only be @Nullable Character or Character
   private @NonNull C cellValue(Character character) {
     return (C) character;

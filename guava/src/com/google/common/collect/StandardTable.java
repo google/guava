@@ -331,7 +331,9 @@ class StandardTable<R, C, V> extends AbstractTable<R, C, V> implements Serializa
     @Nullable Map<C, V> backingRowMap;
 
     final void updateBackingRowMapField() {
-      if (backingRowMap == null || (backingRowMap.isEmpty() && backingMap.containsKey(rowKey))) {
+      if (backingRowMap == null
+          || backingMap.get(rowKey) != backingRowMap
+          || (backingRowMap.isEmpty() && backingMap.containsKey(rowKey))) {
         backingRowMap = computeBackingRowMap();
       }
     }
