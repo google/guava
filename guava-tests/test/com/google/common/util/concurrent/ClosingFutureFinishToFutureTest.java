@@ -81,7 +81,10 @@ public class ClosingFutureFinishToFutureTest extends AbstractClosingFutureTest {
             throw new AssertionError("toString called");
           }
         };
-    ClosingFuture.from(future).cancel(true);
+    ClosingFuture<String> closingFuture = ClosingFuture.from(future);
+    closingFuture.cancel(true);
+    // End the pipeline so later GC doesn't log it as leaked and invoke future.toString().
+    FluentFuture<String> unused = closingFuture.finishToFuture();
   }
 
   public void testFinishToFuture_logsWhenLoggingEnabled() {

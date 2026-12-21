@@ -1068,17 +1068,17 @@ public final class ClosingFuture<V extends @Nullable Object> {
   }
 
   private <U extends @Nullable Object> ClosingFuture<U> derive(FluentFuture<U> future) {
-    try {
-      ClosingFuture<U> derived = new ClosingFuture<>(future);
-      state.becomeSubsumedInto(derived.state.closeables);
-      return derived;
-    } finally {
-      reachabilityFence(this);
-    }
+    CloseableList derivedCloseables = new CloseableList();
+    becomeSubsumedInto(derivedCloseables);
+    return new ClosingFuture<>(future, derivedCloseables);
   }
 
   private void becomeSubsumedInto(CloseableList otherCloseables) {
-    state.becomeSubsumedInto(otherCloseables);
+    try {
+      state.becomeSubsumedInto(otherCloseables);
+    } finally {
+      reachabilityFence(this);
+    }
   }
 
   /**
