@@ -29,6 +29,7 @@ import com.google.common.testing.NullPointerTester;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.Random;
 import junit.framework.TestCase;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -206,6 +207,637 @@ public class BytesTest extends TestCase {
     assertThrows(IndexOutOfBoundsException.class, () -> Bytes.indexOf(ARRAY234, EMPTY, -1, 1));
     assertThrows(IndexOutOfBoundsException.class, () -> Bytes.indexOf(ARRAY234, EMPTY, 0, 4));
     assertThrows(IndexOutOfBoundsException.class, () -> Bytes.indexOf(ARRAY234, EMPTY, 2, 1));
+  }
+
+  public void testIndexOfByte_allByteValues() {
+    byte[] array = new byte[700];
+    int[] positions = {0, 1, 63, 64, 65, 511, 512, 699};
+    for (int value = Byte.MIN_VALUE; value <= Byte.MAX_VALUE; value++) {
+      byte target = (byte) value;
+      byte filler = (byte) ~value;
+      Arrays.fill(array, filler);
+      assertThat(Bytes.indexOf(array, target)).isEqualTo(-1);
+      assertThat(Bytes.contains(array, target)).isFalse();
+      int pos = positions[(value - Byte.MIN_VALUE) % positions.length];
+      array[pos] = target;
+      assertThat(Bytes.indexOf(array, target)).isEqualTo(pos);
+      assertThat(Bytes.contains(array, target)).isTrue();
+    }
+  }
+
+  public void testIndexOf_largeSearchThresholdBoundary() {
+    int[] needleLengths = {1, 2, 16, 17};
+    int[] maxOffsets = {255, 256, 257};
+    for (int m : needleLengths) {
+      byte[] target = new byte[m];
+      Arrays.fill(target, (byte) 7);
+      target[m - 1] = (byte) 9;
+      for (int maxOffset : maxOffsets) {
+        int n = maxOffset + m;
+        byte[] array = new byte[n];
+        Arrays.fill(array, (byte) 1);
+        assertThat(Bytes.indexOf(array, target)).isEqualTo(-1);
+
+        int[] positions = {0, 63, 64, maxOffset};
+        for (int pos : positions) {
+          byte[] copy = Arrays.copyOf(array, array.length);
+          System.arraycopy(target, 0, copy, pos, m);
+          assertThat(Bytes.indexOf(copy, target)).isEqualTo(pos);
+        }
+      }
+    }
+  }
+
+  public void testIndexOf_directTwoWayThresholdBoundary() {
+    byte[] target = {1, 2, 3, 4, 5, 6, 7, 8};
+    int[] maxOffsets = {511, 512, 513};
+    for (int maxOffset : maxOffsets) {
+      byte[] array = new byte[maxOffset + target.length];
+      assertThat(Bytes.indexOf(array, target)).isEqualTo(-1);
+
+      int[] positions = {0, 63, 64, maxOffset};
+      for (int pos : positions) {
+        byte[] copy = Arrays.copyOf(array, array.length);
+        System.arraycopy(target, 0, copy, pos, target.length);
+        assertThat(Bytes.indexOf(copy, target)).isEqualTo(pos);
+      }
+    }
+  }
+
+  public void testIndexOfByte_subrangeExcludesMatchesOutsideRange() {
+    byte[] array = new byte[1200];
+    array[99] = 42;
+    array[1000] = 42;
+    assertThat(Bytes.indexOf(array, (byte) 42, 100, 1000)).isEqualTo(-1);
+    array[100] = 42;
+    assertThat(Bytes.indexOf(array, (byte) 42, 100, 1000)).isEqualTo(100);
+    array[100] = 0;
+    array[999] = 42;
+    assertThat(Bytes.indexOf(array, (byte) 42, 100, 1000)).isEqualTo(999);
+  }
+
+  public void testIndexOf_twoByteTargetFrequentFirstByteMiss() {
+    byte[] array = new byte[1400];
+    for (int i = 0; i < array.length; i++) {
+      array[i] = (byte) ((i & 1) == 0 ? -128 : 1);
+    }
+    byte[] target = {(byte) -128, (byte) 127};
+    assertThat(Bytes.indexOf(array, target)).isEqualTo(-1);
+  }
+
+  public void testIndexOf_twoByteTargetFrequentFirstByteMatches() {
+    byte[] array = new byte[1400];
+    for (int i = 0; i < array.length; i++) {
+      array[i] = (byte) ((i & 1) == 0 ? -128 : 1);
+    }
+    byte[] target = {(byte) -128, (byte) 127};
+    int[] positions = {0, 62, 63, 64, 85, 319, 575, 576, 1087, 1088, 1398};
+    for (int pos : positions) {
+      byte saved0 = array[pos];
+      byte saved1 = array[pos + 1];
+      array[pos] = target[0];
+      array[pos + 1] = target[1];
+      assertThat(Bytes.indexOf(array, target)).isEqualTo(pos);
+      assertThat(Bytes.indexOf(array, target, pos, pos + 2)).isEqualTo(pos);
+      assertThat(Bytes.indexOf(array, target, pos + 1, array.length)).isEqualTo(-1);
+      assertThat(Bytes.indexOf(array, target, 0, pos + 1)).isEqualTo(-1);
+      array[pos] = saved0;
+      array[pos + 1] = saved1;
+    }
+  }
+
+  public void testIndexOf_arrayTargetIdenticalEndpointsInteriorMismatch() {
+    byte[] array = new byte[1200];
+    byte[] target = new byte[24];
+    target[12] = 7;
+    assertThat(Bytes.indexOf(array, target)).isEqualTo(-1);
+    System.arraycopy(target, 0, array, 900, target.length);
+    assertThat(Bytes.indexOf(array, target)).isEqualTo(900);
+
+    array = new byte[1200];
+    byte[] sameMidTarget = new byte[24];
+    sameMidTarget[11] = 9;
+    assertThat(Bytes.indexOf(array, sameMidTarget)).isEqualTo(-1);
+    System.arraycopy(sameMidTarget, 0, array, 901, sameMidTarget.length);
+    assertThat(Bytes.indexOf(array, sameMidTarget)).isEqualTo(901);
+  }
+
+  public void testIndexOf_arrayTargetLongNeedleDirectTwoWay() {
+    Random rng = new Random(17);
+    int[] needleLengths = {32, 48, 64, 255, 256, 300, 600};
+    for (int m : needleLengths) {
+      byte[] array = new byte[m + 2000];
+      for (int i = 0; i < array.length; i++) {
+        array[i] = (byte) ('a' + rng.nextInt(25));
+      }
+      byte[] target = new byte[m];
+      for (int i = 0; i < m; i++) {
+        target[i] = (byte) ('a' + rng.nextInt(25));
+      }
+      target[m - 1] = (byte) 'z'; // Absent from haystack.
+      assertThat(Bytes.indexOf(array, target)).isEqualTo(-1);
+
+      int[] matchPositions = {0, 63, 64, 512, array.length - m};
+      for (int pos : matchPositions) {
+        byte[] copy = Arrays.copyOf(array, array.length);
+        System.arraycopy(target, 0, copy, pos, m);
+        assertThat(Bytes.indexOf(copy, target)).isEqualTo(pos);
+        assertThat(Bytes.indexOf(copy, target, pos, pos + m)).isEqualTo(pos);
+        if (pos > 0) {
+          assertThat(Bytes.indexOf(copy, target, 0, pos + m - 1)).isEqualTo(-1);
+        }
+      }
+    }
+  }
+
+  public void testIndexOf_arrayTargetDirectTwoWayMatchAfterInitialMismatch() {
+    int m = 256;
+    byte[] target = new byte[m];
+    Arrays.fill(target, (byte) 'a');
+    target[1] = (byte) 'b';
+
+    // m = 256, n = 800 -> limit = 544 >= max(256, 512); direct findTwoWay checks j = 0,
+    // mismatches at target[1] ('a' != 'b'), shifts past j = 0, and finds the true match at 1.
+    byte[] array = new byte[800];
+    Arrays.fill(array, (byte) 'a');
+    System.arraycopy(target, 0, array, 1, m);
+    assertThat(Bytes.indexOf(array, target)).isEqualTo(1);
+  }
+
+  public void testIndexOf_arrayTargetEscalationMatchImmediatelyAfterBudgetHandoff() {
+    int m = 300;
+    byte[] target = new byte[m];
+    Arrays.fill(target, (byte) 'a');
+    target[1] = (byte) 'b';
+
+    // m = 300, n = 610 -> limit = 310 < 512; decoy at match = 0 exhausts badWork and hands off at
+    // match + 1 = 1, where the true match begins.
+    byte[] array = new byte[610];
+    Arrays.fill(array, (byte) 'a');
+    System.arraycopy(target, 0, array, 1, m);
+    assertThat(Bytes.indexOf(array, target)).isEqualTo(1);
+  }
+
+  public void testIndexOf_arrayTargetTwoWayBmhWindowBoundary() {
+    int[] needleLengths = {255, 256, 257};
+    for (int m : needleLengths) {
+      byte[] target = new byte[m];
+      Arrays.fill(target, (byte) 'a');
+      target[m - 255] = (byte) 'x';
+      target[m - 1] = (byte) 'z';
+
+      // findTwoWay enters at j = 0 and advances 1 byte per 'a' step to j = 100, probing
+      // array[100 + m - 1] == array[354 + (m - 255)] == 'x'. A window shift of 254 lands at
+      // matchPos = 354, whereas BMH_MAX_SHIFT - 2 would shift 255 and overshoot.
+      byte[] array = new byte[1000];
+      Arrays.fill(array, (byte) 'a');
+      int matchPos = 354;
+      System.arraycopy(target, 0, array, matchPos, m);
+      assertThat(Bytes.indexOf(array, target)).isEqualTo(matchPos);
+    }
+  }
+
+  public void testIndexOf_arrayTargetTwoWayDefaultShiftOutsideWindow() {
+    int m = 256;
+    byte[] target = new byte[m];
+    Arrays.fill(target, (byte) 'a');
+    target[0] = (byte) 'w';
+    target[m - 1] = (byte) 'z';
+
+    // At j = 99, array[99 + 255] == array[354] == 'w' (outside BMH's 254-byte interior scan),
+    // exercising defaultShift = 255 jumping directly to matchPos = 354.
+    byte[] array = new byte[1000];
+    Arrays.fill(array, (byte) 'a');
+    int matchPos = 354;
+    System.arraycopy(target, 0, array, matchPos, m);
+    assertThat(Bytes.indexOf(array, target)).isEqualTo(matchPos);
+  }
+
+  public void testIndexOf_arrayTargetHugeNeedleShortWindowSkipsUpfrontTwoWay() {
+    int m = 10_000;
+    int limit = 520;
+    byte[] target = new byte[m];
+    Arrays.fill(target, (byte) 'a');
+    target[0] = (byte) 'c';
+    target[m - 1] = (byte) 'b';
+
+    // limit = 520 >= 512 but < m, so indexOfArrayLarge stays in the indexOfByte step loop without
+    // paying O(m) maximalSuffix setup upfront.
+    byte[] array = new byte[m + limit];
+    Arrays.fill(array, (byte) 'a');
+    assertThat(Bytes.indexOf(array, target)).isEqualTo(-1);
+
+    System.arraycopy(target, 0, array, limit, m);
+    assertThat(Bytes.indexOf(array, target)).isEqualTo(limit);
+  }
+
+  public void testIndexOf_arrayTargetBudgetEscalationShortNeedle() {
+    int[] needleLengths = {2, 4, 7};
+    for (int m : needleLengths) {
+      byte[] array = new byte[1024];
+      Arrays.fill(array, (byte) 'a');
+      byte[] target = new byte[m];
+      Arrays.fill(target, (byte) 'a');
+      target[1] = (byte) 'b';
+      assertThat(Bytes.indexOf(array, target)).isEqualTo(-1);
+
+      int matchPos = array.length - m;
+      System.arraycopy(target, 0, array, matchPos, m);
+      assertThat(Bytes.indexOf(array, target)).isEqualTo(matchPos);
+    }
+  }
+
+  public void testIndexOf_arrayTargetBudgetEscalationTightEightByteNeedle() {
+    // n = 518, m = 8 -> max offset limit - fromIndex = 510 < 512 (511 candidate positions),
+    // forcing budget escalation into findTwoWay.
+    byte[] array = new byte[518];
+    Arrays.fill(array, (byte) 'a');
+    byte[] target = new byte[8];
+    Arrays.fill(target, (byte) 'a');
+    target[1] = (byte) 'b';
+    assertThat(Bytes.indexOf(array, target)).isEqualTo(-1);
+
+    int matchPos = array.length - target.length;
+    System.arraycopy(target, 0, array, matchPos, target.length);
+    assertThat(Bytes.indexOf(array, target)).isEqualTo(matchPos);
+  }
+
+  public void testIndexOf_arrayTargetDirectTwoWayMediumNeedle() {
+    int[] needleLengths = {8, 16, 31};
+    for (int m : needleLengths) {
+      byte[] array = new byte[1024];
+      Arrays.fill(array, (byte) 'a');
+      byte[] target = new byte[m];
+      Arrays.fill(target, (byte) 'a');
+      target[1] = (byte) 'b';
+      assertThat(Bytes.indexOf(array, target)).isEqualTo(-1);
+
+      int matchPos = array.length - m;
+      System.arraycopy(target, 0, array, matchPos, m);
+      assertThat(Bytes.indexOf(array, target)).isEqualTo(matchPos);
+    }
+  }
+
+  public void testIndexOf_arrayTargetBudgetEscalationLengthThree() {
+    // Exercises budget escalation into findTwoWay at the m == 3 boundary: every index k % 3 == 0
+    // matches target[0] ('a') and target[2] ('c') while failing on target[1] ('b'), exhausting
+    // badWork into findTwoWay before the match position.
+    byte[] target = {(byte) 'a', (byte) 'b', (byte) 'c'};
+    byte[] pattern = {(byte) 'a', (byte) 'x', (byte) 'c'};
+    byte[] array = new byte[1024];
+    for (int i = 0; i < array.length; i++) {
+      array[i] = pattern[i % 3];
+    }
+    assertThat(Bytes.indexOf(array, target)).isEqualTo(-1);
+
+    int matchPos = array.length - 3;
+    System.arraycopy(target, 0, array, matchPos, target.length);
+    assertThat(Bytes.indexOf(array, target)).isEqualTo(matchPos);
+  }
+
+  public void testIndexOf_arrayTargetTightHaystackLongNeedleEscalation() {
+    // limit = 310 < TWO_WAY_DIRECT_MIN_REMAINING (512), so direct Two-Way is skipped and budget
+    // exhaustion escalates for both distinct and identical endpoints on miss and match checks.
+    int m = 300;
+    int n = m + 310;
+
+    byte[] distinctTarget = new byte[m];
+    Arrays.fill(distinctTarget, (byte) 'a');
+    distinctTarget[m - 1] = (byte) 'b';
+    distinctTarget[1] = (byte) 'c';
+    byte[] distinctHaystack = new byte[n];
+    Arrays.fill(distinctHaystack, (byte) 'a');
+    // Decoys at m - 1 and m trigger badWork escalation at match = 0 into findTwoWay (before the
+    // match planted at n - m = 310).
+    distinctHaystack[m - 1] = (byte) 'b';
+    distinctHaystack[m] = (byte) 'b';
+    assertThat(Bytes.indexOf(distinctHaystack, distinctTarget)).isEqualTo(-1);
+    System.arraycopy(distinctTarget, 0, distinctHaystack, n - m, m);
+    assertThat(Bytes.indexOf(distinctHaystack, distinctTarget)).isEqualTo(n - m);
+
+    byte[] sameTarget = new byte[m];
+    Arrays.fill(sameTarget, (byte) 'a');
+    sameTarget[1] = (byte) 'c';
+    byte[] sameHaystack = new byte[n];
+    Arrays.fill(sameHaystack, (byte) 'a');
+    assertThat(Bytes.indexOf(sameHaystack, sameTarget)).isEqualTo(-1);
+    System.arraycopy(sameTarget, 0, sameHaystack, n - m, m);
+    assertThat(Bytes.indexOf(sameHaystack, sameTarget)).isEqualTo(n - m);
+  }
+
+  public void testIndexOf_arrayTargetTwoWayPeriodicSkipWhileMemorized() {
+    // Periodic target "abc"*100 + "ab" (m = 302, c = 2, p = 3, memory = 299).
+    // Breaks at index 1 and 67 force indexOfArray -> findTwoWay (at j = 1), where j = 66 matches
+    // the right half [68, 367), fails the left half at 67, and sets j = 69, memory = 299. Planting
+    // a valid match right at j + memory = 368 puts 'c' at j + 301 = 370 (skip = 2 > 0 while
+    // memory = 299 > 0), guarding j += max(skip, memory) against overshoot.
+    byte[] target = new byte[302];
+    for (int i = 0; i < target.length; i++) {
+      target[i] = (byte) ('a' + (i % 3));
+    }
+    byte[] array = new byte[1000];
+    for (int i = 0; i < array.length; i++) {
+      array[i] = (byte) ('a' + (i % 3));
+    }
+    array[1] = (byte) 'x';
+    array[67] = (byte) 'x';
+    System.arraycopy(target, 0, array, 368, target.length);
+
+    assertThat(Bytes.indexOf(array, target)).isEqualTo(368);
+    assertThat(Bytes.indexOf(array, target, 0, 368 + target.length - 1)).isEqualTo(-1);
+  }
+
+  public void testIndexOf_arrayTargetTwoWayPeriodicRightHalfMismatchWhileMemorized() {
+    // Same periodic target (m = 302, c = 2, p = 3, memory = 299): at j = 69 with memory = 299,
+    // array[370] stays 'b' (skip == 0) while array[369] = 'x' triggers a right-half mismatch inside
+    // [memory, m - 1).
+    byte[] target = new byte[302];
+    for (int i = 0; i < target.length; i++) {
+      target[i] = (byte) ('a' + (i % 3));
+    }
+    byte[] array = new byte[1000];
+    for (int i = 0; i < array.length; i++) {
+      array[i] = (byte) ('a' + (i % 3));
+    }
+    array[1] = (byte) 'x';
+    array[67] = (byte) 'x';
+    array[369] = (byte) 'x';
+    assertThat(Bytes.indexOf(array, target, 0, 372 + target.length - 1)).isEqualTo(-1);
+    assertThat(Bytes.indexOf(array, target)).isEqualTo(372);
+
+    System.arraycopy(target, 0, array, 370, target.length);
+    assertThat(Bytes.indexOf(array, target)).isEqualTo(370);
+  }
+
+  public void testIndexOf_arrayTargetTwoWayAllConstantNeedle() {
+    // All-constant periodic needle has critical split c == 0, p == 1.
+    byte[] target = new byte[300];
+    byte[] array = new byte[1500];
+    for (int p = 250; p < 1100; p += 250) {
+      array[p] = (byte) 1;
+    }
+    assertThat(Bytes.indexOf(array, target, 0, 1299)).isEqualTo(-1);
+    assertThat(Bytes.indexOf(array, target)).isEqualTo(1001);
+  }
+
+  public void testIndexOf_arrayTargetTwoWayNonPeriodicCriticalSplits() {
+    // Construct non-periodic needles whose critical split lands at c = 1, c = m - 1, and c = m / 2,
+    // using signed byte extremes (-128, -1, 0, 127) to verify signed ordering in maximalSuffix.
+    byte[][] targets = new byte[4][];
+    // c = 1 (descending head)
+    targets[0] = new byte[300];
+    Arrays.fill(targets[0], (byte) -128);
+    targets[0][0] = (byte) 127;
+    // c = m - 1 (ascending tail; exercises lastOff - start == 0 in findTwoWay)
+    targets[1] = new byte[300];
+    Arrays.fill(targets[1], (byte) -1);
+    targets[1][299] = (byte) 127;
+    // c = m / 2, identical endpoints & midpoint
+    targets[2] = new byte[300];
+    Arrays.fill(targets[2], (byte) 0);
+    targets[2][149] = (byte) -128;
+    // c = 150 (s1 = (150, 136), s2 = (14, 286)), right half matches 135 zero bytes before
+    // mismatching at offset 135 (index 285).
+    targets[3] = new byte[300];
+    targets[3][14] = (byte) -128;
+    targets[3][149] = (byte) -128;
+    targets[3][285] = (byte) -1;
+
+    for (int t = 0; t < targets.length; t++) {
+      byte[] target = targets[t];
+      byte[] array = new byte[1500];
+      for (int i = 0; i < array.length; i++) {
+        array[i] = target[i % 2];
+      }
+      if (t == 1) {
+        // Seed decoy last-byte hits with interior mismatches so findTwoWay exercises skip == 0 and
+        // left-half mismatch at c == m - 1 (lastOff - start == 0).
+        array[350] = (byte) 127;
+        array[52] = (byte) 0;
+        array[650] = (byte) 127;
+        array[352] = (byte) 0;
+        array[950] = (byte) 127;
+        array[652] = (byte) 0;
+      }
+      assertThat(Bytes.indexOf(array, target)).isEqualTo(-1);
+
+      int matchPos = 1100;
+      System.arraycopy(target, 0, array, matchPos, target.length);
+      assertThat(Bytes.indexOf(array, target)).isEqualTo(matchPos);
+    }
+  }
+
+  public void testIndexOf_arrayTargetEqualLengthAndSelfAlias() {
+    byte[] array = new byte[700];
+    for (int i = 0; i < array.length; i++) {
+      array[i] = (byte) (i * 31);
+    }
+    assertThat(Bytes.indexOf(array, array)).isEqualTo(0);
+    assertThat(Bytes.indexOf(array, array, 0, array.length)).isEqualTo(0);
+    assertThat(Bytes.indexOf(array, array, 1, array.length)).isEqualTo(-1);
+
+    int[] diffPositions = {0, 1, 31, 32, 128, 300, 698, 699};
+    for (int diffPos : diffPositions) {
+      byte[] copy = Arrays.copyOf(array, array.length);
+      copy[diffPos] ^= 1;
+      assertThat(Bytes.indexOf(array, copy)).isEqualTo(-1);
+    }
+  }
+
+  public void testIndexOf_arrayTargetExhaustiveBinaryPatterns() {
+    Random rng = new Random(0xBEEFL);
+    byte[] haystack = new byte[20];
+    for (int trial = 0; trial < 40; trial++) {
+      for (int i = 0; i < haystack.length; i++) {
+        haystack[i] = (byte) rng.nextInt(2);
+      }
+      for (int m = 1; m <= 6; m++) {
+        byte[] needle = new byte[m];
+        for (int mask = 0; mask < (1 << m); mask++) {
+          for (int b = 0; b < m; b++) {
+            needle[b] = (byte) ((mask >>> b) & 1);
+          }
+          int expected = naiveIndexOf(haystack, needle, 0, haystack.length);
+          assertThat(Bytes.indexOf(haystack, needle)).isEqualTo(expected);
+        }
+      }
+    }
+  }
+
+  public void testIndexOf_arrayTargetRandomizedDifferential() {
+    Random rng = new Random(0x1234_5678L);
+    byte[][] alphabets = {
+      {0, 1},
+      {0, 1, 2},
+      {Byte.MIN_VALUE, -1, 0, 1, Byte.MAX_VALUE},
+    };
+    int[] haystackLengths = {0, 1, 2, 3, 15, 64, 65, 255, 256, 400, 900, 1500};
+    int[] needleLengths = {0, 1, 2, 3, 4, 7, 16, 47, 48, 64, 128, 255, 256, 300};
+
+    for (byte[] alphabet : alphabets) {
+      for (int trial = 0; trial < 80; trial++) {
+        int n = haystackLengths[rng.nextInt(haystackLengths.length)];
+        int m = needleLengths[rng.nextInt(needleLengths.length)];
+        byte[] array = new byte[n];
+        for (int i = 0; i < n; i++) {
+          array[i] = alphabet[rng.nextInt(alphabet.length)];
+        }
+        byte[] target = new byte[m];
+        for (int i = 0; i < m; i++) {
+          target[i] = alphabet[rng.nextInt(alphabet.length)];
+        }
+        // Optionally plant a match so both hit and miss paths are exercised.
+        if (m > 0 && m <= n && rng.nextBoolean()) {
+          int plant = rng.nextInt(n - m + 1);
+          System.arraycopy(target, 0, array, plant, m);
+        }
+        int from = n == 0 ? 0 : rng.nextInt(n + 1);
+        int to = from + rng.nextInt(n - from + 1);
+        int expected = naiveIndexOf(array, target, from, to);
+        assertThat(Bytes.indexOf(array, target, from, to)).isEqualTo(expected);
+      }
+    }
+  }
+
+  public void testIndexOf_arrayTargetTwoWaySlowShiftUnitSteps() {
+    int m = 256;
+    byte[] target = new byte[m];
+    Arrays.fill(target, (byte) 'a');
+    target[m - 1] = (byte) 'b';
+
+    byte[] array = new byte[4000];
+    Arrays.fill(array, (byte) 'a');
+    assertThat(Bytes.indexOf(array, target)).isEqualTo(-1);
+
+    // Plant a false-positive last byte (broken by 'c' inside prefix) before a true match,
+    // exercising resumption after a candidate mismatch during BMH unit-shift runs.
+    array[1500] = (byte) 'c';
+    array[1500 + m - 1] = (byte) 'b';
+    assertThat(Bytes.indexOf(array, target)).isEqualTo(-1);
+
+    int matchPos = 3200;
+    array[matchPos + m - 1] = (byte) 'b';
+    assertThat(Bytes.indexOf(array, target)).isEqualTo(matchPos);
+    assertThat(Bytes.indexOf(array, target, 0, matchPos + m - 1)).isEqualTo(-1);
+  }
+
+  @GwtIncompatible // Large arrays would be slow under GWT/J2CL test timeouts.
+  @AndroidIncompatible // Large arrays on slow Android emulators.
+  public void testIndexOf_arrayTargetLinearTimeAdversarialPrefixMismatch() {
+    int n = 1_000_000;
+    int m = 250_000;
+    byte[] allA = new byte[n];
+    Arrays.fill(allA, (byte) 'a');
+    byte[] prefixNeedle = new byte[m];
+    Arrays.fill(prefixNeedle, (byte) 'a');
+    prefixNeedle[m - 1] = (byte) 'b';
+    assertThat(Bytes.indexOf(allA, prefixNeedle)).isEqualTo(-1);
+    allA[n - 1] = (byte) 'b';
+    assertThat(Bytes.indexOf(allA, prefixNeedle)).isEqualTo(n - m);
+  }
+
+  @GwtIncompatible // Large arrays would be slow under GWT/J2CL test timeouts.
+  @AndroidIncompatible // Large arrays on slow Android emulators.
+  public void testIndexOf_arrayTargetLinearTimeAdversarialMidMismatch() {
+    int n = 1_000_000;
+    int m = 250_000;
+    byte[] allA = new byte[n];
+    Arrays.fill(allA, (byte) 'a');
+    // Identical endpoints and midpoint with an off-center mismatch, forcing Two-Way verification
+    // on a uniform haystack where every position matches the last byte.
+    byte[] midNeedle = new byte[m];
+    Arrays.fill(midNeedle, (byte) 'a');
+    midNeedle[m / 2 - 1] = (byte) 'b';
+    assertThat(Bytes.indexOf(allA, midNeedle)).isEqualTo(-1);
+    allA[n - m + (m / 2 - 1)] = (byte) 'b';
+    assertThat(Bytes.indexOf(allA, midNeedle)).isEqualTo(n - m);
+  }
+
+  @GwtIncompatible // Large arrays would be slow under GWT/J2CL test timeouts.
+  @AndroidIncompatible // Large arrays on slow Android emulators.
+  public void testIndexOf_arrayTargetLinearTimeAdversarialNonPeriodicTwoWay() {
+    int n = 1_000_000;
+    int m = 250_000;
+    byte[] abHaystack = new byte[n];
+    for (int i = 0; i < n; i++) {
+      abHaystack[i] = (byte) ((i & 1) == 0 ? 'a' : 'b');
+    }
+    byte[] abNeedle = new byte[m];
+    for (int i = 0; i < m; i++) {
+      abNeedle[i] = (byte) ((i & 1) == 0 ? 'a' : 'b');
+    }
+    abNeedle[m / 2 - 2] = (byte) 'c';
+    abNeedle[m / 2 - 1] = (byte) 'd';
+    assertThat(Bytes.indexOf(abHaystack, abNeedle)).isEqualTo(-1);
+    System.arraycopy(abNeedle, 0, abHaystack, n - m, m);
+    assertThat(Bytes.indexOf(abHaystack, abNeedle)).isEqualTo(n - m);
+  }
+
+  @GwtIncompatible // Large arrays would be slow under GWT/J2CL test timeouts.
+  @AndroidIncompatible // Large arrays on slow Android emulators.
+  public void testIndexOf_arrayTargetLinearTimeAdversarialPeriodicTwoWay() {
+    // Truly periodic needle ("dcab" repeated, p = 4) with left-half breaks every m bytes to guard
+    // Two-Way memory = m - twShift retention.
+    int n = 1_000_004;
+    int m = 250_000;
+    byte[] pattern = {(byte) 'd', (byte) 'c', (byte) 'a', (byte) 'b'};
+    byte[] needle = new byte[m];
+    for (int i = 0; i < m; i++) {
+      needle[i] = pattern[i & 3];
+    }
+    byte[] haystack = new byte[n];
+    for (int i = 0; i < n; i++) {
+      haystack[i] = pattern[i & 3];
+    }
+    haystack[1] = (byte) 'x';
+    haystack[250_001] = (byte) 'x';
+    haystack[500_001] = (byte) 'x';
+    haystack[750_001] = (byte) 'x';
+    assertThat(Bytes.indexOf(haystack, needle, 0, 1_000_000)).isEqualTo(-1);
+    assertThat(Bytes.indexOf(haystack, needle)).isEqualTo(750_004);
+  }
+
+  public void testIndexOf_arrayTargetMismatchLengthBoundary() {
+    // Exercises right-half findMismatch around the Arrays.mismatch threshold (len > 7):
+    // with target[0] = 'z' and remaining bytes constant, critical factorization picks c = 1 so
+    // right-half length (lastOff - 1) spans 7, 8, and 9 for needle lengths 9, 10, and 11.
+    for (int m : new int[] {9, 10, 11}) {
+      byte[] target = new byte[m];
+      Arrays.fill(target, (byte) 'a');
+      target[0] = (byte) 'z';
+
+      int n = 600;
+      int[] mismatchOffsets = {1, m / 2, m - 2};
+      for (int mismatchOff : mismatchOffsets) {
+        byte[] haystack = new byte[n];
+        Arrays.fill(haystack, (byte) 'a');
+        // findTwoWay starts at j = 0 and advances by twShift = m, landing at 10 * m.
+        // Matching target[0] = 'z' ensures the miss check exercises right-half findMismatch on 'x'.
+        haystack[10 * m] = (byte) 'z';
+        haystack[10 * m + mismatchOff] = (byte) 'x';
+        assertThat(Bytes.indexOf(haystack, target)).isEqualTo(-1);
+
+        int matchPos = n - m;
+        System.arraycopy(target, 0, haystack, matchPos, m);
+        assertThat(Bytes.indexOf(haystack, target)).isEqualTo(matchPos);
+      }
+    }
+  }
+
+  private static int naiveIndexOf(byte[] array, byte[] target, int fromIndex, int toIndex) {
+    if (target.length == 0) {
+      return fromIndex;
+    }
+    outer:
+    for (int i = fromIndex; i < toIndex - target.length + 1; i++) {
+      for (int j = 0; j < target.length; j++) {
+        if (array[i + j] != target[j]) {
+          continue outer;
+        }
+      }
+      return i;
+    }
+    return -1;
   }
 
   public void testLastIndexOf() {

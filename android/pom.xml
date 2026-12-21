@@ -422,6 +422,7 @@
                   <annotation>com.google.common.cache.SuppressMinSdkVersionCheck</annotation>
                   <annotation>com.google.common.collect.SuppressMinSdkVersionCheck</annotation>
                   <annotation>com.google.common.io.SuppressMinSdkVersionCheck</annotation>
+                  <annotation>com.google.common.primitives.SuppressMinSdkVersionCheck</annotation>
                   <annotation>com.google.common.reflect.SuppressMinSdkVersionCheck</annotation>
                   <annotation>com.google.common.testing.SuppressMinSdkVersionCheck</annotation>
                   <annotation>com.google.common.util.concurrent.SuppressMinSdkVersionCheck</annotation>

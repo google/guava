@@ -27,6 +27,7 @@ import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
 import com.google.errorprone.annotations.InlineMe;
 import com.google.errorprone.annotations.InlineMeValidationDisabled;
+import com.google.j2objc.annotations.J2ObjCIncompatible;
 import java.io.Serializable;
 import java.util.AbstractList;
 import java.util.Arrays;
@@ -108,12 +109,7 @@ public final class Bytes {
   public static int indexOf(byte[] array, byte target, int fromIndex, int toIndex) {
     checkNotNull(array);
     checkPositionIndexes(fromIndex, toIndex, array.length);
-    for (int i = fromIndex; i < toIndex; i++) {
-      if (array[i] == target) {
-        return i;
-      }
-    }
-    return -1;
+    return indexOfByte(array, target, fromIndex, toIndex);
   }
 
   /**
@@ -122,6 +118,9 @@ public final class Bytes {
    *
    * <p>More formally, returns the lowest index {@code i} such that {@code Arrays.copyOfRange(array,
    * i, i + target.length)} contains exactly the same elements as {@code target}.
+   *
+   * <p>This method runs in worst-case {@code O(array.length + target.length)} time and {@code O(1)}
+   * auxiliary space.
    *
    * @param array the array to search for the sequence {@code target}
    * @param target the array to search for as a sub-sequence of {@code array}
@@ -139,6 +138,9 @@ public final class Bytes {
    * + target.length <= toIndex}, and {@code Arrays.copyOfRange(array, i, i + target.length)}
    * contains exactly the same elements as {@code target}.
    *
+   * <p>This method runs in worst-case {@code O((toIndex - fromIndex) + target.length)} time and
+   * {@code O(1)} auxiliary space.
+   *
    * @throws IndexOutOfBoundsException if {@code fromIndex < 0}, {@code toIndex > array.length}, or
    *     {@code fromIndex > toIndex}
    * @since NEXT
@@ -147,13 +149,15 @@ public final class Bytes {
     checkNotNull(array, "array");
     checkNotNull(target, "target");
     checkPositionIndexes(fromIndex, toIndex, array.length);
-    if (target.length == 0) {
+    int m = target.length;
+    if (m == 0) {
       return fromIndex;
+    } else if (m > SHORT_NEEDLE_MAX_LENGTH || (toIndex - fromIndex) - m >= LARGE_SEARCH_THRESHOLD) {
+      return indexOfArrayLarge(array, target, fromIndex, toIndex);
     }
-
     outer:
-    for (int i = fromIndex; i < toIndex - target.length + 1; i++) {
-      for (int j = 0; j < target.length; j++) {
+    for (int i = fromIndex; i < toIndex - m + 1; i++) {
+      for (int j = 0; j < m; j++) {
         if (array[i + j] != target[j]) {
           continue outer;
         }
@@ -500,5 +504,238 @@ public final class Bytes {
     reverse(array, fromIndex, newFirstIndex);
     reverse(array, newFirstIndex, toIndex);
     reverse(array, fromIndex, toIndex);
+  }
+
+  /*
+   * Substring search helpers.
+   *
+   * Short array searches (m <= 16, up to 256 candidate start positions so (toIndex - fromIndex) - m <
+   * 256) run a compact inlineable nested loop directly in indexOf (bounded O(1) work so HotSpot C2
+   * stays under InlineSmallCode). Larger array searches dispatch directly to Two-Way + BMH when
+   * m >= 8 and limit - fromIndex >= max(m, 512), and otherwise scan for target[0] via indexOfByte
+   * and escalate to Two-Way + BMH under an amortized linear work budget, guaranteeing O(n + m)
+   * worst-case time and O(1) auxiliary space.
+   */
+
+  private static final int SHORT_NEEDLE_MAX_LENGTH = 16;
+  private static final int LARGE_SEARCH_THRESHOLD = 256;
+
+  private static final int ESCALATE_BUDGET = 256;
+  private static final int PAIR_HIT_COST = 8;
+  private static final int TWO_WAY_DIRECT_NEEDLE_LENGTH = 8;
+  private static final int TWO_WAY_DIRECT_MIN_REMAINING = 512;
+  private static final int BMH_MAX_SHIFT = 255;
+
+  private static int indexOfByte(byte[] array, byte target, int fromIndex, int toIndex) {
+    for (int i = fromIndex; i < toIndex; i++) {
+      if (array[i] == target) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  private static int indexOfArrayLarge(byte[] array, byte[] target, int fromIndex, int toIndex) {
+    int m = target.length;
+    if (m == 1) {
+      return indexOfByte(array, target[0], fromIndex, toIndex);
+    }
+    int limit = toIndex - m;
+    if (limit < fromIndex) {
+      return -1;
+    }
+    if (m >= TWO_WAY_DIRECT_NEEDLE_LENGTH
+        && limit - fromIndex >= Math.max(m, TWO_WAY_DIRECT_MIN_REMAINING)) {
+      return findTwoWay(array, target, fromIndex, toIndex);
+    }
+
+    byte first = target[0];
+    int lastOff = m - 1;
+    byte last = target[lastOff];
+    int i = fromIndex;
+    long badWork = 0;
+    while (true) {
+      int match = indexOfByte(array, first, i, limit + 1);
+      if (match < 0) {
+        return -1;
+      }
+      badWork += PAIR_HIT_COST;
+      if (array[match + lastOff] == last) {
+        if (rangeEquals(array, match + 1, target, 1, m - 2)) {
+          return match;
+        }
+        badWork += m - 2;
+      }
+      if (match == limit) {
+        return -1;
+      } else if (badWork > (match - fromIndex) + (long) ESCALATE_BUDGET) {
+        return findTwoWay(array, target, match + 1, toIndex);
+      }
+      i = match + 1;
+    }
+  }
+
+  /**
+   * Crochemore-Perrin Two-Way substring search accelerated with a 256-byte ({@code O(1)})
+   * Boyer-Moore-Horspool bad-character shift table, guaranteeing worst-case {@code O((toIndex -
+   * fromIndex) + target.length)} time and {@code O(1)} auxiliary space.
+   *
+   * <p>Preconditions: {@code target.length >= 2} and {@code fromIndex <= toIndex - target.length}.
+   */
+  private static int findTwoWay(byte[] array, byte[] target, int fromIndex, int toIndex) {
+    int m = target.length;
+    int lastOff = m - 1;
+    int limit = toIndex - m;
+
+    // Build 256-byte BMH bad-character shift table with 0 sentinel for target[m - 1].
+    int defaultShift = Math.min(m, BMH_MAX_SHIFT);
+    byte[] shift = new byte[256];
+    Arrays.fill(shift, (byte) defaultShift);
+    int scanStart = lastOff - Math.min(lastOff, BMH_MAX_SHIFT - 1);
+    for (int i = scanStart; i < lastOff; i++) {
+      shift[target[i] & 0xFF] = (byte) (lastOff - i);
+    }
+    shift[target[lastOff] & 0xFF] = 0;
+
+    // Crochemore-Perrin critical factorization.
+    long s1 = maximalSuffix(target, /* reverseOrder= */ false);
+    long s2 = maximalSuffix(target, /* reverseOrder= */ true);
+    long factor = ((int) (s1 >>> 32) > (int) (s2 >>> 32)) ? s1 : s2;
+    int c = (int) (factor >>> 32);
+    int p = (int) factor;
+    boolean periodic = rangeEquals(target, 0, target, p, c);
+    int twShift = periodic ? p : Math.max(c, m - c) + 1;
+
+    int memory = 0;
+    int j = fromIndex;
+    while (j <= limit) {
+      int skip = shift[array[j + lastOff] & 0xFF] & 0xFF;
+      if (skip > 0) {
+        // When memory > 0, target has period m - memory and array[j..j+memory) matches
+        // target[0..memory). Any match at j + d (0 < d < memory) would force array[j + m - 1] ==
+        // target[m - 1], contradicting skip > 0; jumping by max(skip, memory) is safe and O(n).
+        j += Math.max(skip, memory);
+        memory = 0;
+        continue;
+      }
+
+      // Byte at m - 1 matched; verify right half [max(c, memory), m - 1).
+      int start = Math.max(c, memory);
+      int i = start + findMismatch(array, j + start, target, start, lastOff - start);
+      if (i < lastOff) {
+        j += i - c + 1;
+        memory = 0;
+        continue;
+      }
+
+      // Right half matched; verify unmemorized left half [memory, c).
+      if (c <= memory || rangeEquals(array, j + memory, target, memory, c - memory)) {
+        return j;
+      }
+      j += twShift;
+      if (periodic) {
+        memory = m - twShift;
+      }
+    }
+    return -1;
+  }
+
+  /**
+   * Computes the lexicographically maximal suffix of {@code needle} under signed byte order (or its
+   * reverse) in {@code O(needle.length)} time and {@code O(1)} space. Packs {@code (start << 32) |
+   * period} into a {@code long} to avoid allocation.
+   */
+  private static long maximalSuffix(byte[] needle, boolean reverseOrder) {
+    int m = needle.length;
+    int maxSuffix = -1;
+    int j = 0;
+    int k = 1;
+    int p = 1;
+    while (k < m - j) {
+      byte a = needle[j + k];
+      byte b = needle[maxSuffix + k];
+      boolean less = reverseOrder ? (a > b) : (a < b);
+      if (less) {
+        j += k;
+        k = 1;
+        p = j - maxSuffix;
+      } else if (a == b) {
+        if (k != p) {
+          k++;
+        } else {
+          j += p;
+          k = 1;
+        }
+      } else {
+        maxSuffix = j;
+        j = maxSuffix + 1;
+        k = 1;
+        p = 1;
+      }
+    }
+    return (((long) (maxSuffix + 1)) << 32) | (p & 0xFFFF_FFFFL);
+  }
+
+  private static boolean rangeEquals(byte[] a, int aOff, byte[] b, int bOff, int len) {
+    return findMismatch(a, aOff, b, bOff, len) == len;
+  }
+
+  private static int findMismatch(byte[] a, int aOff, byte[] b, int bOff, int len) {
+    return ArraysMismatchSupport.INSTANCE.findMismatch(a, aOff, b, bOff, len);
+  }
+
+  private static int findMismatchScalar(byte[] a, int aOff, byte[] b, int bOff, int len) {
+    for (int i = 0; i < len; i++) {
+      if (a[aOff + i] != b[bOff + i]) {
+        return i;
+      }
+    }
+    return len;
+  }
+
+  private enum ArraysMismatchSupport {
+    INSTANCE {
+      // Implementation used on JVM and Android APIs where Arrays.mismatch is available.
+      @Override
+      @GwtIncompatible
+      @J2ktIncompatible
+      @J2ObjCIncompatible
+      int findMismatch(byte[] a, int aOff, byte[] b, int bOff, int len) {
+        return ArraysMismatchImpl.findMismatch(a, aOff, b, bOff, len);
+      }
+    };
+
+    int findMismatch(byte[] a, int aOff, byte[] b, int bOff, int len) {
+      return findMismatchScalar(a, aOff, b, bOff, len);
+    }
+  }
+
+  @GwtIncompatible
+  @J2ktIncompatible
+  @J2ObjCIncompatible
+  private static final class ArraysMismatchImpl {
+    private static final boolean IS_SUPPORTED = computeIsSupported();
+
+    // We call Arrays.mismatch only after confirming that it is available at runtime.
+    @SuppressWarnings({"Java8ApiChecker", "NewApi"})
+    @SuppressMinJavaVersionCheck
+    @SuppressMinSdkVersionCheck
+    static int findMismatch(byte[] a, int aOff, byte[] b, int bOff, int len) {
+      if (IS_SUPPORTED && len > 7) {
+        int mismatch = Arrays.mismatch(a, aOff, aOff + len, b, bOff, bOff + len);
+        return mismatch < 0 ? len : mismatch;
+      }
+      return findMismatchScalar(a, aOff, b, bOff, len);
+    }
+
+    private static boolean computeIsSupported() {
+      try {
+        Arrays.class.getMethod(
+            "mismatch", byte[].class, int.class, int.class, byte[].class, int.class, int.class);
+        return true;
+      } catch (NoSuchMethodException beforeJava9OrAndroid33) {
+        return false;
+      }
+    }
   }
 }
