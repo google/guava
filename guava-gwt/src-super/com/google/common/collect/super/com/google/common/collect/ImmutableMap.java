@@ -19,8 +19,8 @@ package com.google.common.collect;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.base.Preconditions.checkState;
 import static com.google.common.collect.CollectPreconditions.checkEntryNotNull;
+import static com.google.common.collect.ForwardingImmutableMap.singletonHashMap;
 import static com.google.common.collect.Iterables.getOnlyElement;
-import static java.util.Collections.singletonMap;
 
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import java.io.Serializable;
@@ -90,7 +90,7 @@ public abstract class ImmutableMap<K, V> implements Map<K, V>, Serializable {
 
   public static <K, V> ImmutableMap<K, V> of(K k1, V v1) {
     checkEntryNotNull(k1, v1);
-    return new ForwardingImmutableMap<K, V>(singletonMap(k1, v1));
+    return new ForwardingImmutableMap<K, V>(singletonHashMap(k1, v1));
   }
 
   public static <K, V> ImmutableMap<K, V> of(K k1, V v1, K k2, V v2) {

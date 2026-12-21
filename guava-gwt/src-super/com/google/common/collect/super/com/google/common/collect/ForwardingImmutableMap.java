@@ -17,10 +17,10 @@
 package com.google.common.collect;
 
 import static com.google.common.base.Preconditions.checkNotNull;
-import static java.util.Collections.emptyMap;
 
 import com.google.common.collect.ForwardingSet.SimpleForwardingSet;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
@@ -31,7 +31,13 @@ import org.jspecify.annotations.Nullable;
  */
 class ForwardingImmutableMap<K, V> extends ImmutableMap<K, V> {
   static final ImmutableMap<Object, Object> EMPTY =
-      new ForwardingImmutableMap<Object, Object>(emptyMap());
+      new ForwardingImmutableMap<Object, Object>(new HashMap<>(0));
+
+  static <K, V> HashMap<K, V> singletonHashMap(K key, V value) {
+    HashMap<K, V> map = new HashMap<>(1);
+    map.put(key, value);
+    return map;
+  }
 
   final Map<K, V> delegate;
 

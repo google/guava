@@ -18,12 +18,11 @@ package com.google.common.collect;
 
 import static com.google.common.collect.CollectPreconditions.checkEntryNotNull;
 import static com.google.common.collect.CollectPreconditions.checkNonnegative;
-import static java.util.Collections.emptyMap;
-import static java.util.Collections.singletonMap;
 import static java.util.Objects.requireNonNull;
 
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.function.Function;
@@ -49,7 +48,7 @@ public final class ImmutableBiMap<K, V> extends ForwardingImmutableMap<K, V>
 
   public static <K, V> ImmutableBiMap<K, V> of(K k1, V v1) {
     checkEntryNotNull(k1, v1);
-    return create(singletonMap(k1, v1), singletonMap(v1, k1));
+    return create(singletonHashMap(k1, v1), singletonHashMap(v1, k1));
   }
 
   public static <K, V> ImmutableBiMap<K, V> of(K k1, V v1, K k2, V v2) {
@@ -252,7 +251,7 @@ public final class ImmutableBiMap<K, V> extends ForwardingImmutableMap<K, V>
   }
 
   private static ImmutableBiMap<Object, Object> createEmpty() {
-    ImmutableBiMap<Object, Object> empty = new ImmutableBiMap<>(emptyMap());
+    ImmutableBiMap<Object, Object> empty = new ImmutableBiMap<>(new HashMap<>(0));
     empty.inverse = empty;
     return empty;
   }

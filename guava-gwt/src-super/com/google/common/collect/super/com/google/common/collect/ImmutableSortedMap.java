@@ -19,7 +19,6 @@ package com.google.common.collect;
 import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.collect.Maps.newTreeMap;
-import static java.util.Collections.singletonMap;
 import static java.util.Collections.unmodifiableSortedMap;
 
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
@@ -95,7 +94,7 @@ public final class ImmutableSortedMap<K, V> extends ForwardingImmutableMap<K, V>
   }
 
   public static <K extends Comparable<? super K>, V> ImmutableSortedMap<K, V> of(K k1, V v1) {
-    return copyOf(singletonMap(k1, v1));
+    return new Builder<K, V>(Ordering.natural()).put(k1, v1).build();
   }
 
   public static <K extends Comparable<? super K>, V> ImmutableSortedMap<K, V> of(
