@@ -332,7 +332,7 @@ public final class TreeRangeMap<K extends Comparable, V> implements RangeMap<K, 
       }
     }
 
-    entriesByLowerBound.putAll(gaps.build());
+    entriesByLowerBound.putAll(gaps.buildOrThrow());
   }
 
   @Override

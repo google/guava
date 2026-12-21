@@ -17,6 +17,7 @@ package com.google.common.collect;
 import static com.google.common.base.MoreObjects.firstNonNull;
 import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
+import static com.google.common.collect.Comparators.min;
 import static com.google.common.collect.Iterators.emptyIterator;
 import static com.google.common.collect.Iterators.peekingIterator;
 import static com.google.common.collect.Maps.immutableEntry;
@@ -786,8 +787,7 @@ public class TreeRangeSet<C extends Comparable<?>> extends AbstractRangeSet<C>
                 .iterator();
       }
       Cut<Cut<C>> upperBoundOnLowerBounds =
-          Ordering.<Cut<Cut<C>>>natural()
-              .min(lowerBoundWindow.upperBound, Cut.belowValue(restriction.upperBound));
+          min(lowerBoundWindow.upperBound, Cut.belowValue(restriction.upperBound));
       return new AbstractIterator<Entry<Cut<C>, Range<C>>>() {
         @Override
         protected @Nullable Entry<Cut<C>, Range<C>> computeNext() {
@@ -811,8 +811,7 @@ public class TreeRangeSet<C extends Comparable<?>> extends AbstractRangeSet<C>
         return emptyIterator();
       }
       Cut<Cut<C>> upperBoundOnLowerBounds =
-          Ordering.<Cut<Cut<C>>>natural()
-              .min(lowerBoundWindow.upperBound, Cut.belowValue(restriction.upperBound));
+          min(lowerBoundWindow.upperBound, Cut.belowValue(restriction.upperBound));
       Iterator<Range<C>> completeRangeItr =
           rangesByLowerBound
               .headMap(

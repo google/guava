@@ -88,7 +88,7 @@ public class StreamsTest extends TestCase {
   }
 
   public void testFindLast_refStream() {
-    assertThat(findLast(Stream.of())).isEmpty();
+    assertThat(findLast(Stream.empty())).isEmpty();
     assertThat(findLast(Stream.of("a", "b", "c", "d"))).hasValue("d");
 
     // test with a large, not-subsized Spliterator

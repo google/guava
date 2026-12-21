@@ -153,8 +153,8 @@ public abstract class ImmutableSet<E> extends ImmutableCollection<E> implements 
         others.length <= Integer.MAX_VALUE - 6, "the total number of elements must fit in an int");
     SetBuilderImpl<E> builder = new RegularSetBuilderImpl<>(6 + others.length);
     builder = builder.add(e1).add(e2).add(e3).add(e4).add(e5).add(e6);
-    for (int i = 0; i < others.length; i++) {
-      builder = builder.add(others[i]);
+    for (E element : others) {
+      builder = builder.add(element);
     }
     return builder.review().build();
   }

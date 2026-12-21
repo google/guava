@@ -16,6 +16,7 @@
 
 package com.google.common.collect;
 
+import static com.google.common.collect.Iterators.addAll;
 import static com.google.common.collect.testing.Helpers.mapEntry;
 import static com.google.common.truth.Truth.assertThat;
 import static java.util.Arrays.asList;
@@ -63,9 +64,7 @@ public class FlatMapEntrySetTest extends TestCase {
 
     Iterator<Entry<String, Integer>> iterator = entrySet.iterator();
     List<Entry<String, Integer>> iterated = new ArrayList<>();
-    while (iterator.hasNext()) {
-      iterated.add(iterator.next());
-    }
+    addAll(iterated, iterator);
     assertThat(iterated).containsExactlyElementsIn(expected).inOrder();
     assertThrows(NoSuchElementException.class, iterator::next);
 

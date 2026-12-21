@@ -23,7 +23,7 @@ import static com.google.common.base.Preconditions.checkState;
 import static com.google.common.collect.CollectPreconditions.checkRemove;
 import static java.lang.Math.max;
 import static java.lang.Math.min;
-import static java.lang.System.arraycopy;
+import static java.util.Arrays.fill;
 import static java.util.Collections.emptySet;
 import static java.util.Objects.requireNonNull;
 
@@ -36,6 +36,7 @@ import com.google.j2objc.annotations.WeakOuter;
 import java.util.AbstractQueue;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.ConcurrentModificationException;
@@ -907,18 +908,14 @@ public final class MinMaxPriorityQueue<E> extends AbstractQueue<E> {
 
   @Override
   public void clear() {
-    for (int i = 0; i < size; i++) {
-      queue[i] = null;
-    }
+    fill(queue, 0, size, null);
     size = 0;
   }
 
   @Override
   @J2ktIncompatible // Incompatible return type change. Use inherited (unoptimized) implementation
   public Object[] toArray() {
-    Object[] copyTo = new Object[size];
-    arraycopy(queue, 0, copyTo, 0, size);
-    return copyTo;
+    return Arrays.copyOf(queue, size);
   }
 
   /**
@@ -961,9 +958,7 @@ public final class MinMaxPriorityQueue<E> extends AbstractQueue<E> {
   private void growIfNeeded() {
     if (size > queue.length) {
       int newCapacity = calculateNewCapacity();
-      Object[] newQueue = new Object[newCapacity];
-      arraycopy(queue, 0, newQueue, 0, queue.length);
-      queue = newQueue;
+      queue = Arrays.copyOf(queue, newCapacity);
     }
   }
 

@@ -17,6 +17,7 @@
 package com.google.common.collect;
 
 import static com.google.common.collect.Collections2.permutations;
+import static com.google.common.collect.Iterables.getLast;
 import static com.google.common.collect.Lists.newArrayList;
 import static com.google.common.collect.Lists.newArrayListWithCapacity;
 import static com.google.common.collect.Maps.newTreeMap;
@@ -435,10 +436,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
     // indicates that the value 40 was stored in forgetMeNot, so it is
     // returned in the last call to it.next(). Without it, 30 should be the last
     // item returned by the iterator.
-    Integer lastItem = 0;
-    for (Integer tmp : mmHeap) {
-      lastItem = tmp;
-    }
+    Integer lastItem = getLast(mmHeap, 0);
     assertEquals((Integer) 30, lastItem);
   }
 
