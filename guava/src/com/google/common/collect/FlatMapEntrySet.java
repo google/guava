@@ -63,7 +63,7 @@ final class FlatMapEntrySet<K, V> extends ImmutableMapEntrySet<K, V> {
    * storing keys at even indices and non-null values at odd indices) against {@code object}
    * according to the {@link Map#equals} contract, without materializing {@link Entry} views.
    */
-  @SuppressWarnings("ReferenceEquality") // intentional identity fast path, as in Maps.equalsImpl
+  @SuppressWarnings("ReferenceEquality") // intentional identity fast paths before .equals()
   static boolean equalsForward(
       Map<?, ?> self, Object[] alternatingKeysAndValues, @Nullable Object object) {
     if (self == object) {
@@ -80,7 +80,8 @@ final class FlatMapEntrySet<K, V> extends ImmutableMapEntrySet<K, V> {
       for (int i = 0; i < alternatingKeysAndValues.length; i += 2) {
         Object otherValue = other.get(alternatingKeysAndValues[i]);
         Object expectedValue = alternatingKeysAndValues[i + 1];
-        if (otherValue == null || !expectedValue.equals(otherValue)) {
+        if (otherValue == null
+            || (expectedValue != otherValue && !expectedValue.equals(otherValue))) {
           return false;
         }
       }
@@ -162,6 +163,7 @@ final class FlatMapEntrySet<K, V> extends ImmutableMapEntrySet<K, V> {
    * temporary {@link Entry} wrappers.
    */
   @Override
+  @SuppressWarnings("ReferenceEquality") // intentional identity shortcuts before .equals()
   public boolean containsAll(Collection<?> collection) {
     if (!(collection instanceof FlatMapEntrySet)) {
       return super.containsAll(collection);
@@ -169,6 +171,9 @@ final class FlatMapEntrySet<K, V> extends ImmutableMapEntrySet<K, V> {
     Object[] alternatingKeysAndValues = this.alternatingKeysAndValues;
     Object[] otherAlternatingKeysAndValues =
         ((FlatMapEntrySet<?, ?>) collection).alternatingKeysAndValues;
+    if (otherAlternatingKeysAndValues == alternatingKeysAndValues) {
+      return true;
+    }
     // The other set's entries have pairwise-distinct keys, so it cannot be contained in a
     // smaller map. (This does not hold for arbitrary Sets, such as identity-based sets.)
     if (otherAlternatingKeysAndValues.length > alternatingKeysAndValues.length) {
@@ -178,7 +183,7 @@ final class FlatMapEntrySet<K, V> extends ImmutableMapEntrySet<K, V> {
     for (int i = 0; i < otherAlternatingKeysAndValues.length; i += 2) {
       V value = map.get(otherAlternatingKeysAndValues[i]);
       Object expectedValue = otherAlternatingKeysAndValues[i + 1];
-      if (value == null || !value.equals(expectedValue)) {
+      if (value == null || (value != expectedValue && !value.equals(expectedValue))) {
         return false;
       }
     }

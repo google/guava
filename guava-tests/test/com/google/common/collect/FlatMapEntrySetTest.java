@@ -243,6 +243,114 @@ public class FlatMapEntrySetTest extends TestCase {
         .isFalse();
   }
 
+  public void testEqualsForward_identicalValuesSkipEquals() {
+    CountingValue value = new CountingValue(1);
+    ImmutableMap<Object, Object> map = ImmutableMap.of("a", value, "b", "bval");
+    Object[] alternatingKeysAndValues = {"a", value, "b", "bval"};
+    assertThat(
+            FlatMapEntrySet.equalsForward(
+                map, alternatingKeysAndValues, ImmutableMap.of("a", value, "b", "bval")))
+        .isTrue();
+    assertThat(value.equalsCalls).isEqualTo(0);
+  }
+
+  public void testEqualsForward_distinctEqualValuesCallEquals() {
+    CountingValue firstValue = new CountingValue(1);
+    CountingValue secondValue = new CountingValue(1);
+    ImmutableMap<Object, Object> map = ImmutableMap.of("a", firstValue, "b", "bval");
+    Object[] alternatingKeysAndValues = {"a", firstValue, "b", "bval"};
+    assertThat(
+            FlatMapEntrySet.equalsForward(
+                map, alternatingKeysAndValues, ImmutableMap.of("a", secondValue, "b", "bval")))
+        .isTrue();
+    assertThat(firstValue.equalsCalls).isEqualTo(1);
+  }
+
+  public void testContainsAll_identicalValuesSkipEquals() {
+    CountingValue value = new CountingValue(1);
+    ImmutableMap<Object, Object> map = ImmutableMap.of("a", value, "b", "bval");
+    ImmutableMap<Object, Object> other = ImmutableMap.of("a", value, "b", "bval");
+    FlatMapEntrySet<Object, Object> first =
+        FlatMapEntrySet.forForward(map, new Object[] {"a", value, "b", "bval"});
+    FlatMapEntrySet<Object, Object> second =
+        FlatMapEntrySet.forForward(other, new Object[] {"a", value, "b", "bval"});
+    assertThat(first.containsAll(second)).isTrue();
+    assertThat(value.equalsCalls).isEqualTo(0);
+  }
+
+  public void testContainsAll_distinctEqualValuesCallEquals() {
+    CountingValue firstValue = new CountingValue(1);
+    CountingValue secondValue = new CountingValue(1);
+    ImmutableMap<Object, Object> map = ImmutableMap.of("a", firstValue, "b", "bval");
+    ImmutableMap<Object, Object> other = ImmutableMap.of("a", secondValue, "b", "bval");
+    FlatMapEntrySet<Object, Object> first =
+        FlatMapEntrySet.forForward(map, new Object[] {"a", firstValue, "b", "bval"});
+    FlatMapEntrySet<Object, Object> second =
+        FlatMapEntrySet.forForward(other, new Object[] {"a", secondValue, "b", "bval"});
+    assertThat(first.containsAll(second)).isTrue();
+    assertThat(firstValue.equalsCalls).isEqualTo(1);
+  }
+
+  public void testContainsAll_sameBackingArraySkipsLookupsAndEquals() {
+    CountingKey key = new CountingKey("a");
+    CountingValue value = new CountingValue(1);
+    ImmutableMap<Object, Object> map = ImmutableMap.of(key, value, "b", "bval");
+    Object[] sharedArray = {key, value, "b", "bval"};
+    FlatMapEntrySet<Object, Object> first = FlatMapEntrySet.forForward(map, sharedArray);
+    FlatMapEntrySet<Object, Object> second = FlatMapEntrySet.forForward(map, sharedArray);
+    key.hashCodeCalls = 0;
+    key.equalsCalls = 0;
+    value.equalsCalls = 0;
+    assertThat(first.containsAll(second)).isTrue();
+    assertThat(key.hashCodeCalls).isEqualTo(0);
+    assertThat(key.equalsCalls).isEqualTo(0);
+    assertThat(value.equalsCalls).isEqualTo(0);
+  }
+
+  /** A key that counts {@link #hashCode} and {@link #equals} invocations. */
+  private static final class CountingKey {
+    final String name;
+    int hashCodeCalls;
+    int equalsCalls;
+
+    CountingKey(String name) {
+      this.name = name;
+    }
+
+    @Override
+    public boolean equals(@Nullable Object object) {
+      equalsCalls++;
+      return object instanceof CountingKey && name.equals(((CountingKey) object).name);
+    }
+
+    @Override
+    public int hashCode() {
+      hashCodeCalls++;
+      return name.hashCode();
+    }
+  }
+
+  /** A value that counts invocations of {@link #equals}. */
+  private static final class CountingValue {
+    final int id;
+    int equalsCalls;
+
+    CountingValue(int id) {
+      this.id = id;
+    }
+
+    @Override
+    public boolean equals(@Nullable Object object) {
+      equalsCalls++;
+      return object instanceof CountingValue && id == ((CountingValue) object).id;
+    }
+
+    @Override
+    public int hashCode() {
+      return id;
+    }
+  }
+
   @J2ktIncompatible // null arguments in @NullMarked code
   @SuppressWarnings("nullness")
   public void testNullArguments() {

@@ -1239,6 +1239,30 @@ public class ImmutableMapTest extends TestCase {
     }
   }
 
+  public void testEquals_regularImmutableMap_identicalValuesSkipEquals() {
+    EqualsCountingValue value = new EqualsCountingValue();
+    ImmutableMap<String, Object> first = ImmutableMap.of("a", value, "b", "bval");
+    ImmutableMap<String, Object> second = ImmutableMap.of("a", value, "b", "bval");
+    assertThat(first.equals(second)).isTrue();
+    assertThat(value.equalsCalls).isEqualTo(0);
+  }
+
+  /** A value that counts calls to its {@link #equals} method. */
+  private static final class EqualsCountingValue {
+    int equalsCalls;
+
+    @Override
+    public boolean equals(@Nullable Object object) {
+      equalsCalls++;
+      return this == object;
+    }
+
+    @Override
+    public int hashCode() {
+      return 0;
+    }
+  }
+
   public void testCopyOfNonCollectionIterable_empty() {
     Iterable<Entry<String, Integer>> empty = Collections::emptyIterator;
     assertThat(ImmutableMap.copyOf(empty)).isSameInstanceAs(ImmutableMap.of());
