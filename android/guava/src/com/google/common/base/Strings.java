@@ -299,7 +299,6 @@ public final class Strings {
     return builder.toString();
   }
 
-  @SuppressWarnings("CatchingUnchecked") // sneaky checked exception
   private static String lenientToString(@Nullable Object o) {
     if (o == null) {
       return "null";

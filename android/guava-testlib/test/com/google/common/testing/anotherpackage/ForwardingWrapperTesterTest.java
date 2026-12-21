@@ -309,7 +309,6 @@ public class ForwardingWrapperTesterTest {
     }
 
     @Override
-    @SuppressWarnings("CatchingUnchecked") // sneaky checked exception
     public int add(int a, int b) {
       try {
         return adder.add(a, b);

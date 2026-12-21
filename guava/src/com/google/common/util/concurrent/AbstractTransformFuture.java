@@ -65,10 +65,7 @@ abstract class AbstractTransformFuture<
   }
 
   @Override
-  @SuppressWarnings({
-    "CatchingUnchecked", // sneaky checked exception
-    "nullness", // TODO(b/147136275): Remove once our checker understands & and |.
-  })
+  @SuppressWarnings("nullness") // TODO(b/147136275): Remove once our checker understands & and |.
   public final void run() {
     @RetainedLocalRef ListenableFuture<? extends I> localInputFuture = inputFuture;
     @RetainedLocalRef F localFunction = function;

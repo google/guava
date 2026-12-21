@@ -79,7 +79,6 @@ public final class FakeTimeLimiter implements TimeLimiter {
   }
 
   @Override
-  @SuppressWarnings("CatchingUnchecked") // sneaky checked exception
   public void runWithTimeout(Runnable runnable, long timeoutDuration, TimeUnit timeoutUnit) {
     checkNotNull(runnable);
     checkNotNull(timeoutUnit);

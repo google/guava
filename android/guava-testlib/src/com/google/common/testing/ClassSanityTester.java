@@ -505,7 +505,6 @@ public final class ClassSanityTester {
      * @return this tester
      */
     @CanIgnoreReturnValue
-    @SuppressWarnings("CatchingUnchecked") // sneaky checked exception
     public FactoryMethodReturnValueTester testSerializable() throws Exception {
       for (Invokable<?, ?> factory : getFactoriesToTest()) {
         Object instance = instantiate(factory);
@@ -530,7 +529,6 @@ public final class ClassSanityTester {
      * @return this tester
      */
     @CanIgnoreReturnValue
-    @SuppressWarnings("CatchingUnchecked") // sneaky checked exception
     public FactoryMethodReturnValueTester testEqualsAndSerializable() throws Exception {
       for (Invokable<?, ?> factory : getFactoriesToTest()) {
         try {

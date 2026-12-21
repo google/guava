@@ -635,7 +635,6 @@ public final class BloomFilter<T extends @Nullable Object> implements Predicate<
    * @throws IOException if the InputStream throws an {@code IOException}, or if its data does not
    *     appear to be a BloomFilter serialized using the {@link #writeTo(OutputStream)} method.
    */
-  @SuppressWarnings("CatchingUnchecked") // sneaky checked exception
   public static <T extends @Nullable Object> BloomFilter<T> readFrom(
       InputStream in, Funnel<? super T> funnel) throws IOException {
     return readFrom(in, funnel, Long.MAX_VALUE);
@@ -658,7 +657,6 @@ public final class BloomFilter<T extends @Nullable Object> implements Predicate<
    *     of bits in the stream is greater than {@code maxAllowedSizeInBits}.
    * @since 33.7.0
    */
-  @SuppressWarnings("CatchingUnchecked") // sneaky checked exception
   public static <T extends @Nullable Object> BloomFilter<T> readFrom(
       InputStream in, Funnel<? super T> funnel, long maxAllowedSizeInBits) throws IOException {
     checkNotNull(in, "InputStream");

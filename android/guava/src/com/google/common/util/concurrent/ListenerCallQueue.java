@@ -157,7 +157,6 @@ final class ListenerCallQueue<L> {
      * Dispatches all events {@linkplain #enqueue enqueued} prior to this call, serially and in
      * order.
      */
-    @SuppressWarnings("CatchingUnchecked") // sneaky checked exception
     void dispatch() {
       boolean scheduleEventRunner = false;
       synchronized (this) {
@@ -187,7 +186,6 @@ final class ListenerCallQueue<L> {
     }
 
     @Override
-    @SuppressWarnings("CatchingUnchecked") // sneaky checked exception
     public void run() {
       boolean stillRunning = true;
       try {

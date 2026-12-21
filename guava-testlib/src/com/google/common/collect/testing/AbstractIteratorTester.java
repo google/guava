@@ -322,7 +322,6 @@ abstract class AbstractIteratorTester<E extends @Nullable Object, I extends Iter
   protected void verify(List<E> elements) {}
 
   /** Executes the test. */
-  @SuppressWarnings("CatchingUnchecked") // sneaky checked exception
   public final void test() {
     try {
       recurse(0);
@@ -398,7 +397,6 @@ abstract class AbstractIteratorTester<E extends @Nullable Object, I extends Iter
    *
    * @see Stimulus#executeAndCompare(ListIterator, Iterator)
    */
-  @SuppressWarnings("CatchingUnchecked") // sneaky checked exception
   private <T extends Iterator<E>> void internalExecuteAndCompare(
       T reference, T target, IteratorOperation method) {
     Object referenceReturnValue = null;

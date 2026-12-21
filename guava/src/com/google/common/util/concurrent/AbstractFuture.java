@@ -926,7 +926,6 @@ public abstract class AbstractFuture<V extends @Nullable Object> extends Abstrac
     return null;
   }
 
-  @SuppressWarnings("CatchingUnchecked") // sneaky checked exception
   private void addPendingString(StringBuilder builder) {
     // Capture current builder length so it can be truncated if this future ends up completing while
     // the toString is being calculated
@@ -969,7 +968,6 @@ public abstract class AbstractFuture<V extends @Nullable Object> extends Abstrac
     }
   }
 
-  @SuppressWarnings("CatchingUnchecked") // sneaky checked exception
   private void addDoneString(StringBuilder builder) {
     try {
       V value = getUninterruptibly(this);
@@ -1004,7 +1002,6 @@ public abstract class AbstractFuture<V extends @Nullable Object> extends Abstrac
   }
 
   /** Helper for printing user supplied objects into our toString method. */
-  @SuppressWarnings("CatchingUnchecked") // sneaky checked exception
   private void appendUserObject(StringBuilder builder, @Nullable Object o) {
     // This is some basic recursion detection for when people create cycles via set/setFuture or
     // when deep chains of futures exist resulting in a StackOverflowError. We could detect
@@ -1034,7 +1031,6 @@ public abstract class AbstractFuture<V extends @Nullable Object> extends Abstrac
    * Submits the given runnable to the given {@link Executor} catching and logging all {@linkplain
    * RuntimeException runtime exceptions} thrown by the executor.
    */
-  @SuppressWarnings("CatchingUnchecked") // sneaky checked exception
   private static void executeListener(Runnable runnable, Executor executor) {
     try {
       executor.execute(runnable);

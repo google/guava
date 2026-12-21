@@ -37,7 +37,6 @@ final class ImmediateFuture<V extends @Nullable Object> implements ListenableFut
   }
 
   @Override
-  @SuppressWarnings("CatchingUnchecked") // sneaky checked exception
   public void addListener(Runnable listener, Executor executor) {
     checkNotNull(listener, "Runnable was null.");
     checkNotNull(executor, "Executor was null.");
