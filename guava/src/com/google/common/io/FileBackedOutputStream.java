@@ -191,7 +191,7 @@ public final class FileBackedOutputStream extends OutputStream {
     }
 
     @Override
-    public InputStream openStream() throws IOException {
+    public InputStream openStream() {
       try {
         return state.openInputStream(this);
       } finally {
@@ -246,6 +246,7 @@ public final class FileBackedOutputStream extends OutputStream {
     }
   }
 
+  @SuppressWarnings("CheckedExceptionNotThrown") // keeping to avoid breaking source compatibility
   @Override
   public void close() throws IOException {
     try {
