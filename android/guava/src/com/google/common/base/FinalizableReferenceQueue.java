@@ -54,8 +54,11 @@ import org.jspecify.annotations.Nullable;
  *   private static final FinalizableReferenceQueue frq = new FinalizableReferenceQueue();
  *   // You might also share this between several objects.
  *
- *   private static final Set<Reference<?>> references = Sets.newConcurrentHashSet();
- *   // This ensures that the FinalizablePhantomReference itself is not garbage-collected.
+ *   private static final ConcurrentMap<ServerSocket, Reference<?>> references =
+ *       new ConcurrentHashMap<>();
+ *   // This ensures that the FinalizablePhantomReference itself is not garbage-collected, while
+ *   // letting close() remove it instead of retaining serverSocket until garbage collection. (If
+ *   // your key type overrides equals/hashCode, wrap it in an object with identity equality.)
  *
  *   private final ServerSocket serverSocket;
  *
@@ -72,8 +75,7 @@ import org.jspecify.annotations.Nullable;
  *       Reference<?> reference = new FinalizablePhantomReference<MyServer>(myServer, frq) {
  *         @Override
  *         public void finalizeReferent() {
- *           references.remove(this);
- *           if (!serverSocket.isClosed()) {
+ *           if (references.remove(serverSocket, this) && !serverSocket.isClosed()) {
  *             ...log a message about how nobody called close()...
  *             try {
  *               serverSocket.close();
@@ -83,7 +85,7 @@ import org.jspecify.annotations.Nullable;
  *           }
  *         }
  *       };
- *       references.add(reference);
+ *       references.put(serverSocket, reference);
  *     } finally {
  *       Reference.reachabilityFence(myServer);
  *     }
@@ -92,7 +94,15 @@ import org.jspecify.annotations.Nullable;
  *
  *   @Override
  *   public void close() throws IOException {
- *     serverSocket.close();
+ *     try {
+ *       Reference<?> reference = references.remove(serverSocket);
+ *       if (reference != null) {
+ *         reference.clear();
+ *       }
+ *       serverSocket.close();
+ *     } finally {
+ *       Reference.reachabilityFence(this);
+ *     }
  *   }
  * }
  * }

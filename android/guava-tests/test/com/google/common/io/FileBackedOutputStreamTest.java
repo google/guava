@@ -224,25 +224,21 @@ public class FileBackedOutputStreamTest extends IoTestCase {
     FileBackedOutputStream tracked =
         new FileBackedOutputStream(/* fileThreshold= */ 10, /* resetWhenGarbageCollected= */ true);
     try {
-      // TODO(b/598309782): should be false (register lazily on spill)
-      assertThat(tracked.isRegisteredForFinalization()).isTrue();
+      assertThat(tracked.isRegisteredForFinalization()).isFalse();
       tracked.write(new byte[10]);
-      // TODO(b/598309782): should be false (register lazily on spill)
-      assertThat(tracked.isRegisteredForFinalization()).isTrue();
+      assertThat(tracked.isRegisteredForFinalization()).isFalse();
       tracked.write(1);
       assertThat(tracked.isRegisteredForFinalization()).isTrue();
 
       tracked.reset();
-      // TODO(b/598309782): should be false
-      assertThat(tracked.isRegisteredForFinalization()).isTrue();
+      assertThat(tracked.isRegisteredForFinalization()).isFalse();
 
       tracked.write(new byte[11]);
       assertThat(tracked.isRegisteredForFinalization()).isTrue();
     } finally {
       tracked.reset();
     }
-    // TODO(b/598309782): should be false
-    assertThat(tracked.isRegisteredForFinalization()).isTrue();
+    assertThat(tracked.isRegisteredForFinalization()).isFalse();
   }
 
 

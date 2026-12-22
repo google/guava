@@ -16,7 +16,7 @@
 
 package com.google.common.base;
 
-import static com.google.common.collect.Sets.newConcurrentHashSet;
+import static com.google.common.base.Throwables.throwIfUnchecked;
 import static com.google.common.truth.Truth.assertThat;
 
 import com.google.common.annotations.GwtIncompatible;
@@ -31,10 +31,13 @@ import java.lang.ref.Cleaner.Cleanable;
 import java.lang.ref.Reference;
 import java.lang.ref.ReferenceQueue;
 import java.lang.ref.WeakReference;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
 import java.net.ServerSocket;
 import java.net.URL;
 import java.net.URLClassLoader;
-import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.jspecify.annotations.NullUnmarked;
 import org.jspecify.annotations.Nullable;
@@ -175,7 +178,8 @@ public class FinalizableReferenceQueueTest {
   static class MyServerExampleWithFrq implements Closeable {
     private static final FinalizableReferenceQueue frq = new FinalizableReferenceQueue();
 
-    private static final Set<Reference<?>> references = newConcurrentHashSet();
+    private static final ConcurrentMap<ServerSocket, Reference<?>> references =
+        new ConcurrentHashMap<>();
 
     private final ServerSocket serverSocket;
 
@@ -186,28 +190,39 @@ public class FinalizableReferenceQueueTest {
     static MyServerExampleWithFrq create(AtomicBoolean finalizeReferentRan) throws IOException {
       MyServerExampleWithFrq myServer = new MyServerExampleWithFrq();
       ServerSocket serverSocket = myServer.serverSocket;
-      Reference<?> reference =
-          new FinalizablePhantomReference<MyServerExampleWithFrq>(myServer, frq) {
-            @Override
-            public void finalizeReferent() {
-              references.remove(this);
-              if (!serverSocket.isClosed()) {
-                try {
-                  serverSocket.close();
-                  finalizeReferentRan.set(true);
-                } catch (IOException e) {
-                  throw new UncheckedIOException(e);
+      try {
+        Reference<?> reference =
+            new FinalizablePhantomReference<MyServerExampleWithFrq>(myServer, frq) {
+              @Override
+              public void finalizeReferent() {
+                if (references.remove(serverSocket, this) && !serverSocket.isClosed()) {
+                  try {
+                    serverSocket.close();
+                    finalizeReferentRan.set(true);
+                  } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                  }
                 }
               }
-            }
-          };
-      references.add(reference);
+            };
+        references.put(serverSocket, reference);
+      } finally {
+        reachabilityFence(myServer);
+      }
       return myServer;
     }
 
     @Override
     public void close() throws IOException {
-      serverSocket.close();
+      try {
+        Reference<?> reference = references.remove(serverSocket);
+        if (reference != null) {
+          reference.clear();
+        }
+        serverSocket.close();
+      } finally {
+        reachabilityFence(this);
+      }
     }
   }
 
@@ -224,6 +239,19 @@ public class FinalizableReferenceQueueTest {
     ServerSocket serverSocket = makeMyServerExampleWithFrq(finalizeReferentRan);
     GcFinalization.awaitDone(finalizeReferentRan::get);
     assertThat(serverSocket.isClosed()).isTrue();
+  }
+
+  @Test
+  public void testMyServerExampleWithFrq_closeUnregistersReference() throws Exception {
+    AtomicBoolean finalizeReferentRan = new AtomicBoolean(false);
+    MyServerExampleWithFrq myServer = MyServerExampleWithFrq.create(finalizeReferentRan);
+    ServerSocket serverSocket = myServer.serverSocket;
+    assertThat(MyServerExampleWithFrq.references).containsKey(serverSocket);
+
+    myServer.close();
+    assertThat(MyServerExampleWithFrq.references).doesNotContainKey(serverSocket);
+    assertThat(serverSocket.isClosed()).isTrue();
+    assertThat(finalizeReferentRan.get()).isFalse();
   }
 
   @SuppressWarnings("Java8ApiChecker")
@@ -276,5 +304,33 @@ public class FinalizableReferenceQueueTest {
     ServerSocket serverSocket = makeMyServerExampleWithCleaner(cleanerRan);
     GcFinalization.awaitDone(cleanerRan::get);
     assertThat(serverSocket.isClosed()).isTrue();
+  }
+
+  // We call the method only after checking that it's present.
+  @SuppressWarnings({
+    "Java8ApiChecker",
+    // This method is a helper, which we call from a `finally` block, as recommended.
+    "ReachabilityFenceUsage",
+  })
+  private static void reachabilityFence(@Nullable Object o) {
+    if (IS_REACHABILITY_FENCE_METHOD_USABLE) {
+      Reference.reachabilityFence(o);
+    }
+  }
+
+  private static final boolean IS_REACHABILITY_FENCE_METHOD_USABLE =
+      computeIsReachabilityFenceMethodUsable();
+
+  private static boolean computeIsReachabilityFenceMethodUsable() {
+    try {
+      Method method = Reference.class.getMethod("reachabilityFence", Object.class);
+      method.invoke(null, FinalizableReferenceQueueTest.class);
+      return true;
+    } catch (NoSuchMethodException | IllegalAccessException probablyBeforeJava9OrAndroid28) {
+      return false;
+    } catch (InvocationTargetException e) {
+      throwIfUnchecked(e.getCause());
+      throw new AssertionError(e.getCause());
+    }
   }
 }

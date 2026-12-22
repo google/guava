@@ -23,7 +23,6 @@ import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.base.Preconditions.checkState;
 import static com.google.common.base.Throwables.throwIfUnchecked;
 import static com.google.common.collect.Lists.asList;
-import static com.google.common.collect.Sets.newConcurrentHashSet;
 import static com.google.common.util.concurrent.ClosingFuture.Status.CLOSED;
 import static com.google.common.util.concurrent.ClosingFuture.Status.CLOSING;
 import static com.google.common.util.concurrent.ClosingFuture.Status.OPEN;
@@ -57,9 +56,10 @@ import java.lang.ref.Reference;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.IdentityHashMap;
-import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CancellationException;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
@@ -2118,7 +2118,13 @@ public final class ClosingFuture<V extends @Nullable Object> {
     }
 
     boolean compareAndUpdateStatus(Status oldStatus, Status newStatus) {
-      return status.compareAndSet(oldStatus, newStatus);
+      if (status.compareAndSet(oldStatus, newStatus)) {
+        if (oldStatus == OPEN && newStatus != OPEN) {
+          FinalizableReference.unregister(this);
+        }
+        return true;
+      }
+      return false;
     }
 
     void close() {
@@ -2356,12 +2362,7 @@ public final class ClosingFuture<V extends @Nullable Object> {
   @VisibleForTesting
   boolean isRegisteredForFinalization() {
     try {
-      for (FinalizableReference reference : FinalizableReference.references) {
-        if (reference.state == state) {
-          return true;
-        }
-      }
-      return false;
+      return FinalizableReference.references.containsKey(state);
     } finally {
       reachabilityFence(this);
     }
@@ -2370,13 +2371,21 @@ public final class ClosingFuture<V extends @Nullable Object> {
   private static final class FinalizableReference
       extends FinalizablePhantomReference<ClosingFuture<?>> {
     static final FinalizableReferenceQueue referenceQueue = new FinalizableReferenceQueue();
-    static final Set<FinalizableReference> references = newConcurrentHashSet();
+    static final ConcurrentMap<State<?>, FinalizableReference> references =
+        new ConcurrentHashMap<>();
 
     static void register(ClosingFuture<?> future) {
       try {
-        references.add(new FinalizableReference(future));
+        references.put(future.state, new FinalizableReference(future));
       } finally {
         ClosingFuture.reachabilityFence(future);
+      }
+    }
+
+    static void unregister(State<?> state) {
+      FinalizableReference reference = references.remove(state);
+      if (reference != null) {
+        reference.clear();
       }
     }
 
@@ -2389,7 +2398,7 @@ public final class ClosingFuture<V extends @Nullable Object> {
 
     @Override
     public void finalizeReferent() {
-      references.remove(this);
+      references.remove(state, this);
       state.closeIfLeaked();
     }
   }

@@ -120,11 +120,9 @@ public class ClosingFutureLeakTest extends TestCase {
 
     FluentFuture<String> unused = future.finishToFuture();
 
-    // TODO(b/598309782): should be false
-    assertThat(future.isRegisteredForFinalization()).isTrue();
+    assertThat(future.isRegisteredForFinalization()).isFalse();
     settable.set("value");
-    // TODO(b/598309782): should be false
-    assertThat(future.isRegisteredForFinalization()).isTrue();
+    assertThat(future.isRegisteredForFinalization()).isFalse();
   }
 
   public void testFinishToValueAndCloser_unregistersFinalizableReference() {
@@ -134,11 +132,9 @@ public class ClosingFutureLeakTest extends TestCase {
 
     future.finishToValueAndCloser(ClosingFuture.ValueAndCloser::closeAsync, directExecutor());
 
-    // TODO(b/598309782): should be false
-    assertThat(future.isRegisteredForFinalization()).isTrue();
+    assertThat(future.isRegisteredForFinalization()).isFalse();
     settable.set("value");
-    // TODO(b/598309782): should be false
-    assertThat(future.isRegisteredForFinalization()).isTrue();
+    assertThat(future.isRegisteredForFinalization()).isFalse();
   }
 
   public void testFinishToValueAndCloser_nullConsumer_keepsFinalizableReferenceRegistered() {
@@ -152,8 +148,7 @@ public class ClosingFutureLeakTest extends TestCase {
     assertThat(future.isRegisteredForFinalization()).isTrue();
 
     FluentFuture<String> unused = future.finishToFuture();
-    // TODO(b/598309782): should be false
-    assertThat(future.isRegisteredForFinalization()).isTrue();
+    assertThat(future.isRegisteredForFinalization()).isFalse();
   }
 
   public void testFinishToFuture_throwingAddListener_unregistersFinalizableReference() {
@@ -169,8 +164,7 @@ public class ClosingFutureLeakTest extends TestCase {
 
     assertThrows(RuntimeException.class, future::finishToFuture);
 
-    // TODO(b/598309782): should be false
-    assertThat(future.isRegisteredForFinalization()).isTrue();
+    assertThat(future.isRegisteredForFinalization()).isFalse();
   }
 
   public void testTransform_unregistersInputFinalizableReference() {
@@ -179,13 +173,11 @@ public class ClosingFutureLeakTest extends TestCase {
 
     ClosingFuture<String> derived = input.transform((closer, value) -> value, directExecutor());
 
-    // TODO(b/598309782): should be false
-    assertThat(input.isRegisteredForFinalization()).isTrue();
+    assertThat(input.isRegisteredForFinalization()).isFalse();
     assertThat(derived.isRegisteredForFinalization()).isTrue();
 
     FluentFuture<String> unused = derived.finishToFuture();
-    // TODO(b/598309782): should be false
-    assertThat(derived.isRegisteredForFinalization()).isTrue();
+    assertThat(derived.isRegisteredForFinalization()).isFalse();
   }
 
   public void testTransformAsync_unregistersInnerFinalizableReference() {
@@ -202,12 +194,9 @@ public class ClosingFutureLeakTest extends TestCase {
             directExecutor());
     FluentFuture<String> unused = derived.finishToFuture();
 
-    // TODO(b/598309782): should be false
-    assertThat(input.isRegisteredForFinalization()).isTrue();
-    // TODO(b/598309782): should be false
-    assertThat(innerRef.get().isRegisteredForFinalization()).isTrue();
-    // TODO(b/598309782): should be false
-    assertThat(derived.isRegisteredForFinalization()).isTrue();
+    assertThat(input.isRegisteredForFinalization()).isFalse();
+    assertThat(innerRef.get().isRegisteredForFinalization()).isFalse();
+    assertThat(derived.isRegisteredForFinalization()).isFalse();
   }
 
   public void testCatchingAsync_unregistersInputAndInnerFinalizableReferences() {
@@ -226,12 +215,9 @@ public class ClosingFutureLeakTest extends TestCase {
             directExecutor());
     FluentFuture<String> unused = derived.finishToFuture();
 
-    // TODO(b/598309782): should be false
-    assertThat(input.isRegisteredForFinalization()).isTrue();
-    // TODO(b/598309782): should be false
-    assertThat(innerRef.get().isRegisteredForFinalization()).isTrue();
-    // TODO(b/598309782): should be false
-    assertThat(derived.isRegisteredForFinalization()).isTrue();
+    assertThat(input.isRegisteredForFinalization()).isFalse();
+    assertThat(innerRef.get().isRegisteredForFinalization()).isFalse();
+    assertThat(derived.isRegisteredForFinalization()).isFalse();
   }
 
   public void testSubmitAsync_unregistersInnerFinalizableReference() {
@@ -247,10 +233,8 @@ public class ClosingFutureLeakTest extends TestCase {
             directExecutor());
     FluentFuture<String> unused = outer.finishToFuture();
 
-    // TODO(b/598309782): should be false
-    assertThat(innerRef.get().isRegisteredForFinalization()).isTrue();
-    // TODO(b/598309782): should be false
-    assertThat(outer.isRegisteredForFinalization()).isTrue();
+    assertThat(innerRef.get().isRegisteredForFinalization()).isFalse();
+    assertThat(outer.isRegisteredForFinalization()).isFalse();
   }
 
   public void testWhenAllSucceed_unregistersInputAndInnerFinalizableReferences() {
@@ -268,17 +252,13 @@ public class ClosingFutureLeakTest extends TestCase {
                   return inner;
                 },
                 directExecutor());
-    // TODO(b/598309782): should be false
-    assertThat(input1.isRegisteredForFinalization()).isTrue();
-    // TODO(b/598309782): should be false
-    assertThat(input2.isRegisteredForFinalization()).isTrue();
-    // TODO(b/598309782): should be false
-    assertThat(innerRef.get().isRegisteredForFinalization()).isTrue();
+    assertThat(input1.isRegisteredForFinalization()).isFalse();
+    assertThat(input2.isRegisteredForFinalization()).isFalse();
+    assertThat(innerRef.get().isRegisteredForFinalization()).isFalse();
     assertThat(combined.isRegisteredForFinalization()).isTrue();
 
     FluentFuture<String> unused = combined.finishToFuture();
-    // TODO(b/598309782): should be false
-    assertThat(combined.isRegisteredForFinalization()).isTrue();
+    assertThat(combined.isRegisteredForFinalization()).isFalse();
   }
 
   public void testCancel_keepsFinalizableReferenceRegisteredUntilFinished() {
@@ -288,8 +268,7 @@ public class ClosingFutureLeakTest extends TestCase {
     assertThat(future.isRegisteredForFinalization()).isTrue();
 
     FluentFuture<String> unused = future.finishToFuture();
-    // TODO(b/598309782): should be false
-    assertThat(future.isRegisteredForFinalization()).isTrue();
+    assertThat(future.isRegisteredForFinalization()).isFalse();
   }
 
   private static <T> WeakReference<ClosingFuture<T>> leakClosingFuture(
