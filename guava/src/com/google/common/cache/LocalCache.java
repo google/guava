@@ -2342,20 +2342,22 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
 
     @Nullable V get(Object key, int hash) {
       try {
-        if (count != 0) { // read-volatile
-          long now = map.ticker.read();
-          ReferenceEntry<K, V> e = getLiveEntry(key, hash, now);
-          if (e == null) {
-            return null;
-          }
-
-          V value = e.getValueReference().get();
-          if (value != null) {
-            recordRead(e, now);
-            return scheduleRefresh(e, e.getKey(), hash, value, now, map.defaultLoader);
-          }
-          tryDrainReferenceQueues();
+        if (count == 0) { // read-volatile
+          return null;
         }
+
+        long now = map.ticker.read();
+        ReferenceEntry<K, V> e = getLiveEntry(key, hash, now);
+        if (e == null) {
+          return null;
+        }
+
+        V value = e.getValueReference().get();
+        if (value != null) {
+          recordRead(e, now);
+          return scheduleRefresh(e, e.getKey(), hash, value, now, map.defaultLoader);
+        }
+        tryDrainReferenceQueues();
         return null;
       } finally {
         postReadCleanup();
@@ -3285,16 +3287,16 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
 
     boolean containsKey(Object key, int hash) {
       try {
-        if (count != 0) { // read-volatile
-          long now = map.ticker.read();
-          ReferenceEntry<K, V> e = getLiveEntry(key, hash, now);
-          if (e == null) {
-            return false;
-          }
-          return e.getValueReference().get() != null;
+        if (count == 0) { // read-volatile
+          return false;
         }
 
-        return false;
+        long now = map.ticker.read();
+        ReferenceEntry<K, V> e = getLiveEntry(key, hash, now);
+        if (e == null) {
+          return false;
+        }
+        return e.getValueReference().get() != null;
       } finally {
         postReadCleanup();
       }
@@ -3307,26 +3309,27 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
     @VisibleForTesting
     boolean containsValue(Object value) {
       try {
-        if (count != 0) { // read-volatile
-          long now = map.ticker.read();
-          AtomicReferenceArray<ReferenceEntry<K, V>> table = this.table;
-          if (table == null) {
-            return containsValueInFlooded(requireNonNull(this.floodedTable), value, now);
-          }
-          int length = table.length();
-          for (int i = 0; i < length; ++i) {
-            for (ReferenceEntry<K, V> e = table.get(i); e != null; e = e.getNext()) {
-              V entryValue = getLiveValue(e, now);
-              if (entryValue == null) {
-                continue;
-              }
-              if (map.valueEquivalence.equivalent(value, entryValue)) {
-                return true;
-              }
+        if (count == 0) { // read-volatile
+          return false;
+        }
+
+        long now = map.ticker.read();
+        AtomicReferenceArray<ReferenceEntry<K, V>> table = this.table;
+        if (table == null) {
+          return containsValueInFlooded(requireNonNull(this.floodedTable), value, now);
+        }
+        int length = table.length();
+        for (int i = 0; i < length; ++i) {
+          for (ReferenceEntry<K, V> e = table.get(i); e != null; e = e.getNext()) {
+            V entryValue = getLiveValue(e, now);
+            if (entryValue == null) {
+              continue;
+            }
+            if (map.valueEquivalence.equivalent(value, entryValue)) {
+              return true;
             }
           }
         }
-
         return false;
       } finally {
         postReadCleanup();
@@ -3562,34 +3565,34 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
         preWriteCleanup(now);
 
         ReferenceEntry<K, V> e = findEntryLocked(key, hash);
-        if (e != null) {
-          ValueReference<K, V> valueReference = e.getValueReference();
-          V entryValue = valueReference.get();
-          if (entryValue == null) {
-            if (valueReference.isActive()) {
-              // If the value disappeared, this entry is partially collected.
-              removeEntry(e, hash, RemovalCause.COLLECTED);
-            }
-            return false;
-          } else if (map.isExpired(e, now)) {
-            removeEntry(e, hash, RemovalCause.EXPIRED);
-            return false;
-          } else if (map.valueEquivalence.equivalent(oldValue, entryValue)) {
-            replaceLiveEntryLocked(e, key, hash, entryValue, valueReference, newValue, now);
-            if (valueReference instanceof LoadingValueReference) {
-              clobberedLoadingRef = (LoadingValueReference<K, V>) valueReference;
-            }
-            evictEntries(e);
-            return true;
-          } else {
-            // Mimic
-            // "if (map.containsKey(key) && map.get(key).equals(oldValue))..."
-            recordLockedRead(e, now);
-            return false;
-          }
+        if (e == null) {
+          return false;
         }
 
-        return false;
+        ValueReference<K, V> valueReference = e.getValueReference();
+        V entryValue = valueReference.get();
+        if (entryValue == null) {
+          if (valueReference.isActive()) {
+            // If the value disappeared, this entry is partially collected.
+            removeEntry(e, hash, RemovalCause.COLLECTED);
+          }
+          return false;
+        } else if (map.isExpired(e, now)) {
+          removeEntry(e, hash, RemovalCause.EXPIRED);
+          return false;
+        } else if (map.valueEquivalence.equivalent(oldValue, entryValue)) {
+          replaceLiveEntryLocked(e, key, hash, entryValue, valueReference, newValue, now);
+          if (valueReference instanceof LoadingValueReference) {
+            clobberedLoadingRef = (LoadingValueReference<K, V>) valueReference;
+          }
+          evictEntries(e);
+          return true;
+        } else {
+          // Mimic
+          // "if (map.containsKey(key) && map.get(key).equals(oldValue))..."
+          recordLockedRead(e, now);
+          return false;
+        }
       } finally {
         unlock();
         if (clobberedLoadingRef != null) {
@@ -3607,29 +3610,29 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
         preWriteCleanup(now);
 
         ReferenceEntry<K, V> e = findEntryLocked(key, hash);
-        if (e != null) {
-          ValueReference<K, V> valueReference = e.getValueReference();
-          V entryValue = valueReference.get();
-          if (entryValue == null) {
-            if (valueReference.isActive()) {
-              // If the value disappeared, this entry is partially collected.
-              removeEntry(e, hash, RemovalCause.COLLECTED);
-            }
-            return null;
-          } else if (map.isExpired(e, now)) {
-            removeEntry(e, hash, RemovalCause.EXPIRED);
-            return null;
-          }
-
-          replaceLiveEntryLocked(e, key, hash, entryValue, valueReference, newValue, now);
-          if (valueReference instanceof LoadingValueReference) {
-            clobberedLoadingRef = (LoadingValueReference<K, V>) valueReference;
-          }
-          evictEntries(e);
-          return entryValue;
+        if (e == null) {
+          return null;
         }
 
-        return null;
+        ValueReference<K, V> valueReference = e.getValueReference();
+        V entryValue = valueReference.get();
+        if (entryValue == null) {
+          if (valueReference.isActive()) {
+            // If the value disappeared, this entry is partially collected.
+            removeEntry(e, hash, RemovalCause.COLLECTED);
+          }
+          return null;
+        } else if (map.isExpired(e, now)) {
+          removeEntry(e, hash, RemovalCause.EXPIRED);
+          return null;
+        }
+
+        replaceLiveEntryLocked(e, key, hash, entryValue, valueReference, newValue, now);
+        if (valueReference instanceof LoadingValueReference) {
+          clobberedLoadingRef = (LoadingValueReference<K, V>) valueReference;
+        }
+        evictEntries(e);
+        return entryValue;
       } finally {
         unlock();
         if (clobberedLoadingRef != null) {
@@ -3647,29 +3650,29 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
         preWriteCleanup(now);
 
         ReferenceEntry<K, V> e = findEntryLocked(key, hash);
-        if (e != null) {
-          ValueReference<K, V> valueReference = e.getValueReference();
-          V entryValue = valueReference.get();
-
-          RemovalCause cause;
-          if (entryValue == null) {
-            if (valueReference.isActive()) {
-              cause = RemovalCause.COLLECTED;
-            } else {
-              // currently loading
-              return null;
-            }
-          } else if (map.isExpired(e, now)) {
-            cause = RemovalCause.EXPIRED;
-          } else {
-            cause = RemovalCause.EXPLICIT;
-          }
-
-          removeEntry(e, hash, cause);
-          return (cause == RemovalCause.EXPLICIT) ? entryValue : null;
+        if (e == null) {
+          return null;
         }
 
-        return null;
+        ValueReference<K, V> valueReference = e.getValueReference();
+        V entryValue = valueReference.get();
+
+        RemovalCause cause;
+        if (entryValue == null) {
+          if (valueReference.isActive()) {
+            cause = RemovalCause.COLLECTED;
+          } else {
+            // currently loading
+            return null;
+          }
+        } else if (map.isExpired(e, now)) {
+          cause = RemovalCause.EXPIRED;
+        } else {
+          cause = RemovalCause.EXPLICIT;
+        }
+
+        removeEntry(e, hash, cause);
+        return (cause == RemovalCause.EXPLICIT) ? entryValue : null;
       } finally {
         unlock();
         postWriteCleanup();
@@ -3683,31 +3686,31 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
         preWriteCleanup(now);
 
         ReferenceEntry<K, V> e = findEntryLocked(key, hash);
-        if (e != null) {
-          ValueReference<K, V> valueReference = e.getValueReference();
-          V entryValue = valueReference.get();
-
-          RemovalCause cause;
-          if (entryValue == null) {
-            if (valueReference.isActive()) {
-              cause = RemovalCause.COLLECTED;
-            } else {
-              // currently loading
-              return false;
-            }
-          } else if (map.isExpired(e, now)) {
-            cause = RemovalCause.EXPIRED;
-          } else if (map.valueEquivalence.equivalent(value, entryValue)) {
-            cause = RemovalCause.EXPLICIT;
-          } else {
-            return false;
-          }
-
-          removeEntry(e, hash, cause);
-          return (cause == RemovalCause.EXPLICIT);
+        if (e == null) {
+          return false;
         }
 
-        return false;
+        ValueReference<K, V> valueReference = e.getValueReference();
+        V entryValue = valueReference.get();
+
+        RemovalCause cause;
+        if (entryValue == null) {
+          if (valueReference.isActive()) {
+            cause = RemovalCause.COLLECTED;
+          } else {
+            // currently loading
+            return false;
+          }
+        } else if (map.isExpired(e, now)) {
+          cause = RemovalCause.EXPIRED;
+        } else if (map.valueEquivalence.equivalent(value, entryValue)) {
+          cause = RemovalCause.EXPLICIT;
+        } else {
+          return false;
+        }
+
+        removeEntry(e, hash, cause);
+        return (cause == RemovalCause.EXPLICIT);
       } finally {
         unlock();
         postWriteCleanup();
@@ -3801,35 +3804,37 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
       // past an unlocked count == 0 check.
       lock();
       try {
-        if (count != 0) {
-          long now = map.ticker.read();
-          preWriteCleanup(now);
+        if (count == 0) {
+          return;
+        }
 
-          ConcurrentHashMap<K, ReferenceEntry<K, V>> flooded = this.floodedTable;
-          if (flooded != null) {
-            for (ReferenceEntry<K, V> e : flooded.values()) {
+        long now = map.ticker.read();
+        preWriteCleanup(now);
+
+        ConcurrentHashMap<K, ReferenceEntry<K, V>> flooded = this.floodedTable;
+        if (flooded != null) {
+          for (ReferenceEntry<K, V> e : flooded.values()) {
+            enqueueClearNotification(e, now);
+          }
+          flooded.clear();
+        } else {
+          AtomicReferenceArray<ReferenceEntry<K, V>> table = requireNonNull(this.table);
+          for (int i = 0; i < table.length(); ++i) {
+            for (ReferenceEntry<K, V> e = table.get(i); e != null; e = e.getNext()) {
               enqueueClearNotification(e, now);
             }
-            flooded.clear();
-          } else {
-            AtomicReferenceArray<ReferenceEntry<K, V>> table = requireNonNull(this.table);
-            for (int i = 0; i < table.length(); ++i) {
-              for (ReferenceEntry<K, V> e = table.get(i); e != null; e = e.getNext()) {
-                enqueueClearNotification(e, now);
-              }
-            }
-            for (int i = 0; i < table.length(); ++i) {
-              table.set(i, null);
-            }
           }
-          clearReferenceQueues();
-          writeQueue.clear();
-          accessQueue.clear();
-          readCount.set(0);
-
-          ++modCount;
-          count = 0; // write-volatile
+          for (int i = 0; i < table.length(); ++i) {
+            table.set(i, null);
+          }
         }
+        clearReferenceQueues();
+        writeQueue.clear();
+        accessQueue.clear();
+        readCount.set(0);
+
+        ++modCount;
+        count = 0; // write-volatile
       } finally {
         unlock();
         postWriteCleanup();
@@ -3838,20 +3843,22 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
 
     @GuardedBy("this")
     private void enqueueClearNotification(ReferenceEntry<K, V> e, long now) {
-      // Loading references aren't actually in the map yet.
-      if (e.getValueReference().isActive()) {
-        K key = e.getKey();
-        V value = e.getValueReference().get();
-        RemovalCause cause;
-        if (key == null || value == null) {
-          cause = RemovalCause.COLLECTED;
-        } else if (map.isExpired(e, now)) {
-          cause = RemovalCause.EXPIRED;
-        } else {
-          cause = RemovalCause.EXPLICIT;
-        }
-        enqueueNotification(key, e.getHash(), value, e.getValueReference().getWeight(), cause);
+      if (!e.getValueReference().isActive()) {
+        // Loading references aren't actually in the map yet.
+        return;
       }
+
+      K key = e.getKey();
+      V value = e.getValueReference().get();
+      RemovalCause cause;
+      if (key == null || value == null) {
+        cause = RemovalCause.COLLECTED;
+      } else if (map.isExpired(e, now)) {
+        cause = RemovalCause.EXPIRED;
+      } else {
+        cause = RemovalCause.EXPLICIT;
+      }
+      enqueueNotification(key, e.getHash(), value, e.getValueReference().getWeight(), cause);
     }
 
     @GuardedBy("this")

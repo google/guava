@@ -583,17 +583,18 @@ final class LocalCache<K, V> implements ConcurrentMap<K, V> {
 
     @Override
     public boolean hasNext() {
-      if (nextEntry == null) {
-        while (iterator.hasNext()) {
-          Entry<K, Timestamped<V>> next = iterator.next();
-          if (!isExpired(next.getValue())) {
-            nextEntry = next;
-            return true;
-          }
-        }
-        return false;
+      if (nextEntry != null) {
+        return true;
       }
-      return true;
+
+      while (iterator.hasNext()) {
+        Entry<K, Timestamped<V>> next = iterator.next();
+        if (!isExpired(next.getValue())) {
+          nextEntry = next;
+          return true;
+        }
+      }
+      return false;
     }
 
     @Override

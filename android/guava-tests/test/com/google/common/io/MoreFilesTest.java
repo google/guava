@@ -80,29 +80,30 @@ public class MoreFilesTest extends TestCase {
 
   @Override
   protected void tearDown() throws Exception {
-    if (tempDir != null) {
-      // delete tempDir and its contents
-      Files.walkFileTree(
-          tempDir,
-          new SimpleFileVisitor<Path>() {
-            @Override
-            public FileVisitResult visitFile(Path file, BasicFileAttributes attrs)
-                throws IOException {
-              Files.deleteIfExists(file);
-              return FileVisitResult.CONTINUE;
-            }
-
-            @Override
-            public FileVisitResult postVisitDirectory(Path dir, @Nullable IOException exc)
-                throws IOException {
-              if (exc != null) {
-                return FileVisitResult.TERMINATE;
-              }
-              Files.deleteIfExists(dir);
-              return FileVisitResult.CONTINUE;
-            }
-          });
+    if (tempDir == null) {
+      return;
     }
+    // delete tempDir and its contents
+    Files.walkFileTree(
+        tempDir,
+        new SimpleFileVisitor<Path>() {
+          @Override
+          public FileVisitResult visitFile(Path file, BasicFileAttributes attrs)
+              throws IOException {
+            Files.deleteIfExists(file);
+            return FileVisitResult.CONTINUE;
+          }
+
+          @Override
+          public FileVisitResult postVisitDirectory(Path dir, @Nullable IOException exc)
+              throws IOException {
+            if (exc != null) {
+              return FileVisitResult.TERMINATE;
+            }
+            Files.deleteIfExists(dir);
+            return FileVisitResult.CONTINUE;
+          }
+        });
   }
 
   private Path createTempFile() throws IOException {

@@ -421,19 +421,9 @@ public final class UnsignedLongs {
      * undefined results or an ArrayIndexOutOfBoundsException.
      */
     static boolean overflowInParse(long current, int digit, int radix) {
-      if (current >= 0) {
-        if (current < maxValueDivs[radix]) {
-          return false;
-        }
-        if (current > maxValueDivs[radix]) {
-          return true;
-        }
-        // current == maxValueDivs[radix]
-        return digit > maxValueMods[radix];
-      }
-
-      // current < 0: high bit is set
-      return true;
+      return current < 0 // high bit is set
+          || current > maxValueDivs[radix]
+          || (current == maxValueDivs[radix] && digit > maxValueMods[radix]);
     }
   }
 

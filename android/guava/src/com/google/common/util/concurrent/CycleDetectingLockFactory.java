@@ -711,13 +711,14 @@ public class CycleDetectingLockFactory {
    * CycleDetectingLock implementations must call this method before attempting to acquire the lock.
    */
   private void aboutToAcquire(CycleDetectingLock lock) {
-    if (!lock.isAcquiredByCurrentThread()) {
-      // requireNonNull accommodates Android's @RecentlyNullable annotation on ThreadLocal.get
-      List<LockGraphNode> acquiredLockList = requireNonNull(acquiredLocks.get());
-      LockGraphNode node = lock.getLockGraphNode();
-      node.checkAcquiredLocks(policy, acquiredLockList);
-      acquiredLockList.add(node);
+    if (lock.isAcquiredByCurrentThread()) {
+      return;
     }
+    // requireNonNull accommodates Android's @RecentlyNullable annotation on ThreadLocal.get
+    List<LockGraphNode> acquiredLockList = requireNonNull(acquiredLocks.get());
+    LockGraphNode node = lock.getLockGraphNode();
+    node.checkAcquiredLocks(policy, acquiredLockList);
+    acquiredLockList.add(node);
   }
 
   /**
@@ -726,17 +727,18 @@ public class CycleDetectingLockFactory {
    * result in corrupting the acquireLocks set.
    */
   private static void lockStateChanged(CycleDetectingLock lock) {
-    if (!lock.isAcquiredByCurrentThread()) {
-      // requireNonNull accommodates Android's @RecentlyNullable annotation on ThreadLocal.get
-      List<LockGraphNode> acquiredLockList = requireNonNull(acquiredLocks.get());
-      LockGraphNode node = lock.getLockGraphNode();
-      // Iterate in reverse because locks are usually locked/unlocked in a
-      // LIFO order.
-      for (int i = acquiredLockList.size() - 1; i >= 0; i--) {
-        if (acquiredLockList.get(i) == node) {
-          acquiredLockList.remove(i);
-          break;
-        }
+    if (lock.isAcquiredByCurrentThread()) {
+      return;
+    }
+    // requireNonNull accommodates Android's @RecentlyNullable annotation on ThreadLocal.get
+    List<LockGraphNode> acquiredLockList = requireNonNull(acquiredLocks.get());
+    LockGraphNode node = lock.getLockGraphNode();
+    // Iterate in reverse because locks are usually locked/unlocked in a
+    // LIFO order.
+    for (int i = acquiredLockList.size() - 1; i >= 0; i--) {
+      if (acquiredLockList.get(i) == node) {
+        acquiredLockList.remove(i);
+        break;
       }
     }
   }

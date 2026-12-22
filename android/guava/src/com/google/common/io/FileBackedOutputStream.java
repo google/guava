@@ -342,30 +342,33 @@ public final class FileBackedOutputStream extends OutputStream {
      */
     @GuardedBy("this")
     void update(int len) throws IOException {
-      if (memory != null && (memory.getCount() + len > fileThreshold)) {
-        TempFileAndChannel temp = TempFileCreator.INSTANCE.openTempFile("FileBackedOutputStream");
-        if (resetWhenGarbageCollected) {
-          // References are not guaranteed to be collected on system shutdown; this is insurance.
-          temp.file.deleteOnExit();
-        }
-        try {
-          OutputStream transfer = newOutputStream(temp.channel);
-          transfer.write(memory.getBuffer(), 0, memory.getCount());
-          transfer.flush();
-          // We've successfully transferred the data; switch to writing to file.
-          out = transfer;
-        } catch (IOException e) {
-          try {
-            temp.close();
-          } catch (IOException closeException) {
-            e.addSuppressed(closeException);
-          }
-          throw e;
-        }
-
-        fileAndChannel = temp;
-        memory = null;
+      if (memory == null || memory.getCount() + len <= fileThreshold) {
+        return;
       }
+
+      TempFileAndChannel temp = TempFileCreator.INSTANCE.openTempFile("FileBackedOutputStream");
+      if (resetWhenGarbageCollected) {
+        // References are not guaranteed to be collected on system shutdown; this is insurance.
+        temp.file.deleteOnExit();
+      }
+
+      try {
+        OutputStream transfer = newOutputStream(temp.channel);
+        transfer.write(memory.getBuffer(), 0, memory.getCount());
+        transfer.flush();
+        // We've successfully transferred the data; switch to writing to file.
+        out = transfer;
+      } catch (IOException e) {
+        try {
+          temp.close();
+        } catch (IOException closeException) {
+          e.addSuppressed(closeException);
+        }
+        throw e;
+      }
+
+      fileAndChannel = temp;
+      memory = null;
     }
   }
 

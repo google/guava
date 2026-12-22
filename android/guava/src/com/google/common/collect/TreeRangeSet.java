@@ -335,22 +335,24 @@ public class TreeRangeSet<C extends Comparable<?>> extends AbstractRangeSet<C>
 
     @Override
     public @Nullable Range<C> get(@Nullable Object key) {
-      if (key instanceof Cut) {
-        try {
-          @SuppressWarnings("unchecked") // we catch CCEs
-          Cut<C> cut = (Cut<C>) key;
-          if (!upperBoundWindow.contains(cut)) {
-            return null;
-          }
-          Entry<Cut<C>, Range<C>> candidate = rangesByLowerBound.lowerEntry(cut);
-          if (candidate != null && candidate.getValue().upperBound.equals(cut)) {
-            return candidate.getValue();
-          }
-        } catch (ClassCastException e) {
+      if (!(key instanceof Cut)) {
+        return null;
+      }
+
+      try {
+        @SuppressWarnings("unchecked") // We catch CCEs, and `cut` is neither stored nor returned.
+        Cut<C> cut = (Cut<C>) key;
+        if (!upperBoundWindow.contains(cut)) {
           return null;
         }
+        Entry<Cut<C>, Range<C>> candidate = rangesByLowerBound.lowerEntry(cut);
+        if (candidate != null && candidate.getValue().upperBound.equals(cut)) {
+          return candidate.getValue();
+        }
+        return null;
+      } catch (ClassCastException e) {
+        return null;
       }
-      return null;
     }
 
     @Override
@@ -620,18 +622,20 @@ public class TreeRangeSet<C extends Comparable<?>> extends AbstractRangeSet<C>
 
     @Override
     public @Nullable Range<C> get(@Nullable Object key) {
-      if (key instanceof Cut) {
-        try {
-          @SuppressWarnings("unchecked")
-          Cut<C> cut = (Cut<C>) key;
-          // tailMap respects the current window
-          Entry<Cut<C>, Range<C>> firstEntry = tailMap(cut, true).firstEntry();
-          if (firstEntry != null && firstEntry.getKey().equals(cut)) {
-            return firstEntry.getValue();
-          }
-        } catch (ClassCastException e) {
-          return null;
+      if (!(key instanceof Cut)) {
+        return null;
+      }
+
+      try {
+        @SuppressWarnings("unchecked") // We catch CCEs, and `cut` is neither stored nor returned.
+        Cut<C> cut = (Cut<C>) key;
+        // tailMap respects the current window
+        Entry<Cut<C>, Range<C>> firstEntry = tailMap(cut, true).firstEntry();
+        if (firstEntry != null && firstEntry.getKey().equals(cut)) {
+          return firstEntry.getValue();
         }
+      } catch (ClassCastException e) {
+        return null;
       }
       return null;
     }
@@ -737,29 +741,31 @@ public class TreeRangeSet<C extends Comparable<?>> extends AbstractRangeSet<C>
 
     @Override
     public @Nullable Range<C> get(@Nullable Object key) {
-      if (key instanceof Cut) {
-        try {
-          @SuppressWarnings("unchecked") // we catch CCE's
-          Cut<C> cut = (Cut<C>) key;
-          if (!lowerBoundWindow.contains(cut)
-              || cut.compareTo(restriction.lowerBound) < 0
-              || cut.compareTo(restriction.upperBound) >= 0) {
-            return null;
-          } else if (cut.equals(restriction.lowerBound)) {
-            // it might be present, truncated on the left
-            Range<C> candidate = valueOrNull(rangesByLowerBound.floorEntry(cut));
-            if (candidate != null && candidate.upperBound.compareTo(restriction.lowerBound) > 0) {
-              return candidate.intersection(restriction);
-            }
-          } else {
-            Range<C> result = rangesByLowerBound.get(cut);
-            if (result != null) {
-              return result.intersection(restriction);
-            }
-          }
-        } catch (ClassCastException e) {
+      if (!(key instanceof Cut)) {
+        return null;
+      }
+
+      try {
+        @SuppressWarnings("unchecked") // We catch CCEs, and `cut` is neither stored nor returned.
+        Cut<C> cut = (Cut<C>) key;
+        if (!lowerBoundWindow.contains(cut)
+            || cut.compareTo(restriction.lowerBound) < 0
+            || cut.compareTo(restriction.upperBound) >= 0) {
           return null;
+        } else if (cut.equals(restriction.lowerBound)) {
+          // it might be present, truncated on the left
+          Range<C> candidate = valueOrNull(rangesByLowerBound.floorEntry(cut));
+          if (candidate != null && candidate.upperBound.compareTo(restriction.lowerBound) > 0) {
+            return candidate.intersection(restriction);
+          }
+        } else {
+          Range<C> result = rangesByLowerBound.get(cut);
+          if (result != null) {
+            return result.intersection(restriction);
+          }
         }
+      } catch (ClassCastException e) {
+        return null;
       }
       return null;
     }

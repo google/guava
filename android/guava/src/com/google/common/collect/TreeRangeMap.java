@@ -574,35 +574,37 @@ public final class TreeRangeMap<K extends Comparable, V> implements RangeMap<K, 
 
       @Override
       public final @Nullable V get(@Nullable Object key) {
-        try {
-          if (key instanceof Range) {
-            @SuppressWarnings("unchecked") // we catch ClassCastExceptions
-            Range<K> r = (Range<K>) key;
-            if (!subRange.encloses(r) || r.isEmpty()) {
-              return null;
-            }
-            RangeMapEntry<K, V> candidate = null;
-            if (r.lowerBound.compareTo(subRange.lowerBound) == 0) {
-              // r could be truncated on the left
-              Entry<Cut<K>, RangeMapEntry<K, V>> entry =
-                  entriesByLowerBound.floorEntry(r.lowerBound);
-              if (entry != null) {
-                candidate = entry.getValue();
-              }
-            } else {
-              candidate = entriesByLowerBound.get(r.lowerBound);
-            }
+        if (!(key instanceof Range)) {
+          return null;
+        }
 
-            if (candidate != null
-                && candidate.getKey().isConnected(subRange)
-                && candidate.getKey().intersection(subRange).equals(r)) {
-              return candidate.getValue();
-            }
+        try {
+          @SuppressWarnings("unchecked") // we catch ClassCastExceptions
+          Range<K> r = (Range<K>) key;
+          if (!subRange.encloses(r) || r.isEmpty()) {
+            return null;
           }
+          RangeMapEntry<K, V> candidate = null;
+          if (r.lowerBound.compareTo(subRange.lowerBound) == 0) {
+            // r could be truncated on the left
+            Entry<Cut<K>, RangeMapEntry<K, V>> entry = entriesByLowerBound.floorEntry(r.lowerBound);
+            if (entry != null) {
+              candidate = entry.getValue();
+            }
+          } else {
+            candidate = entriesByLowerBound.get(r.lowerBound);
+          }
+
+          if (candidate != null
+              && candidate.getKey().isConnected(subRange)
+              && candidate.getKey().intersection(subRange).equals(r)) {
+            return candidate.getValue();
+          }
+
+          return null;
         } catch (ClassCastException e) {
           return null;
         }
-        return null;
       }
 
       @Override

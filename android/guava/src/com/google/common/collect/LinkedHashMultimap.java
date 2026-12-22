@@ -294,6 +294,12 @@ public final class LinkedHashMultimap<K extends @Nullable Object, V extends @Nul
       // Round expected values up to a power of 2 to get the table size.
       int tableSize = closedTableSize(expectedValues, VALUE_SET_LOAD_FACTOR);
 
+      /*
+       * We always use this array "as a ValueEntry<K, V>[]," never as a supertype like
+       * `ValueEntry<?, ?>[]` or `Object[]`, so there is no way for a `ValueEntry<J, U>` to sneak
+       * in. (OK, we do pass the array to `Arrays.fill`, which treats it as an `Object[]`, but all
+       * that it does to the array is write nulls into it.)
+       */
       @SuppressWarnings({"rawtypes", "unchecked"})
       @Nullable ValueEntry<K, V>[] hashTable = new @Nullable ValueEntry[tableSize];
       this.hashTable = hashTable;
@@ -476,19 +482,19 @@ public final class LinkedHashMultimap<K extends @Nullable Object, V extends @Nul
     }
 
     private void rehashIfNecessary(@Nullable ValueEntry<K, V>[] oldHashTable) {
-      if (Hashing.needsResizing(size, oldHashTable.length, VALUE_SET_LOAD_FACTOR)) {
-        @SuppressWarnings("unchecked")
-        @Nullable ValueEntry<K, V>[] hashTable =
-            (@Nullable ValueEntry<K, V>[]) new ValueEntry<?, ?>[oldHashTable.length * 2];
-        this.hashTable = hashTable;
-        int mask = hashTable.length - 1;
-        for (ValueEntry<K, V> entry = firstEntry;
-            entry != null;
-            entry = entry.successorInValueSet) {
-          int bucket = entry.smearedValueHash & mask;
-          entry.nextInValueBucket = hashTable[bucket];
-          hashTable[bucket] = entry;
-        }
+      if (!Hashing.needsResizing(size, oldHashTable.length, VALUE_SET_LOAD_FACTOR)) {
+        return;
+      }
+
+      @SuppressWarnings("unchecked") // see the suppression in the constructor
+      @Nullable ValueEntry<K, V>[] hashTable =
+          (@Nullable ValueEntry<K, V>[]) new ValueEntry<?, ?>[oldHashTable.length * 2];
+      this.hashTable = hashTable;
+      int mask = hashTable.length - 1;
+      for (ValueEntry<K, V> entry = firstEntry; entry != null; entry = entry.successorInValueSet) {
+        int bucket = entry.smearedValueHash & mask;
+        entry.nextInValueBucket = hashTable[bucket];
+        hashTable[bucket] = entry;
       }
     }
 

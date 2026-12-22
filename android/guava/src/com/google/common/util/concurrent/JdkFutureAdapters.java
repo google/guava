@@ -134,34 +134,36 @@ public final class JdkFutureAdapters {
     public void addListener(Runnable listener, Executor exec) {
       executionList.add(listener, exec);
 
+      if (!hasListeners.compareAndSet(false, true)) {
+        return;
+      }
+
       // When a listener is first added, we run a task that will wait for the delegate to finish,
       // and when it is done will run the listeners.
-      if (hasListeners.compareAndSet(false, true)) {
-        if (delegate().isDone()) {
-          // If the delegate is already done, run the execution list immediately on the current
-          // thread.
-          executionList.execute();
-          return;
-        }
-
-        // TODO(lukes): handle RejectedExecutionException
-        adapterExecutor.execute(() -> {
-          try {
-            /*
-             * Threads from our private pool are never interrupted. Threads from a
-             * user-supplied executor might be, but... what can we do? This is another reason
-             * to return a proper ListenableFuture instead of using listenInPoolThread.
-             */
-            getUninterruptibly(delegate());
-          } catch (Throwable t) {
-            // (including CancellationException and sneaky checked exception)
-            // The task is presumably done, run the listeners.
-            // TODO(cpovirk): Do *something* in case of Error (and maybe
-            // non-CancellationException, non-ExecutionException exceptions)?
-          }
-          executionList.execute();
-        });
+      if (delegate().isDone()) {
+        // If the delegate is already done, run the execution list immediately on the current
+        // thread.
+        executionList.execute();
+        return;
       }
+
+      // TODO(lukes): handle RejectedExecutionException
+      adapterExecutor.execute(() -> {
+        try {
+          /*
+           * Threads from our private pool are never interrupted. Threads from a
+           * user-supplied executor might be, but... what can we do? This is another reason
+           * to return a proper ListenableFuture instead of using listenInPoolThread.
+           */
+          getUninterruptibly(delegate());
+        } catch (Throwable t) {
+          // (including CancellationException and sneaky checked exception)
+          // The task is presumably done, run the listeners.
+          // TODO(cpovirk): Do *something* in case of Error (and maybe
+          // non-CancellationException, non-ExecutionException exceptions)?
+        }
+        executionList.execute();
+      });
     }
   }
 

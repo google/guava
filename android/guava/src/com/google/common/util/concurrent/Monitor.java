@@ -1165,21 +1165,24 @@ public final class Monitor {
   }
 
   /** Records that the current thread is no longer waiting on the specified guard. */
+  // Guard contains mutable state, so the only sensible equality is based on object identity.
+  @SuppressWarnings("ReferenceEquality")
   @GuardedBy("lock")
   private void endWaitingFor(Guard guard) {
     int waiters = --guard.waiterCount;
-    if (waiters == 0) {
-      // unlink guard from activeGuards
-      for (Guard p = activeGuards, pred = null; ; pred = p, p = p.next) {
-        if (p == guard) {
-          if (pred == null) {
-            activeGuards = p.next;
-          } else {
-            pred.next = p.next;
-          }
-          p.next = null; // help GC
-          break;
+    if (waiters != 0) {
+      return;
+    }
+    // unlink guard from activeGuards
+    for (Guard p = activeGuards, pred = null; ; pred = p, p = p.next) {
+      if (p == guard) {
+        if (pred == null) {
+          activeGuards = p.next;
+        } else {
+          pred.next = p.next;
         }
+        p.next = null; // help GC
+        break;
       }
     }
   }

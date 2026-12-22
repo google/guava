@@ -166,6 +166,8 @@ final class RegularImmutableSortedSet<E> extends ImmutableSortedSet<E> {
     return elements.copyIntoArray(dst, offset);
   }
 
+  // We are iterating over two iterators at once, so I'd rather use iterator+next+hasNext for both.
+  @SuppressWarnings("ForEachIterable")
   @Override
   public boolean equals(@Nullable Object object) {
     if (object == this) {
@@ -182,25 +184,26 @@ final class RegularImmutableSortedSet<E> extends ImmutableSortedSet<E> {
       return true;
     }
 
-    if (SortedIterables.hasSameComparator(comparator, that)) {
-      Iterator<?> otherIterator = that.iterator();
-      try {
-        Iterator<E> iterator = iterator();
-        while (iterator.hasNext()) {
-          Object element = iterator.next();
-          Object otherElement = otherIterator.next();
-          if (otherElement == null || unsafeCompare(element, otherElement) != 0) {
-            return false;
-          }
-        }
-        return true;
-      } catch (ClassCastException e) {
-        return false;
-      } catch (NoSuchElementException e) {
-        return false; // concurrent change to other set
-      }
+    if (!SortedIterables.hasSameComparator(comparator, that)) {
+      return containsAll(that);
     }
-    return containsAll(that);
+
+    Iterator<?> otherIterator = that.iterator();
+    try {
+      Iterator<E> iterator = iterator();
+      while (iterator.hasNext()) {
+        Object element = iterator.next();
+        Object otherElement = otherIterator.next();
+        if (otherElement == null || unsafeCompare(element, otherElement) != 0) {
+          return false;
+        }
+      }
+      return true;
+    } catch (ClassCastException e) {
+      return false;
+    } catch (NoSuchElementException e) {
+      return false; // concurrent change to other set
+    }
   }
 
   @Override

@@ -780,32 +780,33 @@ class CompactHashMap<K extends @Nullable Object, V extends @Nullable Object>
       Map<K, V> delegate = delegateOrNull();
       if (delegate != null) {
         return delegate.entrySet().remove(o);
-      } else if (o instanceof Entry) {
-        Entry<?, ?> entry = (Entry<?, ?>) o;
-        if (needsAllocArrays()) {
-          return false;
-        }
-        int mask = hashTableMask();
-        int index =
-            CompactHashing.removeFromMap(
-                entry.getKey(),
-                entry.getValue(),
-                /* checkValue= */ true,
-                mask,
-                requireTable(),
-                requireEntries(),
-                requireKeysAndValues());
-        if (index == -1) {
-          return false;
-        }
-
-        moveLastEntry(index, mask);
-        size--;
-        incrementModCount();
-
-        return true;
       }
-      return false;
+      if (!(o instanceof Entry)) {
+        return false;
+      }
+      Entry<?, ?> entry = (Entry<?, ?>) o;
+      if (needsAllocArrays()) {
+        return false;
+      }
+      int mask = hashTableMask();
+      int index =
+          CompactHashing.removeFromMap(
+              entry.getKey(),
+              entry.getValue(),
+              /* checkValue= */ true,
+              mask,
+              requireTable(),
+              requireEntries(),
+              requireKeysAndValues());
+      if (index == -1) {
+        return false;
+      }
+
+      moveLastEntry(index, mask);
+      size--;
+      incrementModCount();
+
+      return true;
     }
   }
 

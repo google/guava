@@ -446,29 +446,29 @@ public final class ConcurrentHashMultiset<E> extends AbstractMultiset<E> impleme
       }
     }
     int oldValue = existingCounter.get();
-    if (oldValue == expectedOldCount) {
-      if (oldValue == 0) {
-        if (newCount == 0) {
-          // Just observed a 0; try to remove the entry to clean up the map
-          countMap.remove(element, existingCounter);
-          return true;
-        } else {
-          AtomicInteger newCounter = new AtomicInteger(newCount);
-          return (countMap.putIfAbsent(element, newCounter) == null)
-              || countMap.replace(element, existingCounter, newCounter);
-        }
+    if (oldValue != expectedOldCount) {
+      return false;
+    }
+    if (oldValue == 0) {
+      if (newCount == 0) {
+        // Just observed a 0; try to remove the entry to clean up the map
+        countMap.remove(element, existingCounter);
+        return true;
       } else {
-        if (existingCounter.compareAndSet(oldValue, newCount)) {
-          if (newCount == 0) {
-            // Just CASed to 0; remove the entry to clean up the map. If the removal fails,
-            // another thread has already replaced it with a new counter, which is fine.
-            countMap.remove(element, existingCounter);
-          }
-          return true;
-        }
+        AtomicInteger newCounter = new AtomicInteger(newCount);
+        return (countMap.putIfAbsent(element, newCounter) == null)
+            || countMap.replace(element, existingCounter, newCounter);
       }
     }
-    return false;
+    if (!existingCounter.compareAndSet(oldValue, newCount)) {
+      return false;
+    }
+    if (newCount == 0) {
+      // Just CASed to 0; remove the entry to clean up the map. If the removal fails,
+      // another thread has already replaced it with a new counter, which is fine.
+      countMap.remove(element, existingCounter);
+    }
+    return true;
   }
 
   // Views

@@ -1316,21 +1316,23 @@ final class MapMakerInternalMap<
     // Specialized implementations of map methods
 
     final @Nullable E getEntry(Object key, int hash) {
-      if (count != 0) { // read-volatile
-        for (E e = getFirst(hash); e != null; e = e.getNext()) {
-          if (e.getHash() != hash) {
-            continue;
-          }
+      if (count == 0) { // read-volatile
+        return null;
+      }
 
-          K entryKey = e.getKey();
-          if (entryKey == null) {
-            tryDrainReferenceQueues();
-            continue;
-          }
+      for (E e = getFirst(hash); e != null; e = e.getNext()) {
+        if (e.getHash() != hash) {
+          continue;
+        }
 
-          if (map.keyEquivalence.equivalent(key, entryKey)) {
-            return e;
-          }
+        K entryKey = e.getKey();
+        if (entryKey == null) {
+          tryDrainReferenceQueues();
+          continue;
+        }
+
+        if (map.keyEquivalence.equivalent(key, entryKey)) {
+          return e;
         }
       }
 
@@ -1378,22 +1380,23 @@ final class MapMakerInternalMap<
     @VisibleForTesting
     boolean containsValue(Object value) {
       try {
-        if (count != 0) { // read-volatile
-          AtomicReferenceArray<E> table = this.table;
-          int length = table.length();
-          for (int i = 0; i < length; ++i) {
-            for (E e = table.get(i); e != null; e = e.getNext()) {
-              V entryValue = getLiveValue(e);
-              if (entryValue == null) {
-                continue;
-              }
-              if (map.valueEquivalence().equivalent(value, entryValue)) {
-                return true;
-              }
+        if (count == 0) { // read-volatile
+          return false;
+        }
+
+        AtomicReferenceArray<E> table = this.table;
+        int length = table.length();
+        for (int i = 0; i < length; ++i) {
+          for (E e = table.get(i); e != null; e = e.getNext()) {
+            V entryValue = getLiveValue(e);
+            if (entryValue == null) {
+              continue;
+            }
+            if (map.valueEquivalence().equivalent(value, entryValue)) {
+              return true;
             }
           }
         }
-
         return false;
       } finally {
         postReadCleanup();
@@ -1697,21 +1700,23 @@ final class MapMakerInternalMap<
     }
 
     final void clear() {
-      if (count != 0) {
-        lock();
-        try {
-          AtomicReferenceArray<E> table = this.table;
-          for (int i = 0; i < table.length(); ++i) {
-            table.set(i, null);
-          }
-          maybeClearReferenceQueues();
-          readCount.set(0);
+      if (count == 0) {
+        return;
+      }
 
-          ++modCount;
-          count = 0; // write-volatile
-        } finally {
-          unlock();
+      lock();
+      try {
+        AtomicReferenceArray<E> table = this.table;
+        for (int i = 0; i < table.length(); ++i) {
+          table.set(i, null);
         }
+        maybeClearReferenceQueues();
+        readCount.set(0);
+
+        ++modCount;
+        count = 0; // write-volatile
+      } finally {
+        unlock();
       }
     }
 

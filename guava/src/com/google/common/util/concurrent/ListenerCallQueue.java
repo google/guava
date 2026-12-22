@@ -158,30 +158,27 @@ final class ListenerCallQueue<L> {
      * order.
      */
     void dispatch() {
-      boolean scheduleEventRunner = false;
       synchronized (this) {
-        if (!isThreadScheduled) {
-          isThreadScheduled = true;
-          scheduleEventRunner = true;
+        if (isThreadScheduled) {
+          return;
         }
+        isThreadScheduled = true;
       }
-      if (scheduleEventRunner) {
-        try {
-          executor.execute(this);
-        } catch (Exception e) { // sneaky checked exception
-          // reset state in case of an error so that later dispatch calls will actually do something
-          synchronized (this) {
-            isThreadScheduled = false;
-          }
-          // TODO(b/542982933): Don't hurt other listeners by rethrowing, especially after logging?
-          logger
-              .get()
-              .log(
-                  Level.SEVERE,
-                  "Exception while running callbacks for " + listener + " on " + executor,
-                  e);
-          throw e;
+      try {
+        executor.execute(this);
+      } catch (Exception e) { // sneaky checked exception
+        // reset state in case of an error so that later dispatch calls will actually do something
+        synchronized (this) {
+          isThreadScheduled = false;
         }
+        // TODO(b/542982933): Don't hurt other listeners by rethrowing, especially after logging?
+        logger
+            .get()
+            .log(
+                Level.SEVERE,
+                "Exception while running callbacks for " + listener + " on " + executor,
+                e);
+        throw e;
       }
     }
 

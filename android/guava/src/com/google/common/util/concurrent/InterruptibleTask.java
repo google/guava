@@ -195,22 +195,24 @@ abstract class InterruptibleTask<T extends @Nullable Object>
     // in this CAS, there's no risk of interrupting the wrong thread or interrupting a thread that
     // isn't currently executing this task.
     Runnable currentRunner = get();
-    if (currentRunner instanceof Thread) {
-      Blocker blocker = new Blocker(this);
-      blocker.setOwner(Thread.currentThread());
-      if (compareAndSet(currentRunner, blocker)) {
-        // Thread.interrupt can throw arbitrary exceptions due to the nio InterruptibleChannel API
-        // This will make sure that tasks don't get stuck busy waiting.
-        // Some of this is fixed in jdk11 (see https://bugs.openjdk.org/browse/JDK-8198692) but
-        // not all.  See the test cases for examples on how this can happen.
-        try {
-          ((Thread) currentRunner).interrupt();
-        } finally {
-          Runnable prev = getAndSet(DONE);
-          if (prev == PARKED) {
-            LockSupport.unpark((Thread) currentRunner);
-          }
-        }
+    if (!(currentRunner instanceof Thread)) {
+      return;
+    }
+    Blocker blocker = new Blocker(this);
+    blocker.setOwner(Thread.currentThread());
+    if (!compareAndSet(currentRunner, blocker)) {
+      return;
+    }
+    // Thread.interrupt can throw arbitrary exceptions due to the nio InterruptibleChannel API
+    // This will make sure that tasks don't get stuck busy waiting.
+    // Some of this is fixed in jdk11 (see https://bugs.openjdk.org/browse/JDK-8198692) but
+    // not all.  See the test cases for examples on how this can happen.
+    try {
+      ((Thread) currentRunner).interrupt();
+    } finally {
+      Runnable prev = getAndSet(DONE);
+      if (prev == PARKED) {
+        LockSupport.unpark((Thread) currentRunner);
       }
     }
   }

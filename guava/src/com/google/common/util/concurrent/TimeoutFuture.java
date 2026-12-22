@@ -163,18 +163,18 @@ final class TimeoutFuture<V extends @Nullable Object> extends FluentFuture.Trust
   protected @Nullable String pendingToString() {
     @RetainedLocalRef ListenableFuture<? extends V> localInputFuture = delegateRef;
     @RetainedLocalRef ScheduledFuture<?> localTimer = timer;
-    if (localInputFuture != null) {
-      String message = "inputFuture=[" + localInputFuture + "]";
-      if (localTimer != null) {
-        long delay = localTimer.getDelay(MILLISECONDS);
-        // Negative delays look confusing in an error message
-        if (delay > 0) {
-          message += ", remaining delay=[" + delay + " ms]";
-        }
-      }
-      return message;
+    if (localInputFuture == null) {
+      return null;
     }
-    return null;
+    String message = "inputFuture=[" + localInputFuture + "]";
+    if (localTimer != null) {
+      long delay = localTimer.getDelay(MILLISECONDS);
+      // Negative delays look confusing in an error message
+      if (delay > 0) {
+        message += ", remaining delay=[" + delay + " ms]";
+      }
+    }
+    return message;
   }
 
   @Override

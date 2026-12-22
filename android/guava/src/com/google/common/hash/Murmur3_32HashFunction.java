@@ -151,75 +151,76 @@ final class Murmur3_32HashFunction extends AbstractHashFunction implements Seria
     return fmix(h1, Chars.BYTES * input.length());
   }
 
+  @SuppressWarnings("HashStringGetBytesCharset") // suggests infinite recursion
   @Override
   public HashCode hashString(CharSequence input, Charset charset) {
-    if (charset.equals(UTF_8)) {
-      int utf16Length = input.length();
-      int h1 = seed;
-      int i = 0;
-      int len = 0;
-
-      // This loop optimizes for pure ASCII.
-      while (i + 4 <= utf16Length) {
-        char c0 = input.charAt(i);
-        char c1 = input.charAt(i + 1);
-        char c2 = input.charAt(i + 2);
-        char c3 = input.charAt(i + 3);
-        if (c0 < 0x80 && c1 < 0x80 && c2 < 0x80 && c3 < 0x80) {
-          int k1 = c0 | (c1 << 8) | (c2 << 16) | (c3 << 24);
-          k1 = mixK1(k1);
-          h1 = mixH1(h1, k1);
-          i += 4;
-          len += 4;
-        } else {
-          break;
-        }
-      }
-
-      long buffer = 0;
-      int shift = 0;
-      for (; i < utf16Length; i++) {
-        char c = input.charAt(i);
-        if (c < 0x80) {
-          buffer |= (long) c << shift;
-          shift += 8;
-          len++;
-        } else if (c < 0x800) {
-          buffer |= charToTwoUtf8Bytes(c) << shift;
-          shift += 16;
-          len += 2;
-        } else if (c < Character.MIN_SURROGATE || c > Character.MAX_SURROGATE) {
-          buffer |= charToThreeUtf8Bytes(c) << shift;
-          shift += 24;
-          len += 3;
-        } else {
-          int codePoint = Character.codePointAt(input, i);
-          if (codePoint == c) {
-            // not a valid code point; let the JDK handle invalid Unicode
-            return hashBytes(input.toString().getBytes(charset));
-          }
-          i++;
-          buffer |= codePointToFourUtf8Bytes(codePoint) << shift;
-          if (supplementaryPlaneFix) { // bug compatibility: earlier versions did not have this add
-            shift += 32;
-          }
-          len += 4;
-        }
-
-        if (shift >= 32) {
-          int k1 = mixK1((int) buffer);
-          h1 = mixH1(h1, k1);
-          buffer = buffer >>> 32;
-          shift -= 32;
-        }
-      }
-
-      int k1 = mixK1((int) buffer);
-      h1 ^= k1;
-      return fmix(h1, len);
-    } else {
+    if (!charset.equals(UTF_8)) {
       return hashBytes(input.toString().getBytes(charset));
     }
+
+    int utf16Length = input.length();
+    int h1 = seed;
+    int i = 0;
+    int len = 0;
+
+    // This loop optimizes for pure ASCII.
+    while (i + 4 <= utf16Length) {
+      char c0 = input.charAt(i);
+      char c1 = input.charAt(i + 1);
+      char c2 = input.charAt(i + 2);
+      char c3 = input.charAt(i + 3);
+      if (c0 < 0x80 && c1 < 0x80 && c2 < 0x80 && c3 < 0x80) {
+        int k1 = c0 | (c1 << 8) | (c2 << 16) | (c3 << 24);
+        k1 = mixK1(k1);
+        h1 = mixH1(h1, k1);
+        i += 4;
+        len += 4;
+      } else {
+        break;
+      }
+    }
+
+    long buffer = 0;
+    int shift = 0;
+    for (; i < utf16Length; i++) {
+      char c = input.charAt(i);
+      if (c < 0x80) {
+        buffer |= (long) c << shift;
+        shift += 8;
+        len++;
+      } else if (c < 0x800) {
+        buffer |= charToTwoUtf8Bytes(c) << shift;
+        shift += 16;
+        len += 2;
+      } else if (c < Character.MIN_SURROGATE || c > Character.MAX_SURROGATE) {
+        buffer |= charToThreeUtf8Bytes(c) << shift;
+        shift += 24;
+        len += 3;
+      } else {
+        int codePoint = Character.codePointAt(input, i);
+        if (codePoint == c) {
+          // not a valid code point; let the JDK handle invalid Unicode
+          return hashBytes(input.toString().getBytes(charset));
+        }
+        i++;
+        buffer |= codePointToFourUtf8Bytes(codePoint) << shift;
+        if (supplementaryPlaneFix) { // bug compatibility: earlier versions did not have this add
+          shift += 32;
+        }
+        len += 4;
+      }
+
+      if (shift >= 32) {
+        int k1 = mixK1((int) buffer);
+        h1 = mixH1(h1, k1);
+        buffer = buffer >>> 32;
+        shift -= 32;
+      }
+    }
+
+    int k1 = mixK1((int) buffer);
+    h1 ^= k1;
+    return fmix(h1, len);
   }
 
   @Override
@@ -353,50 +354,51 @@ final class Murmur3_32HashFunction extends AbstractHashFunction implements Seria
       return this;
     }
 
+    @SuppressWarnings("PutStringGetBytesCharset") // suggests infinite recursion
     @CanIgnoreReturnValue
     @Override
     public Hasher putString(CharSequence input, Charset charset) {
-      if (charset.equals(UTF_8)) {
-        int utf16Length = input.length();
-        int i = 0;
-
-        // This loop optimizes for pure ASCII.
-        while (i + 4 <= utf16Length) {
-          char c0 = input.charAt(i);
-          char c1 = input.charAt(i + 1);
-          char c2 = input.charAt(i + 2);
-          char c3 = input.charAt(i + 3);
-          if (c0 < 0x80 && c1 < 0x80 && c2 < 0x80 && c3 < 0x80) {
-            update(4, c0 | (c1 << 8) | (c2 << 16) | (c3 << 24));
-            i += 4;
-          } else {
-            break;
-          }
-        }
-
-        for (; i < utf16Length; i++) {
-          char c = input.charAt(i);
-          if (c < 0x80) {
-            update(1, c);
-          } else if (c < 0x800) {
-            update(2, charToTwoUtf8Bytes(c));
-          } else if (c < Character.MIN_SURROGATE || c > Character.MAX_SURROGATE) {
-            update(3, charToThreeUtf8Bytes(c));
-          } else {
-            int codePoint = Character.codePointAt(input, i);
-            if (codePoint == c) {
-              // fall back to JDK getBytes instead of trying to handle invalid surrogates ourselves
-              putBytes(input.subSequence(i, utf16Length).toString().getBytes(charset));
-              return this;
-            }
-            i++;
-            update(4, codePointToFourUtf8Bytes(codePoint));
-          }
-        }
-        return this;
-      } else {
+      if (!charset.equals(UTF_8)) {
         return super.putString(input, charset);
       }
+
+      int utf16Length = input.length();
+      int i = 0;
+
+      // This loop optimizes for pure ASCII.
+      while (i + 4 <= utf16Length) {
+        char c0 = input.charAt(i);
+        char c1 = input.charAt(i + 1);
+        char c2 = input.charAt(i + 2);
+        char c3 = input.charAt(i + 3);
+        if (c0 < 0x80 && c1 < 0x80 && c2 < 0x80 && c3 < 0x80) {
+          update(4, c0 | (c1 << 8) | (c2 << 16) | (c3 << 24));
+          i += 4;
+        } else {
+          break;
+        }
+      }
+
+      for (; i < utf16Length; i++) {
+        char c = input.charAt(i);
+        if (c < 0x80) {
+          update(1, c);
+        } else if (c < 0x800) {
+          update(2, charToTwoUtf8Bytes(c));
+        } else if (c < Character.MIN_SURROGATE || c > Character.MAX_SURROGATE) {
+          update(3, charToThreeUtf8Bytes(c));
+        } else {
+          int codePoint = Character.codePointAt(input, i);
+          if (codePoint == c) {
+            // fall back to JDK getBytes instead of trying to handle invalid surrogates ourselves
+            putBytes(input.subSequence(i, utf16Length).toString().getBytes(charset));
+            return this;
+          }
+          i++;
+          update(4, codePointToFourUtf8Bytes(codePoint));
+        }
+      }
+      return this;
     }
 
     @Override

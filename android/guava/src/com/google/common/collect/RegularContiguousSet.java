@@ -137,31 +137,30 @@ final class RegularContiguousSet<C extends Comparable> extends ContiguousSet<C> 
 
   @Override
   ImmutableList<C> createAsList() {
-    if (domain.supportsFastOffset) {
-      return new ImmutableAsList<C>() {
-        @Override
-        ImmutableSortedSet<C> delegateCollection() {
-          return RegularContiguousSet.this;
-        }
-
-        @Override
-        public C get(int i) {
-          checkElementIndex(i, size());
-          return domain.offset(first(), i);
-        }
-
-        // redeclare to help optimizers with b/310253115
-        @SuppressWarnings("RedundantOverride")
-        @Override
-        @J2ktIncompatible
-        @GwtIncompatible
-                Object writeReplace() {
-          return super.writeReplace();
-        }
-      };
-    } else {
+    if (!domain.supportsFastOffset) {
       return super.createAsList();
     }
+    return new ImmutableAsList<C>() {
+      @Override
+      ImmutableSortedSet<C> delegateCollection() {
+        return RegularContiguousSet.this;
+      }
+
+      @Override
+      public C get(int i) {
+        checkElementIndex(i, size());
+        return domain.offset(first(), i);
+      }
+
+      // redeclare to help optimizers with b/310253115
+      @SuppressWarnings("RedundantOverride")
+      @Override
+      @J2ktIncompatible
+      @GwtIncompatible
+            Object writeReplace() {
+        return super.writeReplace();
+      }
+    };
   }
 
   @Override

@@ -484,20 +484,22 @@ public final class HashBiMap<K extends @Nullable Object, V extends @Nullable Obj
       return;
     }
     @Nullable Node<K, V>[] oldKToV = hashTableKToV;
-    if (Hashing.needsResizing(size, oldKToV.length, LOAD_FACTOR)) {
-      int newTableSize = oldKToV.length * 2;
-
-      this.hashTableKToV = createTable(newTableSize);
-      this.hashTableVToK = createTable(newTableSize);
-      this.mask = newTableSize - 1;
-      this.size = 0;
-
-      Node<K, V> oldFirst = firstInKeyInsertionOrder;
-      this.firstInKeyInsertionOrder = null;
-      this.lastInKeyInsertionOrder = null;
-      reinsertNodes(oldFirst);
-      this.modCount++;
+    if (!Hashing.needsResizing(size, oldKToV.length, LOAD_FACTOR)) {
+      return;
     }
+
+    int newTableSize = oldKToV.length * 2;
+
+    this.hashTableKToV = createTable(newTableSize);
+    this.hashTableVToK = createTable(newTableSize);
+    this.mask = newTableSize - 1;
+    this.size = 0;
+
+    Node<K, V> oldFirst = firstInKeyInsertionOrder;
+    this.firstInKeyInsertionOrder = null;
+    this.lastInKeyInsertionOrder = null;
+    reinsertNodes(oldFirst);
+    this.modCount++;
   }
 
   @SuppressWarnings({"unchecked", "rawtypes"})

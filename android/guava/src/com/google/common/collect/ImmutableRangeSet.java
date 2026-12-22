@@ -693,20 +693,21 @@ public final class ImmutableRangeSet<C extends Comparable> extends AbstractRange
 
     @Override
     int indexOf(@Nullable Object target) {
-      if (contains(target)) {
-        @SuppressWarnings("unchecked") // if it's contained, it's definitely a C
-        C c = (C) requireNonNull(target);
-        long total = 0;
-        for (Range<C> range : ranges) {
-          if (range.contains(c)) {
-            return Ints.saturatedCast(total + ContiguousSet.create(range, domain).indexOf(c));
-          } else {
-            total += ContiguousSet.create(range, domain).size();
-          }
-        }
-        throw new AssertionError("impossible");
+      if (!contains(target)) {
+        return -1;
       }
-      return -1;
+
+      @SuppressWarnings("unchecked") // if it's contained, it's definitely a C
+      C c = (C) requireNonNull(target);
+      long total = 0;
+      for (Range<C> range : ranges) {
+        if (range.contains(c)) {
+          return Ints.saturatedCast(total + ContiguousSet.create(range, domain).indexOf(c));
+        } else {
+          total += ContiguousSet.create(range, domain).size();
+        }
+      }
+      throw new AssertionError("impossible");
     }
 
     @Override

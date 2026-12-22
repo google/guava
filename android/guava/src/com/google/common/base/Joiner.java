@@ -191,6 +191,7 @@ public class Joiner {
    * Returns a string containing the string representation of each of {@code parts}, using the
    * previously configured separator between each.
    */
+  @SuppressWarnings("JoinIterableIterator") // suggests infinite recursion
   public String join(Iterable<?> parts) {
     // We don't use the same optimization here as in the JRE flavor.
     // TODO(b/381289911): Evaluate the performance impact of doing so.
