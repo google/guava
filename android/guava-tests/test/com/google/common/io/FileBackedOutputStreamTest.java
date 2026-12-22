@@ -207,6 +207,75 @@ public class FileBackedOutputStreamTest extends IoTestCase {
   }
 
 
+  public void testNeverRegisteredWithoutResetWhenGarbageCollected() throws Exception {
+    FileBackedOutputStream untracked =
+        new FileBackedOutputStream(/* fileThreshold= */ 10, /* resetWhenGarbageCollected= */ false);
+    try {
+      assertThat(untracked.isRegisteredForFinalization()).isFalse();
+      untracked.write(new byte[11]);
+      assertThat(untracked.isRegisteredForFinalization()).isFalse();
+    } finally {
+      untracked.reset();
+    }
+  }
+
+
+  public void testRegisteredLazilyAndDeregistered() throws Exception {
+    FileBackedOutputStream tracked =
+        new FileBackedOutputStream(/* fileThreshold= */ 10, /* resetWhenGarbageCollected= */ true);
+    try {
+      // TODO(b/598309782): should be false (register lazily on spill)
+      assertThat(tracked.isRegisteredForFinalization()).isTrue();
+      tracked.write(new byte[10]);
+      // TODO(b/598309782): should be false (register lazily on spill)
+      assertThat(tracked.isRegisteredForFinalization()).isTrue();
+      tracked.write(1);
+      assertThat(tracked.isRegisteredForFinalization()).isTrue();
+
+      tracked.reset();
+      // TODO(b/598309782): should be false
+      assertThat(tracked.isRegisteredForFinalization()).isTrue();
+
+      tracked.write(new byte[11]);
+      assertThat(tracked.isRegisteredForFinalization()).isTrue();
+    } finally {
+      tracked.reset();
+    }
+    // TODO(b/598309782): should be false
+    assertThat(tracked.isRegisteredForFinalization()).isTrue();
+  }
+
+
+  public void testResetWhenGarbageCollected_afterResetAndReuse() throws Exception {
+    FileAndWeakByteSource fileAndSource = leakReusedFileBackedOutputStream();
+    File file = fileAndSource.file;
+    WeakReference<ByteSource> sourceRef = fileAndSource.sourceRef;
+    fileAndSource = null;
+    awaitClear(sourceRef);
+    awaitDone(() -> !file.exists());
+  }
+
+  private static FileAndWeakByteSource leakReusedFileBackedOutputStream() throws IOException {
+    FileBackedOutputStream out =
+        new FileBackedOutputStream(0, /* resetWhenGarbageCollected= */ true);
+    out.write(new byte[10]);
+    File firstFile = out.getFile();
+    assertThat(firstFile.exists()).isTrue();
+    out.reset();
+    assertThat(firstFile.exists()).isFalse();
+
+    out.write(new byte[10]);
+    File secondFile = out.getFile();
+    ByteSource source = out.asByteSource();
+    try {
+      assertThat(secondFile.exists()).isTrue();
+    } finally {
+      reachabilityFence(source);
+    }
+    return new FileAndWeakByteSource(secondFile, new WeakReference<>(source));
+  }
+
+
   public void testOpenStreamKeepsFileAliveUntilClosed() throws Exception {
     byte[] data = newPreFilledByteArray(100);
     StreamAndWeakByteSource leaked = openStreamAndLeakSource(data);

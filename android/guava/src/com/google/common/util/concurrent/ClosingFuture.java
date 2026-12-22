@@ -2350,6 +2350,23 @@ public final class ClosingFuture<V extends @Nullable Object> {
     WILL_CREATE_VALUE_AND_CLOSER,
   }
 
+  /**
+   * Returns whether this {@code ClosingFuture} still has an active {@link FinalizableReference}.
+   */
+  @VisibleForTesting
+  boolean isRegisteredForFinalization() {
+    try {
+      for (FinalizableReference reference : FinalizableReference.references) {
+        if (reference.state == state) {
+          return true;
+        }
+      }
+      return false;
+    } finally {
+      reachabilityFence(this);
+    }
+  }
+
   private static final class FinalizableReference
       extends FinalizablePhantomReference<ClosingFuture<?>> {
     static final FinalizableReferenceQueue referenceQueue = new FinalizableReferenceQueue();

@@ -103,6 +103,24 @@ public final class FileBackedOutputStream extends OutputStream {
   }
 
   /**
+   * Returns whether this {@code FileBackedOutputStream} still has an active {@link
+   * FinalizableReference}.
+   */
+  @VisibleForTesting
+  boolean isRegisteredForFinalization() {
+    try {
+      for (FinalizableReference reference : FinalizableReference.references) {
+        if (reference.state == state) {
+          return true;
+        }
+      }
+      return false;
+    } finally {
+      reachabilityFence(byteSource);
+    }
+  }
+
+  /**
    * Creates a new instance that uses the given file threshold, and does not reset the data when the
    * {@link ByteSource} returned by {@link #asByteSource} is garbage collected.
    *
