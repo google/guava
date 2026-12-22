@@ -490,7 +490,22 @@ public final class Quantiles {
       // Return POSITIVE_INFINITY when NEGATIVE_INFINITY < lower <= upper == POSITIVE_INFINITY:
       return POSITIVE_INFINITY;
     }
-    return lower + (upper - lower) * remainder / scale;
+    double result = lower + (upper - lower) * remainder / scale;
+    if (result == POSITIVE_INFINITY) {
+      // Both inputs are finite and lower <= upper, so overflow can only produce POSITIVE_INFINITY
+      // (even when lower < 0). For same-sign endpoints, (upper - lower) is finite, so stepping from
+      // the smaller-magnitude endpoint avoids O(max(|lower|, |upper|)) rounding error that could
+      // exceed bounds or break monotonicity. For opposite-sign endpoints, weighted terms avoid
+      // (upper - lower) overflow and (scale - remainder) / scale avoids cancellation near 1.0.
+      if (lower >= 0) {
+        return lower + (upper - lower) * (remainder / scale);
+      } else if (upper <= 0) {
+        return upper - (upper - lower) * ((scale - remainder) / scale);
+      } else {
+        return lower * ((scale - remainder) / scale) + upper * (remainder / scale);
+      }
+    }
+    return result;
   }
 
   private static void checkIndex(int index, int scale) {

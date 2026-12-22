@@ -43,6 +43,7 @@ import com.google.common.truth.Correspondence;
 import com.google.common.truth.Correspondence.BinaryPredicate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
@@ -61,11 +62,12 @@ public class QuantilesTest extends TestCase {
   /*
    * Since Quantiles provides a fluent-style API, each test covers a chain of methods resulting in
    * the computation of one or more quantiles (or in an error) rather than individual methods. The
-   * tests are divided into three sections:
+   * tests are divided into five sections:
    * 1. Tests on a hardcoded dataset for chains starting with median(), quartiles(), and scale(10);
    * 2. Tests on hardcoded datasets include non-finite values for chains starting with scale(10);
    * 3. Tests on a mechanically generated dataset for chains starting with percentiles();
-   * 4. Tests of illegal usages of the API.
+   * 4. Tests of illegal usages of the API;
+   * 5. Tests of large finite values and interpolation overflow.
    */
 
   /*
@@ -697,5 +699,239 @@ public class QuantilesTest extends TestCase {
   public void testScale_indexes_indexes_computeInPlace_empty() {
     int[] emptyIndexes = {};
     assertThrows(IllegalArgumentException.class, () -> Quantiles.scale(10).indexes(emptyIndexes));
+  }
+
+  // 5. Tests of large finite values and interpolation overflow:
+
+  public void testMedian_compute_largeFiniteOppositeSign() {
+    double actual = median().compute(-1.7e308, 1.7e308);
+
+    assertThat(actual).isEqualTo(0.0);
+  }
+
+  public void testMedian_compute_doubleMaxValueOppositeSign() {
+    double actual = median().compute(-Double.MAX_VALUE, Double.MAX_VALUE);
+
+    assertThat(actual).isEqualTo(0.0);
+  }
+
+  public void testMedian_computeInPlace_doubleMaxValueOppositeSign() {
+    double[] dataset = {-Double.MAX_VALUE, Double.MAX_VALUE};
+
+    double actual = median().computeInPlace(dataset);
+
+    assertThat(actual).isEqualTo(0.0);
+  }
+
+  public void testPercentiles_index25_compute_doubleMaxValueOppositeSign() {
+    double actual = percentiles().index(25).compute(-Double.MAX_VALUE, Double.MAX_VALUE);
+
+    // 0.75 * (-Double.MAX_VALUE) + 0.25 * Double.MAX_VALUE = -Double.MAX_VALUE / 2
+    assertThat(actual)
+        .isWithin(ALLOWED_ERROR * (Double.MAX_VALUE / 2.0))
+        .of(-Double.MAX_VALUE / 2.0);
+  }
+
+  public void testPercentiles_index50_compute_zeroToDoubleMaxValue() {
+    double actual = percentiles().index(50).compute(0.0, Double.MAX_VALUE);
+
+    assertThat(actual)
+        .isWithin(ALLOWED_ERROR * (Double.MAX_VALUE / 2.0))
+        .of(Double.MAX_VALUE / 2.0);
+  }
+
+  public void testPercentiles_index50_compute_negativeDoubleMaxValueToZero() {
+    double actual = percentiles().index(50).compute(-Double.MAX_VALUE, 0.0);
+
+    assertThat(actual)
+        .isWithin(ALLOWED_ERROR * (Double.MAX_VALUE / 2.0))
+        .of(-Double.MAX_VALUE / 2.0);
+  }
+
+  public void testPercentiles_index50_compute_positiveHalfMaxToMax() {
+    double actual = percentiles().index(50).compute(Double.MAX_VALUE / 2.0, Double.MAX_VALUE);
+
+    // 0.5 * (Double.MAX_VALUE / 2) + 0.5 * Double.MAX_VALUE = 0.75 * Double.MAX_VALUE
+    assertThat(actual)
+        .isWithin(ALLOWED_ERROR * (Double.MAX_VALUE * 0.75))
+        .of(Double.MAX_VALUE * 0.75);
+  }
+
+  public void testPercentiles_index75_compute_negativeDoubleMaxValueInterval() {
+    double actual = percentiles().index(75).compute(-Double.MAX_VALUE, -Double.MAX_VALUE / 4.0);
+
+    // 0.25 * (-Double.MAX_VALUE) + 0.75 * (-Double.MAX_VALUE / 4) = -0.4375 * Double.MAX_VALUE
+    assertThat(actual)
+        .isWithin(ALLOWED_ERROR * (Double.MAX_VALUE * 0.4375))
+        .of(-Double.MAX_VALUE * 0.4375);
+  }
+
+  public void testPercentiles_index75_compute_finiteDifferenceMultiplicationOverflow() {
+    double actual = percentiles().index(75).compute(1.0e308, 1.7e308);
+
+    // 0.25 * 1.0e308 + 0.75 * 1.7e308 = 1.525e308
+    assertThat(actual).isWithin(ALLOWED_ERROR * 1.525e308).of(1.525e308);
+  }
+
+  public void testScale_index2_compute_negativeIntervalDifferenceMultiplicationOverflow() {
+    double actual = Quantiles.scale(3).index(2).compute(-Double.MAX_VALUE, -1.0);
+
+    // (1/3) * (-Double.MAX_VALUE) + (2/3) * (-1.0) = -Double.MAX_VALUE / 3 - 2 / 3
+    assertThat(actual)
+        .isWithin(ALLOWED_ERROR * (Double.MAX_VALUE / 3.0))
+        .of(-Double.MAX_VALUE / 3.0);
+  }
+
+  public void testScale_index1_compute_nonHalfwayDoubleMaxValueOppositeSign() {
+    double actual = Quantiles.scale(3).index(1).compute(-Double.MAX_VALUE, Double.MAX_VALUE);
+
+    // (2/3) * (-Double.MAX_VALUE) + (1/3) * Double.MAX_VALUE = -Double.MAX_VALUE / 3
+    assertThat(actual)
+        .isWithin(ALLOWED_ERROR * (Double.MAX_VALUE / 3.0))
+        .of(-Double.MAX_VALUE / 3.0);
+  }
+
+  public void testScale_maxIntScale_compute_positiveInterval() {
+    double actual =
+        Quantiles.scale(Integer.MAX_VALUE).index(Integer.MAX_VALUE - 1).compute(1.0e307, 1.0e308);
+
+    // (1.0e307 + (2^31 - 2) * 1.0e308) / (2^31 - 1) = 9.999999995809049e307
+    assertThat(actual).isWithin(ALLOWED_ERROR * 1.0e308).of(9.999999995809049e307);
+  }
+
+  public void testScale_maxIntScale_compute_doubleMaxValueOppositeSign() {
+    double actual =
+        Quantiles.scale(Integer.MAX_VALUE)
+            .index(Integer.MAX_VALUE - 1)
+            .compute(-Double.MAX_VALUE, Double.MAX_VALUE);
+
+    // (-Double.MAX_VALUE + (2^31 - 2) * Double.MAX_VALUE) / (2^31 - 1) = 1.7976931331880835e308
+    assertThat(actual).isWithin(ALLOWED_ERROR * Double.MAX_VALUE).of(1.7976931331880835e308);
+  }
+
+  public void testScale_largeScale_compute_asymmetricNegativeDoubleMaxValueToZero() {
+    int scale = 536883257;
+    double actual = Quantiles.scale(scale).index(scale - 1).compute(-Double.MAX_VALUE, 0.0);
+
+    // ((scale - remainder) / scale) * (-Double.MAX_VALUE) avoids 1.0 - (remainder / scale)
+    // cancellation near 1.0.
+    double expected = -Double.MAX_VALUE / scale;
+    assertThat(actual).isWithin(ALLOWED_ERROR * Math.abs(expected)).of(expected);
+  }
+
+  public void testScale_largeScale_compute_asymmetricOppositeSign() {
+    int scale = 536883257;
+    double actual = Quantiles.scale(scale).index(scale - 1).compute(-Double.MAX_VALUE, 1.0);
+
+    // Opposite-sign ((scale - remainder) / scale) * (-Double.MAX_VALUE) avoids
+    // 1.0 - (remainder / scale) cancellation near 1.0.
+    double expected = -Double.MAX_VALUE / scale;
+    assertThat(actual).isWithin(ALLOWED_ERROR * Math.abs(expected)).of(expected);
+  }
+
+  public void testScale_largeScale_compute_positiveIntervalStaysWithinBounds() {
+    double lower = 9.999999966516125e+307;
+    double upper = 1.0e+308;
+    double actual = Quantiles.scale(536883257).index(536883256).compute(lower, upper);
+
+    assertThat(actual).isAtLeast(lower);
+    assertThat(actual).isAtMost(upper);
+  }
+
+  public void testScale_largeScale_compute_negativeIntervalStaysWithinBounds() {
+    double lower = -1.0e+308;
+    double upper = -9.999999966516125e+307;
+    double actual = Quantiles.scale(536883257).index(536883256).compute(lower, upper);
+
+    assertThat(actual).isAtLeast(lower);
+    assertThat(actual).isAtMost(upper);
+  }
+
+  public void testScale_largeScale_compute_negativeIntervalAdversarialBoundary() {
+    double lower = -3.0964405257398247e+307;
+    double upper = -3.09644046395362e+307;
+    double actual = Quantiles.scale(1092024534).index(1092024533).compute(lower, upper);
+
+    assertThat(actual).isAtLeast(lower);
+    assertThat(actual).isAtMost(upper);
+    assertThat(actual).isFinite();
+  }
+
+  public void testScale_largeScale_compute_nearDoubleMaxValueStaysWithinBounds() {
+    double lower = 0x1.fffffbfbffffep+1023;
+    double upper = 0x1.fffffbfffffffp+1023;
+    double actual = Quantiles.scale(2147483645).index(2147483644).compute(lower, upper);
+
+    assertThat(actual).isAtLeast(lower);
+    assertThat(actual).isAtMost(upper);
+  }
+
+  public void testScale_largeScale_compute_positiveIntervalIsMonotone() {
+    double lower = 1.4999999966516125e+308;
+    double upper = 1.5e+308;
+    Quantiles.Scale scale = Quantiles.scale(536883257);
+
+    // Index 536883232 stays on the fast path while 536883233 enters the overflow fallback.
+    assertThat(scale.index(536883232).compute(lower, upper))
+        .isAtMost(scale.index(536883233).compute(lower, upper));
+    assertThat(scale.index(536883238).compute(lower, upper))
+        .isAtMost(scale.index(536883239).compute(lower, upper));
+    double at536883256 = scale.index(536883256).compute(lower, upper);
+    assertThat(scale.index(536883255).compute(lower, upper)).isAtMost(at536883256);
+    assertThat(at536883256).isFinite();
+  }
+
+  public void testScale_largeScale_compute_negativeIntervalIsMonotone() {
+    double lower = -1.5e+308;
+    double upper = -1.4999999966516125e+308;
+    Quantiles.Scale scale = Quantiles.scale(536883257);
+
+    // Index 536883232 stays on the fast path while 536883233 enters the overflow fallback.
+    assertThat(scale.index(536883232).compute(lower, upper))
+        .isAtMost(scale.index(536883233).compute(lower, upper));
+    assertThat(scale.index(536883238).compute(lower, upper))
+        .isAtMost(scale.index(536883239).compute(lower, upper));
+    double at536883256 = scale.index(536883256).compute(lower, upper);
+    assertThat(scale.index(536883255).compute(lower, upper)).isAtMost(at536883256);
+    assertThat(at536883256).isFinite();
+  }
+
+  public void testPercentiles_indexes_computeInPlace_zeroToDoubleMaxValue() {
+    double[] dataset = {0.0, Double.MAX_VALUE};
+
+    Map<Integer, Double> actual = percentiles().indexes(25, 50, 75).computeInPlace(dataset);
+
+    assertThat(actual)
+        .comparingValuesUsing(Correspondence.tolerance(ALLOWED_ERROR * Double.MAX_VALUE))
+        .containsExactly(
+            25, Double.MAX_VALUE / 4.0,
+            50, Double.MAX_VALUE / 2.0,
+            75, Double.MAX_VALUE * 0.75)
+        .inOrder();
+  }
+
+  public void testMedian_compute_negativeDoubleMaxValueAndPositiveInfinity() {
+    double actual = median().compute(-Double.MAX_VALUE, POSITIVE_INFINITY);
+
+    assertThat(actual).isPositiveInfinity();
+  }
+
+  public void testMedian_compute_negativeInfinityAndDoubleMaxValue() {
+    double actual = median().compute(NEGATIVE_INFINITY, Double.MAX_VALUE);
+
+    assertThat(actual).isNegativeInfinity();
+  }
+
+  public void testMedian_compute_doubleMaxValuesAndNaN() {
+    double actual = median().compute(-Double.MAX_VALUE, Double.MAX_VALUE, NaN);
+
+    assertThat(actual).isNaN();
+  }
+
+  public void testScale_index1_compute_equalElementsPreservesExactValue() {
+    double actual = Quantiles.scale(5).index(1).compute(3.0, 3.0);
+
+    // Identical endpoints must return exact 3.0 without weighted-average rounding drift.
+    assertThat(actual).isEqualTo(3.0);
   }
 }
