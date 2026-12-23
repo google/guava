@@ -33,6 +33,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Random;
 import junit.framework.TestCase;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -153,6 +154,324 @@ public class BooleansTest extends TestCase {
         IndexOutOfBoundsException.class, () -> Booleans.indexOf(ARRAY_FALSE_TRUE, EMPTY, 0, 3));
     assertThrows(
         IndexOutOfBoundsException.class, () -> Booleans.indexOf(ARRAY_FALSE_TRUE, EMPTY, 2, 1));
+  }
+
+  public void testIndexOf_arrayTarget_emptyTargetReturnsFromIndex() {
+    boolean[] array = {false, true, false, true, false};
+    assertThat(Booleans.indexOf(array, EMPTY)).isEqualTo(0);
+    assertThat(Booleans.indexOf(array, EMPTY, 2, 5)).isEqualTo(2);
+    assertThat(Booleans.indexOf(array, EMPTY, 2, 2)).isEqualTo(2);
+    assertThat(Booleans.indexOf(array, EMPTY, 5, 5)).isEqualTo(5);
+  }
+
+  public void testIndexOf_arrayTarget_shorterRangeThanTargetReturnsMinusOne() {
+    boolean[] target = filledBooleanArray(300, false);
+    boolean[] array = filledBooleanArray(350, false);
+    assertThat(Booleans.indexOf(array, target, 1, 300)).isEqualTo(-1);
+    assertThat(Booleans.indexOf(array, target, 0, 299)).isEqualTo(-1);
+  }
+
+  public void testIndexOf_arrayTarget_singleElementTargetMatchesInSubrange() {
+    boolean[] array = {true, false, false, true, false};
+    assertThat(Booleans.indexOf(array, new boolean[] {true})).isEqualTo(0);
+    assertThat(Booleans.indexOf(array, new boolean[] {true}, 1, 4)).isEqualTo(3);
+    assertThat(Booleans.indexOf(array, new boolean[] {true}, 1, 3)).isEqualTo(-1);
+  }
+
+  public void testIndexOf_arrayTarget_subrangeExcludesBoundaryMatches() {
+    boolean[] array = {false, true, false, true, false, false, true, false, true};
+    boolean[] target = {true, false, true, false};
+    assertThat(Booleans.indexOf(array, target, 2, 9)).isEqualTo(-1);
+    assertThat(Booleans.indexOf(array, target, 1, 4)).isEqualTo(-1);
+    assertThat(Booleans.indexOf(array, target, 1, 5)).isEqualTo(1);
+  }
+
+  public void testIndexOf_arrayTarget_selfAliasMatchesAtZeroAndMissesWhenShifted() {
+    boolean[] array = steppedBooleanArray(300);
+    assertThat(Booleans.indexOf(array, array)).isEqualTo(0);
+    assertThat(Booleans.indexOf(array, array, 0, array.length)).isEqualTo(0);
+    assertThat(Booleans.indexOf(array, array, 1, array.length)).isEqualTo(-1);
+  }
+
+  public void testIndexOf_arrayTarget_equalLengthSingleElementMismatchReturnsMinusOne() {
+    boolean[] array = steppedBooleanArray(300);
+
+    boolean[] diffStart = Arrays.copyOf(array, array.length);
+    diffStart[0] = !diffStart[0];
+    assertThat(Booleans.indexOf(array, diffStart)).isEqualTo(-1);
+
+    boolean[] diffMid = Arrays.copyOf(array, array.length);
+    diffMid[150] = !diffMid[150];
+    assertThat(Booleans.indexOf(array, diffMid)).isEqualTo(-1);
+
+    boolean[] diffEnd = Arrays.copyOf(array, array.length);
+    diffEnd[299] = !diffEnd[299];
+    assertThat(Booleans.indexOf(array, diffEnd)).isEqualTo(-1);
+  }
+
+  @SuppressWarnings("nullness") // test of a bogus call
+  public void testIndexOf_arrayTarget_nullArrayThrowsNullPointerException() {
+    assertThrows(NullPointerException.class, () -> Booleans.indexOf((boolean[]) null, EMPTY));
+    assertThrows(NullPointerException.class, () -> Booleans.indexOf((boolean[]) null, EMPTY, 0, 0));
+  }
+
+  @SuppressWarnings("nullness") // test of a bogus call
+  public void testIndexOf_arrayTarget_nullTargetThrowsNullPointerException() {
+    assertThrows(NullPointerException.class, () -> Booleans.indexOf(EMPTY, (boolean[]) null));
+    assertThrows(NullPointerException.class, () -> Booleans.indexOf(EMPTY, (boolean[]) null, 0, 0));
+  }
+
+  public void testIndexOf_arrayTarget_twoWayAllConstantNeedle() {
+    boolean[] target = filledBooleanArray(300, false);
+    boolean[] array = filledBooleanArray(1500, false);
+    for (int p = 250; p <= 1000; p += 250) {
+      array[p] = true;
+    }
+    assertThat(Booleans.indexOf(array, target, 0, 1300)).isEqualTo(-1);
+    assertThat(Booleans.indexOf(array, target)).isEqualTo(1001);
+  }
+
+  public void testIndexOf_arrayTarget_twoWayDescendingHeadSplit() {
+    boolean[] target = filledBooleanArray(300, false);
+    target[0] = true; // c == 1, p == 1, non-periodic
+
+    boolean[] array = filledBooleanArray(1500, false);
+    for (int p = 300; p <= 1350; p += 150) {
+      array[p] = true;
+    }
+    assertThat(Booleans.indexOf(array, target)).isEqualTo(-1);
+
+    Arrays.fill(array, 1050, array.length, false);
+    System.arraycopy(target, 0, array, 1100, target.length);
+    assertThat(Booleans.indexOf(array, target)).isEqualTo(1100);
+  }
+
+  public void testIndexOf_arrayTarget_twoWayAscendingTailRejectsLastElementMismatch() {
+    boolean[] target = filledBooleanArray(300, false);
+    target[target.length - 1] = true; // c == m - 1, guards i < m right-half upper bound
+
+    boolean[] array = filledBooleanArray(1000, false);
+    assertThat(Booleans.indexOf(array, target)).isEqualTo(-1);
+
+    System.arraycopy(target, 0, array, 700, target.length);
+    assertThat(Booleans.indexOf(array, target, 0, 999)).isEqualTo(-1);
+    assertThat(Booleans.indexOf(array, target)).isEqualTo(700);
+  }
+
+  public void testIndexOf_arrayTarget_twoWayMidpointSplitWithInteriorMismatches() {
+    boolean[] target = filledBooleanArray(300, false);
+    target[150] = true;
+    target[286] = true; // c == 150 (m / 2), p == 136, non-periodic
+
+    boolean[] array = filledBooleanArray(1500, false);
+    // Left-half interior mismatch at index 75 with matching right half [150, 300).
+    array[75] = true;
+    array[150] = true;
+    array[286] = true;
+    // Right-half interior mismatch at offset 285 after matching [150, 285).
+    array[550] = true;
+    array[685] = true;
+    assertThat(Booleans.indexOf(array, target)).isEqualTo(-1);
+
+    System.arraycopy(target, 0, array, 1100, target.length);
+    assertThat(Booleans.indexOf(array, target)).isEqualTo(1100);
+  }
+
+  public void testIndexOf_arrayTarget_twoWayPeriodicMemoryEqualsCriticalSplit() {
+    boolean[] target = filledBooleanArray(299, false);
+    target[149] = true; // c == 149, p == 150, periodic == true, memory == 149 == c
+
+    boolean[] array = filledBooleanArray(450, false);
+    array[0] = true; // Left-half mismatch at j = 0 -> j = 150, memory = 149 == c
+    array[149] = true;
+    array[299] = true;
+    assertThat(Booleans.indexOf(array, target, 0, 448)).isEqualTo(-1);
+    assertThat(Booleans.indexOf(array, target)).isEqualTo(150);
+  }
+
+  public void testIndexOf_arrayTarget_twoWayPeriodicMemoryGreaterThanCriticalSplit() {
+    boolean[] pattern = {false, false, true};
+    boolean[] target = repeatingBooleanPattern(pattern, 302); // c == 2, p == 3, memory == 299 > c
+    boolean[] array = repeatingBooleanPattern(pattern, 400);
+    array[1] = true;
+    array[67] = true;
+
+    assertThat(Booleans.indexOf(array, target, 0, 69 + target.length - 1)).isEqualTo(-1);
+    assertThat(Booleans.indexOf(array, target)).isEqualTo(69);
+  }
+
+  public void testIndexOf_arrayTarget_twoWayPeriodicRightHalfMismatchResetsMemory() {
+    boolean[] pattern = {false, false, true};
+    boolean[] target = repeatingBooleanPattern(pattern, 302); // c == 2, p == 3, memory == 299
+    boolean[] array = new boolean[1002];
+    for (int i = 0; i < 368; i++) {
+      array[i] = pattern[i % 3];
+    }
+    array[1] = true;
+    array[67] = true;
+    // j = 69 (memory = 299) matches array[368] = true, then fails right half at array[369] = true
+    // -> shifts to j = 368 and resets memory = 0. Without reset, j = 368 would skip [368, 370).
+    array[368] = true;
+    array[369] = true;
+    System.arraycopy(target, 2, array, 370, target.length - 2);
+
+    assertThat(Booleans.indexOf(array, target)).isEqualTo(-1);
+
+    System.arraycopy(target, 0, array, 700, target.length);
+    assertThat(Booleans.indexOf(array, target)).isEqualTo(700);
+  }
+
+  public void testIndexOf_arrayTarget_twoWayNonPeriodicLeftHalfMismatchFullShift() {
+    boolean[] target = filledBooleanArray(300, false);
+    target[50] = true;
+    target[100] = true;
+    target[101] = true; // c == 102, p == 1, periodic == false, twShift == 199
+
+    boolean[] array = filledBooleanArray(700, false);
+    // j = 0: right half matches, left half fails at 50 -> shifts j = 199, memory = 0.
+    array[100] = true;
+    array[101] = true;
+    // j = 199: right half matches, left half fails at 249 (verifies memory == 0) -> shifts j = 398.
+    array[299] = true;
+    array[300] = true;
+    System.arraycopy(target, 0, array, 398, target.length);
+
+    assertThat(Booleans.indexOf(array, target, 0, 697)).isEqualTo(-1);
+    assertThat(Booleans.indexOf(array, target)).isEqualTo(398);
+  }
+
+  public void testIndexOf_arrayTarget_exhaustiveBinaryPatterns() {
+    Random rng = new Random(0xBEEFL);
+    boolean[] haystack = new boolean[20];
+    for (int trial = 0; trial < 40; trial++) {
+      for (int i = 0; i < haystack.length; i++) {
+        haystack[i] = rng.nextBoolean();
+      }
+      for (int m = 1; m <= 6; m++) {
+        boolean[] needle = new boolean[m];
+        for (int mask = 0; mask < (1 << m); mask++) {
+          for (int b = 0; b < m; b++) {
+            needle[b] = ((mask >>> b) & 1) != 0;
+          }
+          int expected = naiveIndexOf(haystack, needle, 0, haystack.length);
+          assertWithMessage("trial=%s, m=%s, mask=%s", trial, m, mask)
+              .that(Booleans.indexOf(haystack, needle))
+              .isEqualTo(expected);
+        }
+      }
+    }
+  }
+
+  public void testIndexOf_arrayTarget_fibonacciBooleanNeedle() {
+    boolean[] target = new boolean[233];
+    boolean[] prev = {false};
+    boolean[] curr = {false, true};
+    while (curr.length < target.length) {
+      boolean[] next = new boolean[curr.length + prev.length];
+      System.arraycopy(curr, 0, next, 0, curr.length);
+      System.arraycopy(prev, 0, next, curr.length, prev.length);
+      prev = curr;
+      curr = next;
+    }
+    System.arraycopy(curr, 0, target, 0, target.length);
+
+    boolean[] array = new boolean[900];
+    System.arraycopy(target, 0, array, 50, target.length - 1);
+    array[50 + target.length - 1] = !target[target.length - 1];
+    assertThat(Booleans.indexOf(array, target)).isEqualTo(-1);
+
+    System.arraycopy(target, 0, array, 400, target.length);
+    assertThat(Booleans.indexOf(array, target)).isEqualTo(400);
+  }
+
+  public void testIndexOf_arrayTarget_randomizedDifferential() {
+    Random rng = new Random(0x1234_5678L);
+    int[] haystackLengths = {0, 1, 2, 3, 15, 64, 65, 255, 256, 400};
+    int[] needleLengths = {0, 1, 2, 3, 4, 7, 16, 47, 48, 64, 128, 255, 256, 300};
+    for (int trial = 0; trial < 200; trial++) {
+      int n = haystackLengths[rng.nextInt(haystackLengths.length)];
+      int m = needleLengths[rng.nextInt(needleLengths.length)];
+      boolean[] array = new boolean[n];
+      for (int i = 0; i < n; i++) {
+        array[i] = rng.nextBoolean();
+      }
+      boolean[] target = new boolean[m];
+      for (int i = 0; i < m; i++) {
+        target[i] = rng.nextBoolean();
+      }
+      if (m > 0 && m <= n && rng.nextBoolean()) {
+        int plant = rng.nextInt(n - m + 1);
+        System.arraycopy(target, 0, array, plant, m);
+      }
+      int from = n == 0 ? 0 : rng.nextInt(n + 1);
+      int to = from + rng.nextInt(n - from + 1);
+      int expected = naiveIndexOf(array, target, from, to);
+      assertWithMessage("trial=%s, n=%s, m=%s, from=%s, to=%s", trial, n, m, from, to)
+          .that(Booleans.indexOf(array, target, from, to))
+          .isEqualTo(expected);
+    }
+  }
+
+  @GwtIncompatible // Large arrays would be slow under GWT/J2CL test timeouts.
+  @AndroidIncompatible // Large arrays on slow Android emulators.
+  public void testIndexOf_arrayTarget_linearTimeAdversarialPrefixMismatch() {
+    int n = 1_000_000;
+    int m = 250_000;
+    boolean[] allFalse = filledBooleanArray(n, false);
+    boolean[] prefixNeedle = filledBooleanArray(m, false);
+    prefixNeedle[m - 1] = true;
+    assertThat(Booleans.indexOf(allFalse, prefixNeedle)).isEqualTo(-1);
+    allFalse[n - 1] = true;
+    assertThat(Booleans.indexOf(allFalse, prefixNeedle)).isEqualTo(n - m);
+  }
+
+  @GwtIncompatible // Large arrays would be slow under GWT/J2CL test timeouts.
+  @AndroidIncompatible // Large arrays on slow Android emulators.
+  public void testIndexOf_arrayTarget_linearTimeAdversarialMidMismatch() {
+    int n = 1_000_000;
+    int m = 250_000;
+    boolean[] allFalse = filledBooleanArray(n, false);
+    boolean[] midNeedle = filledBooleanArray(m, false);
+    midNeedle[m / 2 - 1] = true;
+    assertThat(Booleans.indexOf(allFalse, midNeedle)).isEqualTo(-1);
+    allFalse[n - m + (m / 2 - 1)] = true;
+    assertThat(Booleans.indexOf(allFalse, midNeedle)).isEqualTo(n - m);
+  }
+
+  @GwtIncompatible // Large arrays would be slow under GWT/J2CL test timeouts.
+  @AndroidIncompatible // Large arrays on slow Android emulators.
+  public void testIndexOf_arrayTarget_linearTimeAdversarialNonPeriodicTwoWay() {
+    int n = 1_000_000;
+    int m = 250_000;
+    boolean[] altHaystack = new boolean[n];
+    for (int i = 0; i < n; i++) {
+      altHaystack[i] = (i & 1) != 0;
+    }
+    boolean[] altNeedle = new boolean[m];
+    for (int i = 0; i < m; i++) {
+      altNeedle[i] = (i & 1) != 0;
+    }
+    altNeedle[m / 2 - 2] = true;
+    altNeedle[m / 2 - 1] = true;
+    assertThat(Booleans.indexOf(altHaystack, altNeedle)).isEqualTo(-1);
+    System.arraycopy(altNeedle, 0, altHaystack, n - m, m);
+    assertThat(Booleans.indexOf(altHaystack, altNeedle)).isEqualTo(n - m);
+  }
+
+  @GwtIncompatible // Large arrays would be slow under GWT/J2CL test timeouts.
+  @AndroidIncompatible // Large arrays on slow Android emulators.
+  public void testIndexOf_arrayTarget_linearTimeAdversarialPeriodicTwoWay() {
+    int n = 1_000_004;
+    int m = 250_000;
+    boolean[] pattern = {false, true, false, false};
+    boolean[] needle = repeatingBooleanPattern(pattern, m);
+    boolean[] haystack = repeatingBooleanPattern(pattern, n);
+    haystack[1] = false;
+    haystack[250_001] = false;
+    haystack[500_001] = false;
+    haystack[750_001] = false;
+    assertThat(Booleans.indexOf(haystack, needle, 0, 1_000_000)).isEqualTo(-1);
+    assertThat(Booleans.indexOf(haystack, needle)).isEqualTo(750_004);
   }
 
   public void testIndexOf_arrays() {
@@ -735,5 +1054,43 @@ public class BooleansTest extends TestCase {
   @GwtIncompatible // NullPointerTester
   public void testNulls() {
     new NullPointerTester().testAllPublicStaticMethods(Booleans.class);
+  }
+
+  private static boolean[] steppedBooleanArray(int length) {
+    boolean[] array = new boolean[length];
+    for (int i = 0; i < array.length; i++) {
+      array[i] = (i % 7) == 0;
+    }
+    return array;
+  }
+
+  private static boolean[] filledBooleanArray(int length, boolean value) {
+    boolean[] array = new boolean[length];
+    Arrays.fill(array, value);
+    return array;
+  }
+
+  private static boolean[] repeatingBooleanPattern(boolean[] pattern, int length) {
+    boolean[] result = new boolean[length];
+    for (int i = 0; i < length; i++) {
+      result[i] = pattern[i % pattern.length];
+    }
+    return result;
+  }
+
+  private static int naiveIndexOf(boolean[] array, boolean[] target, int fromIndex, int toIndex) {
+    if (target.length == 0) {
+      return fromIndex;
+    }
+    outer:
+    for (int i = fromIndex; i < toIndex - target.length + 1; i++) {
+      for (int j = 0; j < target.length; j++) {
+        if (array[i + j] != target[j]) {
+          continue outer;
+        }
+      }
+      return i;
+    }
+    return -1;
   }
 }

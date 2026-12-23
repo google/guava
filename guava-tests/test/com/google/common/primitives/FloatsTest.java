@@ -39,6 +39,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Random;
 import junit.framework.TestCase;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -280,6 +281,401 @@ public class FloatsTest extends TestCase {
     assertThrows(IndexOutOfBoundsException.class, () -> Floats.indexOf(ARRAY234, EMPTY, -1, 1));
     assertThrows(IndexOutOfBoundsException.class, () -> Floats.indexOf(ARRAY234, EMPTY, 0, 4));
     assertThrows(IndexOutOfBoundsException.class, () -> Floats.indexOf(ARRAY234, EMPTY, 2, 1));
+  }
+
+  public void testIndexOf_arrayTarget_emptyTargetReturnsFromIndex() {
+    float[] array = {2.0f, 3.0f, 4.0f, 5.0f, 6.0f};
+    assertThat(Floats.indexOf(array, EMPTY)).isEqualTo(0);
+    assertThat(Floats.indexOf(array, EMPTY, 2, 5)).isEqualTo(2);
+    assertThat(Floats.indexOf(array, EMPTY, 2, 2)).isEqualTo(2);
+    assertThat(Floats.indexOf(array, EMPTY, 5, 5)).isEqualTo(5);
+  }
+
+  public void testIndexOf_arrayTarget_shorterRangeThanTargetReturnsMinusOne() {
+    float[] target = filledFloatArray(300, 7.0f);
+    float[] array = filledFloatArray(350, 7.0f);
+    assertThat(Floats.indexOf(array, target, 1, 300)).isEqualTo(-1);
+    assertThat(Floats.indexOf(array, target, 0, 299)).isEqualTo(-1);
+  }
+
+  public void testIndexOf_arrayTarget_singleElementTargetMatchesInSubrange() {
+    float[] array = {9.0f, 1.0f, 2.0f, 9.0f, 3.0f};
+    assertThat(Floats.indexOf(array, new float[] {9.0f})).isEqualTo(0);
+    assertThat(Floats.indexOf(array, new float[] {9.0f}, 1, 4)).isEqualTo(3);
+    assertThat(Floats.indexOf(array, new float[] {9.0f}, 1, 3)).isEqualTo(-1);
+  }
+
+  public void testIndexOf_arrayTarget_subrangeExcludesBoundaryMatches() {
+    float[] array = {1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 1.0f, 2.0f, 3.0f};
+    float[] target = {2.0f, 3.0f, 4.0f, 5.0f};
+    assertThat(Floats.indexOf(array, target, 2, 8)).isEqualTo(-1);
+    assertThat(Floats.indexOf(array, target, 1, 4)).isEqualTo(-1);
+    assertThat(Floats.indexOf(array, target, 1, 5)).isEqualTo(1);
+  }
+
+  public void testIndexOf_arrayTarget_selfAliasMatchesAtZeroAndMissesWhenShifted() {
+    float[] array = steppedFloatArray(300);
+    assertThat(Floats.indexOf(array, array)).isEqualTo(0);
+    assertThat(Floats.indexOf(array, array, 0, array.length)).isEqualTo(0);
+    assertThat(Floats.indexOf(array, array, 1, array.length)).isEqualTo(-1);
+  }
+
+  public void testIndexOf_arrayTarget_equalLengthSingleElementMismatchReturnsMinusOne() {
+    float[] array = steppedFloatArray(300);
+
+    float[] diffStart = Arrays.copyOf(array, array.length);
+    diffStart[0] += 1.0f;
+    assertThat(Floats.indexOf(array, diffStart)).isEqualTo(-1);
+
+    float[] diffMid = Arrays.copyOf(array, array.length);
+    diffMid[150] += 1.0f;
+    assertThat(Floats.indexOf(array, diffMid)).isEqualTo(-1);
+
+    float[] diffEnd = Arrays.copyOf(array, array.length);
+    diffEnd[299] += 1.0f;
+    assertThat(Floats.indexOf(array, diffEnd)).isEqualTo(-1);
+  }
+
+  @SuppressWarnings("nullness") // test of a bogus call
+  public void testIndexOf_arrayTarget_nullArrayThrowsNullPointerException() {
+    assertThrows(NullPointerException.class, () -> Floats.indexOf((float[]) null, EMPTY));
+    assertThrows(NullPointerException.class, () -> Floats.indexOf((float[]) null, EMPTY, 0, 0));
+  }
+
+  @SuppressWarnings("nullness") // test of a bogus call
+  public void testIndexOf_arrayTarget_nullTargetThrowsNullPointerException() {
+    assertThrows(NullPointerException.class, () -> Floats.indexOf(EMPTY, (float[]) null));
+    assertThrows(NullPointerException.class, () -> Floats.indexOf(EMPTY, (float[]) null, 0, 0));
+  }
+
+  public void testIndexOf_arrayTarget_twoWayAllConstantNeedle() {
+    float[] target = filledFloatArray(300, 0.0f);
+    float[] array = filledFloatArray(1500, 0.0f);
+    for (int p = 250; p <= 1000; p += 250) {
+      array[p] = 1.0f;
+    }
+    assertThat(Floats.indexOf(array, target, 0, 1300)).isEqualTo(-1);
+    assertThat(Floats.indexOf(array, target)).isEqualTo(1001);
+  }
+
+  public void testIndexOf_arrayTarget_twoWayDescendingHeadSplit() {
+    float[] target = filledFloatArray(300, -Float.MAX_VALUE);
+    target[0] = Float.MAX_VALUE; // c == 1, p == 1, non-periodic
+
+    float[] array = filledFloatArray(1500, -Float.MAX_VALUE);
+    for (int p = 300; p <= 1350; p += 150) {
+      array[p] = Float.MAX_VALUE;
+    }
+    assertThat(Floats.indexOf(array, target)).isEqualTo(-1);
+
+    Arrays.fill(array, 1050, array.length, -Float.MAX_VALUE);
+    System.arraycopy(target, 0, array, 1100, target.length);
+    assertThat(Floats.indexOf(array, target)).isEqualTo(1100);
+  }
+
+  public void testIndexOf_arrayTarget_twoWayAscendingTailRejectsLastElementMismatch() {
+    float[] target = filledFloatArray(300, -1.0f);
+    target[target.length - 1] = Float.MAX_VALUE; // c == m - 1, guards i < m right-half bound
+
+    float[] array = filledFloatArray(1000, -1.0f);
+    assertThat(Floats.indexOf(array, target)).isEqualTo(-1);
+
+    System.arraycopy(target, 0, array, 700, target.length);
+    assertThat(Floats.indexOf(array, target, 0, 999)).isEqualTo(-1);
+    assertThat(Floats.indexOf(array, target)).isEqualTo(700);
+  }
+
+  public void testIndexOf_arrayTarget_twoWayMidpointSplitWithInteriorMismatches() {
+    float[] target = filledFloatArray(300, 0.0f);
+    target[14] = -10.0f;
+    target[149] = -10.0f;
+    target[285] = -1.0f; // c == 150 (m / 2), p == 136, non-periodic
+
+    float[] array = filledFloatArray(1500, 0.0f);
+    // Left-half interior mismatch at index 75 with matching right half [150, 300).
+    array[14] = -10.0f;
+    array[75] = 5.0f;
+    array[149] = -10.0f;
+    array[285] = -1.0f;
+    // Right-half interior mismatch at offset 284 before expected target[285] = -1.0f.
+    array[414] = -10.0f;
+    array[549] = -10.0f;
+    array[684] = 5.0f;
+    assertThat(Floats.indexOf(array, target)).isEqualTo(-1);
+
+    System.arraycopy(target, 0, array, 1100, target.length);
+    assertThat(Floats.indexOf(array, target)).isEqualTo(1100);
+  }
+
+  public void testIndexOf_arrayTarget_twoWayPeriodicMemoryEqualsCriticalSplit() {
+    float[] target = filledFloatArray(299, 0.0f);
+    target[149] = 1.0f; // c == 149, p == 150, periodic == true, memory == 149 == c
+
+    float[] array = filledFloatArray(450, 0.0f);
+    array[0] = 2.0f; // Left-half mismatch at j = 0 -> j = 150, memory = 149 == c
+    array[149] = 1.0f;
+    array[299] = 1.0f;
+    assertThat(Floats.indexOf(array, target, 0, 448)).isEqualTo(-1);
+    assertThat(Floats.indexOf(array, target)).isEqualTo(150);
+  }
+
+  public void testIndexOf_arrayTarget_twoWayPeriodicMemoryGreaterThanCriticalSplit() {
+    float[] pattern = {1.0f, 2.0f, 3.0f};
+    float[] target = repeatingFloatPattern(pattern, 302); // c == 2, p == 3, memory == 299 > c
+    float[] array = repeatingFloatPattern(pattern, 400);
+    array[1] = 9.0f;
+    array[67] = 9.0f;
+
+    assertThat(Floats.indexOf(array, target, 0, 69 + target.length - 1)).isEqualTo(-1);
+    assertThat(Floats.indexOf(array, target)).isEqualTo(69);
+  }
+
+  public void testIndexOf_arrayTarget_twoWayPeriodicRightHalfMismatchResetsMemory() {
+    float[] pattern = {1.0f, 2.0f, 3.0f};
+    float[] target = repeatingFloatPattern(pattern, 302); // c == 2, p == 3, memory == 299
+    float[] array = new float[1002];
+    for (int i = 0; i < 368; i++) {
+      array[i] = pattern[i % 3];
+    }
+    array[1] = 9.0f;
+    array[67] = 9.0f;
+    // j = 69 (memory = 299) matches array[368] = 3.0f, then fails right half at array[369] = 9.0f
+    // -> shifts to j = 368 and resets memory = 0. Without reset, j = 368 would skip [368, 370).
+    array[368] = 3.0f;
+    array[369] = 9.0f;
+    System.arraycopy(target, 2, array, 370, target.length - 2);
+
+    assertThat(Floats.indexOf(array, target)).isEqualTo(-1);
+
+    System.arraycopy(target, 0, array, 700, target.length);
+    assertThat(Floats.indexOf(array, target)).isEqualTo(700);
+  }
+
+  public void testIndexOf_arrayTarget_twoWayNonPeriodicLeftHalfMismatchFullShift() {
+    float[] target = filledFloatArray(300, 0.0f);
+    target[50] = 1.0f;
+    target[100] = 1.0f;
+    target[101] = 1.0f; // c == 102, p == 1, periodic == false, twShift == 199
+
+    float[] array = filledFloatArray(700, 0.0f);
+    array[100] = 1.0f;
+    array[101] = 1.0f;
+    array[299] = 1.0f;
+    array[300] = 1.0f;
+    System.arraycopy(target, 0, array, 398, target.length);
+
+    assertThat(Floats.indexOf(array, target, 0, 697)).isEqualTo(-1);
+    assertThat(Floats.indexOf(array, target)).isEqualTo(398);
+  }
+
+  public void testIndexOf_arrayTarget_negativeAndPositiveZeroCrossMatch() {
+    assertThat(
+            Floats.indexOf(
+                new float[] {0.0f, 1.0f, +0.0f, -0.0f}, new float[] {1.0f, +0.0f, -0.0f}))
+        .isEqualTo(1);
+    assertThat(
+            Floats.indexOf(
+                new float[] {-0.0f, 1.0f, -0.0f, +0.0f}, new float[] {1.0f, -0.0f, +0.0f}))
+        .isEqualTo(1);
+    assertThat(
+            Floats.indexOf(
+                new float[] {-0.0f, +0.0f, -0.0f, +0.0f, -0.0f},
+                new float[] {+0.0f, -0.0f, +0.0f, -0.0f}))
+        .isEqualTo(0);
+    assertThat(
+            Floats.indexOf(
+                new float[] {-0.0f, +0.0f, -0.0f, +0.0f, -0.0f},
+                new float[] {+0.0f, -0.0f, +0.0f, -0.0f},
+                1,
+                5))
+        .isEqualTo(1);
+
+    float[] target = repeatingFloatPattern(new float[] {+0.0f, -0.0f, 1.0f}, 302);
+    float[] array = repeatingFloatPattern(new float[] {-0.0f, +0.0f, 1.0f}, 400);
+    array[1] = 9.0f;
+    array[67] = 9.0f;
+    assertThat(Floats.indexOf(array, target)).isEqualTo(69);
+  }
+
+  public void testIndexOf_arrayTarget_signedZeroInPeriodicTargetMatchesPositiveZeros() {
+    // Guards against replacing compareNonNaN with Float.compare, which orders -0.0f < +0.0f and
+    // causes Two-Way to skip past index 1.
+    assertThat(
+            Floats.indexOf(
+                new float[] {9.0f, +0.0f, +0.0f, +0.0f}, new float[] {+0.0f, -0.0f, +0.0f}))
+        .isEqualTo(1);
+  }
+
+  public void testIndexOf_arrayTarget_nanInTargetAlwaysReturnsMinusOne() {
+    float otherNan = Float.intBitsToFloat(0x7fc00001);
+    assertThat(Floats.indexOf(new float[] {1.0f, NaN, 2.0f}, new float[] {NaN})).isEqualTo(-1);
+    assertThat(Floats.indexOf(new float[] {1.0f, NaN, 2.0f, 3.0f}, new float[] {NaN, 2.0f, 3.0f}))
+        .isEqualTo(-1);
+    assertThat(Floats.indexOf(new float[] {1.0f, NaN, 2.0f}, new float[] {1.0f, NaN, 2.0f}))
+        .isEqualTo(-1);
+    assertThat(Floats.indexOf(new float[] {1.0f, 2.0f, NaN}, new float[] {1.0f, 2.0f, NaN}))
+        .isEqualTo(-1);
+    assertThat(Floats.indexOf(new float[] {1.0f, otherNan, 2.0f}, new float[] {1.0f, NaN, 2.0f}))
+        .isEqualTo(-1);
+
+    float[] longWithNan = filledFloatArray(300, 1.0f);
+    longWithNan[150] = NaN;
+    assertThat(Floats.indexOf(longWithNan, longWithNan)).isEqualTo(-1);
+  }
+
+  public void testIndexOf_arrayTarget_nanInTargetDoesNotFalseMatchNonNanArray() {
+    // Without upfront NaN rejection, NaN non-transitivity can miscompute a periodic Two-Way
+    // factorization and skip the left-half check on a non-NaN haystack.
+    assertThat(Floats.indexOf(new float[] {9.0f, 9.0f, 1.0f, 1.0f}, new float[] {2.0f, NaN, 1.0f}))
+        .isEqualTo(-1);
+  }
+
+  public void testIndexOf_arrayTarget_nanInHaystackDoesNotPreventLaterMatch() {
+    float[] pattern = {0.0f, 0.0f, 1.0f};
+    float[] target = repeatingFloatPattern(pattern, 302); // c == 2, p == 3, memory == 299
+    float[] array = new float[1050];
+    for (int i = 0; i < 368; i++) {
+      array[i] = pattern[i % 3];
+    }
+    array[1] = 9.0f;
+    array[67] = NaN; // Exercises NaN in right half (j = 0) and left-half rangeEquals (j = 66).
+    array[368] = 1.0f;
+    array[369] = NaN; // Exercises NaN in memorized right half (j = 69), resetting memory = 0.
+    System.arraycopy(target, 2, array, 370, target.length - 2);
+
+    assertThat(Floats.indexOf(array, target)).isEqualTo(-1);
+
+    System.arraycopy(target, 0, array, 700, target.length);
+    assertThat(Floats.indexOf(array, target)).isEqualTo(700);
+  }
+
+  public void testIndexOf_arrayTarget_infinitiesSubnormalsAndMaxValueTwoWay() {
+    float[] extremes = {
+      Float.NEGATIVE_INFINITY,
+      -Float.MAX_VALUE,
+      -Float.MIN_NORMAL,
+      -Floats.MIN_POSITIVE_VALUE,
+      Floats.MIN_POSITIVE_VALUE,
+      Float.MIN_NORMAL,
+      Float.MAX_VALUE,
+      Float.POSITIVE_INFINITY,
+    };
+    float[] target = {
+      Float.NEGATIVE_INFINITY,
+      Float.POSITIVE_INFINITY,
+      Float.MAX_VALUE,
+      -Float.MAX_VALUE,
+      Float.MIN_NORMAL,
+      -Float.MIN_NORMAL,
+      Floats.MIN_POSITIVE_VALUE,
+      -Floats.MIN_POSITIVE_VALUE,
+    };
+    float[] array = new float[400];
+    for (int i = 0; i < array.length; i++) {
+      array[i] = extremes[i % extremes.length];
+    }
+    assertThat(Floats.indexOf(array, target)).isEqualTo(-1);
+
+    System.arraycopy(target, 0, array, 250, target.length);
+    assertThat(Floats.indexOf(array, target)).isEqualTo(250);
+  }
+
+  public void testIndexOf_arrayTarget_randomizedDifferential() {
+    Random rng = new Random(0x1234_5678L);
+    float[][] alphabets = {
+      {0.0f, 1.0f}, {0.0f, 1.0f, 2.0f}, {-0.0f, 0.0f, 1.0f, NaN}, VALUES,
+    };
+    int[] haystackLengths = {0, 1, 2, 3, 15, 64, 65, 255, 256, 400};
+    int[] needleLengths = {0, 1, 2, 3, 4, 7, 16, 47, 48, 64, 128, 255, 256, 300};
+    for (int alphabetIndex = 0; alphabetIndex < alphabets.length; alphabetIndex++) {
+      float[] alphabet = alphabets[alphabetIndex];
+      for (int trial = 0; trial < 80; trial++) {
+        int n = haystackLengths[rng.nextInt(haystackLengths.length)];
+        int m = needleLengths[rng.nextInt(needleLengths.length)];
+        float[] array = new float[n];
+        for (int i = 0; i < n; i++) {
+          array[i] = alphabet[rng.nextInt(alphabet.length)];
+        }
+        float[] target = new float[m];
+        for (int i = 0; i < m; i++) {
+          target[i] = alphabet[rng.nextInt(alphabet.length)];
+        }
+        if (m > 0 && m <= n && rng.nextBoolean()) {
+          int plant = rng.nextInt(n - m + 1);
+          System.arraycopy(target, 0, array, plant, m);
+        }
+        int from = n == 0 ? 0 : rng.nextInt(n + 1);
+        int to = from + rng.nextInt(n - from + 1);
+        int expected = naiveIndexOf(array, target, from, to);
+        assertWithMessage(
+                "alphabet=%s, trial=%s, n=%s, m=%s, from=%s, to=%s",
+                alphabetIndex, trial, n, m, from, to)
+            .that(Floats.indexOf(array, target, from, to))
+            .isEqualTo(expected);
+      }
+    }
+  }
+
+  @GwtIncompatible // Large arrays would be slow under GWT/J2CL test timeouts.
+  @AndroidIncompatible // Large arrays on slow Android emulators.
+  public void testIndexOf_arrayTarget_linearTimeAdversarialPrefixMismatch() {
+    int n = 1_000_000;
+    int m = 250_000;
+    float[] allA = filledFloatArray(n, 1.0f);
+    float[] prefixNeedle = filledFloatArray(m, 1.0f);
+    prefixNeedle[m - 1] = 2.0f;
+    assertThat(Floats.indexOf(allA, prefixNeedle)).isEqualTo(-1);
+    allA[n - 1] = 2.0f;
+    assertThat(Floats.indexOf(allA, prefixNeedle)).isEqualTo(n - m);
+  }
+
+  @GwtIncompatible // Large arrays would be slow under GWT/J2CL test timeouts.
+  @AndroidIncompatible // Large arrays on slow Android emulators.
+  public void testIndexOf_arrayTarget_linearTimeAdversarialMidMismatch() {
+    int n = 1_000_000;
+    int m = 250_000;
+    float[] allA = filledFloatArray(n, 1.0f);
+    float[] midNeedle = filledFloatArray(m, 1.0f);
+    midNeedle[m / 2 - 1] = 2.0f;
+    assertThat(Floats.indexOf(allA, midNeedle)).isEqualTo(-1);
+    allA[n - m + (m / 2 - 1)] = 2.0f;
+    assertThat(Floats.indexOf(allA, midNeedle)).isEqualTo(n - m);
+  }
+
+  @GwtIncompatible // Large arrays would be slow under GWT/J2CL test timeouts.
+  @AndroidIncompatible // Large arrays on slow Android emulators.
+  public void testIndexOf_arrayTarget_linearTimeAdversarialNonPeriodicTwoWay() {
+    int n = 1_000_000;
+    int m = 250_000;
+    float[] abHaystack = new float[n];
+    for (int i = 0; i < n; i++) {
+      abHaystack[i] = (i & 1) == 0 ? 1.0f : 2.0f;
+    }
+    float[] abNeedle = new float[m];
+    for (int i = 0; i < m; i++) {
+      abNeedle[i] = (i & 1) == 0 ? 1.0f : 2.0f;
+    }
+    abNeedle[m / 2 - 2] = 3.0f;
+    abNeedle[m / 2 - 1] = 4.0f;
+    assertThat(Floats.indexOf(abHaystack, abNeedle)).isEqualTo(-1);
+    System.arraycopy(abNeedle, 0, abHaystack, n - m, m);
+    assertThat(Floats.indexOf(abHaystack, abNeedle)).isEqualTo(n - m);
+  }
+
+  @GwtIncompatible // Large arrays would be slow under GWT/J2CL test timeouts.
+  @AndroidIncompatible // Large arrays on slow Android emulators.
+  public void testIndexOf_arrayTarget_linearTimeAdversarialPeriodicTwoWay() {
+    int n = 1_000_004;
+    int m = 250_000;
+    float[] pattern = {4.0f, 3.0f, 1.0f, 2.0f};
+    float[] needle = repeatingFloatPattern(pattern, m);
+    float[] haystack = repeatingFloatPattern(pattern, n);
+    haystack[1] = 9.0f;
+    haystack[250_001] = 9.0f;
+    haystack[500_001] = 9.0f;
+    haystack[750_001] = 9.0f;
+    assertThat(Floats.indexOf(haystack, needle, 0, 1_000_000)).isEqualTo(-1);
+    assertThat(Floats.indexOf(haystack, needle)).isEqualTo(750_004);
   }
 
   public void testLastIndexOf() {
@@ -908,5 +1304,43 @@ public class FloatsTest extends TestCase {
   public void testTryParse_withNullNoGwt() {
     assertThat(Floats.tryParse("null")).isNull();
     assertThrows(NullPointerException.class, () -> Floats.tryParse(null));
+  }
+
+  private static float[] steppedFloatArray(int length) {
+    float[] array = new float[length];
+    for (int i = 0; i < array.length; i++) {
+      array[i] = i * 31.0f;
+    }
+    return array;
+  }
+
+  private static float[] filledFloatArray(int length, float value) {
+    float[] array = new float[length];
+    Arrays.fill(array, value);
+    return array;
+  }
+
+  private static float[] repeatingFloatPattern(float[] pattern, int length) {
+    float[] result = new float[length];
+    for (int i = 0; i < length; i++) {
+      result[i] = pattern[i % pattern.length];
+    }
+    return result;
+  }
+
+  private static int naiveIndexOf(float[] array, float[] target, int fromIndex, int toIndex) {
+    if (target.length == 0) {
+      return fromIndex;
+    }
+    outer:
+    for (int i = fromIndex; i < toIndex - target.length + 1; i++) {
+      for (int j = 0; j < target.length; j++) {
+        if (array[i + j] != target[j]) {
+          continue outer;
+        }
+      }
+      return i;
+    }
+    return -1;
   }
 }

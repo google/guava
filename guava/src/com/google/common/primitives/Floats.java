@@ -174,6 +174,9 @@ public final class Floats extends FloatsMethodsForWeb {
    * <p>More formally, returns the lowest index {@code i} such that {@code Arrays.copyOfRange(array,
    * i, i + target.length)} contains exactly the same elements as {@code target}.
    *
+   * <p>This method runs in worst-case {@code O(array.length + target.length)} time and {@code O(1)}
+   * auxiliary space.
+   *
    * <p>Note that this always returns {@code -1} when {@code target} contains {@code NaN}.
    *
    * @param array the array to search for the sequence {@code target}
@@ -192,6 +195,9 @@ public final class Floats extends FloatsMethodsForWeb {
    * + target.length <= toIndex}, and {@code Arrays.copyOfRange(array, i, i + target.length)}
    * contains exactly the same elements as {@code target}.
    *
+   * <p>This method runs in worst-case {@code O((toIndex - fromIndex) + target.length)} time and
+   * {@code O(1)} auxiliary space.
+   *
    * <p>Note that this always returns {@code -1} when {@code target} contains {@code NaN}.
    *
    * @throws IndexOutOfBoundsException if {@code fromIndex < 0}, {@code toIndex > array.length}, or
@@ -202,20 +208,40 @@ public final class Floats extends FloatsMethodsForWeb {
     checkNotNull(array, "array");
     checkNotNull(target, "target");
     checkPositionIndexes(fromIndex, toIndex, array.length);
-    if (target.length == 0) {
+    int m = target.length;
+    if (m == 0) {
       return fromIndex;
-    }
-
-    outer:
-    for (int i = fromIndex; i < toIndex - target.length + 1; i++) {
-      for (int j = 0; j < target.length; j++) {
-        if (array[i + j] != target[j]) {
-          continue outer;
+    } else if (toIndex - fromIndex < m) {
+      return -1;
+    } else if (m == 1) {
+      return indexOf(array, target[0], fromIndex, toIndex);
+    } else {
+      // IEEE 754 NaN breaks the total preorder required by TwoWaySearch and can never match any
+      // element.
+      for (float v : target) {
+        if (Float.isNaN(v)) {
+          return -1;
         }
       }
-      return i;
+      return TwoWaySearch.indexOf(
+          array,
+          fromIndex,
+          toIndex,
+          target,
+          m,
+          (t, i, j) -> compareNonNaN(t[i], t[j]),
+          (a, arrayIndex, t, targetIndex) -> a[arrayIndex] == t[targetIndex]);
     }
-    return -1;
+  }
+
+  /**
+   * Orders non-{@code NaN} floats consistently with {@code ==}, treating {@code -0.0f} and {@code
+   * +0.0f} as equal. {@link Float#compare} cannot be used here because it orders {@code -0.0f <
+   * +0.0f}, which violates {@link TwoWaySearch}'s requirement that comparator equivalence agree
+   * with {@code ==}.
+   */
+  private static int compareNonNaN(float a, float b) {
+    return a < b ? -1 : (a > b ? 1 : 0);
   }
 
   /**

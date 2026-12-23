@@ -182,6 +182,9 @@ public final class Chars {
    * <p>More formally, returns the lowest index {@code i} such that {@code Arrays.copyOfRange(array,
    * i, i + target.length)} contains exactly the same elements as {@code target}.
    *
+   * <p>This method runs in worst-case {@code O(array.length + target.length)} time and {@code O(1)}
+   * auxiliary space.
+   *
    * @param array the array to search for the sequence {@code target}
    * @param target the array to search for as a sub-sequence of {@code array}
    */
@@ -198,6 +201,9 @@ public final class Chars {
    * + target.length <= toIndex}, and {@code Arrays.copyOfRange(array, i, i + target.length)}
    * contains exactly the same elements as {@code target}.
    *
+   * <p>This method runs in worst-case {@code O((toIndex - fromIndex) + target.length)} time and
+   * {@code O(1)} auxiliary space.
+   *
    * @throws IndexOutOfBoundsException if {@code fromIndex < 0}, {@code toIndex > array.length}, or
    *     {@code fromIndex > toIndex}
    * @since NEXT
@@ -206,20 +212,23 @@ public final class Chars {
     checkNotNull(array, "array");
     checkNotNull(target, "target");
     checkPositionIndexes(fromIndex, toIndex, array.length);
-    if (target.length == 0) {
+    int m = target.length;
+    if (m == 0) {
       return fromIndex;
+    } else if (toIndex - fromIndex < m) {
+      return -1;
+    } else if (m == 1) {
+      return indexOf(array, target[0], fromIndex, toIndex);
+    } else {
+      return TwoWaySearch.indexOf(
+          array,
+          fromIndex,
+          toIndex,
+          target,
+          m,
+          (t, i, j) -> Character.compare(t[i], t[j]),
+          (a, arrayIndex, t, targetIndex) -> a[arrayIndex] == t[targetIndex]);
     }
-
-    outer:
-    for (int i = fromIndex; i < toIndex - target.length + 1; i++) {
-      for (int j = 0; j < target.length; j++) {
-        if (array[i + j] != target[j]) {
-          continue outer;
-        }
-      }
-      return i;
-    }
-    return -1;
   }
 
   /**
