@@ -73,6 +73,8 @@ public enum MapFeature implements Feature<Map> {
 
   GENERAL_PURPOSE(SUPPORTS_PUT, SUPPORTS_REMOVE);
 
+  // We mostly avoid using Guava from guava-testlib, so we use a plain Set, which we never mutate.
+  @SuppressWarnings("ImmutableEnumChecker")
   private final Set<Feature<? super Map>> implied;
 
   MapFeature(Feature<? super Map>... implied) {

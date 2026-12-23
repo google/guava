@@ -105,6 +105,8 @@ public enum CollectionFeature implements Feature<Collection> {
    */
   NONE;
 
+  // We mostly avoid using Guava from guava-testlib, so we use a plain Set, which we never mutate.
+  @SuppressWarnings("ImmutableEnumChecker")
   private final Set<Feature<? super Collection>> implied;
 
   CollectionFeature(Feature<? super Collection>... implied) {

@@ -37,6 +37,8 @@ import java.util.Set;
 public enum MultimapFeature implements Feature<Multimap> {
   VALUE_COLLECTIONS_SUPPORT_ITERATOR_REMOVE;
 
+  // We mostly avoid using Guava from guava-testlib, so we use a plain Set, which we never mutate.
+  @SuppressWarnings("ImmutableEnumChecker")
   private final Set<Feature<? super Multimap>> implied;
 
   MultimapFeature(Feature<? super Multimap>... implied) {

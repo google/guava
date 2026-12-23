@@ -59,7 +59,10 @@ public enum CollectionSize implements Feature<Collection>, Comparable<Collection
 
   ANY(ZERO, ONE, SEVERAL);
 
+  // We mostly avoid using Guava from guava-testlib, so we use a plain Set, which we never mutate.
+  @SuppressWarnings("ImmutableEnumChecker")
   private final Set<Feature<? super Collection>> implied;
+
   private final @Nullable Integer numElements;
 
   CollectionSize(int numElements) {

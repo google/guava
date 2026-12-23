@@ -34,6 +34,8 @@ import java.util.Set;
 public enum SetFeature implements Feature<Set> {
   GENERAL_PURPOSE(CollectionFeature.GENERAL_PURPOSE);
 
+  // We mostly avoid using Guava from guava-testlib, so we use a plain Set, which we never mutate.
+  @SuppressWarnings("ImmutableEnumChecker")
   private final Set<Feature<? super Set>> implied;
 
   SetFeature(Feature<? super Set>... implied) {
