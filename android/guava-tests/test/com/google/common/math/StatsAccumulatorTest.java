@@ -684,4 +684,227 @@ public class StatsAccumulatorTest extends TestCase {
     assertThat(accumulator.min()).isEqualTo(MEGA_STREAM_MIN);
     assertThat(accumulator.max()).isEqualTo(MEGA_STREAM_MAX);
   }
+
+  public void testAdd_oppositeExtremes_meanIsZero() {
+    StatsAccumulator accumulator = new StatsAccumulator();
+    accumulator.add(Double.MAX_VALUE);
+    accumulator.add(-Double.MAX_VALUE);
+    assertThat(accumulator.mean()).isEqualTo(0.0);
+  }
+
+  public void testAdd_threeOppositeExtremes_returnsExpectedMean() {
+    StatsAccumulator accumulator = new StatsAccumulator();
+    accumulator.add(Double.MAX_VALUE);
+    accumulator.add(-Double.MAX_VALUE);
+    accumulator.add(-Double.MAX_VALUE);
+    assertThat(accumulator.mean()).isWithin(1e-10 * Double.MAX_VALUE).of(-Double.MAX_VALUE / 3.0);
+  }
+
+  public void testAddAllStats_oppositeExtremes_returnsExpectedMean() {
+    StatsAccumulator accumulator = new StatsAccumulator();
+    accumulator.add(Double.MAX_VALUE);
+    accumulator.addAll(Stats.of(-Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE));
+    assertThat(accumulator.mean()).isWithin(1e-10 * Double.MAX_VALUE).of(-Double.MAX_VALUE / 2.0);
+  }
+
+  public void testAddAllAccumulator_oppositeExtremes_meanIsZero() {
+    StatsAccumulator accumulator = new StatsAccumulator();
+    accumulator.add(-Double.MAX_VALUE);
+    StatsAccumulator other = new StatsAccumulator();
+    other.add(Double.MAX_VALUE);
+    accumulator.addAll(other);
+    assertThat(accumulator.mean()).isEqualTo(0.0);
+  }
+
+  public void testAddAllStats_hugeCountLargeMean_returnsExpectedMean() {
+    StatsAccumulator accumulator = new StatsAccumulator();
+    accumulator.add(0.0);
+    accumulator.addAll(new Stats(1L << 40, 1e300, 0.0, 1e300, 1e300));
+    assertThat(accumulator.mean()).isWithin(1e-10 * 1e300).of(1e300);
+  }
+
+  public void testAddAllStats_hugeCountNearMaxValue_meanIsFinite() {
+    StatsAccumulator accumulator = new StatsAccumulator();
+    accumulator.add(Math.nextDown(Double.MAX_VALUE));
+    accumulator.addAll(
+        new Stats(1L << 53, Double.MAX_VALUE, 0.0, Double.MAX_VALUE, Double.MAX_VALUE));
+    assertThat(accumulator.mean()).isWithin(1e-10 * Double.MAX_VALUE).of(Double.MAX_VALUE);
+  }
+
+  public void testAdd_oppositeLargeValues_meanIsZeroAndPopulationVarianceIsPositiveInfinity() {
+    StatsAccumulator accumulator = new StatsAccumulator();
+    accumulator.add(-1e308);
+    accumulator.add(1e308);
+    assertThat(accumulator.mean()).isEqualTo(0.0);
+    assertThat(accumulator.populationVariance()).isPositiveInfinity();
+  }
+
+  public void testAdd_finiteValueAfterOppositeLargeValues_preservesMeanAndPopulationVariance() {
+    StatsAccumulator accumulator = new StatsAccumulator();
+    accumulator.add(-1e308);
+    accumulator.add(1e308);
+    accumulator.add(1.0);
+    assertThat(accumulator.mean()).isWithin(1e-10).of(1.0 / 3.0);
+    assertThat(accumulator.populationVariance()).isPositiveInfinity();
+  }
+
+  public void
+      testAddAllStats_skewedOppositeExtremesSmallFirst_returnsFiniteMeanAndInfiniteVariance() {
+    StatsAccumulator accumulator = new StatsAccumulator();
+    accumulator.add(-1e308);
+    accumulator.addAll(new Stats(1L << 54, 1e308, 0.0, 1e308, 1e308));
+    assertThat(accumulator.mean()).isWithin(1e-10 * 1e308).of(1e308);
+    assertThat(accumulator.populationVariance()).isPositiveInfinity();
+  }
+
+  public void
+      testAddAllStats_skewedOppositeExtremesLargeFirst_returnsFiniteMeanAndInfiniteVariance() {
+    StatsAccumulator accumulator = new StatsAccumulator();
+    accumulator.addAll(new Stats(1L << 54, 1e308, 0.0, 1e308, 1e308));
+    accumulator.addAll(Stats.of(-1e308));
+    assertThat(accumulator.mean()).isWithin(1e-10 * 1e308).of(1e308);
+    assertThat(accumulator.populationVariance()).isPositiveInfinity();
+  }
+
+  public void testAdd_finiteValueAfterSkewedOppositeExtremesMerge_preservesInfiniteVariance() {
+    StatsAccumulator accumulator = new StatsAccumulator();
+    accumulator.add(-1e308);
+    accumulator.addAll(new Stats(1L << 54, 1e308, 0.0, 1e308, 1e308));
+    accumulator.add(1.0);
+    assertThat(accumulator.mean()).isWithin(1e-10 * 1e308).of(1e308);
+    assertThat(accumulator.populationVariance()).isPositiveInfinity();
+  }
+
+  public void
+      testAddAllStats_hugeCountSameSignNearMaxValue_preservesFiniteMeanAndInfiniteVariance() {
+    StatsAccumulator accumulator = new StatsAccumulator();
+    accumulator.add(1.795e308);
+    accumulator.addAll(
+        new Stats(1L << 53, Double.MAX_VALUE, 0.0, Double.MAX_VALUE, Double.MAX_VALUE));
+    assertThat(accumulator.mean()).isWithin(1e-10 * Double.MAX_VALUE).of(Double.MAX_VALUE);
+    assertThat(accumulator.populationVariance()).isPositiveInfinity();
+  }
+
+  public void
+      testAddAllStats_hugeCountSameSignNearMaxValueReversed_preservesFiniteMeanAndInfiniteVariance() {
+    StatsAccumulator accumulator = new StatsAccumulator();
+    accumulator.addAll(
+        new Stats(1L << 53, Double.MAX_VALUE, 0.0, Double.MAX_VALUE, Double.MAX_VALUE));
+    accumulator.addAll(Stats.of(1.795e308));
+    assertThat(accumulator.mean()).isWithin(1e-10 * Double.MAX_VALUE).of(Double.MAX_VALUE);
+    assertThat(accumulator.populationVariance()).isPositiveInfinity();
+  }
+
+  public void testAdd_finiteValueAfterSameSignHugeCountMerge_preservesInfiniteVariance() {
+    StatsAccumulator accumulator = new StatsAccumulator();
+    accumulator.add(1.795e308);
+    accumulator.addAll(
+        new Stats(1L << 53, Double.MAX_VALUE, 0.0, Double.MAX_VALUE, Double.MAX_VALUE));
+    accumulator.add(1.0);
+    assertThat(accumulator.mean()).isWithin(1e-10 * Double.MAX_VALUE).of(Double.MAX_VALUE);
+    assertThat(accumulator.populationVariance()).isPositiveInfinity();
+  }
+
+  public void
+      testAddAllStats_equalHugeCountsFiniteDeltaOverflow_preservesFiniteMeanAndInfiniteVariance() {
+    StatsAccumulator accumulator = new StatsAccumulator();
+    accumulator.addAll(new Stats(1L << 54, 1e300, 0.0, 1e300, 1e300));
+    accumulator.addAll(new Stats(1L << 54, 1e300 - 1e293, 0.0, 1e300 - 1e293, 1e300 - 1e293));
+    double expectedMean = 1e300 - 0.5e293;
+    assertThat(accumulator.mean()).isWithin(1e-10 * expectedMean).of(expectedMean);
+    assertThat(accumulator.populationVariance()).isPositiveInfinity();
+  }
+
+  public void testAddAllStats_hugeCountExtremeMagnitudeDelta_preventsMeanCollapseBelowMin() {
+    StatsAccumulator accumulator = new StatsAccumulator();
+    accumulator.add(1e20);
+    accumulator.addAll(new Stats(1L << 53, 0.1, 0.0, 0.1, 0.1));
+    double expectedMean = 0.1 + 1e20 / (1L << 53);
+    double expectedVariance = (1e20 * 1e20) / ((1L << 53) + 1.0);
+    assertThat(accumulator.mean()).isWithin(1e-10 * expectedMean).of(expectedMean);
+    assertThat(accumulator.populationVariance())
+        .isWithin(1e-10 * expectedVariance)
+        .of(expectedVariance);
+  }
+
+  public void testAddAllStats_hugeCountHeavierSideZeroWithMaxValue_preservesSmallMean() {
+    StatsAccumulator accumulator = new StatsAccumulator();
+    accumulator.add(Double.MAX_VALUE);
+    accumulator.addAll(new Stats(1L << 53, 0.0, 0.0, 0.0, 0.0));
+    // Double.MAX_VALUE / ((1L << 53) + 1) ~= 1.9958403095347194e292.
+    double expectedMean = 1.9958403095347194e292;
+    assertThat(accumulator.mean()).isWithin(1e-10 * expectedMean).of(expectedMean);
+    assertThat(accumulator.populationVariance()).isPositiveInfinity();
+  }
+
+  public void testAddAllStats_hugeCountFiniteDeltaProductOverflow_returnsInfiniteVariance() {
+    StatsAccumulator accumulator = new StatsAccumulator();
+    accumulator.addAll(new Stats(7, 1e300 - 1e293, 0.0, 1e300 - 1e293, 1e300 - 1e293));
+    accumulator.addAll(new Stats(1L << 54, 1e300, 0.0, 1e300, 1e300));
+    assertThat(accumulator.mean()).isWithin(1e-10 * 1e300).of(1e300);
+    assertThat(accumulator.populationVariance()).isPositiveInfinity();
+  }
+
+  public void testAddAllStats_hugeCountSmallRelativeDelta_returnsFinitePositiveVariance() {
+    StatsAccumulator accumulator = new StatsAccumulator();
+    accumulator.add(1e150 - 1e135);
+    accumulator.addAll(new Stats(1L << 54, 1e150, 0.0, 1e150, 1e150));
+    // 1e150 - (1e150 - 1e135) rounds to 6 * 2^446 (~1.090258e135); variance = delta^2 / (2^54 + 1).
+    double expectedVariance = 6.598403462816631e253;
+    assertThat(accumulator.populationVariance())
+        .isWithin(1e-10 * expectedVariance)
+        .of(expectedVariance);
+  }
+
+  public void testAddAllStats_hugeCountUnitDelta_returnsFinitePositiveVariance() {
+    StatsAccumulator accumulator = new StatsAccumulator();
+    accumulator.add(1.0);
+    accumulator.addAll(new Stats(1L << 54, 2.0, 0.0, 2.0, 2.0));
+    // delta = 1.0, count = 2^54 + 1, variance = 1^2 * 1 * 2^54 / (2^54 + 1)^2 = 1 / (2^54 + 1).
+    double expectedVariance = 5.551115123125783e-17;
+    assertThat(accumulator.populationVariance())
+        .isWithin(1e-10 * expectedVariance)
+        .of(expectedVariance);
+  }
+
+  public void testAddAllStats_largeFiniteDeltaWhereDeltaSquaredOverflows_returnsFiniteVariance() {
+    StatsAccumulator accumulator = new StatsAccumulator();
+    accumulator.add(0.0);
+    accumulator.addAll(Stats.of(1.5e154));
+    // (1.5e154)^2 * 1 * 1 / 2^2 = 5.625e307 (delta^2 alone would overflow to +Infinity).
+    double expectedVariance = 5.625e307;
+    assertThat(accumulator.populationVariance())
+        .isWithin(1e-10 * expectedVariance)
+        .of(expectedVariance);
+  }
+
+  public void testAddAllStats_largeFiniteDeltaHugeOtherCount_returnsFiniteVariance() {
+    StatsAccumulator accumulator = new StatsAccumulator();
+    accumulator.add(0.0);
+    accumulator.addAll(new Stats(1L << 54, 1e154, 0.0, 1e154, 1e154));
+    // (1e154)^2 * 1 * 2^54 / (2^54 + 1)^2 = 1e308 / (2^54 + 1).
+    double expectedVariance = 5.551115123125783e291;
+    assertThat(accumulator.populationVariance())
+        .isWithin(1e-10 * expectedVariance)
+        .of(expectedVariance);
+  }
+
+  public void testAddAllStats_hugeEqualCountsLongProductOverflows_returnsFiniteVariance() {
+    StatsAccumulator accumulator = new StatsAccumulator();
+    accumulator.addAll(new Stats(1L << 50, 0.0, 0.0, 0.0, 0.0));
+    accumulator.addAll(new Stats(1L << 50, 1e146, 0.0, 1e146, 1e146));
+    // (1e146)^2 * 2^50 * 2^50 / (2^51)^2 = (1e146)^2 / 4 = 2.5e291 (long c1 * c2 would overflow).
+    double expectedVariance = 2.5e291;
+    assertThat(accumulator.populationVariance())
+        .isWithin(1e-10 * expectedVariance)
+        .of(expectedVariance);
+  }
+
+  public void testAddAllStats_equalFiniteMeansHugeCount_returnsZeroVariance() {
+    StatsAccumulator accumulator = new StatsAccumulator();
+    accumulator.addAll(new Stats(5, 1e300, 0.0, 1e300, 1e300));
+    accumulator.addAll(new Stats(1L << 54, 1e300, 0.0, 1e300, 1e300));
+    assertThat(accumulator.mean()).isEqualTo(1e300);
+    assertThat(accumulator.populationVariance()).isEqualTo(0.0);
+  }
 }

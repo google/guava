@@ -18,10 +18,9 @@ import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.base.Preconditions.checkState;
 import static com.google.common.math.DoubleUtils.ensureNonNegative;
-import static com.google.common.math.StatsAccumulator.calculateNewMeanNonFinite;
+import static com.google.common.math.StatsAccumulator.calculateNewMean;
 import static java.lang.Double.NaN;
 import static java.lang.Double.doubleToLongBits;
-import static java.lang.Double.isFinite;
 import static java.lang.Double.isNaN;
 
 import com.google.common.annotations.GwtIncompatible;
@@ -493,12 +492,7 @@ public final class Stats implements Serializable {
     while (values.hasNext()) {
       double value = values.next().doubleValue();
       count++;
-      if (isFinite(value) && isFinite(mean)) {
-        // Art of Computer Programming vol. 2, Knuth, 4.2.2, (15)
-        mean += (value - mean) / count;
-      } else {
-        mean = calculateNewMeanNonFinite(mean, value);
-      }
+      mean = calculateNewMean(mean, value, count);
     }
     return mean;
   }
@@ -517,12 +511,7 @@ public final class Stats implements Serializable {
     double mean = values[0];
     for (int index = 1; index < values.length; index++) {
       double value = values[index];
-      if (isFinite(value) && isFinite(mean)) {
-        // Art of Computer Programming vol. 2, Knuth, 4.2.2, (15)
-        mean += (value - mean) / (index + 1);
-      } else {
-        mean = calculateNewMeanNonFinite(mean, value);
-      }
+      mean = calculateNewMean(mean, value, index + 1);
     }
     return mean;
   }
@@ -540,13 +529,7 @@ public final class Stats implements Serializable {
     checkArgument(values.length > 0);
     double mean = values[0];
     for (int index = 1; index < values.length; index++) {
-      double value = values[index];
-      if (isFinite(value) && isFinite(mean)) {
-        // Art of Computer Programming vol. 2, Knuth, 4.2.2, (15)
-        mean += (value - mean) / (index + 1);
-      } else {
-        mean = calculateNewMeanNonFinite(mean, value);
-      }
+      mean = calculateNewMean(mean, values[index], index + 1);
     }
     return mean;
   }
@@ -565,13 +548,7 @@ public final class Stats implements Serializable {
     checkArgument(values.length > 0);
     double mean = values[0];
     for (int index = 1; index < values.length; index++) {
-      double value = values[index];
-      if (isFinite(value) && isFinite(mean)) {
-        // Art of Computer Programming vol. 2, Knuth, 4.2.2, (15)
-        mean += (value - mean) / (index + 1);
-      } else {
-        mean = calculateNewMeanNonFinite(mean, value);
-      }
+      mean = calculateNewMean(mean, (double) values[index], index + 1);
     }
     return mean;
   }

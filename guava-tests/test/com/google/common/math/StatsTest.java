@@ -92,6 +92,7 @@ import java.math.BigDecimal;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.DoubleSummaryStatistics;
+import java.util.stream.IntStream;
 import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
 
@@ -628,5 +629,41 @@ public class StatsTest extends TestCase {
         .of(MEGA_STREAM_POPULATION_VARIANCE);
     assertThat(stats.min()).isEqualTo(MEGA_STREAM_MIN);
     assertThat(stats.max()).isEqualTo(MEGA_STREAM_MAX);
+  }
+
+  public void testMeanOf_oppositeExtremes_returnsZero() {
+    double mean = Stats.meanOf(Double.MAX_VALUE, -Double.MAX_VALUE);
+    assertThat(mean).isEqualTo(0.0);
+  }
+
+  public void testMeanOf_iteratorOppositeExtremes_returnsZero() {
+    double mean = Stats.meanOf(ImmutableList.of(Double.MAX_VALUE, -Double.MAX_VALUE).iterator());
+    assertThat(mean).isEqualTo(0.0);
+  }
+
+  public void testMeanOf_threeExtremeValues_returnsExpectedMean() {
+    double mean = Stats.meanOf(Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE);
+    assertThat(mean).isWithin(1e-10 * Double.MAX_VALUE).of(-Double.MAX_VALUE / 3.0);
+  }
+
+  public void testMeanOf_threeExtremeValuesPositiveMajority_returnsExpectedMean() {
+    // Exercises opposite-sign fallback at count == 3 after two Double.MAX_VALUE inputs.
+    double mean = Stats.meanOf(Double.MAX_VALUE, Double.MAX_VALUE, -Double.MAX_VALUE);
+    assertThat(mean).isWithin(1e-10 * Double.MAX_VALUE).of(Double.MAX_VALUE / 3.0);
+  }
+
+  public void testOf_oppositeExtremes_returnsZeroMeanSumAndInfiniteVariance() {
+    Stats stats = Stats.of(Double.MAX_VALUE, -Double.MAX_VALUE);
+    assertThat(stats.mean()).isEqualTo(0.0);
+    assertThat(stats.sum()).isEqualTo(0.0);
+    assertThat(stats.populationVariance()).isPositiveInfinity();
+  }
+
+  public void testOf_parallelDoubleStreamAlternatingExtremes_exercisesCombiner() {
+    Stats stats =
+        Stats.of(
+            IntStream.range(0, 100).parallel().mapToDouble(i -> (i % 2 == 0) ? -1e308 : 1e308));
+    assertThat(stats.mean()).isWithin(1e-10 * 1e308).of(0.0);
+    assertThat(stats.populationVariance()).isPositiveInfinity();
   }
 }

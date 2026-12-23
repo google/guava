@@ -61,13 +61,12 @@ public final class StatsAccumulator {
       }
     } else {
       count++;
-      if (isFinite(value) && isFinite(mean)) {
-        // Art of Computer Programming vol. 2, Knuth, 4.2.2, (15) and (16)
-        double delta = value - mean;
-        mean += delta / count;
-        sumOfSquaresOfDeltas += delta * (value - mean);
+      double previousMean = mean;
+      mean = calculateNewMean(previousMean, value, count);
+      if (isFinite(value) && isFinite(previousMean)) {
+        // Art of Computer Programming vol. 2, Knuth, 4.2.2, (16)
+        sumOfSquaresOfDeltas += (value - previousMean) * (value - mean);
       } else {
-        mean = calculateNewMeanNonFinite(mean, value);
         sumOfSquaresOfDeltas = NaN;
       }
       min = Math.min(min, value);
@@ -201,14 +200,35 @@ public final class StatsAccumulator {
       min = otherMin;
       max = otherMax;
     } else {
+      long previousCount = count;
       count += otherCount;
       if (isFinite(mean) && isFinite(otherMean)) {
         // This is a generalized version of the calculation in add(double) above.
         double delta = otherMean - mean;
-        mean += delta * otherCount / count;
-        sumOfSquaresOfDeltas += otherSumOfSquaresOfDeltas + delta * (otherMean - mean) * otherCount;
+        if (!isFinite(delta)) {
+          // delta overflowed, so mean and otherMean have opposite signs and weighting each before
+          // summing cannot overflow.
+          mean =
+              mean * ((double) previousCount / count) + otherMean * ((double) otherCount / count);
+        } else if (otherCount > previousCount) {
+          // Stepping from the larger-count mean by the smaller weight (< 0.5) prevents intermediate
+          // overflow and keeps mean bounded within [min(mean, otherMean), max(mean, otherMean)].
+          mean = otherMean - delta * ((double) previousCount / count);
+        } else {
+          // Stepping from mean by the <= 0.5 weight prevents intermediate overflow in
+          // delta * otherCount and keeps mean bounded within [min(mean, otherMean),
+          // max(mean, otherMean)].
+          mean += delta * ((double) otherCount / count);
+        }
+        // Compute delta^2 * previousCount * otherCount / count directly in factored form to avoid
+        // NaN (Infinity * 0.0), false 0.0 or undershoot/overshoot cancellation in
+        // (otherMean - newMean), and premature delta^2 or long count-product overflow.
+        sumOfSquaresOfDeltas +=
+            otherSumOfSquaresOfDeltas
+                + (delta * ((double) Math.max(previousCount, otherCount) / count))
+                    * (delta * Math.min(previousCount, otherCount));
       } else {
-        mean = calculateNewMeanNonFinite(mean, otherMean);
+        mean = calculateNewMean(mean, otherMean, count);
         sumOfSquaresOfDeltas = NaN;
       }
       min = Math.min(min, otherMin);
@@ -398,33 +418,32 @@ public final class StatsAccumulator {
   }
 
   /**
-   * Calculates the new value for the accumulated mean when a value is added, in the case where at
-   * least one of the previous mean and the value is non-finite.
+   * Calculates the new value for the accumulated mean when a value is added. {@code count} is the
+   * number of values including the new one.
+   *
+   * <p>When at least one of {@code previousMean} and {@code value} is non-finite, this matches the
+   * result of applying the naive mean formula (since the incremental update would otherwise
+   * subtract infinities where the naive formula adds them).
    */
-  static double calculateNewMeanNonFinite(double previousMean, double value) {
-    /*
-     * Desired behaviour is to match the results of applying the naive mean formula. In particular,
-     * the update formula can subtract infinities in cases where the naive formula would add them.
-     *
-     * Consequently:
-     * 1. If the previous mean is finite and the new value is non-finite then the new mean is that
-     *    value (whether it is NaN or infinity).
-     * 2. If the new value is finite and the previous mean is non-finite then the mean is unchanged
-     *    (whether it is NaN or infinity).
-     * 3. If both the previous mean and the new value are non-finite and...
-     * 3a. ...either or both is NaN (so mean != value) then the new mean is NaN.
-     * 3b. ...they are both the same infinities (so mean == value) then the mean is unchanged.
-     * 3c. ...they are different infinities (so mean != value) then the new mean is NaN.
-     */
-    if (isFinite(previousMean)) {
-      // This is case 1.
+  static double calculateNewMean(double previousMean, double value, long count) {
+    if (!isFinite(previousMean)) {
+      // Previous mean non-finite, new value finite or same infinity -> unchanged; otherwise NaN.
+      return (isFinite(value) || previousMean == value) ? previousMean : NaN;
+    } else if (!isFinite(value)) {
+      // Previous mean finite, new value non-finite -> new value (NaN or infinity).
       return value;
-    } else if (isFinite(value) || previousMean == value) {
-      // This is case 2. or 3b.
-      return previousMean;
+    }
+    double delta = value - previousMean;
+    if (isFinite(delta)) {
+      // Art of Computer Programming vol. 2, Knuth, 4.2.2, (15)
+      return previousMean + delta / count;
     } else {
-      // This is case 3a. or 3c.
-      return NaN;
+      /*
+       * The difference overflows only if the previous mean and the value are large and of opposite
+       * signs. The new mean lies between them, so it is finite, and dividing each of them by the
+       * count before subtracting avoids the overflow.
+       */
+      return previousMean + (value / count - previousMean / count);
     }
   }
 }
