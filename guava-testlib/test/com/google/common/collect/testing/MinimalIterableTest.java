@@ -17,13 +17,16 @@
 package com.google.common.collect.testing;
 
 import static java.util.Collections.singleton;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
-import junit.framework.TestCase;
+import org.junit.Test;
 
 /**
  * Unit test for {@link MinimalIterable}.
@@ -31,8 +34,9 @@ import junit.framework.TestCase;
  * @author Kevin Bourrillion
  */
 @GwtCompatible
-public class MinimalIterableTest extends TestCase {
+public class MinimalIterableTest {
 
+  @Test
   public void testOf_empty() {
     Iterable<String> iterable = MinimalIterable.of();
     Iterator<String> iterator = iterable.iterator();
@@ -41,6 +45,7 @@ public class MinimalIterableTest extends TestCase {
     assertThrows(IllegalStateException.class, iterable::iterator);
   }
 
+  @Test
   public void testOf_one() {
     Iterable<String> iterable = MinimalIterable.of("a");
     Iterator<String> iterator = iterable.iterator();
@@ -51,6 +56,7 @@ public class MinimalIterableTest extends TestCase {
     assertThrows(IllegalStateException.class, iterable::iterator);
   }
 
+  @Test
   public void testFrom_empty() {
     Iterable<String> iterable = MinimalIterable.from(Collections.emptySet());
     Iterator<String> iterator = iterable.iterator();
@@ -59,6 +65,7 @@ public class MinimalIterableTest extends TestCase {
     assertThrows(IllegalStateException.class, iterable::iterator);
   }
 
+  @Test
   public void testFrom_one() {
     Iterable<String> iterable = MinimalIterable.from(singleton("a"));
     Iterator<String> iterator = iterable.iterator();

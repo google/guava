@@ -26,7 +26,8 @@ import static java.util.Arrays.asList;
 import java.lang.reflect.Method;
 import java.util.Collection;
 import java.util.Set;
-import junit.framework.Test;
+import org.junit.runner.RunWith;
+import org.junit.runner.Runner;
 
 /**
  * Tests the {@link Set} implementations of {@link java.util}, suppressing tests that trip known
@@ -35,9 +36,10 @@ import junit.framework.Test;
  * @author Kevin Bourrillion
  */
 @AndroidIncompatible // test-suite builders
+@RunWith(TestSuiteBuilderRunner.class)
 public class OpenJdk6SetTest extends TestsForSetsInJavaUtil {
-  public static Test suite() {
-    return new OpenJdk6SetTest().allTests();
+  public static Runner suiteRunner() {
+    return new OpenJdk6SetTest().allTestsRunner();
   }
 
   @Override

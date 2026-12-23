@@ -18,7 +18,9 @@ package com.google.common.collect.testing;
 
 import static com.google.common.collect.Lists.newArrayList;
 import static com.google.common.collect.testing.IteratorFeature.MODIFIABLE;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.ImmutableList;
@@ -27,7 +29,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.NoSuchElementException;
-import junit.framework.TestCase;
+import org.junit.Test;
 
 /**
  * Unit test for IteratorTester.
@@ -36,8 +38,9 @@ import junit.framework.TestCase;
  */
 @GwtCompatible
 @SuppressWarnings("serial") // No serialization is used in this test
-public class IteratorTesterTest extends TestCase {
+public class IteratorTesterTest {
 
+  @Test
   public void testCanCatchDifferentLengthOfIteration() {
     IteratorTester<Integer> tester =
         new IteratorTester<Integer>(
@@ -50,6 +53,7 @@ public class IteratorTesterTest extends TestCase {
     assertFailure(tester);
   }
 
+  @Test
   public void testCanCatchDifferentContents() {
     IteratorTester<Integer> tester =
         new IteratorTester<Integer>(
@@ -62,6 +66,7 @@ public class IteratorTesterTest extends TestCase {
     assertFailure(tester);
   }
 
+  @Test
   public void testCanCatchDifferentRemoveBehaviour() {
     IteratorTester<Integer> tester =
         new IteratorTester<Integer>(
@@ -74,6 +79,7 @@ public class IteratorTesterTest extends TestCase {
     assertFailure(tester);
   }
 
+  @Test
   public void testUnknownOrder() {
     new IteratorTester<Integer>(
         3, MODIFIABLE, newArrayList(1, 2), IteratorTester.KnownOrder.UNKNOWN_ORDER) {
@@ -84,6 +90,7 @@ public class IteratorTesterTest extends TestCase {
     }.test();
   }
 
+  @Test
   public void testUnknownOrderUnrecognizedElement() {
     IteratorTester<Integer> tester =
         new IteratorTester<Integer>(
@@ -138,6 +145,7 @@ public class IteratorTesterTest extends TestCase {
     }
   }
 
+  @Test
   public void testCanCatchJdkBug6529795InTargetIterator() {
     IteratorTester<Integer> tester =
         new IteratorTester<Integer>(
@@ -175,6 +183,7 @@ public class IteratorTesterTest extends TestCase {
     }
   }
 
+  @Test
   public void testVerifyGetsCalled() {
     TesterThatCountsCalls tester = new TesterThatCountsCalls();
 
@@ -186,6 +195,7 @@ public class IteratorTesterTest extends TestCase {
         tester.numCallsToNewTargetIterator * STEPS);
   }
 
+  @Test
   public void testVerifyCanThrowAssertionThatFailsTest() {
     String message = "Important info about why verify failed";
     IteratorTester<Integer> tester =
@@ -207,6 +217,7 @@ public class IteratorTesterTest extends TestCase {
         actual.getCause().getMessage().contains(message));
   }
 
+  @Test
   public void testMissingException() {
     List<Integer> emptyList = new ArrayList<>();
 
@@ -237,6 +248,7 @@ public class IteratorTesterTest extends TestCase {
     assertFailure(tester);
   }
 
+  @Test
   public void testUnexpectedException() {
     IteratorTester<Integer> tester =
         new IteratorTester<Integer>(
@@ -249,6 +261,7 @@ public class IteratorTesterTest extends TestCase {
     assertFailure(tester);
   }
 
+  @Test
   public void testSimilarException() {
     List<Integer> expectedElements = ImmutableList.of();
     IteratorTester<Integer> tester =
@@ -281,6 +294,7 @@ public class IteratorTesterTest extends TestCase {
     tester.test();
   }
 
+  @Test
   public void testMismatchedException() {
     List<Integer> expectedElements = ImmutableList.of();
     IteratorTester<Integer> tester =

@@ -20,6 +20,9 @@ import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.collect.Lists.newArrayList;
 import static com.google.common.collect.testing.features.MapFeature.ALLOWS_NULL_KEYS;
 import static com.google.common.collect.testing.features.MapFeature.ALLOWS_NULL_VALUES;
+import static java.util.Arrays.asList;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
@@ -42,10 +45,8 @@ import java.util.Map.Entry;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.Nullable;
+import org.junit.runner.RunWith;
 
 /**
  * Tests {@link MapTestSuiteBuilder} by using it against maps that have various negative behaviors.
@@ -53,15 +54,15 @@ import org.jspecify.annotations.Nullable;
  * @author George van den Driessche
  */
 @AndroidIncompatible // test-suite builders
-public final class MapTestSuiteBuilderTest extends TestCase {
+@RunWith(TestSuiteBuilderRunner.class)
+public final class MapTestSuiteBuilderTest {
   private MapTestSuiteBuilderTest() {}
 
-  public static Test suite() {
-    TestSuite suite = new TestSuite(MapTestSuiteBuilderTest.class.getSimpleName());
-    suite.addTest(testsForHashMapNullKeysForbidden());
-    suite.addTest(testsForHashMapNullValuesForbidden());
-    suite.addTest(testsForSetUpTearDown());
-    return suite;
+  public static List<FeatureSpecificTestSuiteBuilder<?, ?>> suite() {
+    return asList(
+        testsForHashMapNullKeysForbidden(),
+        testsForHashMapNullValuesForbidden(),
+        testsForSetUpTearDown());
   }
 
   private abstract static class WrappedHashMapGenerator extends TestStringMapGenerator {
@@ -77,7 +78,7 @@ public final class MapTestSuiteBuilderTest extends TestCase {
     abstract Map<String, String> wrap(HashMap<String, String> map);
   }
 
-  private static TestSuite wrappedHashMapTests(
+  private static FeatureSpecificTestSuiteBuilder<?, ?> wrappedHashMapTests(
       WrappedHashMapGenerator generator, String name, Feature<?>... features) {
     List<Feature<?>> featuresList = newArrayList(features);
     Collections.addAll(
@@ -85,15 +86,12 @@ public final class MapTestSuiteBuilderTest extends TestCase {
         MapFeature.GENERAL_PURPOSE,
         CollectionFeature.SUPPORTS_ITERATOR_REMOVE,
         CollectionSize.ANY);
-    return MapTestSuiteBuilder.using(generator)
-        .named(name)
-        .withFeatures(featuresList)
-        .createTestSuite();
+    return MapTestSuiteBuilder.using(generator).named(name).withFeatures(featuresList);
   }
 
   // TODO: consider being null-hostile in these tests
 
-  private static Test testsForHashMapNullKeysForbidden() {
+  private static FeatureSpecificTestSuiteBuilder<?, ?> testsForHashMapNullKeysForbidden() {
     return wrappedHashMapTests(
         new WrappedHashMapGenerator() {
           @Override
@@ -119,7 +117,7 @@ public final class MapTestSuiteBuilderTest extends TestCase {
         ALLOWS_NULL_VALUES);
   }
 
-  private static Test testsForHashMapNullValuesForbidden() {
+  private static FeatureSpecificTestSuiteBuilder<?, ?> testsForHashMapNullValuesForbidden() {
     return wrappedHashMapTests(
         new WrappedHashMapGenerator() {
           @Override
@@ -321,7 +319,7 @@ public final class MapTestSuiteBuilderTest extends TestCase {
   }
 
   /** Verifies that {@code setUp} and {@code tearDown} are called in all map test cases. */
-  private static Test testsForSetUpTearDown() {
+  private static FeatureSpecificTestSuiteBuilder<?, ?> testsForSetUpTearDown() {
     AtomicBoolean setUpRan = new AtomicBoolean();
     Runnable setUp =
         () ->
@@ -337,8 +335,7 @@ public final class MapTestSuiteBuilderTest extends TestCase {
             CollectionFeature.SUPPORTS_ITERATOR_REMOVE,
             CollectionSize.ANY)
         .withSetUp(setUp)
-        .withTearDown(tearDown)
-        .createTestSuite();
+        .withTearDown(tearDown);
   }
 
   private static LinkageError newLinkageError(Throwable cause) {

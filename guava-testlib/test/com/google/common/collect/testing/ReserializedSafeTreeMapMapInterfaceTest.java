@@ -21,8 +21,12 @@ import static com.google.common.testing.SerializableTester.reserialize;
 import com.google.common.annotations.GwtIncompatible;
 import java.util.NavigableMap;
 import java.util.SortedMap;
+import org.junit.runner.RunWith;
+import org.junit.runners.JUnit4;
 
 @GwtIncompatible // SerializableTester
+@RunWith(JUnit4.class)
+@SuppressWarnings("JUnitAmbiguousTestClass") // Inherits TestCase via SortedMapInterfaceTest.
 public class ReserializedSafeTreeMapMapInterfaceTest
     extends SortedMapInterfaceTest<String, Integer> {
   public ReserializedSafeTreeMapMapInterfaceTest() {

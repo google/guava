@@ -16,77 +16,20 @@
 
 package com.google.common.collect.testing;
 
-import static com.google.common.collect.Sets.newTreeSet;
 import static com.google.common.testing.SerializableTester.reserialize;
 import static com.google.common.testing.SerializableTester.reserializeAndAssert;
-import static java.util.Arrays.asList;
+import static org.junit.Assert.assertEquals;
 
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.collect.ImmutableSortedMap;
-import com.google.common.collect.Ordering;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
 import java.util.Map;
-import java.util.NavigableSet;
-import java.util.Set;
 import java.util.SortedSet;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
+import org.junit.Test;
 
-public class SafeTreeSetTest extends TestCase {
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-    suite.addTestSuite(SafeTreeSetTest.class);
-    suite.addTest(
-        NavigableSetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    return new SafeTreeSet<>(asList(elements));
-                  }
-
-                  @Override
-                  public List<String> order(List<String> insertionOrder) {
-                    return new ArrayList<>(newTreeSet(insertionOrder));
-                  }
-                })
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.GENERAL_PURPOSE)
-            .named("SafeTreeSet with natural comparator")
-            .createTestSuite());
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    NavigableSet<String> set = new SafeTreeSet<>(Ordering.natural().nullsFirst());
-                    Collections.addAll(set, elements);
-                    return set;
-                  }
-
-                  @Override
-                  public List<String> order(List<String> insertionOrder) {
-                    return new ArrayList<>(newTreeSet(insertionOrder));
-                  }
-                })
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.GENERAL_PURPOSE,
-                CollectionFeature.ALLOWS_NULL_VALUES)
-            .named("SafeTreeSet with null-friendly comparator")
-            .createTestSuite());
-    return suite;
-  }
-
+public class SafeTreeSetTest {
   @GwtIncompatible // SerializableTester
+  @Test
   public void testViewSerialization() {
     Map<String, Integer> map = ImmutableSortedMap.of("one", 1, "two", 2, "three", 3);
     reserializeAndAssert(map.entrySet());
@@ -95,6 +38,7 @@ public class SafeTreeSetTest extends TestCase {
   }
 
   @GwtIncompatible // SerializableTester
+  @Test
   public void testEmpty_serialization() {
     SortedSet<String> set = new SafeTreeSet<>();
     SortedSet<String> copy = reserializeAndAssert(set);
@@ -102,6 +46,7 @@ public class SafeTreeSetTest extends TestCase {
   }
 
   @GwtIncompatible // SerializableTester
+  @Test
   public void testSingle_serialization() {
     SortedSet<String> set = new SafeTreeSet<>();
     set.add("e");
@@ -110,6 +55,7 @@ public class SafeTreeSetTest extends TestCase {
   }
 
   @GwtIncompatible // SerializableTester
+  @Test
   public void testSeveral_serialization() {
     SortedSet<String> set = new SafeTreeSet<>();
     set.add("a");

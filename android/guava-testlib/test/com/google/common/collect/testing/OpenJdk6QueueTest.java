@@ -23,7 +23,8 @@ import java.lang.reflect.Method;
 import java.util.Collection;
 import java.util.List;
 import java.util.Queue;
-import junit.framework.Test;
+import org.junit.runner.RunWith;
+import org.junit.runner.Runner;
 
 /**
  * Tests the {@link Queue} implementations of {@link java.util}, suppressing tests that trip known
@@ -32,9 +33,10 @@ import junit.framework.Test;
  * @author Kevin Bourrillion
  */
 @AndroidIncompatible // test-suite builders
+@RunWith(TestSuiteBuilderRunner.class)
 public class OpenJdk6QueueTest extends TestsForQueuesInJavaUtil {
-  public static Test suite() {
-    return new OpenJdk6QueueTest().allTests();
+  public static Runner suiteRunner() {
+    return new OpenJdk6QueueTest().allTestsRunner();
   }
 
   private static final List<Method> PQ_SUPPRESS = asList(getCreateWithNullUnsupportedMethod());

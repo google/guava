@@ -26,7 +26,8 @@ import com.google.common.collect.testing.testers.ListAddAtIndexTester;
 import java.lang.reflect.Method;
 import java.util.Collection;
 import java.util.List;
-import junit.framework.Test;
+import org.junit.runner.RunWith;
+import org.junit.runner.Runner;
 
 /**
  * Tests the {@link List} implementations of {@link java.util}, suppressing tests that trip known
@@ -35,9 +36,10 @@ import junit.framework.Test;
  * @author Kevin Bourrillion
  */
 @AndroidIncompatible // test-suite builders
+@RunWith(TestSuiteBuilderRunner.class)
 public class OpenJdk6ListTest extends TestsForListsInJavaUtil {
-  public static Test suite() {
-    return new OpenJdk6ListTest().allTests();
+  public static Runner suiteRunner() {
+    return new OpenJdk6ListTest().allTestsRunner();
   }
 
   @Override

@@ -33,7 +33,8 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import junit.framework.Test;
+import org.junit.runner.RunWith;
+import org.junit.runner.Runner;
 
 /**
  * Tests the {@link Map} implementations of {@link java.util}, suppressing tests that trip known
@@ -43,9 +44,10 @@ import junit.framework.Test;
  */
 // TODO(cpovirk): consider renaming this class in light of our now running it under newer JDKs.
 @AndroidIncompatible // test-suite builders
+@RunWith(TestSuiteBuilderRunner.class)
 public class OpenJdk6MapTest extends TestsForMapsInJavaUtil {
-  public static Test suite() {
-    return new OpenJdk6MapTest().allTests();
+  public static Runner suiteRunner() {
+    return new OpenJdk6MapTest().allTestsRunner();
   }
 
   @Override

@@ -21,8 +21,7 @@ import static java.util.Objects.requireNonNull;
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
 import java.util.Collection;
-import junit.framework.Test;
-import junit.framework.TestCase;
+import org.junit.runner.RunWith;
 
 /**
  * Unit test for {@link MinimalCollection}.
@@ -30,8 +29,9 @@ import junit.framework.TestCase;
  * @author Kevin Bourrillion
  */
 @AndroidIncompatible // test-suite builders
-public class MinimalCollectionTest extends TestCase {
-  public static Test suite() {
+@RunWith(TestSuiteBuilderRunner.class)
+public class MinimalCollectionTest {
+  public static FeatureSpecificTestSuiteBuilder<?, ?> suite() {
     return CollectionTestSuiteBuilder.using(
             new TestStringCollectionGenerator() {
               @Override
@@ -44,7 +44,6 @@ public class MinimalCollectionTest extends TestCase {
               }
             })
         .named("MinimalCollection")
-        .withFeatures(CollectionFeature.NONE, CollectionSize.ANY)
-        .createTestSuite();
+        .withFeatures(CollectionFeature.NONE, CollectionSize.ANY);
   }
 }
