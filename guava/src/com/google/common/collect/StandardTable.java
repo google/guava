@@ -492,6 +492,11 @@ class StandardTable<R, C, V> extends AbstractTable<R, C, V> implements Serializa
     /** Removes all {@code Column} mappings whose row key and value satisfy the given predicate. */
     @CanIgnoreReturnValue
     boolean removeFromColumnIf(Predicate<? super Entry<R, V>> predicate) {
+      return removeFromColumnIf(predicate, /* removeOnlyOne= */ false);
+    }
+
+    @CanIgnoreReturnValue
+    boolean removeFromColumnIf(Predicate<? super Entry<R, V>> predicate, boolean removeOnlyOne) {
       boolean changed = false;
       Iterator<Entry<R, Map<C, V>>> iterator = backingMap.entrySet().iterator();
       while (iterator.hasNext()) {
@@ -503,6 +508,9 @@ class StandardTable<R, C, V> extends AbstractTable<R, C, V> implements Serializa
           changed = true;
           if (map.isEmpty()) {
             iterator.remove();
+          }
+          if (removeOnlyOne) {
+            break;
           }
         }
       }
@@ -649,7 +657,8 @@ class StandardTable<R, C, V> extends AbstractTable<R, C, V> implements Serializa
 
       @Override
       public boolean remove(@Nullable Object obj) {
-        return obj != null && removeFromColumnIf(valuePredicateOnEntries(equalTo(obj)));
+        return obj != null
+            && removeFromColumnIf(valuePredicateOnEntries(equalTo(obj)), /* removeOnlyOne= */ true);
       }
 
       @Override

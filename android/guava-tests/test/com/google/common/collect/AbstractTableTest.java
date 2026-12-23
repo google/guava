@@ -21,6 +21,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertThrows;
 
 import com.google.common.annotations.GwtCompatible;
+import java.util.Collection;
 import java.util.Map;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.NullMarked;
@@ -135,6 +136,41 @@ public abstract class AbstractTableTest<C extends @Nullable Character>
     } else {
       assertThrows(UnsupportedOperationException.class, () -> table.remove("foo", 3));
       assertEquals((Character) 'c', table.get("foo", 3));
+    }
+  }
+
+  public void testColumnValuesRemove() {
+    if (supportsRemove()) {
+      table = create("dog", 2, 'a', "foo", 1, 'a', "bar", 1, 'a', "cat", 1, 'b', "foo", 2, 'a');
+      Collection<C> values = table.column(1).values();
+      assertFalse(values.remove(null));
+      assertFalse(values.remove(cellValue('z')));
+      assertThat(values).containsExactly(cellValue('a'), cellValue('a'), cellValue('b'));
+
+      assertTrue(values.remove(cellValue('a')));
+      assertThat(values).containsExactly(cellValue('a'), cellValue('b'));
+      assertEquals(4, table.size());
+      assertEquals((Character) 'a', table.get("dog", 2));
+      assertEquals((Character) 'a', table.get("foo", 2));
+      assertEquals(table.contains("bar", 1), table.containsRow("bar"));
+
+      assertTrue(values.remove(cellValue('a')));
+      assertThat(values).containsExactly(cellValue('b'));
+      assertFalse(table.containsRow("bar"));
+      assertTrue(table.containsRow("foo"));
+      assertFalse(table.contains("foo", 1));
+      assertEquals((Character) 'a', table.get("dog", 2));
+      assertEquals((Character) 'a', table.get("foo", 2));
+      assertEquals(3, table.size());
+
+      assertFalse(values.remove(cellValue('a')));
+      assertThat(values).containsExactly(cellValue('b'));
+    } else {
+      table = create("foo", 1, 'a', "bar", 1, 'a', "cat", 1, 'b');
+      Collection<C> values = table.column(1).values();
+      C cell = cellValue('a');
+      assertThrows(UnsupportedOperationException.class, () -> values.remove(cell));
+      assertSize(3);
     }
   }
 
