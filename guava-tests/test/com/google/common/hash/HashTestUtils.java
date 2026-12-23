@@ -380,7 +380,9 @@ final class HashTestUtils {
     // get every one of (keyBits choose 2) deltas:
     for (int i = 0; i < keyBits; i++) {
       for (int j = 0; j < keyBits; j++) {
-        if (j <= i) continue;
+        if (j <= i) {
+          continue;
+        }
         int count = 0;
         int maxCount = 20; // the probability of error here is minuscule
         boolean diff = false;
@@ -433,7 +435,9 @@ final class HashTestUtils {
     int hashBits = function.bits();
     for (int bit1 = 0; bit1 < keyBits; bit1++) {
       for (int bit2 = 0; bit2 < keyBits; bit2++) {
-        if (bit2 <= bit1) continue;
+        if (bit2 <= bit1) {
+          continue;
+        }
         int delta = (1 << bit1) | (1 << bit2);
         int[] same = new int[hashBits];
         int[] diff = new int[hashBits];

@@ -207,7 +207,7 @@ public class MonitorBasedArrayBlockingQueue<E> extends AbstractQueue<E>
     this(capacity, fair);
     checkArgument(capacity >= c.size());
 
-    for (E e : c) add(e);
+    this.addAll(c);
   }
 
   @SuppressWarnings("unchecked") // please don't try this home, kids
@@ -410,7 +410,9 @@ public class MonitorBasedArrayBlockingQueue<E> extends AbstractQueue<E>
   @CanIgnoreReturnValue
   @Override
   public boolean remove(@Nullable Object o) {
-    if (o == null) return false;
+    if (o == null) {
+      return false;
+    }
     E[] items = this.items;
     Monitor monitor = this.monitor;
     monitor.enter();
@@ -418,7 +420,9 @@ public class MonitorBasedArrayBlockingQueue<E> extends AbstractQueue<E>
       int i = takeIndex;
       int k = 0;
       for (; ; ) {
-        if (k++ >= count) return false;
+        if (k++ >= count) {
+          return false;
+        }
         if (o.equals(items[i])) {
           removeAt(i);
           return true;
@@ -441,7 +445,9 @@ public class MonitorBasedArrayBlockingQueue<E> extends AbstractQueue<E>
   @CanIgnoreReturnValue
   @Override
   public boolean contains(@Nullable Object o) {
-    if (o == null) return false;
+    if (o == null) {
+      return false;
+    }
     E[] items = this.items;
     Monitor monitor = this.monitor;
     monitor.enter();
@@ -449,7 +455,9 @@ public class MonitorBasedArrayBlockingQueue<E> extends AbstractQueue<E>
       int i = takeIndex;
       int k = 0;
       while (k++ < count) {
-        if (o.equals(items[i])) return true;
+        if (o.equals(items[i])) {
+          return true;
+        }
         i = inc(i);
       }
       return false;
@@ -525,7 +533,9 @@ public class MonitorBasedArrayBlockingQueue<E> extends AbstractQueue<E>
     Monitor monitor = this.monitor;
     monitor.enter();
     try {
-      if (a.length < count) a = ObjectArrays.newArray(a, count);
+      if (a.length < count) {
+        a = ObjectArrays.newArray(a, count);
+      }
 
       int k = 0;
       int i = takeIndex;
@@ -539,7 +549,9 @@ public class MonitorBasedArrayBlockingQueue<E> extends AbstractQueue<E>
         a[k++] = t;
         i = inc(i);
       }
-      if (a.length > count) a[count] = null;
+      if (a.length > count) {
+        a[count] = null;
+      }
       return a;
     } finally {
       monitor.leave();
@@ -628,7 +640,9 @@ public class MonitorBasedArrayBlockingQueue<E> extends AbstractQueue<E>
   public int drainTo(Collection<? super E> c, int maxElements) {
     checkNotNull(c);
     checkArgument(c != this);
-    if (maxElements <= 0) return 0;
+    if (maxElements <= 0) {
+      return 0;
+    }
     E[] items = this.items;
     Monitor monitor = this.monitor;
     monitor.enter();
@@ -693,8 +707,9 @@ public class MonitorBasedArrayBlockingQueue<E> extends AbstractQueue<E>
 
     Itr() {
       lastRet = -1;
-      if (count == 0) nextIndex = -1;
-      else {
+      if (count == 0) {
+        nextIndex = -1;
+      } else {
         nextIndex = takeIndex;
         nextItem = items[takeIndex];
       }
@@ -720,7 +735,9 @@ public class MonitorBasedArrayBlockingQueue<E> extends AbstractQueue<E>
         nextItem = null;
       } else {
         nextItem = items[nextIndex];
-        if (nextItem == null) nextIndex = -1;
+        if (nextItem == null) {
+          nextIndex = -1;
+        }
       }
     }
 
@@ -729,7 +746,9 @@ public class MonitorBasedArrayBlockingQueue<E> extends AbstractQueue<E>
       Monitor monitor = MonitorBasedArrayBlockingQueue.this.monitor;
       monitor.enter();
       try {
-        if (nextIndex < 0) throw new NoSuchElementException();
+        if (nextIndex < 0) {
+          throw new NoSuchElementException();
+        }
         lastRet = nextIndex;
         E x = nextItem;
         nextIndex = inc(nextIndex);
@@ -746,7 +765,9 @@ public class MonitorBasedArrayBlockingQueue<E> extends AbstractQueue<E>
       monitor.enter();
       try {
         int i = lastRet;
-        if (i == -1) throw new IllegalStateException();
+        if (i == -1) {
+          throw new IllegalStateException();
+        }
         lastRet = -1;
 
         int ti = takeIndex;

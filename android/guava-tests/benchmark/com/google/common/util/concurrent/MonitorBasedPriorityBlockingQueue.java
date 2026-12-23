@@ -472,7 +472,9 @@ public class MonitorBasedPriorityBlockingQueue<E> extends AbstractQueue<E>
   public int drainTo(Collection<? super E> c, int maxElements) {
     checkNotNull(c);
     checkArgument(c != this);
-    if (maxElements <= 0) return 0;
+    if (maxElements <= 0) {
+      return 0;
+    }
     Monitor monitor = this.monitor;
     monitor.enter();
     try {
@@ -538,7 +540,9 @@ public class MonitorBasedPriorityBlockingQueue<E> extends AbstractQueue<E>
     @CanIgnoreReturnValue // pushed down from class to method
     @Override
     public E next() {
-      if (cursor >= array.length) throw new NoSuchElementException();
+      if (cursor >= array.length) {
+        throw new NoSuchElementException();
+      }
       lastRet = cursor;
 
       // array comes from q.toArray() and so should have only E's in it
@@ -549,7 +553,9 @@ public class MonitorBasedPriorityBlockingQueue<E> extends AbstractQueue<E>
 
     @Override
     public void remove() {
-      if (lastRet < 0) throw new IllegalStateException();
+      if (lastRet < 0) {
+        throw new IllegalStateException();
+      }
       Object x = array[lastRet];
       lastRet = -1;
       // Traverse underlying queue to find == element,
