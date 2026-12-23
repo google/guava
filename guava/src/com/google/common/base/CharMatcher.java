@@ -322,7 +322,7 @@ public abstract class CharMatcher implements Predicate<Character> {
       default:
         // TODO(lowasser): is it potentially worth just going ahead and building a precomputed
         // matcher?
-        return new AnyOf(sequence);
+        return AnyOf.from(sequence);
     }
   }
 
@@ -379,14 +379,20 @@ public abstract class CharMatcher implements Predicate<Character> {
    * Returns a matcher that matches any character matched by both this matcher and {@code other}.
    */
   public CharMatcher and(CharMatcher other) {
-    return new And(this, other);
+    checkNotNull(other);
+    return (hasAsciiMask() && other.hasAsciiMask())
+        ? new AsciiMaskAnd(this, other)
+        : new And(this, other);
   }
 
   /**
    * Returns a matcher that matches any character matched by either this matcher or {@code other}.
    */
   public CharMatcher or(CharMatcher other) {
-    return new Or(this, other);
+    checkNotNull(other);
+    return (hasAsciiMask() && other.hasAsciiMask())
+        ? new AsciiMaskOr(this, other)
+        : new Or(this, other);
   }
 
   /**
@@ -459,7 +465,7 @@ public abstract class CharMatcher implements Predicate<Character> {
       default:
         return isSmall(totalCharacters, table.length())
             ? SmallCharMatcher.from(table, description)
-            : new BitSetMatcher(table, description);
+            : BitSetMatcher.from(table, description);
     }
   }
 
@@ -565,6 +571,78 @@ public abstract class CharMatcher implements Predicate<Character> {
     checkPositionIndex(start, length);
     for (int i = start; i < length; i++) {
       if (matches(sequence.charAt(i))) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  /**
+   * Returns the index of the first non-matching BMP character in {@code sequence} at or after
+   * {@code start}, or {@code -1} if all remaining characters match.
+   */
+  int indexNotIn(CharSequence sequence, int start) {
+    int length = sequence.length();
+    checkPositionIndex(start, length);
+    for (int i = start; i < length; i++) {
+      if (!matches(sequence.charAt(i))) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  /** Returns {@code true} if {@link #asciiLow64()} and {@link #asciiHigh64()} are available. */
+  boolean hasAsciiMask() {
+    return false;
+  }
+
+  /** Bitmask for ASCII {@code 0..63} where bit {@code c} is set iff {@code matches(c)}. */
+  long asciiLow64() {
+    throw new UnsupportedOperationException();
+  }
+
+  /** Bitmask for ASCII {@code 64..127} where bit {@code c - 64} is set iff {@code matches(c)}. */
+  long asciiHigh64() {
+    throw new UnsupportedOperationException();
+  }
+
+  private static long asciiLowBit(char c) {
+    return (c < 64) ? (1L << c) : 0L;
+  }
+
+  private static long asciiHighBit(char c) {
+    return (c >= 64 && c < 128) ? (1L << (c - 64)) : 0L;
+  }
+
+  private static long asciiRangeMask(char startInclusive, char endInclusive, int offset) {
+    int s = Math.max(0, startInclusive - offset);
+    int e = Math.min(63, endInclusive - offset);
+    return (s > e) ? 0L : (~0L >>> (64 - (e - s + 1))) << s;
+  }
+
+  private static int indexOfChar(CharSequence sequence, int start, char match) {
+    if (sequence instanceof String) {
+      String string = (String) sequence;
+      int length = string.length();
+      checkPositionIndex(start, length);
+      return (start == length) ? -1 : string.indexOf(match, start);
+    }
+    int length = sequence.length();
+    checkPositionIndex(start, length);
+    for (int i = start; i < length; i++) {
+      if (sequence.charAt(i) == match) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  private static int indexNotOfChar(CharSequence sequence, int start, char match) {
+    int length = sequence.length();
+    checkPositionIndex(start, length);
+    for (int i = start; i < length; i++) {
+      if (sequence.charAt(i) != match) {
         return i;
       }
     }
@@ -1001,18 +1079,412 @@ public abstract class CharMatcher implements Predicate<Character> {
     }
   }
 
+  /**
+   * Matcher with a precomputed 128-bit ASCII bitmask, sharing a single 4-character-unrolled SWAR
+   * {@link #indexIn} / {@link #indexNotIn} implementation.
+   */
+  abstract static class AsciiMaskMatcher extends CharMatcher {
+
+    final long low64;
+    final long high64;
+
+    AsciiMaskMatcher(long low64, long high64) {
+      this.low64 = low64;
+      this.high64 = high64;
+    }
+
+    @Override
+    final boolean hasAsciiMask() {
+      return true;
+    }
+
+    @Override
+    final long asciiLow64() {
+      return low64;
+    }
+
+    @Override
+    final long asciiHigh64() {
+      return high64;
+    }
+
+    @Override
+    public int indexIn(CharSequence sequence, int start) {
+      return indexInWithAsciiMask(sequence, start, low64, high64, /* negateNonAscii= */ false);
+    }
+
+    @Override
+    int indexNotIn(CharSequence sequence, int start) {
+      return indexInWithAsciiMask(sequence, start, ~low64, ~high64, /* negateNonAscii= */ true);
+    }
+
+    private boolean matchesStop(char c, long stopLow64, long stopHigh64, boolean negateNonAscii) {
+      if (c < 128) {
+        return (((c < 64 ? stopLow64 : stopHigh64) >>> c) & 1L) != 0;
+      }
+      return matches(c) != negateNonAscii;
+    }
+
+    private int indexInWithAsciiMask(
+        CharSequence sequence, int start, long stopLow64, long stopHigh64, boolean negateNonAscii) {
+      // Specialize String so CharSequence.charAt does not turn polymorphic when callers also pass
+      // StringBuilder or CharBuffer.
+      if (sequence instanceof String) {
+        String string = (String) sequence;
+        int length = string.length();
+        checkPositionIndex(start, length);
+        if (stopHigh64 == ~0L) {
+          if (start < length) {
+            if (matchesStop(string.charAt(start), stopLow64, ~0L, negateNonAscii)) {
+              return start;
+            }
+            start++;
+          }
+          return indexInStringLow64(string, start, length, stopLow64, negateNonAscii);
+        }
+        if (stopLow64 == ~0L) {
+          if (start < length) {
+            if (matchesStop(string.charAt(start), ~0L, stopHigh64, negateNonAscii)) {
+              return start;
+            }
+            start++;
+          }
+          return indexInStringHigh64(string, start, length, stopHigh64, negateNonAscii);
+        }
+        if ((stopLow64 | stopHigh64) == 0L) {
+          return indexInStringNonAscii(string, start, length, negateNonAscii);
+        }
+        if (stopHigh64 == 0L) {
+          return indexInStringAsciiLowOnly(string, start, length, stopLow64, negateNonAscii);
+        }
+        return indexInStringAscii128(string, start, length, stopLow64, stopHigh64, negateNonAscii);
+      }
+      int length = sequence.length();
+      checkPositionIndex(start, length);
+      return indexInCharSequenceAscii128(
+          sequence, start, length, stopLow64, stopHigh64, negateNonAscii);
+    }
+
+    private int indexInStringLow64(
+        String string, int start, int length, long stopLow64, boolean negateNonAscii) {
+      int i = start;
+      int limit = length - 4;
+      while (i <= limit) {
+        char c0 = string.charAt(i);
+        char c1 = string.charAt(i + 1);
+        char c2 = string.charAt(i + 2);
+        char c3 = string.charAt(i + 3);
+        if (((c0 | c1 | c2 | c3) & ~0x3F) == 0) {
+          long m0 = stopLow64 >>> c0;
+          long m1 = stopLow64 >>> c1;
+          long m2 = stopLow64 >>> c2;
+          long m3 = stopLow64 >>> c3;
+          if (((m0 | m1 | m2 | m3) & 1L) == 0) {
+            i += 4;
+            continue;
+          }
+          return (m0 & 1L) != 0 ? i : (m1 & 1L) != 0 ? i + 1 : (m2 & 1L) != 0 ? i + 2 : i + 3;
+        }
+        if (matchesStop(c0, stopLow64, ~0L, negateNonAscii)) {
+          return i;
+        }
+        if (matchesStop(c1, stopLow64, ~0L, negateNonAscii)) {
+          return i + 1;
+        }
+        if (matchesStop(c2, stopLow64, ~0L, negateNonAscii)) {
+          return i + 2;
+        }
+        if (matchesStop(c3, stopLow64, ~0L, negateNonAscii)) {
+          return i + 3;
+        }
+        i += 4;
+      }
+      while (i < length) {
+        if (matchesStop(string.charAt(i), stopLow64, ~0L, negateNonAscii)) {
+          return i;
+        }
+        i++;
+      }
+      return -1;
+    }
+
+    private int indexInStringHigh64(
+        String string, int start, int length, long stopHigh64, boolean negateNonAscii) {
+      int i = start;
+      int limit = length - 4;
+      while (i <= limit) {
+        char c0 = string.charAt(i);
+        char c1 = string.charAt(i + 1);
+        char c2 = string.charAt(i + 2);
+        char c3 = string.charAt(i + 3);
+        if ((((c0 ^ 64) | (c1 ^ 64) | (c2 ^ 64) | (c3 ^ 64)) & ~0x3F) == 0) {
+          // JLS 15.19 masks long shift counts to the low 6 bits, mapping 64..127 to 0..63.
+          long m0 = stopHigh64 >>> c0;
+          long m1 = stopHigh64 >>> c1;
+          long m2 = stopHigh64 >>> c2;
+          long m3 = stopHigh64 >>> c3;
+          if (((m0 | m1 | m2 | m3) & 1L) == 0) {
+            i += 4;
+            continue;
+          }
+          return (m0 & 1L) != 0 ? i : (m1 & 1L) != 0 ? i + 1 : (m2 & 1L) != 0 ? i + 2 : i + 3;
+        }
+        if (matchesStop(c0, ~0L, stopHigh64, negateNonAscii)) {
+          return i;
+        }
+        if (matchesStop(c1, ~0L, stopHigh64, negateNonAscii)) {
+          return i + 1;
+        }
+        if (matchesStop(c2, ~0L, stopHigh64, negateNonAscii)) {
+          return i + 2;
+        }
+        if (matchesStop(c3, ~0L, stopHigh64, negateNonAscii)) {
+          return i + 3;
+        }
+        i += 4;
+      }
+      while (i < length) {
+        if (matchesStop(string.charAt(i), ~0L, stopHigh64, negateNonAscii)) {
+          return i;
+        }
+        i++;
+      }
+      return -1;
+    }
+
+    private int indexInStringNonAscii(
+        String string, int start, int length, boolean negateNonAscii) {
+      int i = start;
+      int limit = length - 4;
+      while (i <= limit) {
+        char c0 = string.charAt(i);
+        char c1 = string.charAt(i + 1);
+        char c2 = string.charAt(i + 2);
+        char c3 = string.charAt(i + 3);
+        if (((c0 | c1 | c2 | c3) & ~0x7F) == 0) {
+          i += 4;
+          continue;
+        }
+        if (c0 >= 128 && matches(c0) != negateNonAscii) {
+          return i;
+        }
+        if (c1 >= 128 && matches(c1) != negateNonAscii) {
+          return i + 1;
+        }
+        if (c2 >= 128 && matches(c2) != negateNonAscii) {
+          return i + 2;
+        }
+        if (c3 >= 128 && matches(c3) != negateNonAscii) {
+          return i + 3;
+        }
+        i += 4;
+      }
+      while (i < length) {
+        char c = string.charAt(i);
+        if (c >= 128 && matches(c) != negateNonAscii) {
+          return i;
+        }
+        i++;
+      }
+      return -1;
+    }
+
+    private int indexInStringAsciiLowOnly(
+        String string, int start, int length, long stopLow64, boolean negateNonAscii) {
+      int i = start;
+      int limit = length - 4;
+      while (i <= limit) {
+        char c0 = string.charAt(i);
+        char c1 = string.charAt(i + 1);
+        char c2 = string.charAt(i + 2);
+        char c3 = string.charAt(i + 3);
+        if (((c0 | c1 | c2 | c3) & ~0x7F) == 0) {
+          // When all four chars are in 64..127, bit 6 is set in all four and none can stop.
+          if ((c0 & c1 & c2 & c3 & 0x40) != 0) {
+            i += 4;
+            continue;
+          }
+          long m0 = (c0 < 64 ? stopLow64 : 0L) >>> c0;
+          long m1 = (c1 < 64 ? stopLow64 : 0L) >>> c1;
+          long m2 = (c2 < 64 ? stopLow64 : 0L) >>> c2;
+          long m3 = (c3 < 64 ? stopLow64 : 0L) >>> c3;
+          if (((m0 | m1 | m2 | m3) & 1L) == 0) {
+            i += 4;
+            continue;
+          }
+          return (m0 & 1L) != 0 ? i : (m1 & 1L) != 0 ? i + 1 : (m2 & 1L) != 0 ? i + 2 : i + 3;
+        }
+        if (matchesStop(c0, stopLow64, 0L, negateNonAscii)) {
+          return i;
+        }
+        if (matchesStop(c1, stopLow64, 0L, negateNonAscii)) {
+          return i + 1;
+        }
+        if (matchesStop(c2, stopLow64, 0L, negateNonAscii)) {
+          return i + 2;
+        }
+        if (matchesStop(c3, stopLow64, 0L, negateNonAscii)) {
+          return i + 3;
+        }
+        i += 4;
+      }
+      while (i < length) {
+        if (matchesStop(string.charAt(i), stopLow64, 0L, negateNonAscii)) {
+          return i;
+        }
+        i++;
+      }
+      return -1;
+    }
+
+    private int indexInStringAscii128(
+        String string,
+        int start,
+        int length,
+        long stopLow64,
+        long stopHigh64,
+        boolean negateNonAscii) {
+      int i = start;
+      int limit = length - 4;
+      while (i <= limit) {
+        char c0 = string.charAt(i);
+        char c1 = string.charAt(i + 1);
+        char c2 = string.charAt(i + 2);
+        char c3 = string.charAt(i + 3);
+        if (((c0 | c1 | c2 | c3) & ~0x7F) == 0) {
+          long m0 = (c0 < 64 ? stopLow64 : stopHigh64) >>> c0;
+          long m1 = (c1 < 64 ? stopLow64 : stopHigh64) >>> c1;
+          long m2 = (c2 < 64 ? stopLow64 : stopHigh64) >>> c2;
+          long m3 = (c3 < 64 ? stopLow64 : stopHigh64) >>> c3;
+          if (((m0 | m1 | m2 | m3) & 1L) == 0) {
+            i += 4;
+            continue;
+          }
+          return (m0 & 1L) != 0 ? i : (m1 & 1L) != 0 ? i + 1 : (m2 & 1L) != 0 ? i + 2 : i + 3;
+        }
+        if (matchesStop(c0, stopLow64, stopHigh64, negateNonAscii)) {
+          return i;
+        }
+        if (matchesStop(c1, stopLow64, stopHigh64, negateNonAscii)) {
+          return i + 1;
+        }
+        if (matchesStop(c2, stopLow64, stopHigh64, negateNonAscii)) {
+          return i + 2;
+        }
+        if (matchesStop(c3, stopLow64, stopHigh64, negateNonAscii)) {
+          return i + 3;
+        }
+        i += 4;
+      }
+      while (i < length) {
+        if (matchesStop(string.charAt(i), stopLow64, stopHigh64, negateNonAscii)) {
+          return i;
+        }
+        i++;
+      }
+      return -1;
+    }
+
+    private int indexInCharSequenceAscii128(
+        CharSequence sequence,
+        int start,
+        int length,
+        long stopLow64,
+        long stopHigh64,
+        boolean negateNonAscii) {
+      int i = start;
+      int limit = length - 4;
+      while (i <= limit) {
+        char c0 = sequence.charAt(i);
+        char c1 = sequence.charAt(i + 1);
+        char c2 = sequence.charAt(i + 2);
+        char c3 = sequence.charAt(i + 3);
+        if (((c0 | c1 | c2 | c3) & ~0x7F) == 0) {
+          long m0 = (c0 < 64 ? stopLow64 : stopHigh64) >>> c0;
+          long m1 = (c1 < 64 ? stopLow64 : stopHigh64) >>> c1;
+          long m2 = (c2 < 64 ? stopLow64 : stopHigh64) >>> c2;
+          long m3 = (c3 < 64 ? stopLow64 : stopHigh64) >>> c3;
+          if (((m0 | m1 | m2 | m3) & 1L) == 0) {
+            i += 4;
+            continue;
+          }
+          return (m0 & 1L) != 0 ? i : (m1 & 1L) != 0 ? i + 1 : (m2 & 1L) != 0 ? i + 2 : i + 3;
+        }
+        if (matchesStop(c0, stopLow64, stopHigh64, negateNonAscii)) {
+          return i;
+        }
+        if (matchesStop(c1, stopLow64, stopHigh64, negateNonAscii)) {
+          return i + 1;
+        }
+        if (matchesStop(c2, stopLow64, stopHigh64, negateNonAscii)) {
+          return i + 2;
+        }
+        if (matchesStop(c3, stopLow64, stopHigh64, negateNonAscii)) {
+          return i + 3;
+        }
+        i += 4;
+      }
+      while (i < length) {
+        if (matchesStop(sequence.charAt(i), stopLow64, stopHigh64, negateNonAscii)) {
+          return i;
+        }
+        i++;
+      }
+      return -1;
+    }
+  }
+
+  /** Named, already-precomputed {@link AsciiMaskMatcher}. */
+  abstract static class NamedFastMaskMatcher extends AsciiMaskMatcher {
+
+    private final String description;
+
+    NamedFastMaskMatcher(long low64, long high64, String description) {
+      super(low64, high64);
+      this.description = checkNotNull(description);
+    }
+
+    @Override
+    public final CharMatcher precomputed() {
+      return this;
+    }
+
+    @Override
+    public CharMatcher negate() {
+      return new NegatedFastMatcher(this);
+    }
+
+    @Override
+    public final String toString() {
+      return description;
+    }
+  }
+
   /** Fast matcher using a {@link BitSet} table of matching characters. */
   @GwtIncompatible // used only from other GwtIncompatible code
-  private static final class BitSetMatcher extends NamedFastMatcher {
+  private static final class BitSetMatcher extends NamedFastMaskMatcher {
 
     private final BitSet table;
 
-    private BitSetMatcher(BitSet table, String description) {
-      super(description);
+    static BitSetMatcher from(BitSet table, String description) {
       if (table.length() + Long.SIZE < table.size()) {
         table = (BitSet) table.clone();
         // If only we could actually call BitSet.trimToSize() ourselves...
       }
+      long low = 0L;
+      long high = 0L;
+      for (int c = table.nextSetBit(0); c >= 0 && c < 128; c = table.nextSetBit(c + 1)) {
+        if (c < 64) {
+          low |= 1L << c;
+        } else {
+          high |= 1L << (c - 64);
+        }
+      }
+      return new BitSetMatcher(table, low, high, description);
+    }
+
+    private BitSetMatcher(BitSet table, long low64, long high64, String description) {
+      super(low64, high64, description);
       this.table = table;
     }
 
@@ -1053,6 +1525,27 @@ public abstract class CharMatcher implements Predicate<Character> {
       int length = sequence.length();
       checkPositionIndex(start, length);
       return (start == length) ? -1 : start;
+    }
+
+    @Override
+    int indexNotIn(CharSequence sequence, int start) {
+      checkPositionIndex(start, sequence.length());
+      return -1;
+    }
+
+    @Override
+    boolean hasAsciiMask() {
+      return true;
+    }
+
+    @Override
+    long asciiLow64() {
+      return ~0L;
+    }
+
+    @Override
+    long asciiHigh64() {
+      return ~0L;
     }
 
     @Override
@@ -1154,6 +1647,28 @@ public abstract class CharMatcher implements Predicate<Character> {
     }
 
     @Override
+    int indexNotIn(CharSequence sequence, int start) {
+      int length = sequence.length();
+      checkPositionIndex(start, length);
+      return (start == length) ? -1 : start;
+    }
+
+    @Override
+    boolean hasAsciiMask() {
+      return true;
+    }
+
+    @Override
+    long asciiLow64() {
+      return 0L;
+    }
+
+    @Override
+    long asciiHigh64() {
+      return 0L;
+    }
+
+    @Override
     public int lastIndexIn(CharSequence sequence) {
       checkNotNull(sequence);
       return -1;
@@ -1231,7 +1746,10 @@ public abstract class CharMatcher implements Predicate<Character> {
 
   /** Implementation of {@link #whitespace()}. */
   @VisibleForTesting
-  static final class Whitespace extends NamedFastMatcher {
+  static final class Whitespace extends NamedFastMaskMatcher {
+
+    static final long LOW_64 =
+        (1L << '\t') | (1L << '\n') | (1L << '\013') | (1L << '\f') | (1L << '\r') | (1L << ' ');
 
     // TABLE is a precomputed hashset of whitespace characters. MULTIPLIER serves as a hash function
     // whose key property is that it maps 25 characters into the 32-slot table without collision.
@@ -1248,7 +1766,7 @@ public abstract class CharMatcher implements Predicate<Character> {
     static final CharMatcher INSTANCE = new Whitespace();
 
     Whitespace() {
-      super("CharMatcher.whitespace()");
+      super(LOW_64, 0L, "CharMatcher.whitespace()");
     }
 
     @Override
@@ -1266,9 +1784,13 @@ public abstract class CharMatcher implements Predicate<Character> {
   }
 
   /** Implementation of {@link #breakingWhitespace()}. */
-  private static final class BreakingWhitespace extends CharMatcher {
+  private static final class BreakingWhitespace extends AsciiMaskMatcher {
 
     static final CharMatcher INSTANCE = new BreakingWhitespace();
+
+    BreakingWhitespace() {
+      super(Whitespace.LOW_64, 0L);
+    }
 
     @Override
     public boolean matches(char c) {
@@ -1300,12 +1822,12 @@ public abstract class CharMatcher implements Predicate<Character> {
   }
 
   /** Implementation of {@link #ascii()}. */
-  private static final class Ascii extends NamedFastMatcher {
+  private static final class Ascii extends NamedFastMaskMatcher {
 
     static final CharMatcher INSTANCE = new Ascii();
 
     Ascii() {
-      super("CharMatcher.ascii()");
+      super(~0L, ~0L, "CharMatcher.ascii()");
     }
 
     @Override
@@ -1315,13 +1837,26 @@ public abstract class CharMatcher implements Predicate<Character> {
   }
 
   /** Implementation that matches characters that fall within multiple ranges. */
-  private static class RangesMatcher extends CharMatcher {
+  private static class RangesMatcher extends AsciiMaskMatcher {
 
     private final String description;
     private final char[] rangeStarts;
     private final char[] rangeEnds;
 
+    private static long rangesAsciiMask(char[] rangeStarts, char[] rangeEnds, int offset) {
+      int count = Math.min(rangeStarts.length, rangeEnds.length);
+      long mask = 0L;
+      for (int i = 0; i < count; i++) {
+        if (rangeStarts[i] <= rangeEnds[i] && rangeStarts[i] < 128) {
+          mask |= asciiRangeMask(rangeStarts[i], rangeEnds[i], offset);
+        }
+      }
+      return mask;
+    }
+
     RangesMatcher(String description, char[] rangeStarts, char[] rangeEnds) {
+      super(
+          rangesAsciiMask(rangeStarts, rangeEnds, 0), rangesAsciiMask(rangeStarts, rangeEnds, 64));
       this.description = description;
       this.rangeStarts = rangeStarts;
       this.rangeEnds = rangeEnds;
@@ -1464,12 +1999,12 @@ public abstract class CharMatcher implements Predicate<Character> {
   }
 
   /** Implementation of {@link #javaIsoControl()}. */
-  private static final class JavaIsoControl extends NamedFastMatcher {
+  private static final class JavaIsoControl extends NamedFastMaskMatcher {
 
     static final CharMatcher INSTANCE = new JavaIsoControl();
 
     private JavaIsoControl() {
-      super("CharMatcher.javaIsoControl()");
+      super(0xFFFFFFFFL, 1L << 63, "CharMatcher.javaIsoControl()");
     }
 
     @Override
@@ -1525,6 +2060,31 @@ public abstract class CharMatcher implements Predicate<Character> {
     @Override
     public boolean matches(char c) {
       return !original.matches(c);
+    }
+
+    @Override
+    public int indexIn(CharSequence sequence, int start) {
+      return original.indexNotIn(sequence, start);
+    }
+
+    @Override
+    int indexNotIn(CharSequence sequence, int start) {
+      return original.indexIn(sequence, start);
+    }
+
+    @Override
+    boolean hasAsciiMask() {
+      return original.hasAsciiMask();
+    }
+
+    @Override
+    long asciiLow64() {
+      return ~original.asciiLow64();
+    }
+
+    @Override
+    long asciiHigh64() {
+      return ~original.asciiHigh64();
     }
 
     @Override
@@ -1595,6 +2155,40 @@ public abstract class CharMatcher implements Predicate<Character> {
     }
   }
 
+  /** {@link #and(CharMatcher)} when both operands provide an ASCII bitmask. */
+  private static final class AsciiMaskAnd extends AsciiMaskMatcher {
+
+    final CharMatcher first;
+    final CharMatcher second;
+
+    AsciiMaskAnd(CharMatcher a, CharMatcher b) {
+      super(a.asciiLow64() & b.asciiLow64(), a.asciiHigh64() & b.asciiHigh64());
+      first = a;
+      second = b;
+    }
+
+    @Override
+    public boolean matches(char c) {
+      return first.matches(c) && second.matches(c);
+    }
+
+    @GwtIncompatible // used only from other GwtIncompatible code
+    @Override
+    void setBits(BitSet table) {
+      BitSet tmp1 = new BitSet();
+      first.setBits(tmp1);
+      BitSet tmp2 = new BitSet();
+      second.setBits(tmp2);
+      tmp1.and(tmp2);
+      table.or(tmp1);
+    }
+
+    @Override
+    public String toString() {
+      return first + ".and(" + second + ")";
+    }
+  }
+
   /** Implementation of {@link #or(CharMatcher)}. */
   private static final class Or extends CharMatcher {
 
@@ -1604,6 +2198,36 @@ public abstract class CharMatcher implements Predicate<Character> {
     Or(CharMatcher a, CharMatcher b) {
       first = checkNotNull(a);
       second = checkNotNull(b);
+    }
+
+    @GwtIncompatible // used only from other GwtIncompatible code
+    @Override
+    void setBits(BitSet table) {
+      first.setBits(table);
+      second.setBits(table);
+    }
+
+    @Override
+    public boolean matches(char c) {
+      return first.matches(c) || second.matches(c);
+    }
+
+    @Override
+    public String toString() {
+      return first + ".or(" + second + ")";
+    }
+  }
+
+  /** {@link #or(CharMatcher)} when both operands provide an ASCII bitmask. */
+  private static final class AsciiMaskOr extends AsciiMaskMatcher {
+
+    final CharMatcher first;
+    final CharMatcher second;
+
+    AsciiMaskOr(CharMatcher a, CharMatcher b) {
+      super(a.asciiLow64() | b.asciiLow64(), a.asciiHigh64() | b.asciiHigh64());
+      first = a;
+      second = b;
     }
 
     @GwtIncompatible // used only from other GwtIncompatible code
@@ -1638,6 +2262,40 @@ public abstract class CharMatcher implements Predicate<Character> {
     @Override
     public boolean matches(char c) {
       return c == match;
+    }
+
+    @Override
+    boolean hasAsciiMask() {
+      return true;
+    }
+
+    @Override
+    long asciiLow64() {
+      return asciiLowBit(match);
+    }
+
+    @Override
+    long asciiHigh64() {
+      return asciiHighBit(match);
+    }
+
+    @Override
+    public int indexIn(CharSequence sequence) {
+      if (sequence instanceof String) {
+        String string = (String) sequence;
+        return string.isEmpty() ? -1 : string.indexOf(match);
+      }
+      return super.indexIn(sequence);
+    }
+
+    @Override
+    public int indexIn(CharSequence sequence, int start) {
+      return indexOfChar(sequence, start, match);
+    }
+
+    @Override
+    int indexNotIn(CharSequence sequence, int start) {
+      return indexNotOfChar(sequence, start, match);
     }
 
     @Override
@@ -1684,6 +2342,31 @@ public abstract class CharMatcher implements Predicate<Character> {
     @Override
     public boolean matches(char c) {
       return c != match;
+    }
+
+    @Override
+    boolean hasAsciiMask() {
+      return true;
+    }
+
+    @Override
+    long asciiLow64() {
+      return ~asciiLowBit(match);
+    }
+
+    @Override
+    long asciiHigh64() {
+      return ~asciiHighBit(match);
+    }
+
+    @Override
+    public int indexIn(CharSequence sequence, int start) {
+      return indexNotOfChar(sequence, start, match);
+    }
+
+    @Override
+    int indexNotIn(CharSequence sequence, int start) {
+      return indexOfChar(sequence, start, match);
     }
 
     @Override
@@ -1734,6 +2417,83 @@ public abstract class CharMatcher implements Predicate<Character> {
       return c == match1 || c == match2;
     }
 
+    @Override
+    boolean hasAsciiMask() {
+      return true;
+    }
+
+    @Override
+    long asciiLow64() {
+      return asciiLowBit(match1) | asciiLowBit(match2);
+    }
+
+    @Override
+    long asciiHigh64() {
+      return asciiHighBit(match1) | asciiHighBit(match2);
+    }
+
+    @Override
+    public int indexIn(CharSequence sequence, int start) {
+      int length = sequence.length();
+      checkPositionIndex(start, length);
+      int i = start;
+      int limit = length - 4;
+      while (i <= limit) {
+        char c0 = sequence.charAt(i);
+        char c1 = sequence.charAt(i + 1);
+        char c2 = sequence.charAt(i + 2);
+        char c3 = sequence.charAt(i + 3);
+        if ((c0 != match1)
+            & (c0 != match2)
+            & (c1 != match1)
+            & (c1 != match2)
+            & (c2 != match1)
+            & (c2 != match2)
+            & (c3 != match1)
+            & (c3 != match2)) {
+          i += 4;
+          continue;
+        }
+        return matches(c0) ? i : matches(c1) ? i + 1 : matches(c2) ? i + 2 : i + 3;
+      }
+      while (i < length) {
+        if (matches(sequence.charAt(i))) {
+          return i;
+        }
+        i++;
+      }
+      return -1;
+    }
+
+    @Override
+    int indexNotIn(CharSequence sequence, int start) {
+      int length = sequence.length();
+      checkPositionIndex(start, length);
+      int i = start;
+      int limit = length - 4;
+      while (i <= limit) {
+        char c0 = sequence.charAt(i);
+        char c1 = sequence.charAt(i + 1);
+        char c2 = sequence.charAt(i + 2);
+        char c3 = sequence.charAt(i + 3);
+        if (((c0 == match1) | (c0 == match2))
+            & ((c1 == match1) | (c1 == match2))
+            & ((c2 == match1) | (c2 == match2))
+            & ((c3 == match1) | (c3 == match2))) {
+          i += 4;
+          continue;
+        }
+        return !matches(c0) ? i : !matches(c1) ? i + 1 : !matches(c2) ? i + 2 : i + 3;
+      }
+      while (i < length) {
+        if (!matches(sequence.charAt(i))) {
+          return i;
+        }
+        i++;
+      }
+      return -1;
+    }
+
     @GwtIncompatible // used only from other GwtIncompatible code
     @Override
     void setBits(BitSet table) {
@@ -1748,13 +2508,31 @@ public abstract class CharMatcher implements Predicate<Character> {
   }
 
   /** Implementation of {@link #anyOf(CharSequence)} for three or more characters. */
-  private static final class AnyOf extends CharMatcher {
+  private static final class AnyOf extends AsciiMaskMatcher {
 
     private final char[] chars;
 
-    AnyOf(CharSequence chars) {
-      this.chars = chars.toString().toCharArray();
-      sort(this.chars);
+    static AnyOf from(CharSequence sequence) {
+      char[] chars = sequence.toString().toCharArray();
+      sort(chars);
+      long low = 0L;
+      long high = 0L;
+      for (char c : chars) {
+        if (c >= 128) {
+          break;
+        }
+        if (c < 64) {
+          low |= 1L << c;
+        } else {
+          high |= 1L << (c - 64);
+        }
+      }
+      return new AnyOf(chars, low, high);
+    }
+
+    private AnyOf(char[] chars, long low64, long high64) {
+      super(low64, high64);
+      this.chars = chars;
     }
 
     @Override
@@ -1796,6 +2574,75 @@ public abstract class CharMatcher implements Predicate<Character> {
     @Override
     public boolean matches(char c) {
       return startInclusive <= c && c <= endInclusive;
+    }
+
+    @Override
+    boolean hasAsciiMask() {
+      return true;
+    }
+
+    @Override
+    long asciiLow64() {
+      return asciiRangeMask(startInclusive, endInclusive, 0);
+    }
+
+    @Override
+    long asciiHigh64() {
+      return asciiRangeMask(startInclusive, endInclusive, 64);
+    }
+
+    @Override
+    public int indexIn(CharSequence sequence, int start) {
+      int length = sequence.length();
+      checkPositionIndex(start, length);
+      int limitSpan = (endInclusive - startInclusive) + 1;
+      int i = start;
+      int limit = length - 4;
+      while (i <= limit) {
+        int d0 = (char) (sequence.charAt(i) - startInclusive) - limitSpan;
+        int d1 = (char) (sequence.charAt(i + 1) - startInclusive) - limitSpan;
+        int d2 = (char) (sequence.charAt(i + 2) - startInclusive) - limitSpan;
+        int d3 = (char) (sequence.charAt(i + 3) - startInclusive) - limitSpan;
+        if ((d0 | d1 | d2 | d3) >= 0) {
+          i += 4;
+          continue;
+        }
+        return d0 < 0 ? i : d1 < 0 ? i + 1 : d2 < 0 ? i + 2 : i + 3;
+      }
+      while (i < length) {
+        if ((char) (sequence.charAt(i) - startInclusive) < limitSpan) {
+          return i;
+        }
+        i++;
+      }
+      return -1;
+    }
+
+    @Override
+    int indexNotIn(CharSequence sequence, int start) {
+      int length = sequence.length();
+      checkPositionIndex(start, length);
+      int span = endInclusive - startInclusive;
+      int i = start;
+      int limit = length - 4;
+      while (i <= limit) {
+        int d0 = span - (char) (sequence.charAt(i) - startInclusive);
+        int d1 = span - (char) (sequence.charAt(i + 1) - startInclusive);
+        int d2 = span - (char) (sequence.charAt(i + 2) - startInclusive);
+        int d3 = span - (char) (sequence.charAt(i + 3) - startInclusive);
+        if ((d0 | d1 | d2 | d3) >= 0) {
+          i += 4;
+          continue;
+        }
+        return d0 < 0 ? i : d1 < 0 ? i + 1 : d2 < 0 ? i + 2 : i + 3;
+      }
+      while (i < length) {
+        if ((char) (sequence.charAt(i) - startInclusive) > span) {
+          return i;
+        }
+        i++;
+      }
+      return -1;
     }
 
     @GwtIncompatible // used only from other GwtIncompatible code
