@@ -166,4 +166,15 @@ public abstract class AbstractTableTest<C extends @Nullable Character>
   private C nullableCellValue(@Nullable Character character) {
     return (C) character;
   }
+
+  public void testColumnValuesRemoveSingleOccurrence() {
+    if (supportsRemove()) {
+      table = create("foo", 4, 'a', "foo", 2, 'k', "cat", 4, 'a', "bar", 4, 'a');
+
+      assertTrue(table.column(4).values().remove('a'));
+      assertThat(table.column(4).values()).containsExactly('a', 'a');
+      assertThat(table.get("foo", 2)).isEqualTo('k');
+      assertSize(3);
+    }
+  }
 }
