@@ -35,6 +35,7 @@ import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.testing.NullPointerTester;
+import java.nio.CharBuffer;
 import java.util.BitSet;
 import java.util.HashSet;
 import java.util.Random;
@@ -798,5 +799,148 @@ public class CharMatcherTest extends TestCase {
         .isAnyOf(expectedNormal, expectedPrecomputed);
     assertThat(matcher.negate().precomputed().negate().precomputed().toString())
         .isAnyOf(expectedNormal, expectedPrecomputed);
+  }
+
+  @SuppressWarnings("deprecation") // explicitly exercises CharMatcher.digit()
+  public void testIndexIn_optimizedMatchers() {
+    CharMatcher[] matchers = {
+      CharMatcher.any(),
+      CharMatcher.none(),
+      CharMatcher.ascii(),
+      whitespace(),
+      breakingWhitespace(),
+      CharMatcher.javaIsoControl(),
+      CharMatcher.digit(),
+      is('\0'),
+      is('\u003f'),
+      is('\u0040'),
+      is('\u007f'),
+      is('\u0080'),
+      is('\ud800'),
+      is('\uffff'),
+      isNot(' '),
+      isNot('\u0080'),
+      anyOf("\0?"),
+      anyOf("@\u007f"),
+      anyOf(" \u0080"),
+      anyOf(" \t\r\n"),
+      anyOf(" \t\r\n").precomputed(),
+      anyOf("abcdefghijklmnopqrstuvwxyz"),
+      anyOf("0123456789ABCDEFabcdef"),
+      anyOf(",;\t\u4e00").precomputed(),
+      anyOf("\0\u003f\u0040\u007f\u0080\u4e00\ud800\uffff").precomputed(),
+      anyOf("\u4e00\u4e01\u4e02"),
+      noneOf(":;\""),
+      noneOf(":;\"").precomputed(),
+      inRange('\0', '\0'),
+      inRange('\0', '\u003f'),
+      inRange('\0', '\u007f'),
+      inRange('\u0040', '\u007f'),
+      inRange('\0', '\uffff'),
+      inRange('0', '9'),
+      inRange('a', 'z'),
+      inRange('\u003e', '\u0041'),
+      inRange('\u007e', '\u0081'),
+      inRange('a', 'z').or(inRange('A', 'Z')),
+      inRange('a', 'z').or(inRange('A', 'Z')).or(inRange('0', '9')).or(is('_')),
+      inRange('a', 'z').or(inRange('A', 'Z')).or(inRange('0', '9')).or(is('_')).precomputed(),
+      isNot('(').and(isNot(')')).and(isNot('\\')),
+      whitespace().or(is('\u4e00')),
+      CharMatcher.digit().and(CharMatcher.ascii()),
+      forPredicate(c -> c == 'x' || c == '\u4e00').or(is('y')),
+      forPredicate(c -> c == 'x' || c == 'y').and(is('x')),
+    };
+    String[] inputs = {
+      "",
+      "a",
+      " ",
+      "  ",
+      " \t ",
+      "    ",
+      "     ",
+      "    \t\r\n ",
+      "    \t\r\nx",
+      "x        ",
+      " \t\u00a0 \t\r\n x",
+      "0123456789abcdef",
+      "abcdefghi0123",
+      "abcd\u4e00efgh",
+      "\u4e00\u4e01\u4e02\u4e03\u4e04,abc",
+      "\0\u003f\u0040\u007f\u0080\ud800\udfff\uffff",
+      "the quick brown fox (and \\escapes)!",
+      "x\uD83D\uDE00y",
+    };
+    for (CharMatcher base : matchers) {
+      for (CharMatcher matcher : new CharMatcher[] {base, base.negate()}) {
+        for (String input : inputs) {
+          assertIndexInMatchesNaive(matcher, input);
+          StringBuilder sb = new StringBuilder();
+          sb.append(input);
+          assertIndexInMatchesNaive(matcher, sb);
+        }
+      }
+    }
+    // Check chunk-boundary hit positions 0..8 and non-ASCII fallback continuation.
+    StringBuilder run = new StringBuilder("        !");
+    for (int pos = 0; pos < 9; pos++) {
+      StringBuilder copy = new StringBuilder(run.toString());
+      copy.setCharAt(pos, 'Z');
+      assertIndexInMatchesNaive(whitespace().negate(), copy.toString());
+      copy.setCharAt(pos, '\u00a0');
+      assertIndexInMatchesNaive(whitespace().negate(), copy.toString());
+      assertIndexInMatchesNaive(breakingWhitespace().negate(), copy.toString());
+    }
+  }
+
+  private static void assertIndexInMatchesNaive(CharMatcher matcher, CharSequence sequence) {
+    int length = sequence.length();
+    assertEquals(naiveIndexIn(matcher, sequence, 0), matcher.indexIn(sequence));
+    for (int start = 0; start <= length; start++) {
+      assertEquals(naiveIndexIn(matcher, sequence, start), matcher.indexIn(sequence, start));
+    }
+    assertThrows(IndexOutOfBoundsException.class, () -> matcher.indexIn(sequence, -1));
+    int pastEnd = length + 1;
+    assertThrows(IndexOutOfBoundsException.class, () -> matcher.indexIn(sequence, pastEnd));
+  }
+
+  private static int naiveIndexIn(CharMatcher matcher, CharSequence sequence, int start) {
+    for (int i = start; i < sequence.length(); i++) {
+      if (matcher.matches(sequence.charAt(i))) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // java.nio.CharBuffer
+  public void testIndexIn_charBuffer() {
+    assertIndexInMatchesNaive(is('a'), CharBuffer.wrap("ba_ca"));
+    assertIndexInMatchesNaive(anyOf(" \t\r\n").negate(), CharBuffer.wrap("  \t\r\nabc"));
+    assertIndexInMatchesNaive(whitespace().negate(), CharBuffer.wrap("    \u00a0  x"));
+    assertIndexInMatchesNaive(inRange('0', '9').or(inRange('a', 'f')), CharBuffer.wrap("zzzzz9a"));
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // null argument
+  @SuppressWarnings("nullness")
+  public void testIndexIn_null() {
+    for (CharMatcher matcher :
+        new CharMatcher[] {
+          is('a'),
+          isNot('a'),
+          anyOf("ab"),
+          anyOf("abc"),
+          anyOf("abc").precomputed(),
+          anyOf(",;\u4e00").precomputed(),
+          whitespace(),
+          whitespace().negate(),
+          inRange('a', 'z'),
+          inRange('a', 'z').or(inRange('0', '9')),
+        }) {
+      assertThrows(NullPointerException.class, () -> matcher.indexIn(null));
+      assertThrows(NullPointerException.class, () -> matcher.indexIn(null, 0));
+      assertThrows(NullPointerException.class, () -> matcher.indexIn(null, -1));
+    }
   }
 }

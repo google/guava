@@ -14,9 +14,11 @@
 
 package com.google.common.base;
 
+import static com.google.common.base.Preconditions.checkPositionIndex;
+
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.VisibleForTesting;
-import com.google.common.base.CharMatcher.NamedFastMatcher;
+import com.google.common.base.CharMatcher.NamedFastMaskMatcher;
 import java.util.BitSet;
 
 /**
@@ -26,14 +28,20 @@ import java.util.BitSet;
  * @author Christopher Swenson
  */
 @GwtIncompatible // no precomputation is done in GWT
-final class SmallCharMatcher extends NamedFastMatcher {
+final class SmallCharMatcher extends NamedFastMaskMatcher {
   static final int MAX_SIZE = 1023;
   private final char[] table;
   private final boolean containsZero;
   private final long filter;
 
-  private SmallCharMatcher(char[] table, long filter, boolean containsZero, String description) {
-    super(description);
+  private SmallCharMatcher(
+      char[] table,
+      long filter,
+      boolean containsZero,
+      long low64,
+      long high64,
+      String description) {
+    super(low64, high64, description);
     this.table = table;
     this.filter = filter;
     this.containsZero = containsZero;
@@ -86,14 +94,21 @@ final class SmallCharMatcher extends NamedFastMatcher {
   static CharMatcher from(BitSet chars, String description) {
     // Compute the filter.
     long filter = 0;
+    long low64 = 0;
+    long high64 = 0;
     int size = chars.cardinality();
     boolean containsZero = chars.get(0);
     // Compute the hash table.
     char[] table = new char[chooseTableSize(size)];
     int mask = table.length - 1;
     for (int c = chars.nextSetBit(0); c != -1; c = chars.nextSetBit(c + 1)) {
-      // Compute the filter at the same time.
+      // Compute the filter and ASCII mask at the same time.
       filter |= 1L << c;
+      if (c < 64) {
+        low64 |= 1L << c;
+      } else if (c < 128) {
+        high64 |= 1L << (c - 64);
+      }
       int index = smear(c) & mask;
       while (true) {
         // Check for empty.
@@ -105,7 +120,24 @@ final class SmallCharMatcher extends NamedFastMatcher {
         index = (index + 1) & mask;
       }
     }
-    return new SmallCharMatcher(table, filter, containsZero, description);
+    return new SmallCharMatcher(table, filter, containsZero, low64, high64, description);
+  }
+
+  @Override
+  public int indexIn(CharSequence sequence, int start) {
+    int length = sequence.length();
+    checkPositionIndex(start, length);
+    // SmallCharMatcher holds non-ASCII characters; stay monomorphic on non-ASCII inputs instead of
+    // paying repeated fallback checks in the ASCII SWAR loop.
+    if (start < length && sequence.charAt(start) >= 128) {
+      for (int i = start; i < length; i++) {
+        if (matches(sequence.charAt(i))) {
+          return i;
+        }
+      }
+      return -1;
+    }
+    return super.indexIn(sequence, start);
   }
 
   @Override
