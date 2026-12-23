@@ -40,7 +40,15 @@ public final class EscaperAsserts {
    *
    * @param escaper the non-null escaper to test
    */
-  @SuppressWarnings("NullArgumentForNonNullParameter") // test of a bogus call
+  @SuppressWarnings({
+    /*
+     * Our internal Android Lint CheckReturnValue should allow us to ignore the return value inside
+     * assertThrows, but it doesn't when we build this code in a target without `testonly = True`.
+     */
+    "CheckReturnValue",
+    // test of a bogus call
+    "NullArgumentForNonNullParameter",
+  })
   public static void assertBasic(Escaper escaper) {
     // Escapers operate on characters: no characters, no escaping.
     Assert.assertEquals("", escaper.escape(""));

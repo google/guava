@@ -46,6 +46,8 @@ public enum ListFeature implements Feature<List> {
   /** Features supported by lists where only removal is allowed. */
   REMOVE_OPERATIONS(CollectionFeature.REMOVE_OPERATIONS, SUPPORTS_REMOVE_WITH_INDEX);
 
+  // We mostly avoid using Guava from guava-testlib, so we use a plain Set, which we never mutate.
+  @SuppressWarnings("ImmutableEnumChecker")
   private final Set<Feature<? super List>> implied;
 
   ListFeature(Feature<? super List>... implied) {

@@ -17,7 +17,6 @@ package com.google.common.io;
 import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkPositionIndexes;
 import static com.google.common.base.Throwables.throwIfUnchecked;
-import static com.google.common.collect.Sets.newConcurrentHashSet;
 import static java.lang.Math.max;
 import static java.lang.Math.min;
 import static java.nio.channels.Channels.newOutputStream;
@@ -44,7 +43,8 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
-import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -109,12 +109,7 @@ public final class FileBackedOutputStream extends OutputStream {
   @VisibleForTesting
   boolean isRegisteredForFinalization() {
     try {
-      for (FinalizableReference reference : FinalizableReference.references) {
-        if (reference.state == state) {
-          return true;
-        }
-      }
-      return false;
+      return FinalizableReference.references.containsKey(state);
     } finally {
       reachabilityFence(byteSource);
     }
@@ -148,21 +143,24 @@ public final class FileBackedOutputStream extends OutputStream {
         fileThreshold >= 0, "fileThreshold must be non-negative, but was %s", fileThreshold);
     this.state = new State(fileThreshold, resetWhenGarbageCollected);
     this.byteSource = new FbosByteSource(state);
-
-    if (resetWhenGarbageCollected) {
-      FinalizableReference.register(byteSource);
-    }
   }
 
   private static final class FinalizableReference extends FinalizablePhantomReference<ByteSource> {
     static final FinalizableReferenceQueue referenceQueue = new FinalizableReferenceQueue();
-    static final Set<FinalizableReference> references = newConcurrentHashSet();
+    static final ConcurrentMap<State, FinalizableReference> references = new ConcurrentHashMap<>();
 
     static void register(FbosByteSource referent) {
       try {
-        references.add(new FinalizableReference(referent));
+        references.put(referent.state, new FinalizableReference(referent));
       } finally {
         FileBackedOutputStream.reachabilityFence(referent);
+      }
+    }
+
+    static void unregister(State state) {
+      FinalizableReference reference = references.remove(state);
+      if (reference != null) {
+        reference.clear();
       }
     }
 
@@ -175,11 +173,12 @@ public final class FileBackedOutputStream extends OutputStream {
 
     @Override
     public void finalizeReferent() {
-      references.remove(this);
-      try {
-        state.reset();
-      } catch (Throwable t) {
-        t.printStackTrace(System.err);
+      if (references.remove(state, this)) {
+        try {
+          state.reset();
+        } catch (Throwable t) {
+          t.printStackTrace(System.err);
+        }
       }
     }
   }
@@ -192,7 +191,7 @@ public final class FileBackedOutputStream extends OutputStream {
     }
 
     @Override
-    public InputStream openStream() throws IOException {
+    public InputStream openStream() {
       try {
         return state.openInputStream(this);
       } finally {
@@ -227,7 +226,7 @@ public final class FileBackedOutputStream extends OutputStream {
   @Override
   public void write(int b) throws IOException {
     try {
-      state.write(b);
+      state.write(b, byteSource);
     } finally {
       reachabilityFence(byteSource);
     }
@@ -241,12 +240,13 @@ public final class FileBackedOutputStream extends OutputStream {
   @Override
   public void write(byte[] b, int off, int len) throws IOException {
     try {
-      state.write(b, off, len);
+      state.write(b, off, len, byteSource);
     } finally {
       reachabilityFence(byteSource);
     }
   }
 
+  @SuppressWarnings("CheckedExceptionNotThrown") // keeping to avoid breaking source compatibility
   @Override
   public void close() throws IOException {
     try {
@@ -317,18 +317,22 @@ public final class FileBackedOutputStream extends OutputStream {
       }
       out = memory;
 
+      if (resetWhenGarbageCollected && fileAndChannel != null) {
+        FinalizableReference.unregister(this);
+      }
       try (TempFileAndChannel closeMe = fileAndChannel) {
         fileAndChannel = null;
       }
     }
 
-    synchronized void write(int b) throws IOException {
-      update(1);
+    synchronized void write(int b, FbosByteSource byteSource) throws IOException {
+      update(1, byteSource);
       out.write(b);
     }
 
-    synchronized void write(byte[] b, int off, int len) throws IOException {
-      update(len);
+    synchronized void write(byte[] b, int off, int len, FbosByteSource byteSource)
+        throws IOException {
+      update(len, byteSource);
       out.write(b, off, len);
     }
 
@@ -359,7 +363,7 @@ public final class FileBackedOutputStream extends OutputStream {
      * if so.
      */
     @GuardedBy("this")
-    void update(int len) throws IOException {
+    void update(int len, FbosByteSource byteSource) throws IOException {
       if (memory == null || memory.getCount() + len <= fileThreshold) {
         return;
       }
@@ -387,6 +391,9 @@ public final class FileBackedOutputStream extends OutputStream {
 
       fileAndChannel = temp;
       memory = null;
+      if (resetWhenGarbageCollected) {
+        FinalizableReference.register(byteSource);
+      }
     }
   }
 
