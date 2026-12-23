@@ -56,39 +56,35 @@ public abstract class AbstractHashFloodingTest<T> extends TestCase {
   }
 
   /**
-   * A Comparable wrapper around a String which executes callbacks on calls to hashCode, equals, and
-   * compareTo.
+   * A Comparable wrapper around a String that tracks calls to {@link #hashCode()}, {@link
+   * #equals(Object)}, and {@link #compareTo(CountsHashCodeAndEquals)}.
    */
-  private static class CountsHashCodeAndEquals implements Comparable<CountsHashCodeAndEquals> {
+  private static final class CountsHashCodeAndEquals
+      implements Comparable<CountsHashCodeAndEquals> {
     private final String delegateString;
-    private final Runnable onHashCode;
-    private final Runnable onEquals;
-    private final Runnable onCompareTo;
+    private final CallsCounter counter;
 
-    CountsHashCodeAndEquals(
-        String delegateString, Runnable onHashCode, Runnable onEquals, Runnable onCompareTo) {
+    CountsHashCodeAndEquals(String delegateString, CallsCounter counter) {
       this.delegateString = delegateString;
-      this.onHashCode = onHashCode;
-      this.onEquals = onEquals;
-      this.onCompareTo = onCompareTo;
+      this.counter = counter;
     }
 
     @Override
     public int hashCode() {
-      onHashCode.run();
+      counter.hashCode++;
       return delegateString.hashCode();
     }
 
     @Override
     public boolean equals(@Nullable Object other) {
-      onEquals.run();
+      counter.equals++;
       return other instanceof CountsHashCodeAndEquals
           && delegateString.equals(((CountsHashCodeAndEquals) other).delegateString);
     }
 
     @Override
     public int compareTo(CountsHashCodeAndEquals o) {
-      onCompareTo.run();
+      counter.compareTo++;
       return delegateString.compareTo(o.delegateString);
     }
   }
@@ -191,12 +187,7 @@ public abstract class AbstractHashFloodingTest<T> extends TestCase {
         new ArrayList<>(
             transform(
                 cartesianProduct(nCopies(power, haveSameHashes2)),
-                strs ->
-                    new CountsHashCodeAndEquals(
-                        String.join("", strs),
-                        () -> counter.hashCode++,
-                        () -> counter.equals++,
-                        () -> counter.compareTo++)));
+                strs -> new CountsHashCodeAndEquals(String.join("", strs), counter)));
     assertEquals(
         result.get(0).delegateString.hashCode(),
         result.get(result.size() - 1).delegateString.hashCode());

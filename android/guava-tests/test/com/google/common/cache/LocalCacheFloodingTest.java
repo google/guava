@@ -83,6 +83,8 @@ public class LocalCacheFloodingTest extends TestCase {
   /**
    * A Comparable wrapper around a String that tracks calls to {@link #hashCode()}, {@link
    * #equals(Object)}, and {@link #compareTo(CountsHashCodeAndEquals)}.
+   *
+   * <p>Not thread-safe; use only in single-threaded complexity tests.
    */
   private static final class CountsHashCodeAndEquals
       implements Comparable<CountsHashCodeAndEquals> {
@@ -156,18 +158,21 @@ public class LocalCacheFloodingTest extends TestCase {
 
   private static List<CountsHashCodeAndEquals> createAdversarialInput(
       int power, CallsCounter counter) {
+    return new ArrayList<>(
+        transform(createCollidingStrings(power), s -> new CountsHashCodeAndEquals(s, counter)));
+  }
+
+  private static List<String> createCollidingStrings(int power) {
     String str1 = "Aa";
     String str2 = "BB";
     assertEquals(str1.hashCode(), str2.hashCode());
     ImmutableList<String> haveSameHashes2 = ImmutableList.of(str1, str2);
-    List<CountsHashCodeAndEquals> result =
+    List<String> result =
         new ArrayList<>(
             transform(
                 cartesianProduct(nCopies(power, haveSameHashes2)),
-                strs -> new CountsHashCodeAndEquals(Joiner.on("").join(strs), counter)));
-    assertEquals(
-        result.get(0).delegateString.hashCode(),
-        result.get(result.size() - 1).delegateString.hashCode());
+                strs -> Joiner.on("").join(strs)));
+    assertEquals(result.get(0).hashCode(), result.get(result.size() - 1).hashCode());
     return result;
   }
 
@@ -323,7 +328,7 @@ public class LocalCacheFloodingTest extends TestCase {
 
   public void testFloodedSegment_switchesToFloodedTableAndClearsTable() {
     Cache<Object, Object> cache = CacheBuilder.newBuilder().concurrencyLevel(1).build();
-    List<CountsHashCodeAndEquals> keys = createAdversarialInput(5, new CallsCounter());
+    List<String> keys = createCollidingStrings(5);
     for (int i = 0; i < keys.size(); i++) {
       cache.put(keys.get(i), i);
     }
@@ -345,7 +350,7 @@ public class LocalCacheFloodingTest extends TestCase {
     Segment<Object, Object> segment = CacheTesting.singleSegment(cache);
     assertThat(segment.threshold).isEqualTo(12);
 
-    List<CountsHashCodeAndEquals> colliding = createAdversarialInput(4, new CallsCounter());
+    List<String> colliding = createCollidingStrings(4);
     int collidingBucket = localCache.hash(colliding.get(0)) & 15;
     List<Integer> otherBucketKeys = new ArrayList<>();
     for (int candidate = 0; otherBucketKeys.size() < 4; candidate++) {
@@ -392,7 +397,7 @@ public class LocalCacheFloodingTest extends TestCase {
   public void testForceExpandOnFloodedSegment_isNoOp() {
     Cache<Object, Object> cache = CacheBuilder.newBuilder().concurrencyLevel(1).build();
     Segment<Object, Object> segment = CacheTesting.singleSegment(cache);
-    List<CountsHashCodeAndEquals> colliding = createAdversarialInput(4, new CallsCounter());
+    List<String> colliding = createCollidingStrings(4);
     for (int i = 0; i < colliding.size(); i++) {
       cache.put(colliding.get(i), "col-" + i);
     }
@@ -413,7 +418,7 @@ public class LocalCacheFloodingTest extends TestCase {
 
   public void testInvalidateAll_preservesFloodedTableAndAllowsReuse() {
     Cache<Object, Object> cache = CacheBuilder.newBuilder().concurrencyLevel(1).build();
-    List<CountsHashCodeAndEquals> keys = createAdversarialInput(5, new CallsCounter());
+    List<String> keys = createCollidingStrings(5);
     for (int i = 0; i < keys.size(); i++) {
       cache.put(keys.get(i), i);
     }
@@ -447,7 +452,7 @@ public class LocalCacheFloodingTest extends TestCase {
             .weigher((k, v) -> 3)
             .removalListener(listener)
             .build();
-    List<CountsHashCodeAndEquals> keys = createAdversarialInput(4, new CallsCounter());
+    List<String> keys = createCollidingStrings(4);
     for (int i = 0; i < 15; i++) {
       cache.put(keys.get(i), "v" + i);
     }
@@ -481,7 +486,7 @@ public class LocalCacheFloodingTest extends TestCase {
             .build();
     Segment<Object, Object> segment = CacheTesting.singleSegment(cache);
 
-    List<CountsHashCodeAndEquals> keys = createAdversarialInput(5, new CallsCounter());
+    List<String> keys = createCollidingStrings(5);
     for (int i = 0; i < 15; i++) {
       cache.put(keys.get(i), "v" + i);
     }
@@ -528,7 +533,7 @@ public class LocalCacheFloodingTest extends TestCase {
             .removalListener(listener)
             .build();
     Segment<Object, Object> segment = CacheTesting.singleSegment(cache);
-    List<CountsHashCodeAndEquals> keys = createAdversarialInput(4, new CallsCounter());
+    List<String> keys = createCollidingStrings(4);
 
     for (int i = 0; i < 6; i++) {
       cache.put(keys.get(i), "v" + i);
@@ -584,7 +589,7 @@ public class LocalCacheFloodingTest extends TestCase {
             .build();
     Segment<Object, Object> segment = CacheTesting.singleSegment(cache);
 
-    List<CountsHashCodeAndEquals> keys = createAdversarialInput(5, new CallsCounter());
+    List<String> keys = createCollidingStrings(5);
     List<Object> strongValues = new ArrayList<>();
     for (int i = 0; i < 9; i++) {
       Object v = new Object();
@@ -635,9 +640,9 @@ public class LocalCacheFloodingTest extends TestCase {
             .build();
     Segment<Object, Object> segment = CacheTesting.singleSegment(cache);
 
-    List<CountsHashCodeAndEquals> keys = createAdversarialInput(4, new CallsCounter());
+    List<String> keys = createCollidingStrings(4);
     List<Object> strongValues = new ArrayList<>();
-    for (CountsHashCodeAndEquals key : keys) {
+    for (String key : keys) {
       Object v = new Object();
       strongValues.add(v);
       cache.put(key, v);
@@ -662,8 +667,8 @@ public class LocalCacheFloodingTest extends TestCase {
     CountDownLatch releaseLoad = new CountDownLatch(1);
     AtomicInteger loadCount = new AtomicInteger();
 
-    List<CountsHashCodeAndEquals> keys = createAdversarialInput(4, new CallsCounter());
-    CountsHashCodeAndEquals loadingKey = keys.get(0);
+    List<String> keys = createCollidingStrings(4);
+    String loadingKey = keys.get(0);
 
     LoadingCache<Object, Object> cache =
         CacheBuilder.newBuilder()
@@ -717,7 +722,7 @@ public class LocalCacheFloodingTest extends TestCase {
 
   public void testMapOperationsAndIteration_onFloodedCache() {
     Cache<Object, Object> cache = CacheBuilder.newBuilder().concurrencyLevel(4).build();
-    List<CountsHashCodeAndEquals> colliding = createAdversarialInput(5, new CallsCounter());
+    List<String> colliding = createCollidingStrings(5);
     for (int i = 0; i < colliding.size(); i++) {
       cache.put(colliding.get(i), "v" + i);
     }
@@ -753,7 +758,7 @@ public class LocalCacheFloodingTest extends TestCase {
 
   public void testWeakKeys_doesNotFloodToConcurrentHashMap() {
     Cache<Object, Object> cache = CacheBuilder.newBuilder().concurrencyLevel(1).weakKeys().build();
-    List<CountsHashCodeAndEquals> keys = createAdversarialInput(4, new CallsCounter());
+    List<String> keys = createCollidingStrings(4);
     for (int i = 0; i < keys.size(); i++) {
       cache.put(keys.get(i), i);
     }
@@ -769,7 +774,7 @@ public class LocalCacheFloodingTest extends TestCase {
             .concurrencyLevel(1)
             .keyEquivalence(Equivalence.identity())
             .build();
-    List<CountsHashCodeAndEquals> keys = createAdversarialInput(4, new CallsCounter());
+    List<String> keys = createCollidingStrings(4);
     for (int i = 0; i < keys.size(); i++) {
       cache.put(keys.get(i), i);
     }
@@ -931,7 +936,7 @@ public class LocalCacheFloodingTest extends TestCase {
         .isTrue();
 
     // Flood the bucket while loadingKey (head of the length-9 chain) is still loading.
-    CountsHashCodeAndEquals floodKey = collidingKey(9);
+    String floodKey = collidingKey(9);
     cache.put(floodKey, "flood-9");
     assertThat(segment.isFloodedForTesting()).isTrue();
 
@@ -1027,7 +1032,7 @@ public class LocalCacheFloodingTest extends TestCase {
     ImmutableList<WeakReference<Object>> tailRefs =
         populatePartialBucket(cache, 8, tailKeyBox, retainedKeys, retainedValues);
 
-    CountsHashCodeAndEquals floodKey = collidingKey(9);
+    String floodKey = collidingKey(9);
     WeakReference<Object> loadingKeyRef =
         runFailingLoadAcrossFloodMigration(cache, segment, loadStarted, releaseLoad, floodKey);
 
@@ -1248,20 +1253,20 @@ public class LocalCacheFloodingTest extends TestCase {
                 new CacheLoader<Object, Object>() {
                   @Override
                   public Object load(Object key) {
-                    return "loaded-" + ((CountsHashCodeAndEquals) key).delegateString;
+                    return "loaded-" + key;
                   }
                 });
     Segment<Object, Object> segment = CacheTesting.singleSegment(cache);
-    List<CountsHashCodeAndEquals> keys = createAdversarialInput(4, new CallsCounter());
+    List<String> keys = createCollidingStrings(4);
     for (int i = 0; i < 9; i++) {
       cache.put(keys.get(i), "v" + i);
     }
     assertThat(segment.isFloodedForTesting()).isFalse();
 
-    CountsHashCodeAndEquals key9 = keys.get(9);
+    String key9 = keys.get(9);
     cache.refresh(key9);
     assertThat(segment.isFloodedForTesting()).isTrue();
-    assertThat(cache.getIfPresent(key9)).isEqualTo("loaded-" + key9.delegateString);
+    assertThat(cache.getIfPresent(key9)).isEqualTo("loaded-" + key9);
     assertThat(cache.size()).isEqualTo(10);
     CacheTesting.assertSegmentConsistent(cache);
     CacheTesting.checkValidState(cache);
@@ -1284,7 +1289,7 @@ public class LocalCacheFloodingTest extends TestCase {
                   }
                 });
     Segment<Object, Object> segment = CacheTesting.singleSegment(cache);
-    List<CountsHashCodeAndEquals> keys = createAdversarialInput(4, new CallsCounter());
+    List<String> keys = createCollidingStrings(4);
     for (int i = 0; i < keys.size(); i++) {
       cache.put(keys.get(i), "v" + i);
     }
@@ -1308,13 +1313,13 @@ public class LocalCacheFloodingTest extends TestCase {
                   }
                 });
     Segment<Object, Object> segment = CacheTesting.singleSegment(cache);
-    List<CountsHashCodeAndEquals> keys = createAdversarialInput(4, new CallsCounter());
+    List<String> keys = createCollidingStrings(4);
     for (int i = 0; i < 12; i++) {
       cache.put(keys.get(i), "v" + i);
     }
     assertThat(segment.isFloodedForTesting()).isTrue();
 
-    CountsHashCodeAndEquals key12 = keys.get(12);
+    String key12 = keys.get(12);
     UncheckedExecutionException thrown =
         assertThrows(UncheckedExecutionException.class, () -> cache.getUnchecked(key12));
     assertThat(thrown).hasCauseThat().isInstanceOf(IllegalStateException.class);
@@ -1330,13 +1335,13 @@ public class LocalCacheFloodingTest extends TestCase {
             .concurrencyLevel(1)
             .build(TestingCacheLoaders.constantLoader(null));
     Segment<Object, Object> segment = CacheTesting.singleSegment(cache);
-    List<CountsHashCodeAndEquals> keys = createAdversarialInput(4, new CallsCounter());
+    List<String> keys = createCollidingStrings(4);
     for (int i = 0; i < 12; i++) {
       cache.put(keys.get(i), "v" + i);
     }
     assertThat(segment.isFloodedForTesting()).isTrue();
 
-    CountsHashCodeAndEquals key12 = keys.get(12);
+    String key12 = keys.get(12);
     assertThrows(InvalidCacheLoadException.class, () -> cache.getUnchecked(key12));
     assertThat(cache.getIfPresent(key12)).isNull();
     assertThat(cache.size()).isEqualTo(12);
@@ -1356,13 +1361,13 @@ public class LocalCacheFloodingTest extends TestCase {
                   }
                 });
     Segment<Object, Object> segment = CacheTesting.singleSegment(cache);
-    List<CountsHashCodeAndEquals> keys = createAdversarialInput(4, new CallsCounter());
+    List<String> keys = createCollidingStrings(4);
     for (int i = 0; i < 9; i++) {
       cache.put(keys.get(i), "v" + i);
     }
     assertThat(segment.isFloodedForTesting()).isFalse();
 
-    CountsHashCodeAndEquals key9 = keys.get(9);
+    String key9 = keys.get(9);
     assertThrows(UncheckedExecutionException.class, () -> cache.getUnchecked(key9));
     assertThat(segment.isFloodedForTesting()).isTrue();
     assertThat(cache.getIfPresent(key9)).isNull();
@@ -1377,13 +1382,13 @@ public class LocalCacheFloodingTest extends TestCase {
             .concurrencyLevel(1)
             .build(TestingCacheLoaders.constantLoader(null));
     Segment<Object, Object> segment = CacheTesting.singleSegment(cache);
-    List<CountsHashCodeAndEquals> keys = createAdversarialInput(4, new CallsCounter());
+    List<String> keys = createCollidingStrings(4);
     for (int i = 0; i < 9; i++) {
       cache.put(keys.get(i), "v" + i);
     }
     assertThat(segment.isFloodedForTesting()).isFalse();
 
-    CountsHashCodeAndEquals key9 = keys.get(9);
+    String key9 = keys.get(9);
     assertThrows(InvalidCacheLoadException.class, () -> cache.getUnchecked(key9));
     assertThat(segment.isFloodedForTesting()).isTrue();
     assertThat(cache.getIfPresent(key9)).isNull();
@@ -1404,7 +1409,7 @@ public class LocalCacheFloodingTest extends TestCase {
                   }
                 });
     Segment<Object, Object> segment = CacheTesting.singleSegment(cache);
-    List<CountsHashCodeAndEquals> keys = createAdversarialInput(4, new CallsCounter());
+    List<String> keys = createCollidingStrings(4);
     for (int i = 0; i < 9; i++) {
       cache.put(keys.get(i), "v" + i);
     }
@@ -1424,7 +1429,7 @@ public class LocalCacheFloodingTest extends TestCase {
             .concurrencyLevel(1)
             .build(TestingCacheLoaders.constantLoader(null));
     Segment<Object, Object> segment = CacheTesting.singleSegment(cache);
-    List<CountsHashCodeAndEquals> keys = createAdversarialInput(4, new CallsCounter());
+    List<String> keys = createCollidingStrings(4);
     for (int i = 0; i < 9; i++) {
       cache.put(keys.get(i), "v" + i);
     }
@@ -1455,7 +1460,7 @@ public class LocalCacheFloodingTest extends TestCase {
                   }
                 });
     Segment<Object, Object> segment = CacheTesting.singleSegment(cache);
-    List<CountsHashCodeAndEquals> keys = createAdversarialInput(4, new CallsCounter());
+    List<String> keys = createCollidingStrings(4);
     for (int i = 0; i < keys.size(); i++) {
       cache.put(keys.get(i), "v" + i);
     }
@@ -1485,7 +1490,7 @@ public class LocalCacheFloodingTest extends TestCase {
                   }
                 });
     Segment<Object, Object> segment = CacheTesting.singleSegment(cache);
-    List<CountsHashCodeAndEquals> keys = createAdversarialInput(4, new CallsCounter());
+    List<String> keys = createCollidingStrings(4);
     for (int i = 0; i < keys.size(); i++) {
       cache.put(keys.get(i), "v" + i);
     }
@@ -1509,7 +1514,7 @@ public class LocalCacheFloodingTest extends TestCase {
             .removalListener(listener)
             .build();
     Segment<Object, Object> segment = CacheTesting.singleSegment(cache);
-    List<CountsHashCodeAndEquals> keys = createAdversarialInput(4, new CallsCounter());
+    List<String> keys = createCollidingStrings(4);
     for (int i = 0; i < 15; i++) {
       cache.put(keys.get(i), 3);
     }
@@ -1543,13 +1548,13 @@ public class LocalCacheFloodingTest extends TestCase {
             })
             .build();
     Segment<Object, Object> segment = CacheTesting.singleSegment(cache);
-    List<CountsHashCodeAndEquals> keys = createAdversarialInput(4, new CallsCounter());
+    List<String> keys = createCollidingStrings(4);
     for (int i = 0; i < 9; i++) {
       cache.put(keys.get(i), "v" + i);
     }
     assertThat(segment.isFloodedForTesting()).isFalse();
 
-    CountsHashCodeAndEquals key9 = keys.get(9);
+    String key9 = keys.get(9);
     shouldThrow.set(true);
     assertThrows(IllegalStateException.class, () -> cache.put(key9, "v9"));
     assertThat(segment.isFloodedForTesting()).isFalse();
@@ -1580,7 +1585,7 @@ public class LocalCacheFloodingTest extends TestCase {
             .removalListener(listener)
             .build();
     Segment<Object, Object> segment = CacheTesting.singleSegment(cache);
-    List<CountsHashCodeAndEquals> keys = createAdversarialInput(4, new CallsCounter());
+    List<String> keys = createCollidingStrings(4);
 
     ticker.advance(1, SECONDS);
     for (int i = 0; i < 15; i++) {
@@ -1615,7 +1620,7 @@ public class LocalCacheFloodingTest extends TestCase {
             .removalListener(listener)
             .build();
     Segment<Object, Object> segment = CacheTesting.singleSegment(cache);
-    List<CountsHashCodeAndEquals> keys = createAdversarialInput(4, new CallsCounter());
+    List<String> keys = createCollidingStrings(4);
     List<Object> retainedValues = new ArrayList<>();
     for (int i = 0; i < 15; i++) {
       Object value = new Object();
@@ -1654,7 +1659,7 @@ public class LocalCacheFloodingTest extends TestCase {
             .ticker(ticker)
             .removalListener(listener)
             .build();
-    List<CountsHashCodeAndEquals> keys = createAdversarialInput(4, new CallsCounter());
+    List<String> keys = createCollidingStrings(4);
 
     ticker.advance(1, SECONDS);
     for (int i = 0; i < 15; i++) {
@@ -1686,7 +1691,7 @@ public class LocalCacheFloodingTest extends TestCase {
             .ticker(ticker)
             .removalListener(listener)
             .build();
-    List<CountsHashCodeAndEquals> keys = createAdversarialInput(4, new CallsCounter());
+    List<String> keys = createCollidingStrings(4);
 
     ticker.advance(1, SECONDS);
     for (int i = 0; i < 15; i++) {
@@ -1716,7 +1721,7 @@ public class LocalCacheFloodingTest extends TestCase {
             .weakValues()
             .removalListener(listener)
             .build();
-    List<CountsHashCodeAndEquals> keys = createAdversarialInput(4, new CallsCounter());
+    List<String> keys = createCollidingStrings(4);
     List<Object> strongValues = new ArrayList<>();
     for (int i = 0; i < 15; i++) {
       Object value = new Object();
@@ -1744,7 +1749,7 @@ public class LocalCacheFloodingTest extends TestCase {
             .weakValues()
             .removalListener(listener)
             .build();
-    List<CountsHashCodeAndEquals> keys = createAdversarialInput(4, new CallsCounter());
+    List<String> keys = createCollidingStrings(4);
     List<Object> strongValues = new ArrayList<>();
     for (int i = 0; i < 15; i++) {
       Object value = new Object();
@@ -1767,7 +1772,7 @@ public class LocalCacheFloodingTest extends TestCase {
   public void testConcurrentReadsAndIterationDuringFloodMigration() throws Exception {
     Cache<Object, Object> cache = CacheBuilder.newBuilder().concurrencyLevel(1).build();
     Segment<Object, Object> segment = CacheTesting.singleSegment(cache);
-    List<CountsHashCodeAndEquals> keys = createAdversarialInput(8, new CallsCounter());
+    List<String> keys = createCollidingStrings(8);
     AtomicBoolean writerDone = new AtomicBoolean();
     CountDownLatch started = new CountDownLatch(1);
 
@@ -1883,12 +1888,12 @@ public class LocalCacheFloodingTest extends TestCase {
     CacheTesting.checkValidState(cache);
   }
 
-  private static CountsHashCodeAndEquals collidingKey(int index) {
+  private static String collidingKey(int index) {
     StringBuilder sb = new StringBuilder(10);
     for (int bit = 4; bit >= 0; bit--) {
       sb.append(((index >> bit) & 1) == 0 ? "Aa" : "BB");
     }
-    return new CountsHashCodeAndEquals(sb.toString(), new CallsCounter());
+    return sb.toString();
   }
 
   private static ImmutableList<WeakReference<Object>> populatePartialBucket(
