@@ -547,6 +547,9 @@ that this always returns <code>-1</code> when <code>target</code> is <code>NaN</
 <p>More formally, returns the lowest index <code>i</code> such that <code>Arrays.copyOfRange(array,
 i, i + target.length)</code> contains exactly the same elements as <code>target</code>.
 
+<p>This method runs in worst-case <code>O(array.length + target.length)</code> time and <code>O(1)</code>
+auxiliary space.
+
 <p>Note that this always returns <code>-1</code> when <code>target</code> contains <code>NaN</code>.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -571,6 +574,9 @@ if there is no such occurrence.
 <p>More formally, returns the lowest index <code>i</code> such that <code>i &gt;= fromIndex</code>, <code>i
 + target.length &lt;= toIndex</code>, and <code>Arrays.copyOfRange(array, i, i + target.length)</code>
 contains exactly the same elements as <code>target</code>.
+
+<p>This method runs in worst-case <code>O((toIndex - fromIndex) + target.length)</code> time and
+<code>O(1)</code> auxiliary space.
 
 <p>Note that this always returns <code>-1</code> when <code>target</code> contains <code>NaN</code>.</div>
 <dl class="notes">

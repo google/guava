@@ -57742,6 +57742,9 @@
  <p>More formally, returns the lowest index {@code i} such that {@code Arrays.copyOfRange(array,
  i, i + target.length)} contains exactly the same elements as {@code target}.
 
+ <p>This method runs in worst-case {@code O(array.length + target.length)} time and {@code O(1)}
+ auxiliary space.
+
  @param array the array to search for the sequence {@code target}
  @param target the array to search for as a sub-sequence of {@code array}]]>
       </doc>
@@ -57762,6 +57765,9 @@
  <p>More formally, returns the lowest index {@code i} such that {@code i >= fromIndex}, {@code i
  + target.length <= toIndex}, and {@code Arrays.copyOfRange(array, i, i + target.length)}
  contains exactly the same elements as {@code target}.
+
+ <p>This method runs in worst-case {@code O((toIndex - fromIndex) + target.length)} time and
+ {@code O(1)} auxiliary space.
 
  @throws IndexOutOfBoundsException if {@code fromIndex < 0}, {@code toIndex > array.length}, or
      {@code fromIndex > toIndex}
@@ -58430,6 +58436,9 @@
  <p>More formally, returns the lowest index {@code i} such that {@code Arrays.copyOfRange(array,
  i, i + target.length)} contains exactly the same elements as {@code target}.
 
+ <p>This method runs in worst-case {@code O(array.length + target.length)} time and {@code O(1)}
+ auxiliary space.
+
  @param array the array to search for the sequence {@code target}
  @param target the array to search for as a sub-sequence of {@code array}]]>
       </doc>
@@ -58450,6 +58459,9 @@
  <p>More formally, returns the lowest index {@code i} such that {@code i >= fromIndex}, {@code i
  + target.length <= toIndex}, and {@code Arrays.copyOfRange(array, i, i + target.length)}
  contains exactly the same elements as {@code target}.
+
+ <p>This method runs in worst-case {@code O((toIndex - fromIndex) + target.length)} time and
+ {@code O(1)} auxiliary space.
 
  @throws IndexOutOfBoundsException if {@code fromIndex < 0}, {@code toIndex > array.length}, or
      {@code fromIndex > toIndex}
@@ -58925,6 +58937,9 @@
  <p>More formally, returns the lowest index {@code i} such that {@code Arrays.copyOfRange(array,
  i, i + target.length)} contains exactly the same elements as {@code target}.
 
+ <p>This method runs in worst-case {@code O(array.length + target.length)} time and {@code O(1)}
+ auxiliary space.
+
  <p>Note that this always returns {@code -1} when {@code target} contains {@code NaN}.
 
  @param array the array to search for the sequence {@code target}
@@ -58947,6 +58962,9 @@
  <p>More formally, returns the lowest index {@code i} such that {@code i >= fromIndex}, {@code i
  + target.length <= toIndex}, and {@code Arrays.copyOfRange(array, i, i + target.length)}
  contains exactly the same elements as {@code target}.
+
+ <p>This method runs in worst-case {@code O((toIndex - fromIndex) + target.length)} time and
+ {@code O(1)} auxiliary space.
 
  <p>Note that this always returns {@code -1} when {@code target} contains {@code NaN}.
 
@@ -59448,6 +59466,9 @@
  <p>More formally, returns the lowest index {@code i} such that {@code Arrays.copyOfRange(array,
  i, i + target.length)} contains exactly the same elements as {@code target}.
 
+ <p>This method runs in worst-case {@code O(array.length + target.length)} time and {@code O(1)}
+ auxiliary space.
+
  <p>Note that this always returns {@code -1} when {@code target} contains {@code NaN}.
 
  @param array the array to search for the sequence {@code target}
@@ -59470,6 +59491,9 @@
  <p>More formally, returns the lowest index {@code i} such that {@code i >= fromIndex}, {@code i
  + target.length <= toIndex}, and {@code Arrays.copyOfRange(array, i, i + target.length)}
  contains exactly the same elements as {@code target}.
+
+ <p>This method runs in worst-case {@code O((toIndex - fromIndex) + target.length)} time and
+ {@code O(1)} auxiliary space.
 
  <p>Note that this always returns {@code -1} when {@code target} contains {@code NaN}.
 
@@ -61349,6 +61373,9 @@
  <p>More formally, returns the lowest index {@code i} such that {@code Arrays.copyOfRange(array,
  i, i + target.length)} contains exactly the same elements as {@code target}.
 
+ <p>This method runs in worst-case {@code O(array.length + target.length)} time and {@code O(1)}
+ auxiliary space.
+
  @param array the array to search for the sequence {@code target}
  @param target the array to search for as a sub-sequence of {@code array}]]>
       </doc>
@@ -61369,6 +61396,9 @@
  <p>More formally, returns the lowest index {@code i} such that {@code i >= fromIndex}, {@code i
  + target.length <= toIndex}, and {@code Arrays.copyOfRange(array, i, i + target.length)}
  contains exactly the same elements as {@code target}.
+
+ <p>This method runs in worst-case {@code O((toIndex - fromIndex) + target.length)} time and
+ {@code O(1)} auxiliary space.
 
  @throws IndexOutOfBoundsException if {@code fromIndex < 0}, {@code toIndex > array.length}, or
      {@code fromIndex > toIndex}
@@ -61906,6 +61936,9 @@
  <p>More formally, returns the lowest index {@code i} such that {@code Arrays.copyOfRange(array,
  i, i + target.length)} contains exactly the same elements as {@code target}.
 
+ <p>This method runs in worst-case {@code O(array.length + target.length)} time and {@code O(1)}
+ auxiliary space.
+
  @param array the array to search for the sequence {@code target}
  @param target the array to search for as a sub-sequence of {@code array}]]>
       </doc>
@@ -61926,6 +61959,9 @@
  <p>More formally, returns the lowest index {@code i} such that {@code i >= fromIndex}, {@code i
  + target.length <= toIndex}, and {@code Arrays.copyOfRange(array, i, i + target.length)}
  contains exactly the same elements as {@code target}.
+
+ <p>This method runs in worst-case {@code O((toIndex - fromIndex) + target.length)} time and
+ {@code O(1)} auxiliary space.
 
  @throws IndexOutOfBoundsException if {@code fromIndex < 0}, {@code toIndex > array.length}, or
      {@code fromIndex > toIndex}
@@ -62577,6 +62613,9 @@
  <p>More formally, returns the lowest index {@code i} such that {@code Arrays.copyOfRange(array,
  i, i + target.length)} contains exactly the same elements as {@code target}.
 
+ <p>This method runs in worst-case {@code O(array.length + target.length)} time and {@code O(1)}
+ auxiliary space.
+
  @param array the array to search for the sequence {@code target}
  @param target the array to search for as a sub-sequence of {@code array}]]>
       </doc>
@@ -62597,6 +62636,9 @@
  <p>More formally, returns the lowest index {@code i} such that {@code i >= fromIndex}, {@code i
  + target.length <= toIndex}, and {@code Arrays.copyOfRange(array, i, i + target.length)}
  contains exactly the same elements as {@code target}.
+
+ <p>This method runs in worst-case {@code O((toIndex - fromIndex) + target.length)} time and
+ {@code O(1)} auxiliary space.
 
  @throws IndexOutOfBoundsException if {@code fromIndex < 0}, {@code toIndex > array.length}, or
      {@code fromIndex > toIndex}

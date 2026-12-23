@@ -572,7 +572,10 @@ equivalent <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base
 <code>array</code>, or <code>-1</code> if there is no such occurrence.
 
 <p>More formally, returns the lowest index <code>i</code> such that <code>Arrays.copyOfRange(array,
-i, i + target.length)</code> contains exactly the same elements as <code>target</code>.</div>
+i, i + target.length)</code> contains exactly the same elements as <code>target</code>.
+
+<p>This method runs in worst-case <code>O(array.length + target.length)</code> time and <code>O(1)</code>
+auxiliary space.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>array</code> - the array to search for the sequence <code>target</code></dd>
@@ -595,7 +598,10 @@ if there is no such occurrence.
 
 <p>More formally, returns the lowest index <code>i</code> such that <code>i &gt;= fromIndex</code>, <code>i
 + target.length &lt;= toIndex</code>, and <code>Arrays.copyOfRange(array, i, i + target.length)</code>
-contains exactly the same elements as <code>target</code>.</div>
+contains exactly the same elements as <code>target</code>.
+
+<p>This method runs in worst-case <code>O((toIndex - fromIndex) + target.length)</code> time and
+<code>O(1)</code> auxiliary space.</div>
 <dl class="notes">
 <dt>Throws:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/IndexOutOfBoundsException.html" title="class in java.lang" class="external-link">IndexOutOfBoundsException</a></code> - if <code>fromIndex &lt; 0</code>, <code>toIndex &gt; array.length</code>, or
