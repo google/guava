@@ -124,9 +124,11 @@ public class ClosingFutureFinishToFutureTest extends AbstractClosingFutureTest {
               return "mocked future toString";
             }
           };
-      ClosingFuture.from(future).cancel(true);
+      ClosingFuture<String> closingFuture = ClosingFuture.from(future);
+      closingFuture.cancel(true);
       assertThat(logHandler.getStoredLogRecords().get(0).getParameters()[0].toString())
           .contains("mocked future toString");
+      FluentFuture<String> unused = closingFuture.finishToFuture();
     } finally {
       logger.removeHandler(logHandler);
       logger.setLevel(oldLevel);

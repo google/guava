@@ -335,6 +335,7 @@ public abstract class AbstractClosingFutureTest extends TestCase {
     assertThat(statusFuture.isDone()).isFalse();
     waiter.awaitReturned();
     assertThat(getUninterruptibly(statusFuture)).isNull();
+    assertThat(getFinalValue(closingFuture)).isEqualTo("value");
   }
 
   public void testStatusFuture_failure() {
@@ -351,6 +352,7 @@ public abstract class AbstractClosingFutureTest extends TestCase {
     assertThat(statusFuture.isDone()).isFalse();
     waiter.awaitReturned();
     assertThatFutureFailsWithException(statusFuture);
+    assertFinallyFailsWithException(closingFuture);
   }
 
   public void testStatusFuture_cancelDoesNothing() throws Exception {
@@ -628,6 +630,7 @@ public abstract class AbstractClosingFutureTest extends TestCase {
     assertStillOpen(closeable2);
     assertClosed(closeable1);
     assertThrows(IllegalStateException.class, () -> capturedPeeker.get().getDone(input1));
+    FluentFuture<String> unused = nonInput.finishToFuture();
   }
 
   public void testWhenAllComplete_call_cancelledPipeline() {
@@ -692,6 +695,7 @@ public abstract class AbstractClosingFutureTest extends TestCase {
     waitUntilClosed(closingFuture);
     assertClosed(closeable1, closeable2);
     assertThrows(IllegalStateException.class, () -> capturedPeeker.get().getDone(input1));
+    FluentFuture<String> unused = nonInput.finishToFuture();
   }
 
   public void testWhenAllComplete_callAsync_cancelledPipeline() {
@@ -1197,33 +1201,36 @@ public abstract class AbstractClosingFutureTest extends TestCase {
 
   public void testTransform_preventsFurtherOperations() {
     ClosingFuture<String> closingFuture = ClosingFuture.from(immediateFuture("value1"));
-    ClosingFuture<String> unused = closingFuture.transform((closer, v) -> "value2", executor);
+    FluentFuture<String> unused =
+        closingFuture.transform((closer, v) -> "value2", executor).finishToFuture();
     assertDerivingThrowsIllegalStateException(closingFuture);
     assertFinalStepThrowsIllegalStateException(closingFuture);
   }
 
   public void testTransformAsync_preventsFurtherOperations() {
     ClosingFuture<String> closingFuture = ClosingFuture.from(immediateFuture("value1"));
-    ClosingFuture<String> unused =
-        closingFuture.transformAsync(
-            (closer, v) -> ClosingFuture.from(immediateFuture("value2")), executor);
+    FluentFuture<String> unused =
+        closingFuture
+            .transformAsync((closer, v) -> ClosingFuture.from(immediateFuture("value2")), executor)
+            .finishToFuture();
     assertDerivingThrowsIllegalStateException(closingFuture);
     assertFinalStepThrowsIllegalStateException(closingFuture);
   }
 
   public void testCatching_preventsFurtherOperations() {
     ClosingFuture<String> closingFuture = ClosingFuture.from(immediateFuture("value1"));
-    ClosingFuture<String> unused =
-        closingFuture.catching(Exception.class, (closer, x) -> "value2", executor);
+    FluentFuture<String> unused =
+        closingFuture.catching(Exception.class, (closer, x) -> "value2", executor).finishToFuture();
     assertDerivingThrowsIllegalStateException(closingFuture);
     assertFinalStepThrowsIllegalStateException(closingFuture);
   }
 
   public void testCatchingAsync_preventsFurtherOperations() {
     ClosingFuture<String> closingFuture = ClosingFuture.from(immediateFuture("value1"));
-    ClosingFuture<String> unused =
-        closingFuture.catchingAsync(
-            Exception.class, withoutCloser(x -> immediateFuture("value2")), executor);
+    FluentFuture<String> unused =
+        closingFuture
+            .catchingAsync(Exception.class, withoutCloser(x -> immediateFuture("value2")), executor)
+            .finishToFuture();
     assertDerivingThrowsIllegalStateException(closingFuture);
     assertFinalStepThrowsIllegalStateException(closingFuture);
   }
