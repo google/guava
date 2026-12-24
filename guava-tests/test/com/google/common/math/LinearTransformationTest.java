@@ -213,14 +213,14 @@ public class LinearTransformationTest extends TestCase {
   }
 
   public void testToString_ignoresDefaultLocale() {
-    Locale defaultLocale = Locale.getDefault();
-    Locale.setDefault(Locale.GERMANY);
+    Locale defaultFormatLocale = Locale.getDefault(Locale.Category.FORMAT);
+    Locale.setDefault(Locale.Category.FORMAT, Locale.GERMANY);
     try {
       assertThat(LinearTransformation.mapping(0.0, 1.5).withSlope(2.5).toString())
           .isEqualTo("y = 2.50000 * x + 1.50000");
       assertThat(LinearTransformation.vertical(1.5).toString()).isEqualTo("x = 1.50000");
     } finally {
-      Locale.setDefault(defaultLocale);
+      Locale.setDefault(Locale.Category.FORMAT, defaultFormatLocale);
     }
   }
 }
