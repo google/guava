@@ -2793,7 +2793,8 @@ final class MapMakerInternalMap<
     }
   }
 
-  private static <T> @Nullable T checkNotValueType(@Nullable T referent) {
+  @CanIgnoreReturnValue
+  static <T> @Nullable T checkNotValueType(@Nullable T referent) {
     return referent;
   }
 
