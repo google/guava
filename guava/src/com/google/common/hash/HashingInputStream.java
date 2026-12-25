@@ -27,6 +27,8 @@ import java.io.InputStream;
 /**
  * An {@link InputStream} that maintains a hash of the data read from it.
  *
+ * <p>Bytes skipped using {@link #skip} are not included in the hash.
+ *
  * @author Qian Huang
  * @since 16.0
  */
