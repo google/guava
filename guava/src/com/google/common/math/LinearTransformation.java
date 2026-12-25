@@ -84,9 +84,15 @@ public abstract class LinearTransformation {
       if (x2 == x1) {
         checkArgument(y2 != y1);
         return new VerticalLinearTransformation(x1);
-      } else {
-        return withSlope((y2 - y1) / (x2 - x1));
       }
+      double deltaX = x2 - x1;
+      double deltaY = y2 - y1;
+      if (!isFinite(deltaX) || !isFinite(deltaY)) {
+        // Halve both axes before subtracting to avoid overflow without changing the slope.
+        deltaX = x2 / 2 - x1 / 2;
+        deltaY = y2 / 2 - y1 / 2;
+      }
+      return withSlope(deltaY / deltaX);
     }
 
     /**
