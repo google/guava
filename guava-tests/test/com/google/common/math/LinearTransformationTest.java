@@ -51,6 +51,27 @@ public class LinearTransformationTest extends TestCase {
     assertDiagonalLinearTransformation(transformation, x1, y1, xDelta, yDelta);
   }
 
+  public void testMappingAnd_bothDifferencesOverflow() {
+    double max = Double.MAX_VALUE;
+    LinearTransformation line = LinearTransformation.mapping(-max, -max).and(max, max);
+    assertThat(line.slope()).isEqualTo(1.0);
+    assertThat(line.transform(0.0)).isEqualTo(0.0);
+  }
+
+  public void testMappingAnd_xDifferenceOverflows() {
+    double max = Double.MAX_VALUE;
+    LinearTransformation line = LinearTransformation.mapping(max, -max / 2).and(-max, max / 2);
+    assertThat(line.slope()).isEqualTo(-0.5);
+    assertThat(line.transform(-max)).isEqualTo(max / 2);
+  }
+
+  public void testMappingAnd_yDifferenceOverflows() {
+    double max = Double.MAX_VALUE;
+    LinearTransformation line = LinearTransformation.mapping(-max / 2, -max).and(max / 2, max);
+    assertThat(line.slope()).isEqualTo(2.0);
+    assertThat(line.transform(max / 2)).isEqualTo(max);
+  }
+
   public void testMappingAnd_horizontal() {
     double x1 = 1.2;
     double xDelta = 3.4;
