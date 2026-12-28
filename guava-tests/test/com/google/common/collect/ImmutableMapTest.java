@@ -956,6 +956,62 @@ public class ImmutableMapTest extends TestCase {
     LenientSerializableTester.reserializeAndAssertElementsEqual(collection);
   }
 
+  @GwtIncompatible // JdkBackedImmutableMap
+  public void testJdkBackedCreateFromAlternating_duplicateKeepingLastPreservesFirstKeyAndOrder() {
+    FixedHashEqualKey firstA = new FixedHashEqualKey(2, "a1");
+    FixedHashEqualKey secondA = new FixedHashEqualKey(2, "a2");
+    FixedHashEqualKey keyB = new FixedHashEqualKey(1, "b");
+    FixedHashEqualKey keyC = new FixedHashEqualKey(3, "c");
+    ImmutableMap<FixedHashEqualKey, String> map =
+        JdkBackedImmutableMap.createFromAlternating(
+            4,
+            new @Nullable Object[] {firstA, "v1", keyB, "v2", secondA, "v3", keyC, "v4"},
+            /* throwIfDuplicateKeys= */ false);
+    assertThat(map).containsExactly(firstA, "v3", keyB, "v2", keyC, "v4").inOrder();
+    assertThat(map.keySet().iterator().next()).isSameInstanceAs(firstA);
+  }
+
+  @GwtIncompatible // JdkBackedImmutableMap
+  public void testJdkBackedCreateFromAlternating_allDuplicateKeysCollapsesToSingleEntry() {
+    FixedHashEqualKey firstA = new FixedHashEqualKey(2, "a1");
+    FixedHashEqualKey secondA = new FixedHashEqualKey(2, "a2");
+    ImmutableMap<FixedHashEqualKey, String> map =
+        JdkBackedImmutableMap.createFromAlternating(
+            2,
+            new @Nullable Object[] {firstA, "v1", secondA, "v2"},
+            /* throwIfDuplicateKeys= */ false);
+    assertThat(map).containsExactly(firstA, "v2");
+    assertThat(map.keySet().iterator().next()).isSameInstanceAs(firstA);
+  }
+
+  @GwtIncompatible // JdkBackedImmutableMap
+  public void testJdkBackedCreateFromAlternating_duplicateKeepingLastUpdatesEqualValueInstance() {
+    FixedHashEqualKey firstValue = new FixedHashEqualKey(1, "v1");
+    FixedHashEqualKey secondValue = new FixedHashEqualKey(1, "v2");
+    ImmutableMap<String, FixedHashEqualKey> map =
+        JdkBackedImmutableMap.createFromAlternating(
+            2,
+            new @Nullable Object[] {"dup", firstValue, "dup", secondValue},
+            /* throwIfDuplicateKeys= */ false);
+    assertThat(map.get("dup")).isSameInstanceAs(secondValue);
+    assertThat(map.entrySet().iterator().next().getValue()).isSameInstanceAs(secondValue);
+  }
+
+  @GwtIncompatible // JdkBackedImmutableMap
+  public void testJdkBackedCreateFromAlternating_duplicateThrowsConflictException() {
+    IllegalArgumentException thrown =
+        assertThrows(
+            IllegalArgumentException.class,
+            () ->
+                JdkBackedImmutableMap.createFromAlternating(
+                    2,
+                    new @Nullable Object[] {"dup", "v1", "dup", "v2"},
+                    /* throwIfDuplicateKeys= */ true));
+    assertThat(thrown)
+        .hasMessageThat()
+        .isEqualTo("Multiple entries with same key: dup=v2 and dup=v1");
+  }
+
   // TODO: Re-enable this test after moving to new serialization format in ImmutableMap.
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester

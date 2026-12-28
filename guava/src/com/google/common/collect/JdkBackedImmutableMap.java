@@ -44,51 +44,34 @@ final class JdkBackedImmutableMap<K, V> extends ImmutableMap<K, V> {
       int n, @Nullable Object[] alternatingKeysAndValues, boolean throwIfDuplicateKeys) {
     Map<K, V> delegateMap = newHashMapWithExpectedSize(n);
     @SuppressWarnings({"rawtypes", "unchecked"}) // creating a typed Entry<K, V>[]
-    Entry<K, V>[] entryArray = new Entry[n];
-    // If duplicates are allowed, this map will track the last value for each duplicated key.
-    // A second pass will retain only the first entry for that key, but with this last value. The
-    // value will then be replaced by null, signaling that later entries with the same key should
-    // be deleted.
-    Map<K, @Nullable V> duplicates = null;
-    int dupCount = 0;
+    @Nullable Entry<K, V>[] entryArray = new Entry[n];
+    int uniqueCount = 0;
     for (int i = 0; i < n; i++) {
       @SuppressWarnings("unchecked") // alternatingKeysAndValues stores K at even indices
       K key = (K) requireNonNull(alternatingKeysAndValues[2 * i]);
       @SuppressWarnings("unchecked") // alternatingKeysAndValues stores V at odd indices
       V value = (V) requireNonNull(alternatingKeysAndValues[2 * i + 1]);
-      Entry<K, V> entry = immutableEntry(key, value);
-      entryArray[i] = entry;
       V oldValue = delegateMap.put(key, value);
-      if (oldValue != null) {
-        if (throwIfDuplicateKeys) {
-          throw conflictException("key", entry, key + "=" + oldValue);
-        }
-        if (duplicates == null) {
-          duplicates = new HashMap<>();
-        }
-        duplicates.put(key, value);
-        dupCount++;
+      if (oldValue == null) {
+        entryArray[uniqueCount++] = immutableEntry(key, value);
+      } else if (throwIfDuplicateKeys) {
+        throw conflictException("key", key + "=" + value, key + "=" + oldValue);
       }
     }
-    if (duplicates != null) {
-      @SuppressWarnings({"rawtypes", "unchecked"})
-      Entry<K, V>[] newEntryArray = new Entry[n - dupCount];
-      for (int inI = 0, outI = 0; inI < n; inI++) {
-        Entry<K, V> entry = entryArray[inI];
+    if (uniqueCount < n) {
+      for (int i = 0; i < uniqueCount; i++) {
+        Entry<K, V> entry = requireNonNull(entryArray[i]);
         K key = entry.getKey();
-        if (duplicates.containsKey(key)) {
-          V value = duplicates.get(key);
-          if (value == null) {
-            continue; // delete this duplicate
-          }
-          entry = immutableEntry(key, value);
-          duplicates.put(key, null);
+        V latestValue = requireNonNull(delegateMap.get(key));
+        // Must update even if latestValue.equals(entry.getValue()) to preserve instance identity.
+        @SuppressWarnings("ReferenceEquality")
+        boolean valueChanged = latestValue != entry.getValue();
+        if (valueChanged) {
+          entryArray[i] = immutableEntry(key, latestValue);
         }
-        newEntryArray[outI++] = entry;
       }
-      entryArray = newEntryArray;
     }
-    return new JdkBackedImmutableMap<>(delegateMap, asImmutableList(entryArray));
+    return new JdkBackedImmutableMap<>(delegateMap, asImmutableList(entryArray, uniqueCount));
   }
 
   private final transient Map<K, V> delegateMap;
