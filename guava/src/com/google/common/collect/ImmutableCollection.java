@@ -28,6 +28,7 @@ import java.io.InvalidObjectException;
 import java.io.ObjectInputStream;
 import java.io.Serializable;
 import java.util.AbstractCollection;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
@@ -195,7 +196,28 @@ public abstract class ImmutableCollection<E> extends AbstractCollection<E> imple
   @Override
   @J2ktIncompatible // Incompatible return type change. Use inherited (unoptimized) implementation
   public final Object[] toArray() {
-    return toArray(EMPTY_ARRAY);
+    // Handle the most common concrete subtypes via direct instanceof checks (final classes compile
+    // to a single klass compare) rather than calling internalArray()/size()/copyIntoArray(), which
+    // go megamorphic at shared call sites like ArrayList.<init> and ArrayList.addAll. Also pass
+    // Object[].class directly to Arrays.copyOf so we avoid sharing Platform.copy's polluted
+    // array-type profile with toArray(T[]).
+    if (this instanceof RegularImmutableList) {
+      Object[] array = ((RegularImmutableList<?>) this).array;
+      return array.length == 0 ? EMPTY_ARRAY : Arrays.copyOf(array, array.length, Object[].class);
+    }
+    if (this instanceof SingletonImmutableList) {
+      return new Object[] {((SingletonImmutableList<?>) this).element};
+    }
+    if (this instanceof SingletonImmutableSet) {
+      return new Object[] {((SingletonImmutableSet<?>) this).element};
+    }
+    if (this instanceof RegularImmutableSet) {
+      Object[] elements = ((RegularImmutableSet<?>) this).elements;
+      return elements.length == 0
+          ? EMPTY_ARRAY
+          : Arrays.copyOf(elements, elements.length, Object[].class);
+    }
+    return toArraySlow();
   }
 
   @CanIgnoreReturnValue
@@ -228,6 +250,23 @@ public abstract class ImmutableCollection<E> extends AbstractCollection<E> imple
     }
     copyIntoArray(other, 0);
     return other;
+  }
+
+  /**
+   * Fallback for {@link #toArray()} on subtypes not handled by the fast-path {@code instanceof}
+   * checks. Kept in a separate method so the hot path stays compact, and overridden by the
+   * remaining array-backed subtypes to avoid multiple virtual calls to {@link #internalArray()} and
+   * its bounds accessors.
+   */
+  @J2ktIncompatible // only called from toArray()
+  Object[] toArraySlow() {
+    int size = size();
+    if (size == 0) {
+      return EMPTY_ARRAY;
+    }
+    Object[] result = new Object[size];
+    copyIntoArray(result, 0);
+    return result;
   }
 
   /** If this collection is backed by an array of its elements in insertion order, returns it. */

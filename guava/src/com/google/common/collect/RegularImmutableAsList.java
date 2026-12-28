@@ -70,6 +70,13 @@ class RegularImmutableAsList<E> extends ImmutableAsList<E> {
     return delegateList.copyIntoArray(dst, offset);
   }
 
+  @GwtIncompatible // not present in emulated superclass
+  @J2ktIncompatible // only called from toArray()
+  @Override
+  Object[] toArraySlow() {
+    return delegateList.toArray();
+  }
+
   @Override
   Object @Nullable [] internalArray() {
     return delegateList.internalArray();

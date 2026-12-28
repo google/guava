@@ -27,6 +27,7 @@ import static com.google.common.collect.Lists.lastIndexOfImpl;
 import static com.google.common.collect.ObjectArrays.checkElementsNotNull;
 import static com.google.common.collect.RegularImmutableList.EMPTY;
 import static java.lang.System.arraycopy;
+import static java.util.Arrays.copyOfRange;
 import static java.util.Objects.requireNonNull;
 
 import com.google.common.annotations.GwtCompatible;
@@ -496,6 +497,17 @@ public abstract class ImmutableList<E> extends ImmutableCollection<E>
     @Override
     Object @Nullable [] internalArray() {
       return ImmutableList.this.internalArray();
+    }
+
+    @J2ktIncompatible // only called from toArray()
+    @Override
+    Object[] toArraySlow() {
+      Object[] internal = ImmutableList.this.internalArray();
+      if (internal != null) {
+        int start = ImmutableList.this.internalArrayStart() + offset;
+        return copyOfRange(internal, start, start + length, Object[].class);
+      }
+      return super.toArraySlow();
     }
 
     @Override

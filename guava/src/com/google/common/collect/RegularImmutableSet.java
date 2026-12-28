@@ -57,7 +57,7 @@ final class RegularImmutableSet<E> extends ImmutableSet<E> {
   static final RegularImmutableSet<Object> EMPTY =
       new RegularImmutableSet<>(EMPTY_ARRAY, /* hashCode= */ 0, /* inlineTags= */ 0L);
 
-  private final transient Object[] elements;
+  final transient Object[] elements;
 
   /**
    * Backing hash index: {@code null} for {@link #EMPTY} or inline mode ({@code elements.length <=

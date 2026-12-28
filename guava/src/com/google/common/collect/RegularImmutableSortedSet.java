@@ -56,6 +56,12 @@ final class RegularImmutableSortedSet<E> extends ImmutableSortedSet<E> {
     return elements.internalArray();
   }
 
+  @J2ktIncompatible // only called from toArray()
+  @Override
+  Object[] toArraySlow() {
+    return elements.toArray();
+  }
+
   @Override
   int internalArrayStart() {
     return elements.internalArrayStart();
