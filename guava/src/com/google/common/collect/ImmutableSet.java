@@ -25,13 +25,13 @@ import static com.google.common.collect.Sets.hashCodeImpl;
 import static com.google.common.collect.Sets.newHashSetWithExpectedSize;
 import static com.google.common.math.IntMath.sqrt;
 import static java.lang.Math.max;
+import static java.lang.Math.min;
 import static java.util.Objects.requireNonNull;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.annotations.VisibleForTesting;
-import com.google.common.math.IntMath;
 import com.google.common.primitives.Ints;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.errorprone.annotations.concurrent.LazyInit;
@@ -108,7 +108,7 @@ public abstract class ImmutableSet<E> extends ImmutableCollection<E> implements 
    * the first are ignored.
    */
   public static <E> ImmutableSet<E> of(E e1, E e2) {
-    return new RegularSetBuilderImpl<E>(2).add(e1).add(e2).review().build();
+    return new Builder<E>(2).add(e1).add(e2).build();
   }
 
   /**
@@ -117,7 +117,7 @@ public abstract class ImmutableSet<E> extends ImmutableCollection<E> implements 
    * the first are ignored.
    */
   public static <E> ImmutableSet<E> of(E e1, E e2, E e3) {
-    return new RegularSetBuilderImpl<E>(3).add(e1).add(e2).add(e3).review().build();
+    return new Builder<E>(3).add(e1).add(e2).add(e3).build();
   }
 
   /**
@@ -126,7 +126,7 @@ public abstract class ImmutableSet<E> extends ImmutableCollection<E> implements 
    * the first are ignored.
    */
   public static <E> ImmutableSet<E> of(E e1, E e2, E e3, E e4) {
-    return new RegularSetBuilderImpl<E>(4).add(e1).add(e2).add(e3).add(e4).review().build();
+    return new Builder<E>(4).add(e1).add(e2).add(e3).add(e4).build();
   }
 
   /**
@@ -135,7 +135,7 @@ public abstract class ImmutableSet<E> extends ImmutableCollection<E> implements 
    * the first are ignored.
    */
   public static <E> ImmutableSet<E> of(E e1, E e2, E e3, E e4, E e5) {
-    return new RegularSetBuilderImpl<E>(5).add(e1).add(e2).add(e3).add(e4).add(e5).review().build();
+    return new Builder<E>(5).add(e1).add(e2).add(e3).add(e4).add(e5).build();
   }
 
   /**
@@ -149,14 +149,12 @@ public abstract class ImmutableSet<E> extends ImmutableCollection<E> implements 
    */
   @SafeVarargs // For Eclipse. For internal javac we have disabled this pointless type of warning.
   public static <E> ImmutableSet<E> of(E e1, E e2, E e3, E e4, E e5, E e6, E... others) {
-    checkArgument(
-        others.length <= Integer.MAX_VALUE - 6, "the total number of elements must fit in an int");
-    SetBuilderImpl<E> builder = new RegularSetBuilderImpl<>(6 + others.length);
-    builder = builder.add(e1).add(e2).add(e3).add(e4).add(e5).add(e6);
+    Builder<E> builder =
+        new Builder<E>(6 + others.length).add(e1).add(e2).add(e3).add(e4).add(e5).add(e6);
     for (E element : others) {
-      builder = builder.add(element);
+      builder.add(element);
     }
-    return builder.review().build();
+    return builder.build();
   }
 
   /**
@@ -270,11 +268,11 @@ public abstract class ImmutableSet<E> extends ImmutableCollection<E> implements 
       case 1:
         return of(elements[0]);
       default:
-        SetBuilderImpl<E> builder = new RegularSetBuilderImpl<>(expectedSize);
+        Builder<E> builder = new Builder<>(expectedSize);
         for (int i = 0; i < elements.length; i++) {
-          builder = builder.add(elements[i]);
+          builder.add(elements[i]);
         }
-        return builder.review().build();
+        return builder.build();
     }
   }
 
@@ -413,11 +411,61 @@ public abstract class ImmutableSet<E> extends ImmutableCollection<E> implements 
    */
   public static class Builder<E> extends ImmutableCollection.Builder<E> {
     /*
-     * `impl` is null only for instances of the subclass, ImmutableSortedSet.Builder. That subclass
-     * overrides all the methods that access it here. Thus, all the methods here can safely assume
-     * that this field is non-null.
+     * State progression:
+     *   1. Non-JDK-fallback Empty / Singleton (size <= 1, dedupedElements == null, jdkDelegate ==
+     *      null): `firstElement` holds the sole element when size == 1 and null when size == 0 (as
+     *      well as in the other states below). `expandTableThreshold` (>= 2) remembers the initial
+     *      capacity hint.
+     *   2. Inline SWAR (2 <= size <= 8, table == null, jdkDelegate == null):
+     *      `dedupedElements` holds distinct elements in insertion order, `inlineTags` packs up to 8
+     *      occupied h2 control bytes, and `expandTableThreshold` (>= 2) retains the initial
+     *      capacity hint.
+     *   3. Table-backed (size >= 9, table != null, jdkDelegate == null):
+     *      Tier 1 (`9..255`) uses a compact linear-probing `byte[]` table (LinearTables). Tiers
+     *      2..4 (`>= 256`) use an interleaved SWAR `long[]` table (SwarTables), with
+     *      `expandTableThreshold` preserving
+     *      `SwarTables.strideForSize(expandTableThreshold) == stride` without a separate field on
+     *      Builder.
+     *   4. Hash-flooding fallback (jdkDelegate != null):
+     *      `jdkDelegate` deduplicates via j.u.HashSet while `dedupedElements` is guaranteed
+     *      non-null and preserves insertion order. Note that `@VisibleForTesting forceJdk()` can
+     *      enter this state even when `size <= 1`, in which case `firstElement == null` and
+     *      `dedupedElements != null`.
+     *
+     * Note: ImmutableSortedSet.Builder subclasses this class via `Builder(boolean)` and overrides
+     * all public methods, `copy()`, and `combine()`, leaving the private fields unused while
+     * sharing `forceCopy` and `copyIfNecessary()` (the `@VisibleForTesting` `forceJdk()` hook
+     * applies only to `ImmutableSet.Builder`).
      */
-    private @Nullable SetBuilderImpl<E> impl;
+    private static final int MAX_SWAR_CAPACITY = SwarTables.MAX_ITEMS_75_PERCENT;
+
+    private @Nullable E firstElement;
+
+    /**
+     * Distinct elements in insertion order. Logically {@code @Nullable Object @Nullable []} because
+     * tail slots {@code >= size} are {@code null}, though declared with a non-null element type;
+     * indices {@code [0, size)} are guaranteed to hold non-null {@code E} instances.
+     */
+    private Object @Nullable [] dedupedElements;
+
+    private int size;
+    private @Nullable Object table;
+    private long inlineTags;
+
+    /**
+     * Initial capacity hint (clamped to {@code >= 2}) while {@code table == null && jdkDelegate ==
+     * null}, current table growth threshold while {@code table != null}, or {@code 0} once {@code
+     * jdkDelegate != null}.
+     */
+    private int expandTableThreshold;
+
+    /**
+     * Running sum of element hash codes. Not updated or read once in JDK-backed mode ({@code
+     * jdkDelegate != null}).
+     */
+    private int hashCode;
+
+    private @Nullable Set<Object> jdkDelegate;
     boolean forceCopy;
 
     /**
@@ -425,25 +473,21 @@ public abstract class ImmutableSet<E> extends ImmutableCollection<E> implements 
      * ImmutableSet#builder}.
      */
     public Builder() {
-      this(0);
+      this(DEFAULT_INITIAL_CAPACITY);
     }
 
     Builder(int capacity) {
-      if (capacity > 0) {
-        impl = new RegularSetBuilderImpl<>(capacity);
-      } else {
-        impl = EmptySetBuilderImpl.instance();
-      }
+      expandTableThreshold = max(2, capacity);
     }
 
-    Builder(@SuppressWarnings("unused") boolean subclass) {
-      this.impl = null; // unused
-    }
+    Builder(@SuppressWarnings("unused") boolean subclass) {}
 
     @VisibleForTesting
     void forceJdk() {
-      requireNonNull(impl); // see the comment on the field
-      this.impl = new JdkBackedSetBuilderImpl<>(impl);
+      if (jdkDelegate != null) {
+        return;
+      }
+      switchToJdk();
     }
 
     final void copyIfNecessary() {
@@ -454,17 +498,30 @@ public abstract class ImmutableSet<E> extends ImmutableCollection<E> implements 
     }
 
     void copy() {
-      requireNonNull(impl); // see the comment on the field
-      impl = impl.copy();
+      if (dedupedElements != null) {
+        dedupedElements = dedupedElements.clone();
+      }
+      if (table instanceof byte[]) {
+        table = ((byte[]) table).clone();
+      } else if (table != null) {
+        table = ((long[]) table).clone();
+      } else if (jdkDelegate != null) {
+        Set<Object> copy = newHashSetWithExpectedSize(size);
+        copy.addAll(jdkDelegate);
+        jdkDelegate = copy;
+      }
     }
 
     @Override
     @CanIgnoreReturnValue
     public Builder<E> add(E element) {
-      requireNonNull(impl); // see the comment on the field
       checkNotNull(element);
-      copyIfNecessary();
-      impl = impl.add(element);
+      if (size == 0 && jdkDelegate == null) {
+        firstElement = element;
+        size = 1;
+      } else {
+        addSlow(element);
+      }
       return this;
     }
 
@@ -498,434 +555,412 @@ public abstract class ImmutableSet<E> extends ImmutableCollection<E> implements 
     }
 
     @CanIgnoreReturnValue
+    @SuppressWarnings("unchecked") // other.dedupedElements[0..otherSize) holds E instances
     Builder<E> combine(Builder<E> other) {
-      requireNonNull(impl);
-      requireNonNull(other.impl);
-      /*
-       * For discussion of requireNonNull, see the comment on the field.
-       *
-       * (And I don't believe there's any situation in which we call x.combine(y) when x is a plain
-       * ImmutableSet.Builder but y is an ImmutableSortedSet.Builder (or vice versa). Certainly
-       * ImmutableSortedSet.Builder.combine() is written as if its argument will never be a plain
-       * ImmutableSet.Builder: It casts immediately to ImmutableSortedSet.Builder.)
-       */
-      copyIfNecessary();
-      this.impl = this.impl.combine(other.impl);
+      if (other.firstElement != null) {
+        add(other.firstElement);
+      } else if (other.size > 0) {
+        int otherSize = other.size;
+        Object[] otherElements = requireNonNull(other.dedupedElements);
+        for (int i = 0; i < otherSize; i++) {
+          add((E) requireNonNull(otherElements[i]));
+        }
+      }
       return this;
     }
 
     @Override
     public ImmutableSet<E> build() {
-      requireNonNull(impl); // see the comment on the field
-      forceCopy = true;
-      impl = impl.review();
-      return impl.build();
-    }
-  }
-
-  /** Swappable internal implementation of an ImmutableSet.Builder. */
-  private abstract static class SetBuilderImpl<E> {
-    // The first `distinct` elements are non-null.
-    // Since we can never access null elements, we don't mark this nullable.
-    E[] dedupedElements;
-    int distinct;
-
-    @SuppressWarnings("unchecked")
-    SetBuilderImpl(int expectedCapacity) {
-      this.dedupedElements = (E[]) new Object[expectedCapacity];
-      this.distinct = 0;
-    }
-
-    /** Initializes this SetBuilderImpl with a copy of the deduped elements array from toCopy. */
-    SetBuilderImpl(SetBuilderImpl<E> toCopy) {
-      this.dedupedElements = Arrays.copyOf(toCopy.dedupedElements, toCopy.dedupedElements.length);
-      this.distinct = toCopy.distinct;
-    }
-
-    /**
-     * Resizes internal data structures if necessary to store the specified number of distinct
-     * elements.
-     */
-    private void ensureCapacity(int minCapacity) {
-      if (minCapacity > dedupedElements.length) {
-        int newCapacity =
-            ImmutableCollection.Builder.expandedCapacity(dedupedElements.length, minCapacity);
-        dedupedElements = Arrays.copyOf(dedupedElements, newCapacity);
-      }
-    }
-
-    /** Adds e to the insertion-order array of deduplicated elements. Calls ensureCapacity. */
-    final void addDedupedElement(E e) {
-      ensureCapacity(distinct + 1);
-      dedupedElements[distinct++] = e;
-    }
-
-    /**
-     * Adds e to this SetBuilderImpl, returning the updated result. Only use the returned
-     * SetBuilderImpl, since we may switch implementations if e.g. hash flooding is detected.
-     */
-    abstract SetBuilderImpl<E> add(E e);
-
-    /** Adds all the elements from the specified SetBuilderImpl to this SetBuilderImpl. */
-    final SetBuilderImpl<E> combine(SetBuilderImpl<E> other) {
-      SetBuilderImpl<E> result = this;
-      for (int i = 0; i < other.distinct; i++) {
-        /*
-         * requireNonNull is safe because we ensure that the first `distinct` elements have been
-         * populated.
-         */
-        result = result.add(requireNonNull(other.dedupedElements[i]));
-      }
-      return result;
-    }
-
-    /**
-     * Creates a new copy of this SetBuilderImpl. Modifications to that SetBuilderImpl will not
-     * affect this SetBuilderImpl or sets constructed from this SetBuilderImpl via build().
-     */
-    abstract SetBuilderImpl<E> copy();
-
-    /**
-     * Call this before build(). Does a final check on the internal data structures, e.g. shrinking
-     * unnecessarily large structures or detecting previously unnoticed hash flooding.
-     */
-    SetBuilderImpl<E> review() {
-      return this;
-    }
-
-    abstract ImmutableSet<E> build();
-  }
-
-  private static final class EmptySetBuilderImpl<E> extends SetBuilderImpl<E> {
-    private static final EmptySetBuilderImpl<Object> INSTANCE = new EmptySetBuilderImpl<>();
-
-    @SuppressWarnings("unchecked")
-    static <E> SetBuilderImpl<E> instance() {
-      return (SetBuilderImpl<E>) INSTANCE;
-    }
-
-    private EmptySetBuilderImpl() {
-      super(0);
-    }
-
-    @Override
-    SetBuilderImpl<E> add(E e) {
-      return new RegularSetBuilderImpl<E>(Builder.DEFAULT_INITIAL_CAPACITY).add(e);
-    }
-
-    @Override
-    SetBuilderImpl<E> copy() {
-      return this;
-    }
-
-    @Override
-    ImmutableSet<E> build() {
-      return of();
-    }
-  }
-
-  // We use power-of-2 tables, and this is the highest int that's a power of 2
-  static final int MAX_TABLE_SIZE = Ints.MAX_POWER_OF_TWO;
-
-  // Represents how tightly we can pack things, as a maximum.
-  private static final double DESIRED_LOAD_FACTOR = 0.7;
-
-  // If the set has this many elements, it will "max out" the table size
-  private static final int CUTOFF = (int) (MAX_TABLE_SIZE * DESIRED_LOAD_FACTOR);
-
-  /**
-   * Returns an array size suitable for the backing array of a hash table that uses open addressing
-   * with linear probing in its implementation. The returned size is the smallest power of two that
-   * can hold setSize elements with the desired load factor. Always returns at least setSize + 2.
-   */
-  // TODO(cpovirk): Move to Hashing or something, since it's used elsewhere in the Android version.
-  static int chooseTableSize(int setSize) {
-    setSize = max(setSize, 2);
-    // Correct the size for open addressing to match desired load factor.
-    if (setSize < CUTOFF) {
-      // Round up to the next highest power of 2.
-      int tableSize = Integer.highestOneBit(setSize - 1) << 1;
-      while (tableSize * DESIRED_LOAD_FACTOR < setSize) {
-        tableSize <<= 1;
-      }
-      return tableSize;
-    }
-
-    // The table can't be completely full or we'll get infinite reprobes
-    checkArgument(setSize < MAX_TABLE_SIZE, "collection too large");
-    return MAX_TABLE_SIZE;
-  }
-
-  /**
-   * Default implementation of the guts of ImmutableSet.Builder, creating an open-addressed hash
-   * table and deduplicating elements as they come, so it only allocates O(max(distinct,
-   * expectedCapacity)) rather than O(calls to add).
-   *
-   * <p>This implementation attempts to detect hash flooding, and if it's identified, falls back to
-   * JdkBackedSetBuilderImpl.
-   */
-  private static final class RegularSetBuilderImpl<E> extends SetBuilderImpl<E> {
-    // null until at least two elements are present
-    private @Nullable Object @Nullable [] hashTable;
-    private int maxRunBeforeFallback;
-    private int expandTableThreshold;
-    private int hashCode;
-
-    RegularSetBuilderImpl(int expectedCapacity) {
-      super(expectedCapacity);
-      this.hashTable = null;
-      this.maxRunBeforeFallback = 0;
-      this.expandTableThreshold = 0;
-    }
-
-    RegularSetBuilderImpl(RegularSetBuilderImpl<E> toCopy) {
-      super(toCopy);
-      this.hashTable = (toCopy.hashTable == null) ? null : toCopy.hashTable.clone();
-      this.maxRunBeforeFallback = toCopy.maxRunBeforeFallback;
-      this.expandTableThreshold = toCopy.expandTableThreshold;
-      this.hashCode = toCopy.hashCode;
-    }
-
-    @Override
-    SetBuilderImpl<E> add(E e) {
-      checkNotNull(e);
-      if (hashTable == null) {
-        if (distinct == 0) {
-          addDedupedElement(e);
-          return this;
-        } else {
-          ensureTableCapacity(dedupedElements.length);
-          E elem = dedupedElements[0];
-          distinct--;
-          return insertInHashTable(elem).add(e);
-        }
-      }
-      return insertInHashTable(e);
-    }
-
-    private SetBuilderImpl<E> insertInHashTable(E e) {
-      requireNonNull(hashTable);
-      int eHash = e.hashCode();
-      int i0 = Hashing.smear(eHash);
-      int mask = hashTable.length - 1;
-      for (int i = i0; i - i0 < maxRunBeforeFallback; i++) {
-        int index = i & mask;
-        Object tableEntry = hashTable[index];
-        if (tableEntry == null) {
-          addDedupedElement(e);
-          hashTable[index] = e;
-          hashCode += eHash;
-          ensureTableCapacity(distinct); // rebuilds table if necessary
-          return this;
-        } else if (tableEntry.equals(e)) { // not a new element, ignore
-          return this;
-        }
-      }
-      // we fell out of the loop due to a long run; fall back to JDK impl
-      return new JdkBackedSetBuilderImpl<E>(this).add(e);
-    }
-
-    @Override
-    SetBuilderImpl<E> copy() {
-      return new RegularSetBuilderImpl<>(this);
-    }
-
-    @Override
-    SetBuilderImpl<E> review() {
-      if (hashTable == null) {
-        return this;
-      }
-      int targetTableSize = chooseTableSize(distinct);
-      if (targetTableSize * 2 < hashTable.length) {
-        hashTable = rebuildHashTable(targetTableSize, dedupedElements, distinct);
-        maxRunBeforeFallback = maxRunBeforeFallback(targetTableSize);
-        expandTableThreshold = (int) (DESIRED_LOAD_FACTOR * targetTableSize);
-      }
-      return hashFloodingDetected(hashTable) ? new JdkBackedSetBuilderImpl<E>(this) : this;
-    }
-
-    @Override
-    ImmutableSet<E> build() {
-      switch (distinct) {
+      switch (size) {
         case 0:
           return of();
         case 1:
-          /*
-           * requireNonNull is safe because we ensure that the first `distinct` elements have been
-           * populated.
-           */
-          return of(requireNonNull(dedupedElements[0]));
-        default:
-          /*
-           * The suppression is safe because we ensure that the first `distinct` elements have been
-           * populated.
-           */
-          @SuppressWarnings("nullness")
-          Object[] elements =
-              (distinct == dedupedElements.length)
-                  ? dedupedElements
-                  : Arrays.copyOf(dedupedElements, distinct);
-          return new RegularImmutableSet<>(
-              elements, hashCode, requireNonNull(hashTable), hashTable.length - 1);
-      }
-    }
-
-    /** Builds a new open-addressed hash table from the first n objects in elements. */
-    static @Nullable Object[] rebuildHashTable(int newTableSize, Object[] elements, int n) {
-      @Nullable Object[] hashTable = new @Nullable Object[newTableSize];
-      int mask = hashTable.length - 1;
-      for (int i = 0; i < n; i++) {
-        // requireNonNull is safe because we ensure that the first n elements have been populated.
-        Object e = requireNonNull(elements[i]);
-        int j0 = Hashing.smear(e.hashCode());
-        for (int j = j0; ; j++) {
-          int index = j & mask;
-          if (hashTable[index] == null) {
-            hashTable[index] = e;
-            break;
-          }
-        }
-      }
-      return hashTable;
-    }
-
-    void ensureTableCapacity(int minCapacity) {
-      int newTableSize;
-      if (hashTable == null) {
-        newTableSize = chooseTableSize(minCapacity);
-        hashTable = new Object[newTableSize];
-      } else if (minCapacity > expandTableThreshold && hashTable.length < MAX_TABLE_SIZE) {
-        newTableSize = hashTable.length * 2;
-        hashTable = rebuildHashTable(newTableSize, dedupedElements, distinct);
-      } else {
-        return;
-      }
-      maxRunBeforeFallback = maxRunBeforeFallback(newTableSize);
-      expandTableThreshold = (int) (DESIRED_LOAD_FACTOR * newTableSize);
-    }
-
-    /**
-     * We attempt to detect deliberate hash flooding attempts. If one is detected, we fall back to a
-     * wrapper around j.u.HashSet, which has built-in flooding protection. MAX_RUN_MULTIPLIER was
-     * determined experimentally to match our desired probability of false positives.
-     */
-    // NB: yes, this is surprisingly high, but that's what the experiments said was necessary
-    // Raising this number slows the worst-case contains behavior, speeds up hashFloodingDetected,
-    // and reduces the false-positive probability.
-    static final int MAX_RUN_MULTIPLIER = 13;
-
-    /**
-     * Checks the whole hash table for poor hash distribution. Takes O(n) in the worst case, O(n /
-     * log n) on average.
-     *
-     * <p>The online hash flooding detecting in RegularSetBuilderImpl.add can detect e.g. many
-     * exactly matching hash codes, which would cause construction to take O(n^2), but can't detect
-     * e.g. hash codes adversarially designed to go into ascending table locations, which keeps
-     * construction O(n) (as desired) but then can have O(n) queries later.
-     *
-     * <p>If this returns false, then no query can take more than O(log n).
-     *
-     * <p>Note that for a RegularImmutableSet with elements with truly random hash codes, contains
-     * operations take expected O(1) time but with high probability take O(log n) for at least some
-     * element. (https://en.wikipedia.org/wiki/Linear_probing#Analysis)
-     *
-     * <p>This method may return {@code true} even on truly random input, but {@code
-     * ImmutableSetTest} tests that the probability of that is low.
-     */
-    static boolean hashFloodingDetected(@Nullable Object[] hashTable) {
-      int maxRunBeforeFallback = maxRunBeforeFallback(hashTable.length);
-      int mask = hashTable.length - 1;
-
-      // Invariant: all elements at indices in [knownRunStart, knownRunEnd) are nonnull.
-      // If knownRunStart == knownRunEnd, this is vacuously true.
-      // When knownRunEnd exceeds hashTable.length, it "wraps", detecting runs around the end
-      // of the table.
-      int knownRunStart = 0;
-      int knownRunEnd = 0;
-
-      outerLoop:
-      while (knownRunStart < hashTable.length) {
-        if (knownRunStart == knownRunEnd && hashTable[knownRunStart] == null) {
-          if (hashTable[(knownRunStart + maxRunBeforeFallback - 1) & mask] == null) {
-            // There are only maxRunBeforeFallback - 1 elements between here and there,
-            // so even if they were all nonnull, we wouldn't detect a hash flood.  Therefore,
-            // we can skip them all.
-            knownRunStart += maxRunBeforeFallback;
+          if (firstElement != null) {
+            return of(firstElement);
           } else {
-            knownRunStart++; // the only case in which maxRunEnd doesn't increase by mRBF
-            // happens about f * (1-f) for f = DESIRED_LOAD_FACTOR, so around 21% of the time
+            @SuppressWarnings("unchecked") // only E instances were added
+            E single = (E) requireNonNull(dedupedElements)[0];
+            return of(single);
           }
-          knownRunEnd = knownRunStart;
-        } else {
-          for (int j = knownRunStart + maxRunBeforeFallback - 1; j >= knownRunEnd; j--) {
-            if (hashTable[j & mask] == null) {
-              knownRunEnd = knownRunStart + maxRunBeforeFallback;
-              knownRunStart = j + 1;
-              continue outerLoop;
+        default:
+          return buildMulti();
+      }
+    }
+
+    /**
+     * Finalizes a multi-element ({@code size >= 2}) set, shrinking oversized tables and checking
+     * for adversarial flooding chains. Split out from {@link #build()} so {@link #build()} stays
+     * small enough for HotSpot C2 to inline at callers.
+     */
+    private ImmutableSet<E> buildMulti() {
+      forceCopy = true;
+      Object table = this.table;
+      if (table != null) {
+        if (size <= LinearTables.MAX_SIZE) {
+          if (!(table instanceof byte[])
+              || LinearTables.chooseTableSize(size) < ((byte[]) table).length) {
+            rebuildTableForCapacity(size);
+            table = this.table;
+          }
+          if (table != null) {
+            byte[] byteTable = (byte[]) table;
+            if (size > LinearTables.maxRunLength(byteTable.length)
+                && LinearTables.hashFloodingDetected(byteTable)) {
+              switchToJdk();
             }
           }
-          return true;
+        } else {
+          long[] longTable = (long[]) table;
+          int currentStride = SwarTables.strideForSize(expandTableThreshold);
+          int currentGroups = SwarTables.numGroupsForStride(longTable.length, currentStride);
+          int targetGroups = SwarTables.chooseNumGroups(size);
+          int targetStride = SwarTables.strideForSize(size);
+          // Stride must match targetStride because RegularImmutableSet derives stride from
+          // elements.length. Group count does not need to be exact; tolerating up to 4/3x target
+          // groups splits the 2x growth interval in half (capping slack at 25%) to avoid
+          // rebuilding on every build().
+          if (currentStride > targetStride
+              || (long) currentGroups * 3L > (long) targetGroups * 4L) {
+            longTable =
+                rebuildSwarTable(targetGroups, targetStride, requireNonNull(dedupedElements), size);
+            if (longTable == null) {
+              switchToJdk();
+            } else {
+              this.table = longTable;
+              expandTableThreshold = SwarTables.maxItems(targetGroups, targetStride);
+              currentStride = targetStride;
+              currentGroups = targetGroups;
+            }
+          }
+          if (longTable != null
+              && SwarTables.hasLongFullGroupChain(
+                  longTable, /* tableStart= */ 0, currentStride, currentGroups)) {
+            switchToJdk();
+          }
         }
       }
-      return false;
+      Object[] elements = requireNonNull(dedupedElements);
+      if (size < elements.length) {
+        elements = Arrays.copyOf(elements, size, Object[].class);
+      }
+      if (jdkDelegate != null) {
+        return new JdkBackedImmutableSet<>(jdkDelegate, asImmutableList(elements));
+      } else {
+        Object finalTable = this.table;
+        return (finalTable == null)
+            ? new RegularImmutableSet<>(elements, hashCode, inlineTags)
+            : new RegularImmutableSet<>(elements, hashCode, finalTable);
+      }
+    }
+
+    private void rebuildTableForCapacity(int targetCapacity) {
+      Object[] elements = requireNonNull(dedupedElements);
+      if (targetCapacity <= LinearTables.MAX_SIZE) {
+        int tableSize = LinearTables.chooseTableSize(targetCapacity);
+        byte[] newTable = rebuildByteTable(tableSize, elements, size);
+        if (newTable == null) {
+          switchToJdk();
+        } else {
+          table = newTable;
+          expandTableThreshold = min(tableSize >>> 1, LinearTables.MAX_SIZE);
+        }
+      } else {
+        int numGroups = SwarTables.chooseNumGroups(targetCapacity);
+        int stride = SwarTables.strideForSize(targetCapacity);
+        long[] newTable = rebuildSwarTable(numGroups, stride, elements, size);
+        if (newTable == null) {
+          switchToJdk();
+        } else {
+          table = newTable;
+          expandTableThreshold = SwarTables.maxItems(numGroups, stride);
+        }
+      }
+    }
+
+    private void switchToJdk() {
+      Set<Object> delegate = newHashSetWithExpectedSize(size);
+      if (firstElement != null) {
+        delegate.add(firstElement);
+        Object[] elements = new Object[expandTableThreshold];
+        elements[0] = firstElement;
+        dedupedElements = elements;
+        firstElement = null;
+      } else if (dedupedElements != null) {
+        for (int i = 0; i < size; i++) {
+          delegate.add(dedupedElements[i]);
+        }
+      } else {
+        dedupedElements = new Object[expandTableThreshold];
+      }
+      jdkDelegate = delegate;
+      table = null;
+      inlineTags = 0L;
+      expandTableThreshold = 0;
     }
 
     /**
-     * If more than this many consecutive positions are filled in a table of the specified size,
-     * report probable hash flooding. ({@link #hashFloodingDetected} may also report hash flooding
-     * if fewer consecutive positions are filled; see that method for details.)
+     * Returns a copy of {@code elements} grown to hold at least {@code elements.length + 1}
+     * elements, with {@code e} written at {@code elements.length}.
      */
-    static int maxRunBeforeFallback(int tableSize) {
-      return MAX_RUN_MULTIPLIER * IntMath.log2(tableSize, RoundingMode.UNNECESSARY);
+    private static Object[] growAndAdd(Object[] elements, Object e) {
+      checkArgument(
+          elements.length < Integer.MAX_VALUE, "cannot store more than Integer.MAX_VALUE elements");
+      int doubled = elements.length << 1;
+      Object[] grown =
+          Arrays.copyOf(elements, (doubled < 0) ? Integer.MAX_VALUE : doubled, Object[].class);
+      grown[elements.length] = e;
+      return grown;
     }
-  }
 
-  /**
-   * SetBuilderImpl version that uses a JDK HashSet, which has built in hash flooding protection.
-   */
-  private static final class JdkBackedSetBuilderImpl<E> extends SetBuilderImpl<E> {
-    private final Set<Object> delegate;
+    private void addDedupedElement(E e) {
+      Object[] elements = requireNonNull(dedupedElements);
+      int oldSize = size;
+      if (oldSize < elements.length) {
+        elements[oldSize] = e;
+      } else {
+        dedupedElements = growAndAdd(elements, e);
+      }
+      size = oldSize + 1;
+    }
 
-    JdkBackedSetBuilderImpl(SetBuilderImpl<E> toCopy) {
-      super(toCopy); // initializes dedupedElements and distinct
-      delegate = newHashSetWithExpectedSize(distinct);
-      for (int i = 0; i < distinct; i++) {
-        /*
-         * requireNonNull is safe because we ensure that the first `distinct` elements have been
-         * populated.
-         */
-        delegate.add(requireNonNull(dedupedElements[i]));
+    /**
+     * Handles a {@link #add(Object)} call other than the non-{@code forceJdk()} empty-to-singleton
+     * transition: copy-on-write, Tier-1 {@code byte[]}, Tiers 2–4 SWAR {@code long[]}, JDK-delegate
+     * fallback, and inline SWAR {@code 1..8}. This method is split out from {@link #add(Object)} so
+     * that that method stays small enough for HotSpot C2 to inline at callers.
+     */
+    private void addSlow(E e) {
+      copyIfNecessary();
+      Object table = this.table;
+      if (table != null) {
+        int eHash = e.hashCode();
+        int smearedHash = Hashing.smear(eHash);
+        Object[] elements = requireNonNull(dedupedElements);
+        if (table instanceof byte[]) {
+          byte[] byteTable = (byte[]) table;
+          int mask = byteTable.length - 1;
+          int probes = 0;
+          for (int pos = smearedHash & mask; ; pos = (pos + 1) & mask) {
+            int elementIndex = (byteTable[pos] & 0xFF) - 1;
+            if (elementIndex < 0) {
+              if (size == expandTableThreshold) {
+                expandAndInsert(e, eHash);
+              } else {
+                addDedupedElement(e);
+                hashCode += eHash;
+                byteTable[pos] = (byte) size;
+              }
+              return;
+            } else if (elements[elementIndex].equals(e)) {
+              return;
+            } else if (LinearTables.reachedProbeLimit(++probes, byteTable.length)) {
+              fallbackToJdk(e);
+              return;
+            }
+          }
+        } else {
+          long[] longTable = (long[]) table;
+          int h2 = SwarTables.h2(smearedHash);
+          long broadcastTag = SwarTables.broadcastTag(h2);
+          int stride = SwarTables.strideForSize(expandTableThreshold);
+          int numGroups = SwarTables.numGroupsForStride(longTable.length, stride);
+          int tableEnd = longTable.length;
+          int groupBase = SwarTables.fastRange(smearedHash, numGroups) * stride;
+          int probes = 0;
+          int tagMatches = 0;
+          while (true) {
+            long groupTags = longTable[groupBase];
+            for (long matchMask = SwarTables.matchTags(groupTags, broadcastTag);
+                matchMask != 0L;
+                matchMask &= matchMask - 1) {
+              int lane = SwarTables.firstLane(matchMask);
+              int existingIndex = SwarTables.readIndexForStride(longTable, groupBase, stride, lane);
+              if (elements[existingIndex].equals(e)) {
+                return;
+              } else if (++tagMatches >= SwarTables.MAX_TAG_MATCHES) {
+                fallbackToJdk(e);
+                return;
+              }
+            }
+            long emptyMask = SwarTables.emptyLanes(groupTags);
+            if (emptyMask != 0L) {
+              if (size == expandTableThreshold) {
+                expandAndInsert(e, eHash);
+              } else {
+                int elementIndex = size;
+                addDedupedElement(e);
+                hashCode += eHash;
+                int lane = SwarTables.firstLane(emptyMask);
+                SwarTables.writeSlot(
+                    longTable, groupBase, stride, groupTags, h2, lane, elementIndex);
+              }
+              return;
+            }
+            if (SwarTables.reachedProbeLimit(++probes, numGroups)) {
+              fallbackToJdk(e);
+              return;
+            }
+            groupBase += stride;
+            if (groupBase == tableEnd) {
+              groupBase = 0;
+            }
+          }
+        }
+      } else if (jdkDelegate != null) {
+        if (jdkDelegate.add(e)) {
+          addDedupedElement(e);
+        }
+      } else {
+        int oldSize = size;
+        if (oldSize == 1) {
+          E e0 = requireNonNull(firstElement);
+          int h0 = e0.hashCode();
+          int h1 = e.hashCode();
+          if (h0 == h1 && e0.equals(e)) {
+            return;
+          }
+          Object[] elements = new Object[expandTableThreshold];
+          elements[0] = e0;
+          elements[1] = e;
+          dedupedElements = elements;
+          firstElement = null;
+          size = 2;
+          hashCode = h0 + h1;
+          inlineTags =
+              ((long) SwarTables.h2(Hashing.smear(h0)))
+                  | (((long) SwarTables.h2(Hashing.smear(h1))) << 8);
+        } else {
+          int eHash = e.hashCode();
+          int h2 = SwarTables.h2(Hashing.smear(eHash));
+          long groupTags = inlineTags;
+          Object[] elements = requireNonNull(dedupedElements);
+          for (long matchMask = SwarTables.matchTags(groupTags, SwarTables.broadcastTag(h2));
+              matchMask != 0L;
+              matchMask &= matchMask - 1) {
+            if (elements[SwarTables.firstLane(matchMask)].equals(e)) {
+              return;
+            }
+          }
+          if (oldSize < 8) {
+            addDedupedElement(e);
+            inlineTags = groupTags | (((long) h2) << (oldSize << 3));
+            hashCode += eHash;
+          } else {
+            promoteToTable(e, eHash);
+          }
+        }
       }
     }
 
-    @Override
-    SetBuilderImpl<E> add(E e) {
-      checkNotNull(e);
-      if (delegate.add(e)) {
+    /**
+     * Transitions from inline mode ({@code size == 8}) to a Tier-1 {@code byte[]} table (or Tier-2+
+     * SWAR {@code long[]} table when {@code expectedSize > 255}) on the 9th item.
+     */
+    private void promoteToTable(E e, int eHash) {
+      addDedupedElement(e);
+      hashCode += eHash;
+      inlineTags = 0L;
+      // expandTableThreshold still holds the caller's expectedSize hint (>= 2).
+      rebuildTableForCapacity(Ints.constrainToRange(expandTableThreshold, 9, MAX_SWAR_CAPACITY));
+    }
+
+    private void fallbackToJdk(E e) {
+      switchToJdk();
+      if (requireNonNull(jdkDelegate).add(e)) {
         addDedupedElement(e);
       }
-      return this;
     }
 
-    @Override
-    SetBuilderImpl<E> copy() {
-      return new JdkBackedSetBuilderImpl<>(this);
-    }
-
-    @Override
-    ImmutableSet<E> build() {
-      switch (distinct) {
-        case 0:
-          return of();
-        case 1:
-          /*
-           * requireNonNull is safe because we ensure that the first `distinct` elements have been
-           * populated.
-           */
-          return of(requireNonNull(dedupedElements[0]));
-        default:
-          return new JdkBackedImmutableSet<>(delegate, asImmutableList(dedupedElements, distinct));
+    /**
+     * Expands the table's capacity and inserts {@code e} into both {@link #dedupedElements} and
+     * (via {@link #rebuildTableForCapacity}) the table.
+     *
+     * <p>Callers should invoke this only when {@code size == expandTableThreshold}.
+     */
+    private void expandAndInsert(E e, int eHash) {
+      if (size >= MAX_SWAR_CAPACITY) {
+        fallbackToJdk(e);
+        return;
       }
+      addDedupedElement(e);
+      hashCode += eHash;
+      // Tier-1 byte[] sizing already rounds up to a power of two (doubling automatically on
+      // growth), whereas SWAR group counts are exact and must double explicitly for amortized O(1).
+      int targetCapacity =
+          (size > LinearTables.MAX_SIZE)
+              ? (size > MAX_SWAR_CAPACITY / 2 ? MAX_SWAR_CAPACITY : size << 1)
+              : size;
+      rebuildTableForCapacity(targetCapacity);
+    }
+
+    /**
+     * Builds a Tier-1 {@code byte[]} hash table of length {@code tableSize} for {@code
+     * elements[0..n)}, returning {@code null} if any probe chain reaches {@link
+     * LinearTables#maxProbes}. Called by {@link #rebuildTableForCapacity} on table promotion,
+     * expansion, or {@link #buildMulti()} shrinking.
+     */
+    private static byte @Nullable [] rebuildByteTable(int tableSize, Object[] elements, int n) {
+      byte[] table = new byte[tableSize];
+      int mask = tableSize - 1;
+      int maxProbes = LinearTables.maxProbes(tableSize);
+      for (int i = 0; i < n; i++) {
+        int smearedHash = Hashing.smear(elements[i].hashCode());
+        int probes = 0;
+        for (int pos = smearedHash & mask; ; pos = (pos + 1) & mask) {
+          if (table[pos] == 0) {
+            table[pos] = (byte) (i + 1);
+            break;
+          } else if (++probes >= maxProbes) {
+            return null;
+          }
+        }
+      }
+      return table;
+    }
+
+    /**
+     * Builds a new tiered interleaved SWAR table from the first {@code n} distinct objects in
+     * {@code elements}, or returns {@code null} if a probe chain reaches {@link
+     * SwarTables#maxGroupProbes(int)} or a tag-match cluster reaches {@link
+     * SwarTables#MAX_TAG_MATCHES}.
+     *
+     * <p>Kept co-located with {@link #addSlow} rather than in {@link SwarTables} because {@code
+     * ImmutableSet.Builder} is the sole flat-element-array SWAR table builder.
+     */
+    private static long @Nullable [] rebuildSwarTable(
+        int numGroups, int stride, Object[] elements, int n) {
+      long[] table = new long[numGroups * stride];
+      int tableEnd = table.length;
+      int maxProbes = SwarTables.maxGroupProbes(numGroups);
+      for (int i = 0; i < n; i++) {
+        int smearedHash = Hashing.smear(elements[i].hashCode());
+        int h2 = SwarTables.h2(smearedHash);
+        long broadcastTag = SwarTables.broadcastTag(h2);
+        int groupBase = SwarTables.fastRange(smearedHash, numGroups) * stride;
+        int probes = 0;
+        int tagMatches = 0;
+        while (true) {
+          long groupTags = table[groupBase];
+          tagMatches += Long.bitCount(SwarTables.matchTags(groupTags, broadcastTag));
+          if (tagMatches >= SwarTables.MAX_TAG_MATCHES) {
+            return null;
+          }
+          long emptyMask = SwarTables.emptyLanes(groupTags);
+          if (emptyMask != 0L) {
+            int lane = SwarTables.firstLane(emptyMask);
+            SwarTables.writeSlot(table, groupBase, stride, groupTags, h2, lane, i);
+            break;
+          }
+          if (++probes >= maxProbes) {
+            return null;
+          }
+          groupBase += stride;
+          if (groupBase == tableEnd) {
+            groupBase = 0;
+          }
+        }
+      }
+      return table;
     }
   }
 

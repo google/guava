@@ -141,6 +141,30 @@ public class SwarTablesTest extends TestCase {
     }
   }
 
+  public void testMatchTags_exhaustiveBorrowSafetyAdjacentPrevByte() {
+    for (int lane = 1; lane < 8; lane++) {
+      long laneBit = 0x80L << (lane << 3);
+      long prevBit = 0x80L << ((lane - 1) << 3);
+      for (int h2 = 0x80; h2 <= 0xFF; h2++) {
+        long broadcast = SwarTables.broadcastTag(h2);
+        long occupiedLane = ((long) h2) << (lane << 3);
+        assertWithMessage("occupied lane=%s prevByte=0 h2=%s", lane, h2)
+            .that(SwarTables.matchTags(occupiedLane, broadcast))
+            .isEqualTo(laneBit);
+        for (int prevByte = 0x80; prevByte <= 0xFF; prevByte++) {
+          long prevOnly = ((long) prevByte) << ((lane - 1) << 3);
+          long expectedPrev = (prevByte == h2) ? prevBit : 0L;
+          assertWithMessage("empty lane=%s prevByte=%s h2=%s", lane, prevByte, h2)
+              .that(SwarTables.matchTags(prevOnly, broadcast))
+              .isEqualTo(expectedPrev);
+          assertWithMessage("occupied lane=%s prevByte=%s h2=%s", lane, prevByte, h2)
+              .that(SwarTables.matchTags(prevOnly | occupiedLane, broadcast))
+              .isEqualTo(expectedPrev | laneBit);
+        }
+      }
+    }
+  }
+
   public void testEmptyLanesAndHasEmptyLane() {
     assertThat(SwarTables.emptyLanes(0L)).isEqualTo(ALL_HIGH_BITS);
     assertThat(SwarTables.hasEmptyLane(0L)).isTrue();
@@ -178,14 +202,64 @@ public class SwarTablesTest extends TestCase {
     assertThat(SwarTables.strideForSize(Integer.MAX_VALUE)).isEqualTo(SwarTables.STRIDE_32);
   }
 
+  public void testMaxItems() {
+    assertThat(SwarTables.maxItems(1, SwarTables.STRIDE_16)).isEqualTo(5);
+    assertThat(SwarTables.maxItems(2, SwarTables.STRIDE_16)).isEqualTo(11);
+    assertThat(SwarTables.maxItems(47, SwarTables.STRIDE_16)).isEqualTo(258);
+    assertThat(SwarTables.maxItems(12_000, SwarTables.STRIDE_16)).isEqualTo(65_536);
+    assertThat(SwarTables.maxItems(SwarTables.MAX_NUM_GROUPS, SwarTables.STRIDE_16))
+        .isEqualTo(SwarTables.SWAR16_MAX_SIZE);
+
+    assertThat(SwarTables.maxItems(10_923, SwarTables.STRIDE_24)).isEqualTo(65_538);
+    assertThat(SwarTables.maxItems(3_000_000, SwarTables.STRIDE_24)).isEqualTo(16_777_216);
+    assertThat(SwarTables.maxItems(SwarTables.MAX_NUM_GROUPS, SwarTables.STRIDE_24))
+        .isEqualTo(SwarTables.SWAR24_MAX_SIZE);
+
+    assertThat(SwarTables.maxItems(2_796_203, SwarTables.STRIDE_32)).isEqualTo(16_777_218);
+    assertThat(SwarTables.maxItems(SwarTables.MAX_NUM_GROUPS, SwarTables.STRIDE_32))
+        .isEqualTo(SwarTables.MAX_ITEMS_75_PERCENT);
+  }
+
+  public void testMaxItems_invalidGroupCountThrows() {
+    assertThrows(
+        IllegalArgumentException.class, () -> SwarTables.maxItems(-1, SwarTables.STRIDE_16));
+    assertThrows(
+        IllegalArgumentException.class, () -> SwarTables.maxItems(0, SwarTables.STRIDE_16));
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> SwarTables.maxItems(SwarTables.MAX_NUM_GROUPS + 1, SwarTables.STRIDE_32));
+  }
+
+  public void testReachedProbeLimit() {
+    assertThat(SwarTables.reachedProbeLimit(7, 100)).isFalse();
+    assertThat(SwarTables.reachedProbeLimit(8, 1)).isTrue();
+    assertThat(SwarTables.reachedProbeLimit(27, 128)).isFalse();
+    assertThat(SwarTables.reachedProbeLimit(28, 128)).isTrue();
+  }
+
   public void testInvalidStrideThrowsAssertionError() {
     long[] table = new long[8];
     int[] invalidStrides = {-1, 0, 1, 2, 6};
     for (int badStride : invalidStrides) {
+      assertThrows(AssertionError.class, () -> SwarTables.maxItems(1, badStride));
+      assertThrows(AssertionError.class, () -> SwarTables.numGroupsForStride(16, badStride));
       assertThrows(
           AssertionError.class, () -> SwarTables.readIndexForStride(table, 0, badStride, 0));
       assertThrows(
           AssertionError.class, () -> SwarTables.writeSlot(table, 0, badStride, 0L, 0x80, 0, 1));
+    }
+  }
+
+  public void testNumGroupsForStride() {
+    int[] groupCounts = {1, 2, 3, 5, 16, 19, 30, 55, 64, 728, 1024, 1 << 20, 1 << 28};
+    int[] strides = {SwarTables.STRIDE_16, SwarTables.STRIDE_24, SwarTables.STRIDE_32};
+    for (int numGroups : groupCounts) {
+      for (int stride : strides) {
+        int tableLength = numGroups * stride;
+        assertWithMessage("numGroups=%s stride=%s", numGroups, stride)
+            .that(SwarTables.numGroupsForStride(tableLength, stride))
+            .isEqualTo(numGroups);
+      }
     }
   }
 

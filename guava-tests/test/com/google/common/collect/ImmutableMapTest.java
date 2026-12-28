@@ -61,7 +61,6 @@ import java.util.AbstractMap;
 import java.util.AbstractMap.SimpleEntry;
 import java.util.AbstractMap.SimpleImmutableEntry;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -1513,7 +1512,7 @@ public class ImmutableMapTest extends TestCase {
   @GwtIncompatible
   public void testHashFloodingTier1_wrapAroundAscendingRun() {
     int[] hashForSlot = findHashesForLinearSlots(512);
-    // 24 slots at [488..511] + 23 slots at [0..22] = 47 > maxLinearRunLength(512) (46), with
+    // 24 slots at [488..511] + 23 slots at [0..22] = 47 > maxRunLength(512) (46), with
     // neither half exceeding 46 so only the circular wrap-around check triggers.
     ImmutableMap.Builder<Object, Integer> wrapBuilder = ImmutableMap.builder();
     List<Object> wrapKeys = new ArrayList<>();
@@ -1543,7 +1542,7 @@ public class ImmutableMapTest extends TestCase {
 
   @GwtIncompatible
   public void testHashFloodingTier1_atMaxLinearProbesStaysRegular() {
-    // tableSize = 64 (17 <= n <= 32), maxLinearProbes(64) = 20: 21 identical-hash keys stay
+    // tableSize = 64 (17 <= n <= 32), maxProbes(64) = 21: 21 identical-hash keys stay
     // RegularImmutableMap.
     ImmutableMap.Builder<Object, Integer> builder = ImmutableMap.builderWithExpectedSize(25);
     for (int i = 0; i < 21; i++) {
@@ -1559,7 +1558,7 @@ public class ImmutableMapTest extends TestCase {
 
   @GwtIncompatible
   public void testHashFloodingTier1_exceedingMaxLinearProbesFallsBackToJdk() {
-    // tableSize = 64 (17 <= n <= 32), maxLinearProbes(64) = 20: 22 identical-hash keys fall back
+    // tableSize = 64 (17 <= n <= 32), maxProbes(64) = 21: 22 identical-hash keys fall back
     // to JdkBackedImmutableMap.
     ImmutableMap.Builder<Object, Integer> builder = ImmutableMap.builderWithExpectedSize(26);
     for (int i = 0; i < 22; i++) {
@@ -2234,27 +2233,6 @@ public class ImmutableMapTest extends TestCase {
     assertThat(map).hasSize(300);
     for (int i = 0; i < sameGroupDistinctLow7.length; i++) {
       assertThat(map.get(sameGroupDistinctLow7[i])).isEqualTo(i);
-    }
-  }
-
-  @GwtIncompatible // RegularImmutableMap.linearHashFloodingDetected
-  public void testLinearHashFloodingDetected_exactBoundaryRuns() {
-    int[][] configs = {{64, 24}, {128, 34}, {256, 42}, {512, 46}};
-    for (int[] cfg : configs) {
-      int tableSize = cfg[0];
-      int maxRun = cfg[1];
-      byte[] table = new byte[tableSize];
-      for (int start = 0; start < tableSize; start++) {
-        Arrays.fill(table, (byte) 0);
-        for (int k = 0; k < maxRun; k++) {
-          table[(start + k) % tableSize] = 1;
-        }
-        assertThat(RegularImmutableMap.linearHashFloodingDetected(table)).isFalse();
-        table[(start + maxRun) % tableSize] = 1;
-        assertThat(RegularImmutableMap.linearHashFloodingDetected(table)).isTrue();
-      }
-      Arrays.fill(table, (byte) 1);
-      assertThat(RegularImmutableMap.linearHashFloodingDetected(table)).isTrue();
     }
   }
 

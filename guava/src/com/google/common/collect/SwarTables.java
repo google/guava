@@ -29,7 +29,7 @@ import org.jspecify.annotations.Nullable;
  * hash-flooding, and alternating key-value probing helpers for immutable hash-based collections.
  *
  * <p>Each 8-slot SWAR group (used for Tiers 2–4, {@code n >= 256}; Tier 1 {@code n <= 255} uses
- * compact linear-probing {@code byte[]} tables in the collection classes) occupies {@code stride}
+ * compact linear-probing {@code byte[]} tables via {@link LinearTables}) occupies {@code stride}
  * consecutive {@code long}s in a backing {@code long[]} table:
  *
  * <ul>
@@ -57,10 +57,10 @@ import org.jspecify.annotations.Nullable;
  * <p><strong>HotSpot C2 inlining tiers:</strong> Single-word control-word and index-read primitives
  * stay at or below 35 bytecodes ({@code MaxInlineSize}) so HotSpot C2 inlines them unconditionally.
  * Multi-word writers ({@link #write16BitSlot}, {@link #write24BitSlot}, {@link #write32BitSlot})
- * and stride-dispatching switches ({@link #readIndexForStride}, {@link #writeSlot}) stay below 325
- * bytecodes ({@code FreqInlineSize}) so they inline cleanly at call sites, while {@link
- * #lookupAlternatingLarge} exceeds {@code FreqInlineSize} so it stays outlined and does not consume
- * the C2 inlining budget of its callers' lookup methods.
+ * and stride-dispatching switches ({@link #numGroupsForStride}, {@link #readIndexForStride}, {@link
+ * #writeSlot}) stay below 325 bytecodes ({@code FreqInlineSize}) so they inline cleanly at call
+ * sites, while {@link #lookupAlternatingLarge} exceeds {@code FreqInlineSize} so it stays outlined
+ * and does not consume the C2 inlining budget of its callers' lookup methods.
  *
  * <p><strong>Canonical parameter ordering:</strong> Offset-aware helpers follow the uniform prefix
  * {@code (long[] table, int tableStart, [int stride,] int numGroups/tableLength, ...)} where {@code
@@ -102,6 +102,14 @@ final class SwarTables {
    * {@link #STRIDE_32}, {@code MAX_NUM_GROUPS * 5 = 1,342,177,280 <= Integer.MAX_VALUE}).
    */
   @VisibleForTesting static final int MAX_NUM_GROUPS = 1 << 28;
+
+  /**
+   * Maximum number of items representable at 75% max load factor ({@code 6} items per 8-slot group)
+   * within {@link #MAX_NUM_GROUPS} groups ({@code 1,610,612,736}).
+   */
+  static final int MAX_ITEMS_75_PERCENT = MAX_NUM_GROUPS * MAX_PER_GROUP_75_PERCENT;
+
+  private static final int MIN_MAX_GROUP_PROBES = 8;
 
   /**
    * Exclusive upper bound on non-equal tag-matching {@link Object#equals} comparisons per insertion
@@ -147,6 +155,29 @@ final class SwarTables {
   }
 
   /**
+   * Returns the maximum number of items that fit in {@code numGroups} 8-slot groups at {@code
+   * stride} without changing index width ({@code <= 11/16} load in {@link #STRIDE_16}, {@code <=
+   * 6/8} load in {@link #STRIDE_24} and {@link #STRIDE_32}, capped at the stride's maximum
+   * representable size).
+   *
+   * @throws IllegalArgumentException if {@code numGroups <= 0 || numGroups > MAX_NUM_GROUPS}
+   * @throws AssertionError if {@code stride} is not a valid stride
+   */
+  static int maxItems(int numGroups, int stride) {
+    checkArgument(numGroups > 0 && numGroups <= MAX_NUM_GROUPS, "invalid numGroups");
+    switch (stride) {
+      case STRIDE_16:
+        return (int) Math.min(((long) numGroups * 11L) >>> 1, SWAR16_MAX_SIZE);
+      case STRIDE_24:
+        return Math.min(numGroups * MAX_PER_GROUP_75_PERCENT, SWAR24_MAX_SIZE);
+      case STRIDE_32:
+        return numGroups * MAX_PER_GROUP_75_PERCENT;
+      default:
+        throw new AssertionError(stride);
+    }
+  }
+
+  /**
    * Maps {@code smearedHash} uniformly into {@code [0, numGroups)} via Lemire's multiply-high
    * fast-range reduction using the high avalanche bits of {@code smearedHash}, leaving the low 7
    * bits disjoint for {@link #h2} up to {@code 1 << 25} groups (over 200M entries).
@@ -157,14 +188,24 @@ final class SwarTables {
   }
 
   /**
-   * Returns the maximum number of consecutive full 8-slot groups allowed along linear group probing
-   * ({@code max(8, 4 * ceil(log2(numGroups)))}) before declaring probable hash flooding.
+   * Returns the maximum number of 8-slot groups probed per insertion ({@code max(8, 4 *
+   * ceil(log2(numGroups)))}); reaching that many consecutive full groups triggers hash-flooding
+   * fallback.
    *
    * @throws IllegalArgumentException if {@code numGroups <= 0}
    */
   static int maxGroupProbes(int numGroups) {
     checkArgument(numGroups > 0, "numGroups must be positive");
-    return Math.max(8, 4 * IntMath.log2(numGroups, RoundingMode.CEILING));
+    return Math.max(MIN_MAX_GROUP_PROBES, 4 * IntMath.log2(numGroups, RoundingMode.CEILING));
+  }
+
+  /**
+   * Returns {@code true} if the given number of probes of full groups has reached {@link
+   * #maxGroupProbes maxGroupProbes(numGroups)} (meaning probing another group would exceed the
+   * limit), fast-pathing below {@link #MIN_MAX_GROUP_PROBES} to avoid bit-scan work in hot loops.
+   */
+  static boolean reachedProbeLimit(int probes, int numGroups) {
+    return probes >= MIN_MAX_GROUP_PROBES && probes >= maxGroupProbes(numGroups);
   }
 
   // -------------------------------------------------------------------------
@@ -256,6 +297,29 @@ final class SwarTables {
       return STRIDE_24;
     } else {
       return STRIDE_32;
+    }
+  }
+
+  /**
+   * Recovers {@code numGroups} from {@code tableLength = stride * numGroups} for any valid stride
+   * ({@code 3..5}) without storing a separate field on the collection.
+   *
+   * <p>Switching on the three constant strides lets HotSpot C2 strength-reduce the division into a
+   * right shift ({@code >>> 2} for {@link #STRIDE_24}) or reciprocal multiply-high instructions
+   * ({@link #STRIDE_16} and {@link #STRIDE_32}) instead of a hardware integer divide ({@code
+   * idiv}).
+   */
+  @VisibleForTesting
+  static int numGroupsForStride(int tableLength, int stride) {
+    switch (stride) {
+      case STRIDE_16:
+        return tableLength / STRIDE_16;
+      case STRIDE_24:
+        return tableLength / STRIDE_24;
+      case STRIDE_32:
+        return tableLength / STRIDE_32;
+      default:
+        throw new AssertionError(stride);
     }
   }
 

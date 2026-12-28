@@ -72,11 +72,11 @@ import org.jspecify.annotations.Nullable;
  *
  * <p><strong>Hash-flooding protection:</strong> Construction aborts with {@link
  * HashFloodingException} and {@link #create} falls back to {@link JdkBackedImmutableMap} if Tier 1
- * exceeds {@link #maxLinearProbes} per insert or {@link #maxLinearRunLength} contiguous occupied
- * slots (guarding against both identical hashes and ascending smeared-hash attacks), or if Tiers
- * 2–4 exceed {@link SwarTables#maxGroupProbes} full groups along linear group probing (checked both
- * during insertion and post-build via {@link SwarTables#hasLongFullGroupChain}) or {@link
- * SwarTables#MAX_TAG_MATCHES} tag-matching key comparisons per insert.
+ * exceeds {@link LinearTables#maxProbes} per insert or {@link LinearTables#maxRunLength} contiguous
+ * occupied slots (guarding against both identical hashes and ascending smeared-hash attacks), or if
+ * Tiers 2–4 exceed {@link SwarTables#maxGroupProbes} full groups along linear group probing
+ * (checked both during insertion and post-build via {@link SwarTables#hasLongFullGroupChain}) or
+ * {@link SwarTables#MAX_TAG_MATCHES} tag-matching key comparisons per insert.
  *
  * <p><strong>HotSpot inlining:</strong> Hot paths ({@link #get}, {@link Builder#put}, and the
  * small-map factories) keep rare work, such as Tier-2 probing, deduplication, and exception
@@ -108,13 +108,6 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
   static final int MAX_HASH_BUCKET_LENGTH = 8;
 
   private static final int BYTE_MASK = 0xFF;
-
-  /**
-   * Maximum map size backed by a Tier-1 {@code byte[]} linear-probing table (1-based entry indices
-   * {@code 1..255}, reserving {@code 0} for absent). Maps of size {@code >= 256} use an interleaved
-   * SWAR {@code long[]} table.
-   */
-  private static final int LINEAR_MAX_SIZE = 255;
 
   /**
    * Flat alternating keys and values in insertion order ({@code [k0, v0, k1, v1, ...]}), with no
@@ -228,12 +221,12 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
    * Creates a small map ({@code 3 <= n <= 16}) from an exact-length array of non-null keys and
    * values, throwing on duplicate keys.
    *
-   * <p>A table of at most 32 slots can never exceed {@link #maxLinearProbes} or contain a run that
-   * {@link #linearHashFloodingDetected} rejects, so this skips the flooding checks and the {@link
-   * JdkBackedImmutableMap} fallback of {@link #create}.
+   * <p>A table of at most 32 slots can never exceed {@link LinearTables#maxProbes} or contain a run
+   * that {@link LinearTables#hashFloodingDetected} rejects, so this skips the flooding checks and
+   * the {@link JdkBackedImmutableMap} fallback of {@link #create}.
    */
   static <K, V> ImmutableMap<K, V> createSmall(int n, Object[] alternatingKeysAndValues) {
-    int tableSize = chooseLinearTableSize(n);
+    int tableSize = LinearTables.chooseTableSize(n);
     int mask = tableSize - 1;
     byte[] hashTable = new byte[tableSize];
     for (int i = 0; i < n; i++) {
@@ -272,7 +265,7 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
           : create2KeepingLast(alternatingKeysAndValues);
     } else if (throwIfDuplicateKeys && n <= 16) {
       return createSmall(n, alternatingKeysAndValues);
-    } else if (n <= LINEAR_MAX_SIZE) {
+    } else if (n <= LinearTables.MAX_SIZE) {
       return createLinearByte(n, alternatingKeysAndValues, canWriteToArray, throwIfDuplicateKeys);
     } else {
       return createSwar(n, alternatingKeysAndValues, canWriteToArray, throwIfDuplicateKeys);
@@ -286,9 +279,9 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
       boolean canWriteToArray,
       boolean throwIfDuplicateKeys)
       throws HashFloodingException {
-    int tableSize = chooseLinearTableSize(n);
+    int tableSize = LinearTables.chooseTableSize(n);
     int mask = tableSize - 1;
-    int maxProbes = maxLinearProbes(tableSize);
+    int maxProbes = LinearTables.maxProbes(tableSize);
     byte[] hashTable = new byte[tableSize];
     int uniqueCount = 0;
     entries:
@@ -296,7 +289,7 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
       int keyIndex = 2 * i;
       Object key = alternatingKeysAndValues[keyIndex];
       int slot = Hashing.smear(key.hashCode()) & mask;
-      for (int probes = 0; probes <= maxProbes; probes++, slot = (slot + 1) & mask) {
+      for (int probes = 0; probes < maxProbes; probes++, slot = (slot + 1) & mask) {
         int existingEntryIndex = (hashTable[slot] & BYTE_MASK) - 1;
         if (existingEntryIndex < 0) {
           hashTable[slot] = (byte) (uniqueCount + 1);
@@ -325,13 +318,14 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
       throw new HashFloodingException();
     }
     if (uniqueCount < n) {
-      if (chooseLinearTableSize(uniqueCount) != tableSize) {
+      if (LinearTables.chooseTableSize(uniqueCount) != tableSize) {
         return create(uniqueCount, alternatingKeysAndValues, /* throwIfDuplicateKeys= */ true);
       }
       alternatingKeysAndValues =
           Arrays.copyOf(alternatingKeysAndValues, 2 * uniqueCount, Object[].class);
     }
-    if (uniqueCount > maxLinearRunLength(tableSize) && linearHashFloodingDetected(hashTable)) {
+    if (uniqueCount > LinearTables.maxRunLength(tableSize)
+        && LinearTables.hashFloodingDetected(hashTable)) {
       throw new HashFloodingException();
     }
     return new RegularImmutableMap<>(hashTable, alternatingKeysAndValues);
@@ -386,7 +380,7 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
       }
     }
     if (uniqueCount < n) {
-      if (uniqueCount <= LINEAR_MAX_SIZE
+      if (uniqueCount <= LinearTables.MAX_SIZE
           || SwarTables.strideForSize(uniqueCount) != stride
           || SwarTables.chooseNumGroups(uniqueCount) != numGroups) {
         // Rebuild so we don't keep an oversized table or break tier invariants.
@@ -434,90 +428,6 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
         alternatingKeysAndValues[2 * earlierIndex]
             + "="
             + alternatingKeysAndValues[2 * earlierIndex + 1]);
-  }
-
-  /**
-   * Chooses the smallest power-of-2 {@code byte[]} table size {@code >= 2} keeping load factor
-   * {@code <= 50%}.
-   */
-  private static int chooseLinearTableSize(int size) {
-    // Equivalent to IntMath.ceilingPowerOfTwo(2 * size) for 1 <= size <= LINEAR_MAX_SIZE (255),
-    // compiling to a single lzcnt/bsr + shift intrinsic without IntMath's non-inlined bounds check.
-    return 1 << (32 - Integer.numberOfLeadingZeros(2 * size - 1));
-  }
-
-  /**
-   * Returns the maximum linear-probe displacement allowed for a Tier-1 {@code byte[]} table of size
-   * {@code tableSize} before declaring hash flooding.
-   *
-   * <p>Calibrated for {@code <= 50%} load factor so random keys trigger a false positive with
-   * probability {@code <<} {@link #HASH_FLOODING_FPP} ({@code 0.001}), while adversarial hash
-   * collisions abort quickly rather than degrading to quadratic construction time.
-   */
-  private static int maxLinearProbes(int tableSize) {
-    if (tableSize <= 32) {
-      return 16;
-    } else if (tableSize <= 64) {
-      return 20;
-    } else if (tableSize <= 128) {
-      return 26;
-    } else if (tableSize <= 256) {
-      return 32;
-    } else {
-      return 38;
-    }
-  }
-
-  /**
-   * Returns the maximum circular contiguous run of occupied slots allowed in a Tier-1 {@code
-   * byte[]} table of size {@code tableSize} at {@code <= 50%} load factor ({@code FPP <= 0.0001} on
-   * random hashes). Tables of size {@code <= 32} hold at most 16 entries, below the returned
-   * threshold of 24.
-   */
-  private static int maxLinearRunLength(int tableSize) {
-    if (tableSize <= 64) {
-      return 24;
-    } else if (tableSize <= 128) {
-      return 34;
-    } else if (tableSize <= 256) {
-      return 42;
-    } else {
-      return 46;
-    }
-  }
-
-  /**
-   * Checks whether {@code hashTable} contains a circular contiguous run of occupied slots exceeding
-   * {@link #maxLinearRunLength}, catching adversarial ascending smeared-hash placement that lands
-   * each insertion at its home slot with zero probes.
-   */
-  @VisibleForTesting
-  static boolean linearHashFloodingDetected(byte[] hashTable) {
-    int tableSize = hashTable.length;
-    if (tableSize <= 32) {
-      return false;
-    }
-    int maxRun = maxLinearRunLength(tableSize);
-    int run = 0;
-    for (int i = 0; i < tableSize; i++) {
-      if (hashTable[i] != 0) {
-        if (++run > maxRun) {
-          return true;
-        }
-      } else {
-        run = 0;
-      }
-    }
-    if (run > 0) {
-      // Wrap around to the leading run at index 0; since tableSize >= 64 > maxRun, at least one 0
-      // slot exists (or the first loop already returned true), so this always terminates.
-      for (int i = 0; hashTable[i] != 0; i++) {
-        if (++run > maxRun) {
-          return true;
-        }
-      }
-    }
-    return false;
   }
 
   private RegularImmutableMap(@Nullable Object hashTable, Object[] alternatingKeysAndValues) {
