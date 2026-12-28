@@ -690,11 +690,4 @@ final class SwarTables {
       }
     }
   }
-
-  /**
-   * Internal control-flow exception thrown when hash-table probe displacement, tag-match count, or
-   * contiguous run/chain length exceeds the hash-flooding threshold, triggering fallback to a
-   * {@code java.util.HashMap}-backed implementation.
-   */
-  static final class HashFloodingException extends Exception {}
 }

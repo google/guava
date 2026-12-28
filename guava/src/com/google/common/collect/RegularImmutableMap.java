@@ -24,7 +24,6 @@ import static java.util.Objects.requireNonNull;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.annotations.VisibleForTesting;
-import com.google.common.collect.SwarTables.HashFloodingException;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import java.io.Serializable;
 import java.util.AbstractMap.SimpleImmutableEntry;
@@ -70,13 +69,13 @@ import org.jspecify.annotations.Nullable;
  *       extra field on the map object.
  * </ul>
  *
- * <p><strong>Hash-flooding protection:</strong> Construction aborts with {@link
- * HashFloodingException} and {@link #create} falls back to {@link JdkBackedImmutableMap} if Tier 1
- * exceeds {@link LinearTables#maxProbes} per insert or {@link LinearTables#maxRunLength} contiguous
- * occupied slots (guarding against both identical hashes and ascending smeared-hash attacks), or if
- * Tiers 2–4 exceed {@link SwarTables#maxGroupProbes} full groups along linear group probing
- * (checked both during insertion and post-build via {@link SwarTables#hasLongFullGroupChain}) or
- * {@link SwarTables#MAX_TAG_MATCHES} tag-matching key comparisons per insert.
+ * <p><strong>Hash-flooding protection:</strong> Construction aborts and {@link #create} falls back
+ * to {@link JdkBackedImmutableMap} if Tier 1 exceeds {@link LinearTables#maxProbes} per insert or
+ * {@link LinearTables#maxRunLength} contiguous occupied slots (guarding against both identical
+ * hashes and ascending smeared-hash attacks), or if Tiers 2–4 exceed {@link
+ * SwarTables#maxGroupProbes} full groups along linear group probing (checked both during insertion
+ * and post-build via {@link SwarTables#hasLongFullGroupChain}) or {@link
+ * SwarTables#MAX_TAG_MATCHES} tag-matching key comparisons per insert.
  *
  * <p><strong>HotSpot inlining:</strong> Hot paths ({@link #get}, {@link Builder#put}, and the
  * small-map factories) keep rare work, such as Tier-2 probing, deduplication, and exception
@@ -147,12 +146,12 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
       V value = (V) requireNonNull(alternatingKeysAndValues[1]);
       return of(key, value);
     } else {
-      try {
-        return createCheckingFlooding(n, alternatingKeysAndValues, throwIfDuplicateKeys);
-      } catch (HashFloodingException e) {
-        return JdkBackedImmutableMap.createFromAlternating(
-            n, alternatingKeysAndValues, throwIfDuplicateKeys);
-      }
+      ImmutableMap<K, V> result =
+          createCheckingFlooding(n, alternatingKeysAndValues, throwIfDuplicateKeys);
+      return (result != null)
+          ? result
+          : JdkBackedImmutableMap.createFromAlternating(
+              n, alternatingKeysAndValues, throwIfDuplicateKeys);
     }
   }
 
@@ -248,11 +247,11 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
    * Trims {@code rawAlternatingKeysAndValues} if over-allocated and dispatches construction to
    * {@link #create2} / {@link #create2KeepingLast} ({@code n == 2}), {@link #createSmall} ({@code
    * throwIfDuplicateKeys && 3 <= n <= 16}), the Tier-1 {@code byte[]} builder ({@code 3 <= n <=
-   * 255}), or the Tiers 2–4 SWAR {@code long[]} builder ({@code n >= 256}).
+   * 255}), or the Tiers 2–4 SWAR {@code long[]} builder ({@code n >= 256}), returning {@code null}
+   * if hash flooding is detected.
    */
-  private static <K, V> ImmutableMap<K, V> createCheckingFlooding(
-      int n, @Nullable Object[] rawAlternatingKeysAndValues, boolean throwIfDuplicateKeys)
-      throws HashFloodingException {
+  private static <K, V> @Nullable ImmutableMap<K, V> createCheckingFlooding(
+      int n, @Nullable Object[] rawAlternatingKeysAndValues, boolean throwIfDuplicateKeys) {
     @SuppressWarnings("nullness") // first 2 * n elements are verified non-null by callers
     Object[] alternatingKeysAndValues =
         rawAlternatingKeysAndValues.length == 2 * n
@@ -272,13 +271,15 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
     }
   }
 
-  /** Builds a Tier-1 linear-probing {@code byte[]} map for {@code 3 <= n <= 255}. */
-  private static <K, V> ImmutableMap<K, V> createLinearByte(
+  /**
+   * Builds a Tier-1 linear-probing {@code byte[]} map for {@code 3 <= n <= 255}, returning {@code
+   * null} if hash flooding is detected; shrink rebuilds fall back inside {@link #create}.
+   */
+  private static <K, V> @Nullable ImmutableMap<K, V> createLinearByte(
       int n,
       Object[] alternatingKeysAndValues,
       boolean canWriteToArray,
-      boolean throwIfDuplicateKeys)
-      throws HashFloodingException {
+      boolean throwIfDuplicateKeys) {
     int tableSize = LinearTables.chooseTableSize(n);
     int mask = tableSize - 1;
     int maxProbes = LinearTables.maxProbes(tableSize);
@@ -315,7 +316,7 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
           }
         }
       }
-      throw new HashFloodingException();
+      return null;
     }
     if (uniqueCount < n) {
       if (LinearTables.chooseTableSize(uniqueCount) != tableSize) {
@@ -326,18 +327,20 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
     }
     if (uniqueCount > LinearTables.maxRunLength(tableSize)
         && LinearTables.hashFloodingDetected(hashTable)) {
-      throw new HashFloodingException();
+      return null;
     }
     return new RegularImmutableMap<>(hashTable, alternatingKeysAndValues);
   }
 
-  /** Builds a Tiers 2–4 SWAR SwissTable map for {@code n >= 256}. */
-  private static <K, V> ImmutableMap<K, V> createSwar(
+  /**
+   * Builds a Tiers 2–4 SWAR SwissTable map for {@code n >= 256}, returning {@code null} if hash
+   * flooding is detected; shrink rebuilds fall back inside {@link #create}.
+   */
+  private static <K, V> @Nullable ImmutableMap<K, V> createSwar(
       int n,
       Object[] alternatingKeysAndValues,
       boolean canWriteToArray,
-      boolean throwIfDuplicateKeys)
-      throws HashFloodingException {
+      boolean throwIfDuplicateKeys) {
     int stride = SwarTables.strideForSize(n);
     int numGroups = SwarTables.chooseNumGroups(n);
     int maxProbes = SwarTables.maxGroupProbes(numGroups);
@@ -368,7 +371,7 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
         }
         uniqueCount++;
       } else if (insertResult == SwarTables.FLOODED) {
-        throw new HashFloodingException();
+        return null;
       } else if (throwIfDuplicateKeys) {
         throw duplicateKeyException(alternatingKeysAndValues, n, i, insertResult);
       } else {
@@ -391,7 +394,7 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
           Arrays.copyOf(alternatingKeysAndValues, 2 * uniqueCount, Object[].class);
     }
     if (SwarTables.hasLongFullGroupChain(table, /* tableStart= */ 0, stride, numGroups)) {
-      throw new HashFloodingException();
+      return null;
     }
     return new RegularImmutableMap<>(table, alternatingKeysAndValues);
   }
