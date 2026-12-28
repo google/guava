@@ -18,7 +18,6 @@ import static com.google.common.collect.Lists.charactersOf;
 import static com.google.common.truth.Truth.assertThat;
 
 import com.google.common.annotations.GwtCompatible;
-import com.google.common.annotations.GwtIncompatible;
 import com.google.common.base.Ascii;
 import com.google.common.collect.testing.SpliteratorTester;
 import java.util.ArrayList;
@@ -35,7 +34,6 @@ import org.jspecify.annotations.NullMarked;
 @GwtCompatible
 @NullMarked
 public class CollectSpliteratorsTest extends TestCase {
-  @GwtIncompatible
   public void testMap() {
     SpliteratorTester.of(() ->
             CollectSpliterators.map(

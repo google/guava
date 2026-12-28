@@ -37,7 +37,7 @@ public class CollectSpliteratorsTest extends TestCase {
   public void testMap() {
     SpliteratorTester.of(() ->
             CollectSpliterators.map(
-                Arrays.spliterator(new String[] {"a", "b", "c", "d", "e"}), Ascii::toUpperCase))
+                Arrays.spliterator(new String[] {"a", "b", "c", "d", "e"}), 0, Ascii::toUpperCase))
         .expect("A", "B", "C", "D", "E");
   }
 

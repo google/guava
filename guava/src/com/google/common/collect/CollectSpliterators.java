@@ -111,6 +111,8 @@ final class CollectSpliterators {
           Spliterator<InElementT> fromSpliterator,
           int characteristics,
           Function<? super InElementT, ? extends OutElementT> function) {
+    checkArgument(
+        (characteristics & Spliterator.SORTED) == 0, "map does not support SORTED characteristic");
     checkNotNull(fromSpliterator);
     checkNotNull(function);
     return new Spliterator<OutElementT>() {
