@@ -32,12 +32,10 @@ import java.util.function.BinaryOperator;
 import java.util.stream.Collector;
 import java.util.stream.Stream;
 import junit.framework.TestCase;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /** Unit tests for {@link TableCollectors}. */
 @GwtCompatible
-@NullMarked
 public class TableCollectorsTest extends TestCase {
   public void testToImmutableTable() {
     Collector<Cell<String, String, Integer>, ?, ImmutableTable<String, String, Integer>> collector =

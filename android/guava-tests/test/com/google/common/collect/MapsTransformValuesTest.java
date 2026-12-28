@@ -23,7 +23,6 @@ import com.google.common.base.Function;
 import com.google.common.base.Functions;
 import java.util.HashMap;
 import java.util.Map;
-import org.jspecify.annotations.NullMarked;
 
 /**
  * Tests for {@link Maps#transformValues(Map, Function)}.
@@ -31,7 +30,6 @@ import org.jspecify.annotations.NullMarked;
  * @author Isaac Shum
  */
 @GwtCompatible
-@NullMarked
 public class MapsTransformValuesTest extends AbstractMapsTransformValuesTest {
   @Override
   protected Map<String, String> makeEmptyMap() {

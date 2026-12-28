@@ -30,7 +30,6 @@ import com.google.common.primitives.Booleans;
 import java.util.Comparator;
 import junit.framework.AssertionFailedError;
 import junit.framework.TestCase;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -39,7 +38,6 @@ import org.jspecify.annotations.Nullable;
  * @author Kevin Bourrillion
  */
 @GwtCompatible
-@NullMarked
 public class ComparisonChainTest extends TestCase {
   private static final DontCompareMe DONT_COMPARE_ME = new DontCompareMe();
 

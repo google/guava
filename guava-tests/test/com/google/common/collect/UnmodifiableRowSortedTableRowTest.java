@@ -21,10 +21,8 @@ import static com.google.common.collect.Tables.unmodifiableRowSortedTable;
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.TableCollectionTest.RowTests;
 import java.util.Map;
-import org.jspecify.annotations.NullMarked;
 
 @GwtCompatible
-@NullMarked
 public class UnmodifiableRowSortedTableRowTest extends RowTests {
   public UnmodifiableRowSortedTableRowTest() {
     super(false, false, false, false, false);

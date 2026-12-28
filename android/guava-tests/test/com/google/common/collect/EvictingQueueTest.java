@@ -28,7 +28,6 @@ import java.util.AbstractList;
 import java.util.List;
 import java.util.NoSuchElementException;
 import junit.framework.TestCase;
-import org.jspecify.annotations.NullMarked;
 
 /**
  * Tests for {@link EvictingQueue}.
@@ -36,7 +35,6 @@ import org.jspecify.annotations.NullMarked;
  * @author Kurt Alfred Kluever
  */
 @GwtCompatible
-@NullMarked
 public class EvictingQueueTest extends TestCase {
 
   public void testCreateWithNegativeSize() {

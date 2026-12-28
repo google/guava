@@ -59,7 +59,6 @@ import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicInteger;
 import junit.framework.Test;
 import junit.framework.TestSuite;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -68,7 +67,6 @@ import org.jspecify.annotations.Nullable;
  * @author Jared Levy
  */
 @GwtCompatible
-@NullMarked
 public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
 
   @J2ktIncompatible

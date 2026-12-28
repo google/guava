@@ -32,7 +32,6 @@ import java.io.Serializable;
 import junit.framework.Test;
 import junit.framework.TestCase;
 import junit.framework.TestSuite;
-import org.jspecify.annotations.NullMarked;
 
 /**
  * Unit test for {@link HashMultiset}.
@@ -41,7 +40,6 @@ import org.jspecify.annotations.NullMarked;
  * @author Jared Levy
  */
 @GwtCompatible
-@NullMarked
 public class HashMultisetTest extends TestCase {
 
   @J2ktIncompatible

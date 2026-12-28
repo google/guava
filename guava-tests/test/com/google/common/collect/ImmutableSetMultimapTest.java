@@ -52,7 +52,6 @@ import java.util.stream.Collector;
 import junit.framework.Test;
 import junit.framework.TestCase;
 import junit.framework.TestSuite;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -61,7 +60,6 @@ import org.jspecify.annotations.Nullable;
  * @author Mike Ward
  */
 @GwtCompatible
-@NullMarked
 public class ImmutableSetMultimapTest extends TestCase {
   @J2ktIncompatible
   @AndroidIncompatible // test-suite builders

@@ -20,10 +20,8 @@ import static com.google.common.collect.Tables.transpose;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.TableCollectionTest.RowTests;
-import org.jspecify.annotations.NullMarked;
 
 @GwtCompatible
-@NullMarked
 public class TablesTransposeRowTest extends RowTests {
   public TablesTransposeRowTest() {
     super(false, true, true, true, false);

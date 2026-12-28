@@ -52,7 +52,6 @@ import java.util.SortedSet;
 import junit.framework.Test;
 import junit.framework.TestCase;
 import junit.framework.TestSuite;
-import org.jspecify.annotations.NullMarked;
 
 /**
  * Unit tests for {@code TreeMultimap} with natural ordering.
@@ -60,7 +59,6 @@ import org.jspecify.annotations.NullMarked;
  * @author Jared Levy
  */
 @GwtCompatible
-@NullMarked
 public class TreeMultimapNaturalTest extends TestCase {
 
   @J2ktIncompatible

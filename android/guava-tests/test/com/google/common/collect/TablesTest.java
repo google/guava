@@ -25,7 +25,6 @@ import com.google.common.annotations.GwtIncompatible;
 import com.google.common.collect.Table.Cell;
 import com.google.common.testing.EqualsTester;
 import junit.framework.TestCase;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -34,7 +33,6 @@ import org.jspecify.annotations.Nullable;
  * @author Jared Levy
  */
 @GwtCompatible
-@NullMarked
 public class TablesTest extends TestCase {
 
   @GwtIncompatible // SerializableTester

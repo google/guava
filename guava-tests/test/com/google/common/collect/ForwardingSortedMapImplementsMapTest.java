@@ -23,7 +23,6 @@ import com.google.common.collect.testing.MapInterfaceTest;
 import com.google.common.collect.testing.SortedMapInterfaceTest;
 import java.util.SortedMap;
 import java.util.TreeMap;
-import org.jspecify.annotations.NullMarked;
 
 /**
  * Tests for {@link ForwardingSortedMap} using {@link MapInterfaceTest}.
@@ -31,7 +30,6 @@ import org.jspecify.annotations.NullMarked;
  * @author George van den Driessche
  */
 @GwtCompatible
-@NullMarked
 public class ForwardingSortedMapImplementsMapTest extends SortedMapInterfaceTest<String, Integer> {
 
   public ForwardingSortedMapImplementsMapTest() {

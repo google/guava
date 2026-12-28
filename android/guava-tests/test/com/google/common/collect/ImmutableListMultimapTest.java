@@ -45,7 +45,6 @@ import java.util.Map.Entry;
 import junit.framework.Test;
 import junit.framework.TestCase;
 import junit.framework.TestSuite;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -54,7 +53,6 @@ import org.jspecify.annotations.Nullable;
  * @author Jared Levy
  */
 @GwtCompatible
-@NullMarked
 public class ImmutableListMultimapTest extends TestCase {
   @J2ktIncompatible
   @AndroidIncompatible // test-suite builders

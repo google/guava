@@ -25,11 +25,9 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
 import java.util.function.BiFunction;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 @GwtCompatible
-@NullMarked
 public class FilteredBiMapTest extends AbstractFilteredMapTest {
   @Override
   BiMap<String, Integer> createUnfiltered() {

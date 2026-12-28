@@ -34,7 +34,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import junit.framework.Test;
 import junit.framework.TestCase;
 import junit.framework.TestSuite;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -45,7 +44,6 @@ import org.jspecify.annotations.Nullable;
  */
 @SuppressWarnings("serial") // No serialization is used in this test
 @GwtCompatible
-@NullMarked
 public class SimpleAbstractMultisetTest extends TestCase {
   @J2ktIncompatible
   @GwtIncompatible // suite

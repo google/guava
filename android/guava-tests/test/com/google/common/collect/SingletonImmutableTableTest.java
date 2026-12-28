@@ -23,7 +23,6 @@ import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.testing.EqualsTester;
 import java.util.Objects;
-import org.jspecify.annotations.NullMarked;
 
 /**
  * Tests {@link SingletonImmutableTable}.
@@ -31,7 +30,6 @@ import org.jspecify.annotations.NullMarked;
  * @author Gregory Kick
  */
 @GwtCompatible
-@NullMarked
 public class SingletonImmutableTableTest extends AbstractImmutableTableTest {
   private final ImmutableTable<Character, Integer, String> testTable =
       new SingletonImmutableTable<>('a', 1, "blah");

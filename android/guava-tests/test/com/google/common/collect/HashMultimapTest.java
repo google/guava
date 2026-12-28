@@ -30,7 +30,6 @@ import java.util.Map.Entry;
 import junit.framework.Test;
 import junit.framework.TestCase;
 import junit.framework.TestSuite;
-import org.jspecify.annotations.NullMarked;
 
 /**
  * Unit tests for {@link HashMultimap}.
@@ -38,7 +37,6 @@ import org.jspecify.annotations.NullMarked;
  * @author Jared Levy
  */
 @GwtCompatible
-@NullMarked
 public class HashMultimapTest extends TestCase {
 
   @J2ktIncompatible

@@ -36,7 +36,6 @@ import java.util.Set;
 import junit.framework.Test;
 import junit.framework.TestCase;
 import junit.framework.TestSuite;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -45,7 +44,6 @@ import org.jspecify.annotations.Nullable;
  * @author Mike Bostock
  */
 @GwtCompatible
-@NullMarked
 public class HashBiMapTest extends TestCase {
 
   @J2ktIncompatible

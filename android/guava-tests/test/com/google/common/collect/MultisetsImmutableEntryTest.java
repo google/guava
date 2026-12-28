@@ -24,7 +24,6 @@ import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.Multiset.Entry;
 import com.google.common.testing.EqualsTester;
 import junit.framework.TestCase;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -33,7 +32,6 @@ import org.jspecify.annotations.Nullable;
  * @author Mike Bostock
  */
 @GwtCompatible
-@NullMarked
 public class MultisetsImmutableEntryTest extends TestCase {
   private static final @Nullable String NE = null;
 

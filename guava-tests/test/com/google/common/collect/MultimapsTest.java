@@ -81,7 +81,6 @@ import java.util.function.BiPredicate;
 import java.util.stream.Collector;
 import java.util.stream.Stream;
 import junit.framework.TestCase;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -90,7 +89,6 @@ import org.jspecify.annotations.Nullable;
  * @author Jared Levy
  */
 @GwtCompatible
-@NullMarked
 // Truth can't support isInstanceOf for interface types under J2CL
 @SuppressWarnings({"IsInstanceOfTruth", "IsNotInstanceOfTruth"})
 public class MultimapsTest extends TestCase {

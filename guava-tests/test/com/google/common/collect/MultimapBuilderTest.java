@@ -28,7 +28,6 @@ import java.math.RoundingMode;
 import java.util.SortedMap;
 import java.util.SortedSet;
 import junit.framework.TestCase;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -37,7 +36,6 @@ import org.jspecify.annotations.Nullable;
  * @author Louis Wasserman
  */
 @GwtCompatible
-@NullMarked
 public class MultimapBuilderTest extends TestCase {
 
   @J2ktIncompatible

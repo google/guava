@@ -44,7 +44,6 @@ import java.util.Iterator;
 import java.util.Set;
 import junit.framework.Test;
 import junit.framework.TestSuite;
-import org.jspecify.annotations.NullMarked;
 
 /**
  * Unit test for {@link ImmutableSet}.
@@ -54,7 +53,6 @@ import org.jspecify.annotations.NullMarked;
  * @author Nick Kralevich
  */
 @GwtCompatible
-@NullMarked
 public class ImmutableSetTest extends AbstractImmutableSetTest {
 
   @J2ktIncompatible

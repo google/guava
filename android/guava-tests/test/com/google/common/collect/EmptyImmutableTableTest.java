@@ -21,7 +21,6 @@ import static com.google.common.truth.Truth.assertThat;
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.testing.EqualsTester;
-import org.jspecify.annotations.NullMarked;
 
 /**
  * Tests an empty {@link ImmutableTable}.
@@ -29,7 +28,6 @@ import org.jspecify.annotations.NullMarked;
  * @author Gregory Kick
  */
 @GwtCompatible
-@NullMarked
 public class EmptyImmutableTableTest extends AbstractImmutableTableTest {
   private static final ImmutableTable<Character, Integer, String> INSTANCE = ImmutableTable.of();
 

@@ -38,7 +38,6 @@ import java.util.Map.Entry;
 import junit.framework.Test;
 import junit.framework.TestCase;
 import junit.framework.TestSuite;
-import org.jspecify.annotations.NullMarked;
 
 /**
  * Tests for {@code ImmutableEnumMap}.
@@ -46,7 +45,6 @@ import org.jspecify.annotations.NullMarked;
  * @author Louis Wasserman
  */
 @GwtCompatible
-@NullMarked
 public class ImmutableEnumMapTest extends TestCase {
   @J2ktIncompatible
   @AndroidIncompatible // test-suite builders

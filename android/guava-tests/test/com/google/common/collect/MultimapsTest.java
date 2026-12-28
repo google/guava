@@ -71,7 +71,6 @@ import java.util.SortedMap;
 import java.util.SortedSet;
 import java.util.TreeSet;
 import junit.framework.TestCase;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -80,7 +79,6 @@ import org.jspecify.annotations.Nullable;
  * @author Jared Levy
  */
 @GwtCompatible
-@NullMarked
 // Truth can't support isInstanceOf for interface types under J2CL
 @SuppressWarnings({"IsInstanceOfTruth", "IsNotInstanceOfTruth"})
 public class MultimapsTest extends TestCase {

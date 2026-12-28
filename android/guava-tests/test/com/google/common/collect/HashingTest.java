@@ -18,11 +18,9 @@ import static com.google.common.collect.Hashing.smear;
 
 import com.google.common.annotations.GwtCompatible;
 import junit.framework.TestCase;
-import org.jspecify.annotations.NullMarked;
 
 /** Tests for {@code Hashing}. */
 @GwtCompatible
-@NullMarked
 public class HashingTest extends TestCase {
   public void testSmear() {
     assertEquals(1459320713, smear(754102528));

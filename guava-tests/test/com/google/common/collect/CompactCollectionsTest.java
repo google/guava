@@ -30,7 +30,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import junit.framework.TestCase;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -38,7 +37,6 @@ import org.jspecify.annotations.Nullable;
  * CompactLinkedHashMap}, and {@link CompactLinkedHashSet}.
  */
 @GwtCompatible
-@NullMarked
 public class CompactCollectionsTest extends TestCase {
 
   public void testCompactHashMapFactories() {

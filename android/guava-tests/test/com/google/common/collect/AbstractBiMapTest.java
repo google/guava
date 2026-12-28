@@ -24,7 +24,6 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.Map.Entry;
 import junit.framework.TestCase;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -32,7 +31,6 @@ import org.jspecify.annotations.Nullable;
  *
  * @author Mike Bostock
  */
-@NullMarked
 public class AbstractBiMapTest extends TestCase {
 
   public void testEntryNotAccessedAfterKeySetIteratorRemove() {

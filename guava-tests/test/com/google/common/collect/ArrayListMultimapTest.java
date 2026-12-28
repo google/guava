@@ -35,7 +35,6 @@ import java.util.RandomAccess;
 import junit.framework.Test;
 import junit.framework.TestCase;
 import junit.framework.TestSuite;
-import org.jspecify.annotations.NullMarked;
 
 /**
  * Unit tests for {@code ArrayListMultimap}.
@@ -43,7 +42,6 @@ import org.jspecify.annotations.NullMarked;
  * @author Jared Levy
  */
 @GwtCompatible
-@NullMarked
 // Truth can't support isInstanceOf for interface types under J2CL
 @SuppressWarnings("IsInstanceOfTruth")
 public class ArrayListMultimapTest extends TestCase {

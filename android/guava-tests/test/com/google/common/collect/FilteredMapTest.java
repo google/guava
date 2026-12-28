@@ -19,10 +19,8 @@ package com.google.common.collect;
 import com.google.common.annotations.GwtCompatible;
 import java.util.HashMap;
 import java.util.Map;
-import org.jspecify.annotations.NullMarked;
 
 @GwtCompatible
-@NullMarked
 public class FilteredMapTest extends AbstractFilteredMapTest {
   @Override
   Map<String, Integer> createUnfiltered() {

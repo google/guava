@@ -24,7 +24,6 @@ import static org.junit.Assert.assertThrows;
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -33,7 +32,6 @@ import org.jspecify.annotations.Nullable;
  * @author Gregory Kick
  */
 @GwtCompatible
-@NullMarked
 public class ImmutableTableTest extends AbstractTableReadTest<Character> {
   @Override
   Table<String, Integer, Character> create(@Nullable Object... data) {

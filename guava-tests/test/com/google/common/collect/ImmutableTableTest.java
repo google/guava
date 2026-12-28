@@ -28,7 +28,6 @@ import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.collect.Table.Cell;
 import com.google.common.testing.CollectorTester;
 import java.util.stream.Collector;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -37,7 +36,6 @@ import org.jspecify.annotations.Nullable;
  * @author Gregory Kick
  */
 @GwtCompatible
-@NullMarked
 public class ImmutableTableTest extends AbstractTableReadTest<Character> {
   @Override
   Table<String, Integer, Character> create(@Nullable Object... data) {

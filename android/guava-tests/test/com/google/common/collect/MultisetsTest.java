@@ -34,7 +34,6 @@ import com.google.common.testing.NullPointerTester;
 import java.util.Collections;
 import java.util.List;
 import junit.framework.TestCase;
-import org.jspecify.annotations.NullMarked;
 
 /**
  * Tests for {@link Multisets}.
@@ -44,7 +43,6 @@ import org.jspecify.annotations.NullMarked;
  * @author Louis Wasserman
  */
 @GwtCompatible
-@NullMarked
 public class MultisetsTest extends TestCase {
 
   /* See MultisetsImmutableEntryTest for immutableEntry() tests. */

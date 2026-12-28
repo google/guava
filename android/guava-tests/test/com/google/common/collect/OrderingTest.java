@@ -52,7 +52,6 @@ import java.util.Random;
 import java.util.RandomAccess;
 import junit.framework.TestCase;
 import org.jspecify.annotations.NonNull;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -61,7 +60,6 @@ import org.jspecify.annotations.Nullable;
  * @author Jesse Wilson
  */
 @GwtCompatible
-@NullMarked
 // Truth can't support isInstanceOf for interface types under J2CL
 @SuppressWarnings("IsInstanceOfTruth")
 public class OrderingTest extends TestCase {

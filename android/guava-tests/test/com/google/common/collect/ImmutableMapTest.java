@@ -65,7 +65,6 @@ import java.util.regex.Pattern;
 import junit.framework.Test;
 import junit.framework.TestCase;
 import junit.framework.TestSuite;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -76,7 +75,6 @@ import org.jspecify.annotations.Nullable;
  */
 @GwtCompatible
 @SuppressWarnings("AlwaysThrows")
-@NullMarked
 public class ImmutableMapTest extends TestCase {
 
   @J2ktIncompatible

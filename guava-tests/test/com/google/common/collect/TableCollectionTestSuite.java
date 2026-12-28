@@ -48,7 +48,6 @@ import java.util.SortedSet;
 import junit.framework.Test;
 import junit.framework.TestCase;
 import junit.framework.TestSuite;
-import org.jspecify.annotations.NullMarked;
 
 /**
  * Collection tests for {@link Table} implementations.
@@ -59,7 +58,6 @@ import org.jspecify.annotations.NullMarked;
 @AndroidIncompatible // test-suite builders
 @GwtIncompatible // suite
 @J2ktIncompatible
-@NullMarked
 public class TableCollectionTestSuite extends TestCase {
 
   private static final Feature<?>[] COLLECTION_FEATURES = {

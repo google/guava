@@ -39,12 +39,10 @@ import java.util.Set;
 import java.util.Spliterator;
 import java.util.TreeMap;
 import junit.framework.TestCase;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /** Unit tests for {@link FlatMapEntrySet}. */
 @GwtCompatible
-@NullMarked
 public class FlatMapEntrySetTest extends TestCase {
   private static FlatMapEntrySet<String, Integer> flatEntrySet(Object... alternatingKeysAndValues) {
     ImmutableMap.Builder<String, Integer> builder = ImmutableMap.builder();

@@ -22,11 +22,9 @@ import static org.junit.Assert.assertThrows;
 
 import com.google.common.annotations.GwtIncompatible;
 import junit.framework.TestCase;
-import org.jspecify.annotations.NullMarked;
 
 /** Unit tests for {@link SwarTables}. */
 @GwtIncompatible
-@NullMarked
 public class SwarTablesTest extends TestCase {
   private static final long ALL_HIGH_BITS = 0x8080_8080_8080_8080L;
 

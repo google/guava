@@ -44,7 +44,6 @@ import java.util.SortedSet;
 import junit.framework.Test;
 import junit.framework.TestCase;
 import junit.framework.TestSuite;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -53,7 +52,6 @@ import org.jspecify.annotations.Nullable;
  * @author Neal Kanodia
  */
 @GwtCompatible
-@NullMarked
 public class TreeMultisetTest extends TestCase {
 
   @J2ktIncompatible

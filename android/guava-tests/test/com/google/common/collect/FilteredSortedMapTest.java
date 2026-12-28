@@ -22,10 +22,8 @@ import static com.google.common.truth.Truth.assertThat;
 
 import com.google.common.annotations.GwtCompatible;
 import java.util.SortedMap;
-import org.jspecify.annotations.NullMarked;
 
 @GwtCompatible
-@NullMarked
 public class FilteredSortedMapTest extends AbstractFilteredMapTest {
   @Override
   SortedMap<String, Integer> createUnfiltered() {

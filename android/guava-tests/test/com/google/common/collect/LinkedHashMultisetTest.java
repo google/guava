@@ -32,7 +32,6 @@ import java.util.List;
 import junit.framework.Test;
 import junit.framework.TestCase;
 import junit.framework.TestSuite;
-import org.jspecify.annotations.NullMarked;
 
 /**
  * Unit test for {@link LinkedHashMultiset}.
@@ -40,7 +39,6 @@ import org.jspecify.annotations.NullMarked;
  * @author Kevin Bourrillion
  */
 @GwtCompatible
-@NullMarked
 public class LinkedHashMultisetTest extends TestCase {
 
   @J2ktIncompatible

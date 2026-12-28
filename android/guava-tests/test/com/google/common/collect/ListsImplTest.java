@@ -39,12 +39,10 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import junit.framework.Test;
 import junit.framework.TestCase;
 import junit.framework.TestSuite;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /** Tests the package level *impl methods directly using various types of lists. */
 @GwtCompatible
-@NullMarked
 public class ListsImplTest extends TestCase {
 
   /** Describes how a list is modifiable */

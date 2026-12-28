@@ -23,7 +23,6 @@ import com.google.common.annotations.GwtCompatible;
 import com.google.common.testing.EqualsTester;
 import java.util.Map.Entry;
 import junit.framework.TestCase;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -32,7 +31,6 @@ import org.jspecify.annotations.Nullable;
  * @author Mike Bostock
  */
 @GwtCompatible
-@NullMarked
 public class AbstractMapEntryTest extends TestCase {
   private static <K extends @Nullable Object, V extends @Nullable Object> Entry<K, V> entry(
       K key, V value) {

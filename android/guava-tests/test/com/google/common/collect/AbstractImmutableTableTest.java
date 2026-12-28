@@ -21,7 +21,6 @@ import static org.junit.Assert.assertThrows;
 
 import com.google.common.annotations.GwtCompatible;
 import junit.framework.TestCase;
-import org.jspecify.annotations.NullMarked;
 
 /**
  * Tests {@link ImmutableTable}
@@ -29,7 +28,6 @@ import org.jspecify.annotations.NullMarked;
  * @author Gregory Kick
  */
 @GwtCompatible
-@NullMarked
 public abstract class AbstractImmutableTableTest extends TestCase {
 
   abstract Iterable<ImmutableTable<Character, Integer, String>> getTestInstances();

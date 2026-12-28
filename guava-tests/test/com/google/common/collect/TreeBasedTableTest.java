@@ -38,7 +38,6 @@ import java.util.Set;
 import java.util.SortedMap;
 import junit.framework.Test;
 import junit.framework.TestSuite;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -48,7 +47,6 @@ import org.jspecify.annotations.Nullable;
  * @author Louis Wasserman
  */
 @GwtCompatible
-@NullMarked
 public class TreeBasedTableTest extends AbstractTableTest<Character> {
   @J2ktIncompatible
   @GwtIncompatible // suite

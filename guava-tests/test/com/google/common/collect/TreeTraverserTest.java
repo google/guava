@@ -24,7 +24,6 @@ import com.google.common.base.Function;
 import com.google.common.testing.NullPointerTester;
 import java.util.List;
 import junit.framework.TestCase;
-import org.jspecify.annotations.NullMarked;
 
 /**
  * Tests for {@code TreeTraverser}.
@@ -33,7 +32,6 @@ import org.jspecify.annotations.NullMarked;
  * @author Louis Wasserman
  */
 @GwtCompatible
-@NullMarked
 @Deprecated // Use com.google.common.graph.Traverser instead.
 public class TreeTraverserTest extends TestCase {
   private static class Node {

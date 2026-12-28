@@ -33,7 +33,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -42,7 +41,6 @@ import org.jspecify.annotations.Nullable;
  * @author Isaac Shum
  */
 @GwtCompatible
-@NullMarked
 abstract class AbstractMapsTransformValuesTest extends MapInterfaceTest<String, String> {
   AbstractMapsTransformValuesTest() {
     super(false, true, false, true, true);

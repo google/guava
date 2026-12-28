@@ -43,7 +43,6 @@ import java.util.Set;
 import junit.framework.Test;
 import junit.framework.TestCase;
 import junit.framework.TestSuite;
-import org.jspecify.annotations.NullMarked;
 
 /**
  * Tests for {@code EnumBiMap}.
@@ -53,7 +52,6 @@ import org.jspecify.annotations.NullMarked;
  */
 @J2ktIncompatible // EnumBimap
 @GwtCompatible
-@NullMarked
 public class EnumBiMapTest extends TestCase {
   private enum Currency {
     DOLLAR,
