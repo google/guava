@@ -21,6 +21,7 @@ import static java.lang.Double.NaN;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
 import com.google.errorprone.annotations.concurrent.LazyInit;
+import java.util.Locale;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -214,7 +215,7 @@ public abstract class LinearTransformation {
 
     @Override
     public String toString() {
-      return String.format("y = %g * x + %g", slope, yIntercept);
+      return String.format(Locale.ROOT, "y = %g * x + %g", slope, yIntercept);
     }
 
     private LinearTransformation createInverse() {
@@ -273,7 +274,7 @@ public abstract class LinearTransformation {
 
     @Override
     public String toString() {
-      return String.format("x = %g", x);
+      return String.format(Locale.ROOT, "x = %g", x);
     }
 
     private LinearTransformation createInverse() {

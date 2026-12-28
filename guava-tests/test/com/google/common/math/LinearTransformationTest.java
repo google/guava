@@ -26,6 +26,7 @@ import static org.junit.Assert.assertThrows;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.primitives.Doubles;
+import java.util.Locale;
 import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
 
@@ -209,5 +210,17 @@ public class LinearTransformationTest extends TestCase {
   public void testForNaN() {
     LinearTransformation transformation = LinearTransformation.forNaN();
     assertLinearTransformationNaN(transformation);
+  }
+
+  public void testToString_ignoresDefaultLocale() {
+    Locale defaultFormatLocale = Locale.getDefault(Locale.Category.FORMAT);
+    Locale.setDefault(Locale.Category.FORMAT, Locale.GERMANY);
+    try {
+      assertThat(LinearTransformation.mapping(0.0, 1.5).withSlope(2.5).toString())
+          .isEqualTo("y = 2.50000 * x + 1.50000");
+      assertThat(LinearTransformation.vertical(1.5).toString()).isEqualTo("x = 1.50000");
+    } finally {
+      Locale.setDefault(Locale.Category.FORMAT, defaultFormatLocale);
+    }
   }
 }
