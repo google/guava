@@ -35,6 +35,7 @@ import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.testing.NullPointerTester;
+import java.nio.CharBuffer;
 import java.util.BitSet;
 import java.util.HashSet;
 import java.util.Random;
@@ -800,5 +801,62 @@ public class CharMatcherTest extends TestCase {
         .isAnyOf(expectedNormal, expectedPrecomputed);
     assertThat(matcher.negate().precomputed().negate().precomputed().toString())
         .isAnyOf(expectedNormal, expectedPrecomputed);
+  }
+
+  public void testIsIndexIn() {
+    assertIsIndexInAllStarts('a', "");
+    assertIsIndexInAllStarts('a', "a");
+    assertIsIndexInAllStarts('a', "b");
+    assertIsIndexInAllStarts('a', "ba_ca");
+    assertIsIndexInAllStarts('z', "ba_ca");
+    assertIsIndexInAllStarts('\u2603', "latin1");
+    assertIsIndexInAllStarts('\u2603', "a\u2603b\u2603c");
+    assertIsIndexInAllStarts('a', "a\u2603b\u2603a");
+    assertIsIndexInAllStarts('\u0000', "x\u0000y\u0000");
+    assertIsIndexInAllStarts('\uFFFF', "\uFFFFx\uFFFF");
+    assertIsIndexInAllStarts('\uD800', "x\uD800y\uD800");
+    assertIsIndexInAllStarts('\uDC00', "x\uDC00y\uDC00");
+    assertIsIndexInAllStarts('\uD83D', "x\uD83D\uDE00y");
+    assertIsIndexInAllStarts('\uDE00', "x\uD83D\uDE00y");
+  }
+
+  private static void assertIsIndexInAllStarts(char match, String value) {
+    assertIsIndexIn(match, value);
+    StringBuilder builder = new StringBuilder();
+    builder.append(value);
+    assertIsIndexIn(match, builder);
+  }
+
+  private static void assertIsIndexIn(char match, CharSequence sequence) {
+    CharMatcher matcher = is(match);
+    String expected = sequence.toString();
+    String label = matcher + " on " + sequence.getClass().getSimpleName();
+    int length = sequence.length();
+    assertEquals(label, expected.indexOf(match), matcher.indexIn(sequence));
+    for (int start = 0; start <= length; start++) {
+      assertEquals(
+          label + " at " + start, expected.indexOf(match, start), matcher.indexIn(sequence, start));
+    }
+    assertThrows(IndexOutOfBoundsException.class, () -> matcher.indexIn(sequence, -1));
+    int pastEnd = length + 1;
+    assertThrows(IndexOutOfBoundsException.class, () -> matcher.indexIn(sequence, pastEnd));
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // java.nio.CharBuffer
+  public void testIsIndexIn_charBuffer() {
+    assertIsIndexIn('a', CharBuffer.wrap("ba_ca"));
+    assertIsIndexIn('\u2603', CharBuffer.wrap("a\u2603b\u2603c"));
+    assertIsIndexIn('\uD800', CharBuffer.wrap("x\uD800y"));
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // null argument
+  @SuppressWarnings("nullness")
+  public void testIsIndexIn_null() {
+    CharMatcher matcher = is('a');
+    assertThrows(NullPointerException.class, () -> matcher.indexIn(null));
+    assertThrows(NullPointerException.class, () -> matcher.indexIn(null, 0));
+    assertThrows(NullPointerException.class, () -> matcher.indexIn(null, -1));
   }
 }

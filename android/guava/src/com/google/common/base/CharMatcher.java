@@ -1625,6 +1625,26 @@ public abstract class CharMatcher implements Predicate<Character> {
     }
 
     @Override
+    public int indexIn(CharSequence sequence) {
+      if (sequence instanceof String) {
+        return ((String) sequence).indexOf(match);
+      }
+      return super.indexIn(sequence);
+    }
+
+    @Override
+    public int indexIn(CharSequence sequence, int start) {
+      if (sequence instanceof String) {
+        String string = (String) sequence;
+        // String.indexOf(int, int) clamps out-of-range start instead of throwing;
+        // the throwing 3-arg overload requires Java 21.
+        checkPositionIndex(start, string.length());
+        return string.indexOf(match, start);
+      }
+      return super.indexIn(sequence, start);
+    }
+
+    @Override
     public String replaceFrom(CharSequence sequence, char replacement) {
       return sequence.toString().replace(match, replacement);
     }
