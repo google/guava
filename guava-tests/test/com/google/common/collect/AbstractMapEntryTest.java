@@ -22,8 +22,8 @@ import static java.util.Collections.singletonMap;
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.testing.EqualsTester;
 import java.util.Map.Entry;
-import junit.framework.TestCase;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tests for {@code AbstractMapEntry}.
@@ -31,7 +31,7 @@ import org.jspecify.annotations.Nullable;
  * @author Mike Bostock
  */
 @GwtCompatible
-public class AbstractMapEntryTest extends TestCase {
+public class AbstractMapEntryTest {
   private static <K extends @Nullable Object, V extends @Nullable Object> Entry<K, V> entry(
       K key, V value) {
     return new AbstractMapEntry<K, V>() {
@@ -52,16 +52,19 @@ public class AbstractMapEntryTest extends TestCase {
     return singletonMap(key, value).entrySet().iterator().next();
   }
 
+  @Test
   public void testToString() {
     assertThat(entry("foo", 1).toString()).isEqualTo("foo=1");
   }
 
+  @Test
   public void testToStringNull() {
     assertThat(entry(null, 1).toString()).isEqualTo("null=1");
     assertThat(entry("foo", null).toString()).isEqualTo("foo=null");
     assertThat(entry(null, null).toString()).isEqualTo("null=null");
   }
 
+  @Test
   public void testEquals() {
     new EqualsTester()
         .addEqualityGroup(entry("foo", 1), control("foo", 1))

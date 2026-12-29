@@ -20,6 +20,8 @@ import static com.google.common.collect.Lists.newArrayListWithExpectedSize;
 import static com.google.common.collect.Lists.transform;
 import static java.lang.Math.min;
 import static java.util.concurrent.Executors.newFixedThreadPool;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.primitives.Ints;
 import java.util.List;
@@ -32,8 +34,8 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
-import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
+import org.junit.Test;
 
 /**
  * Basher test for {@link ConcurrentHashMultiset}: start a bunch of threads, have each of them do
@@ -45,16 +47,19 @@ import org.jspecify.annotations.NullUnmarked;
  */
 
 @NullUnmarked
-public class ConcurrentHashMultisetBasherTest extends TestCase {
+public class ConcurrentHashMultisetBasherTest {
 
+  @Test
   public void testAddAndRemove_concurrentHashMap() throws Exception {
     testAddAndRemove(new ConcurrentHashMap<>());
   }
 
+  @Test
   public void testAddAndRemove_concurrentSkipListMap() throws Exception {
     testAddAndRemove(new ConcurrentSkipListMap<>());
   }
 
+  @Test
   public void testAddAndRemove_mapMakerMap() throws Exception {
     MapMaker mapMaker = new MapMaker();
     // force MapMaker to use its own MapMakerInternalMap

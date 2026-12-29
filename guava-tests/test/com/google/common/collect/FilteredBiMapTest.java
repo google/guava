@@ -17,6 +17,7 @@
 package com.google.common.collect;
 
 import static com.google.common.collect.Maps.filterValues;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 
 import com.google.common.annotations.GwtCompatible;
@@ -26,6 +27,7 @@ import java.util.Map.Entry;
 import java.util.Set;
 import java.util.function.BiFunction;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 @GwtCompatible
 public class FilteredBiMapTest extends AbstractFilteredMapTest {
@@ -34,6 +36,7 @@ public class FilteredBiMapTest extends AbstractFilteredMapTest {
     return HashBiMap.create();
   }
 
+  @Test
   public void testFilteredValuesReplaceAll() {
     BiMap<String, Integer> unfiltered = createUnfiltered();
     unfiltered.put("a", 2);
@@ -45,6 +48,7 @@ public class FilteredBiMapTest extends AbstractFilteredMapTest {
     assertEquals(ImmutableMap.of("a", 20, "b", 3, "c", 40), unfiltered);
   }
 
+  @Test
   public void testFilteredValuesIllegalReplaceAll() {
     Map<String, Integer> backing = new LinkedHashMap<>();
     backing.put("a", 2);

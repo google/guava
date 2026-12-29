@@ -18,9 +18,13 @@ package com.google.common.collect;
 
 import static com.google.common.collect.Tables.immutableCell;
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.Table.Cell;
+import org.junit.Test;
 
 /**
  * @author Gregory Kick
@@ -46,24 +50,28 @@ public class RegularImmutableTableTest extends AbstractImmutableTableTest {
     return ImmutableList.of(SPARSE, DENSE);
   }
 
+  @Test
   public void testCellSet() {
     for (ImmutableTable<Character, Integer, String> testInstance : getTestInstances()) {
       assertEquals(CELLS, testInstance.cellSet());
     }
   }
 
+  @Test
   public void testValues() {
     for (ImmutableTable<Character, Integer, String> testInstance : getTestInstances()) {
       assertThat(testInstance.values()).containsExactly("foo", "bar", "baz").inOrder();
     }
   }
 
+  @Test
   public void testSize() {
     for (ImmutableTable<Character, Integer, String> testInstance : getTestInstances()) {
       assertEquals(3, testInstance.size());
     }
   }
 
+  @Test
   public void testContainsValue() {
     for (ImmutableTable<Character, Integer, String> testInstance : getTestInstances()) {
       assertTrue(testInstance.containsValue("foo"));
@@ -73,12 +81,14 @@ public class RegularImmutableTableTest extends AbstractImmutableTableTest {
     }
   }
 
+  @Test
   public void testIsEmpty() {
     for (ImmutableTable<Character, Integer, String> testInstance : getTestInstances()) {
       assertFalse(testInstance.isEmpty());
     }
   }
 
+  @Test
   public void testForCells() {
     assertThat(RegularImmutableTable.forCells(CELLS)).isInstanceOf(DenseImmutableTable.class);
     assertThat(
@@ -90,6 +100,7 @@ public class RegularImmutableTableTest extends AbstractImmutableTableTest {
         .isInstanceOf(SparseImmutableTable.class);
   }
 
+  @Test
   public void testGet() {
     for (ImmutableTable<Character, Integer, String> testInstance : getTestInstances()) {
       assertThat(testInstance.get('a', 1)).isEqualTo("foo");
@@ -100,6 +111,7 @@ public class RegularImmutableTableTest extends AbstractImmutableTableTest {
     }
   }
 
+  @Test
   public void testColumn() {
     for (ImmutableTable<Character, Integer, String> testInstance : getTestInstances()) {
       assertEquals(ImmutableMap.of('a', "foo", 'b', "bar"), testInstance.column(1));
@@ -108,12 +120,14 @@ public class RegularImmutableTableTest extends AbstractImmutableTableTest {
     }
   }
 
+  @Test
   public void testColumnKeySet() {
     for (ImmutableTable<Character, Integer, String> testInstance : getTestInstances()) {
       assertEquals(ImmutableSet.of(1, 2), testInstance.columnKeySet());
     }
   }
 
+  @Test
   public void testColumnMap() {
     for (ImmutableTable<Character, Integer, String> testInstance : getTestInstances()) {
       assertEquals(
@@ -123,6 +137,7 @@ public class RegularImmutableTableTest extends AbstractImmutableTableTest {
     }
   }
 
+  @Test
   public void testContains() {
     for (ImmutableTable<Character, Integer, String> testInstance : getTestInstances()) {
       assertTrue(testInstance.contains('a', 1));
@@ -133,6 +148,7 @@ public class RegularImmutableTableTest extends AbstractImmutableTableTest {
     }
   }
 
+  @Test
   public void testContainsColumn() {
     for (ImmutableTable<Character, Integer, String> testInstance : getTestInstances()) {
       assertTrue(testInstance.containsColumn(1));
@@ -141,6 +157,7 @@ public class RegularImmutableTableTest extends AbstractImmutableTableTest {
     }
   }
 
+  @Test
   public void testContainsRow() {
     for (ImmutableTable<Character, Integer, String> testInstance : getTestInstances()) {
       assertTrue(testInstance.containsRow('a'));
@@ -149,6 +166,7 @@ public class RegularImmutableTableTest extends AbstractImmutableTableTest {
     }
   }
 
+  @Test
   public void testRow() {
     for (ImmutableTable<Character, Integer, String> testInstance : getTestInstances()) {
       assertEquals(ImmutableMap.of(1, "foo", 2, "baz"), testInstance.row('a'));
@@ -157,12 +175,14 @@ public class RegularImmutableTableTest extends AbstractImmutableTableTest {
     }
   }
 
+  @Test
   public void testRowKeySet() {
     for (ImmutableTable<Character, Integer, String> testInstance : getTestInstances()) {
       assertEquals(ImmutableSet.of('a', 'b'), testInstance.rowKeySet());
     }
   }
 
+  @Test
   public void testRowMap() {
     for (ImmutableTable<Character, Integer, String> testInstance : getTestInstances()) {
       assertEquals(

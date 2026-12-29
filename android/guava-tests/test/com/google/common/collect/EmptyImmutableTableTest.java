@@ -17,10 +17,14 @@
 package com.google.common.collect;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.testing.EqualsTester;
+import org.junit.Test;
 
 /**
  * Tests an empty {@link ImmutableTable}.
@@ -36,10 +40,12 @@ public class EmptyImmutableTableTest extends AbstractImmutableTableTest {
     return ImmutableSet.of(INSTANCE);
   }
 
+  @Test
   public void testHashCode() {
     assertEquals(0, INSTANCE.hashCode());
   }
 
+  @Test
   public void testEqualsObject() {
     Table<Character, Integer, String> nonEmptyTable = HashBasedTable.create();
     nonEmptyTable.put('A', 1, "blah");
@@ -51,6 +57,7 @@ public class EmptyImmutableTableTest extends AbstractImmutableTableTest {
   }
 
   @GwtIncompatible // ArrayTable
+  @Test
   public void testEqualsObjectNullValues() {
     new EqualsTester()
         .addEqualityGroup(INSTANCE)
@@ -58,66 +65,82 @@ public class EmptyImmutableTableTest extends AbstractImmutableTableTest {
         .testEquals();
   }
 
+  @Test
   public void testToString() {
     assertThat(INSTANCE.toString()).isEqualTo("{}");
   }
 
+  @Test
   public void testSize() {
     assertEquals(0, INSTANCE.size());
   }
 
+  @Test
   public void testGet() {
     assertThat(INSTANCE.get('a', 1)).isNull();
   }
 
+  @Test
   public void testIsEmpty() {
     assertTrue(INSTANCE.isEmpty());
   }
 
+  @Test
   public void testCellSet() {
     assertEquals(ImmutableSet.of(), INSTANCE.cellSet());
   }
 
+  @Test
   public void testColumn() {
     assertEquals(ImmutableMap.of(), INSTANCE.column(1));
   }
 
+  @Test
   public void testColumnKeySet() {
     assertEquals(ImmutableSet.of(), INSTANCE.columnKeySet());
   }
 
+  @Test
   public void testColumnMap() {
     assertEquals(ImmutableMap.of(), INSTANCE.columnMap());
   }
 
+  @Test
   public void testContains() {
     assertFalse(INSTANCE.contains('a', 1));
   }
 
+  @Test
   public void testContainsColumn() {
     assertFalse(INSTANCE.containsColumn(1));
   }
 
+  @Test
   public void testContainsRow() {
     assertFalse(INSTANCE.containsRow('a'));
   }
 
+  @Test
   public void testContainsValue() {
     assertFalse(INSTANCE.containsValue("blah"));
   }
 
+  @Test
   public void testRow() {
     assertEquals(ImmutableMap.of(), INSTANCE.row('a'));
   }
 
+  @Test
   public void testRowKeySet() {
     assertEquals(ImmutableSet.of(), INSTANCE.rowKeySet());
   }
 
+  @Test
   public void testRowMap() {
     assertEquals(ImmutableMap.of(), INSTANCE.rowMap());
   }
 
+  @Test
   public void testValues() {
     assertTrue(INSTANCE.values().isEmpty());
   }

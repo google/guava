@@ -31,12 +31,13 @@ import java.util.function.Consumer;
 import java.util.stream.DoubleStream;
 import java.util.stream.IntStream;
 import java.util.stream.LongStream;
-import junit.framework.TestCase;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /** Tests for {@code CollectSpliterators}. */
 @GwtCompatible
-public class CollectSpliteratorsTest extends TestCase {
+public class CollectSpliteratorsTest {
+  @Test
   public void testMap() {
     SpliteratorTester.of(() ->
             CollectSpliterators.map(
@@ -44,6 +45,7 @@ public class CollectSpliteratorsTest extends TestCase {
         .expect("A", "B", "C", "D", "E");
   }
 
+  @Test
   public void testFlatMap() {
     SpliteratorTester.of(() ->
             CollectSpliterators.flatMap(
@@ -54,6 +56,7 @@ public class CollectSpliteratorsTest extends TestCase {
         .expect('a', 'b', 'c', 'd', 'e', 'f', 'g');
   }
 
+  @Test
   public void testFlatMap_nullStream() {
     SpliteratorTester.of(() ->
             CollectSpliterators.flatMap(
@@ -64,6 +67,7 @@ public class CollectSpliteratorsTest extends TestCase {
         .expect('a', 'b', 'c', 'd', 'e', 'f', 'g');
   }
 
+  @Test
   public void testFlatMapToInt_nullStream() {
     SpliteratorTester.ofInt(() ->
             CollectSpliterators.flatMapToInt(
@@ -74,6 +78,7 @@ public class CollectSpliteratorsTest extends TestCase {
         .expect(1, 1, 2, 3);
   }
 
+  @Test
   public void testFlatMapToLong_nullStream() {
     SpliteratorTester.ofLong(() ->
             CollectSpliterators.flatMapToLong(
@@ -84,6 +89,7 @@ public class CollectSpliteratorsTest extends TestCase {
         .expect(1L, 1L, 2L, 3L);
   }
 
+  @Test
   public void testFlatMapToDouble_nullStream() {
     SpliteratorTester.ofDouble(() ->
             CollectSpliterators.flatMapToDouble(
@@ -94,6 +100,7 @@ public class CollectSpliteratorsTest extends TestCase {
         .expect(1.0, 1.0, 2.0, 3.0);
   }
 
+  @Test
   public void testMultisetsSpliterator() {
     Multiset<String> multiset = TreeMultiset.create();
     multiset.add("a", 3);
@@ -105,12 +112,14 @@ public class CollectSpliteratorsTest extends TestCase {
     assertThat(multiset).containsExactly("a", "a", "a", "b", "c", "c").inOrder();
   }
 
+  @Test
   public void testIndexed() {
     SpliteratorTester.of(() -> CollectSpliterators.indexed(5, 0, i -> "e" + i))
         .expect("e0", "e1", "e2", "e3", "e4")
         .inOrder();
   }
 
+  @Test
   public void testIndexed_characteristics() {
     Spliterator<Integer> spliterator =
         CollectSpliterators.indexed(3, Spliterator.DISTINCT | Spliterator.NONNULL, i -> i);
@@ -123,26 +132,31 @@ public class CollectSpliteratorsTest extends TestCase {
                 | Spliterator.NONNULL);
   }
 
+  @Test
   public void testIndexed_empty() {
     SpliteratorTester.of(() -> CollectSpliterators.indexed(0, 0, i -> "e" + i)).expect().inOrder();
   }
 
+  @Test
   public void testIndexed_singleElementDoesNotSplit() {
     Spliterator<String> spliterator = CollectSpliterators.indexed(1, 0, i -> "only");
     assertThat(spliterator.trySplit()).isNull();
     assertThat(spliterator.estimateSize()).isEqualTo(1L);
   }
 
+  @Test
   public void testIndexed_negativeSizeIsEmpty() {
     SpliteratorTester.of(() -> CollectSpliterators.indexed(-1, 0, i -> "e" + i)).expect().inOrder();
   }
 
+  @Test
   public void testIndexed_minValueSizeIsEmpty() {
     SpliteratorTester.of(() -> CollectSpliterators.indexed(Integer.MIN_VALUE, 0, i -> "e" + i))
         .expect()
         .inOrder();
   }
 
+  @Test
   public void testIndexed_trySplitDoesNotOverflow() {
     Spliterator<Integer> right = CollectSpliterators.indexed(Integer.MAX_VALUE, 0, i -> i);
     Spliterator<Integer> firstLeft = right.trySplit();
@@ -161,6 +175,7 @@ public class CollectSpliteratorsTest extends TestCase {
     assertThat(firstElements).containsExactly(0, 1_073_741_823, 1_610_612_735).inOrder();
   }
 
+  @Test
   public void testIndexed_trySplitPreservesCharacteristicsAndComparator() {
     Comparator<Integer> comparator = Comparator.reverseOrder();
     int extra = Spliterator.DISTINCT | Spliterator.NONNULL | Spliterator.SORTED;
@@ -172,6 +187,7 @@ public class CollectSpliteratorsTest extends TestCase {
     assertThat(left.getComparator()).isSameInstanceAs(comparator);
   }
 
+  @Test
   public void testIndexed_withComparator() {
     Comparator<Integer> comparator = Comparator.reverseOrder();
     SpliteratorTester.of(
@@ -184,6 +200,7 @@ public class CollectSpliteratorsTest extends TestCase {
         .isSameInstanceAs(comparator);
   }
 
+  @Test
   public void testIndexed_withSortedAndNullComparator() {
     SpliteratorTester.of(() -> CollectSpliterators.indexed(3, Spliterator.SORTED, i -> i, null))
         .expect(0, 1, 2)
@@ -192,11 +209,13 @@ public class CollectSpliteratorsTest extends TestCase {
         .isNull();
   }
 
+  @Test
   public void testIndexed_getComparatorWithoutSortedThrows() {
     Spliterator<Integer> spliterator = CollectSpliterators.indexed(2, 0, i -> i);
     assertThrows(IllegalStateException.class, spliterator::getComparator);
   }
 
+  @Test
   public void testIndexed_comparatorWithoutSortedThrows() {
     Comparator<Integer> comparator = Comparator.naturalOrder();
     assertThrows(
@@ -204,6 +223,7 @@ public class CollectSpliteratorsTest extends TestCase {
         () -> CollectSpliterators.indexed(2, 0, i -> i, comparator));
   }
 
+  @Test
   public void testIndexed_forEachRemainingExhaustsSpliterator() {
     Spliterator<String> spliterator = CollectSpliterators.indexed(3, 0, i -> "e" + i);
     List<String> firstPass = new ArrayList<>();
@@ -217,6 +237,7 @@ public class CollectSpliteratorsTest extends TestCase {
     assertThat(secondPass).isEmpty();
   }
 
+  @Test
   public void testIndexed_nullableElements() {
     // Use expect(Iterable) because SpliteratorTester.expect(Object...) is non-null in J2KT.
     SpliteratorTester.<@Nullable String>of(
@@ -227,12 +248,14 @@ public class CollectSpliteratorsTest extends TestCase {
 
   @J2ktIncompatible // null arguments in @NullMarked code
   @SuppressWarnings("nullness") // intentionally verifying runtime null check
+  @Test
   public void testIndexed_nullFunctionThrows() {
     assertThrows(NullPointerException.class, () -> CollectSpliterators.indexed(0, 0, null));
   }
 
   @J2ktIncompatible // null arguments in @NullMarked code
   @SuppressWarnings("nullness") // intentionally verifying runtime null check
+  @Test
   public void testIndexed_tryAdvanceNullActionOnEmptyThrows() {
     Spliterator<Integer> spliterator = CollectSpliterators.indexed(0, 0, i -> i);
     assertThrows(
@@ -241,6 +264,7 @@ public class CollectSpliteratorsTest extends TestCase {
 
   @J2ktIncompatible // null arguments in @NullMarked code
   @SuppressWarnings("nullness") // intentionally verifying runtime null check
+  @Test
   public void testIndexed_forEachRemainingNullActionOnEmptyThrows() {
     Spliterator<Integer> spliterator = CollectSpliterators.indexed(0, 0, i -> i);
     assertThrows(
@@ -249,6 +273,7 @@ public class CollectSpliteratorsTest extends TestCase {
 
   @J2ktIncompatible // null arguments in @NullMarked code
   @SuppressWarnings("nullness") // intentionally verifying runtime null check
+  @Test
   public void testIndexed_tryAdvanceNullActionOnNonEmptyDoesNotAdvance() {
     Spliterator<Integer> spliterator =
         CollectSpliterators.indexed(
@@ -264,6 +289,7 @@ public class CollectSpliteratorsTest extends TestCase {
 
   @J2ktIncompatible // null arguments in @NullMarked code
   @SuppressWarnings("nullness") // intentionally verifying runtime null check
+  @Test
   public void testIndexed_forEachRemainingNullActionOnNonEmptyDoesNotAdvance() {
     Spliterator<Integer> spliterator =
         CollectSpliterators.indexed(

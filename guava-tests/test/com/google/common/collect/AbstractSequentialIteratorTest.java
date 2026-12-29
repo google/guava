@@ -18,7 +18,9 @@ package com.google.common.collect;
 
 import static com.google.common.collect.testing.IteratorFeature.UNMODIFIABLE;
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
@@ -26,14 +28,14 @@ import com.google.common.collect.TestExceptions.SomeUncheckedException;
 import com.google.common.collect.testing.IteratorTester;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
-import junit.framework.AssertionFailedError;
-import junit.framework.TestCase;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /** Tests for {@link AbstractSequentialIterator}. */
 @GwtCompatible
-public class AbstractSequentialIteratorTest extends TestCase {
+public class AbstractSequentialIteratorTest {
   @GwtIncompatible // Too slow
+  @Test
   public void testDoublerExhaustive() {
     new IteratorTester<Integer>(
         3, UNMODIFIABLE, ImmutableList.of(1, 2), IteratorTester.KnownOrder.KNOWN_ORDER) {
@@ -44,6 +46,7 @@ public class AbstractSequentialIteratorTest extends TestCase {
     }.test();
   }
 
+  @Test
   public void testDoubler() {
     Iterable<Integer> doubled =
         new Iterable<Integer>() {
@@ -55,6 +58,7 @@ public class AbstractSequentialIteratorTest extends TestCase {
     assertThat(doubled).containsExactly(2, 4, 8, 16, 32).inOrder();
   }
 
+  @Test
   public void testSampleCode() {
     Iterable<Integer> actual =
         new Iterable<Integer>() {
@@ -107,6 +111,7 @@ public class AbstractSequentialIteratorTest extends TestCase {
   }
 
   @SuppressWarnings("DoNotCall")
+  @Test
   public void testEmpty() {
     Iterator<Object> empty = new EmptyAbstractSequentialIterator<>();
     assertFalse(empty.hasNext());
@@ -114,6 +119,7 @@ public class AbstractSequentialIteratorTest extends TestCase {
     assertThrows(UnsupportedOperationException.class, empty::remove);
   }
 
+  @Test
   public void testBroken() {
     Iterator<Object> broken = new BrokenAbstractSequentialIterator();
     assertTrue(broken.hasNext());
@@ -139,7 +145,7 @@ public class AbstractSequentialIteratorTest extends TestCase {
 
     @Override
     protected T computeNext(T previous) {
-      throw new AssertionFailedError();
+      throw new AssertionError();
     }
   }
 

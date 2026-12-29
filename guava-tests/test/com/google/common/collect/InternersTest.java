@@ -17,6 +17,7 @@
 package com.google.common.collect;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 
 import com.google.common.base.Function;
@@ -26,8 +27,8 @@ import com.google.common.collect.MapMakerInternalMap.Strength;
 import com.google.common.testing.GcFinalization;
 import com.google.common.testing.NullPointerTester;
 import java.lang.ref.WeakReference;
-import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
+import org.junit.Test;
 
 /**
  * Unit test for {@link Interners}.
@@ -35,8 +36,9 @@ import org.jspecify.annotations.NullUnmarked;
  * @author Kevin Bourrillion
  */
 @NullUnmarked
-public class InternersTest extends TestCase {
+public class InternersTest {
 
+  @Test
   public void testStrong_simplistic() {
     String canonical = "a";
     String not = new String("a");
@@ -46,11 +48,13 @@ public class InternersTest extends TestCase {
     assertThat(pool.intern(not)).isSameInstanceAs(canonical);
   }
 
+  @Test
   public void testStrong_null() {
     Interner<String> pool = Interners.newStrongInterner();
     assertThrows(NullPointerException.class, () -> pool.intern(null));
   }
 
+  @Test
   public void testStrong_builder() {
     int concurrencyLevel = 42;
     Interner<Object> interner =
@@ -58,6 +62,7 @@ public class InternersTest extends TestCase {
     assertThat(interner).isInstanceOf(StrongInterner.class);
   }
 
+  @Test
   public void testWeak_simplistic() {
     String canonical = "a";
     String not = new String("a");
@@ -67,11 +72,13 @@ public class InternersTest extends TestCase {
     assertThat(pool.intern(not)).isSameInstanceAs(canonical);
   }
 
+  @Test
   public void testWeak_null() {
     Interner<String> pool = Interners.newWeakInterner();
     assertThrows(NullPointerException.class, () -> pool.intern(null));
   }
 
+  @Test
   public void testWeak_builder() {
     int concurrencyLevel = 42;
     Interner<Object> interner =
@@ -82,6 +89,7 @@ public class InternersTest extends TestCase {
   }
 
 
+  @Test
   public void testWeak_afterGC() {
     MyInteger canonical = new MyInteger(5);
     MyInteger not = new MyInteger(5);
@@ -96,6 +104,7 @@ public class InternersTest extends TestCase {
     assertThat(pool.intern(not)).isSameInstanceAs(not);
   }
 
+  @Test
   public void testAsFunction_simplistic() {
     String canonical = "a";
     String not = new String("a");
@@ -106,15 +115,18 @@ public class InternersTest extends TestCase {
     assertThat(internerFunction.apply(not)).isSameInstanceAs(canonical);
   }
 
+  @Test
   public void testNullPointerExceptions() {
     new NullPointerTester().testAllPublicStaticMethods(Interners.class);
   }
 
+  @Test
   public void testConcurrencyLevel_zero() {
     Interners.InternerBuilder builder = Interners.newBuilder();
     assertThrows(IllegalArgumentException.class, () -> builder.concurrencyLevel(0));
   }
 
+  @Test
   public void testConcurrencyLevel_negative() {
     Interners.InternerBuilder builder = Interners.newBuilder();
     assertThrows(IllegalArgumentException.class, () -> builder.concurrencyLevel(-42));

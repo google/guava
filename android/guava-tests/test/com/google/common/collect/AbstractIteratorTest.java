@@ -18,7 +18,11 @@ package com.google.common.collect;
 
 import static com.google.common.collect.SneakyThrows.sneakyThrow;
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
@@ -29,8 +33,8 @@ import com.google.common.testing.GcFinalization;
 import java.lang.ref.WeakReference;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
-import junit.framework.TestCase;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Unit test for {@code AbstractIterator}.
@@ -39,8 +43,9 @@ import org.jspecify.annotations.Nullable;
  */
 @SuppressWarnings("serial") // No serialization is used in this test
 @GwtCompatible
-public class AbstractIteratorTest extends TestCase {
+public class AbstractIteratorTest {
 
+  @Test
   public void testDefaultBehaviorOfNextAndHasNext() {
 
     // This sample AbstractIterator returns 0 on the first call, 1 on the
@@ -81,6 +86,7 @@ public class AbstractIteratorTest extends TestCase {
     assertThrows(NoSuchElementException.class, iter::next);
   }
 
+  @Test
   public void testDefaultBehaviorOfPeek() {
     /*
      * This sample AbstractIterator returns 0 on the first call, 1 on the
@@ -127,6 +133,7 @@ public class AbstractIteratorTest extends TestCase {
 
   @J2ktIncompatible // weak references, details of GC
   @GwtIncompatible // weak references
+  @Test
   public void testFreesNextReference() {
     Iterator<Object> itr =
         new AbstractIterator<Object>() {
@@ -144,6 +151,7 @@ public class AbstractIteratorTest extends TestCase {
     return new WeakReference<>(itr.next());
   }
 
+  @Test
   public void testDefaultBehaviorOfPeekForEmptyIteration() {
 
     AbstractIterator<Integer> empty =
@@ -168,6 +176,7 @@ public class AbstractIteratorTest extends TestCase {
     assertThrows(NoSuchElementException.class, empty::peek);
   }
 
+  @Test
   public void testSneakyThrow() {
     Iterator<Integer> iter =
         new AbstractIterator<Integer>() {
@@ -190,6 +199,7 @@ public class AbstractIteratorTest extends TestCase {
     assertThrows(IllegalStateException.class, iter::hasNext);
   }
 
+  @Test
   public void testException() {
     SomeUncheckedException exception = new SomeUncheckedException();
     Iterator<Integer> iter =
@@ -205,6 +215,7 @@ public class AbstractIteratorTest extends TestCase {
     assertThat(e).isEqualTo(exception);
   }
 
+  @Test
   public void testExceptionAfterEndOfData() {
     Iterator<Integer> iter =
         new AbstractIterator<Integer>() {
@@ -218,6 +229,7 @@ public class AbstractIteratorTest extends TestCase {
   }
 
   @SuppressWarnings("DoNotCall")
+  @Test
   public void testCantRemove() {
     Iterator<Integer> iter =
         new AbstractIterator<Integer>() {
@@ -238,6 +250,7 @@ public class AbstractIteratorTest extends TestCase {
     assertThrows(UnsupportedOperationException.class, iter::remove);
   }
 
+  @Test
   public void testReentrantHasNext() {
     Iterator<Integer> iter =
         new AbstractIterator<Integer>() {

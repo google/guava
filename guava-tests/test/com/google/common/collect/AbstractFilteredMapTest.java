@@ -20,18 +20,20 @@ import static com.google.common.base.Predicates.alwaysFalse;
 import static com.google.common.collect.Maps.filterEntries;
 import static com.google.common.collect.Maps.filterKeys;
 import static com.google.common.collect.Maps.filterValues;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.base.Predicate;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.concurrent.atomic.AtomicInteger;
-import junit.framework.TestCase;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 @GwtCompatible
-abstract class AbstractFilteredMapTest extends TestCase {
+abstract class AbstractFilteredMapTest {
   private static final Predicate<@Nullable String> NOT_LENGTH_3 =
       input -> input == null || input.length() != 3;
   private static final Predicate<@Nullable Integer> EVEN = input -> input == null || input % 2 == 0;
@@ -40,6 +42,7 @@ abstract class AbstractFilteredMapTest extends TestCase {
 
   abstract Map<String, Integer> createUnfiltered();
 
+  @Test
   public void testFilteredKeysIllegalPut() {
     Map<String, Integer> unfiltered = createUnfiltered();
     Map<String, Integer> filtered = filterKeys(unfiltered, NOT_LENGTH_3);
@@ -50,6 +53,7 @@ abstract class AbstractFilteredMapTest extends TestCase {
     assertThrows(IllegalArgumentException.class, () -> filtered.put("yyy", 3));
   }
 
+  @Test
   public void testFilteredKeysIllegalPutAll() {
     Map<String, Integer> unfiltered = createUnfiltered();
     Map<String, Integer> filtered = filterKeys(unfiltered, NOT_LENGTH_3);
@@ -64,6 +68,7 @@ abstract class AbstractFilteredMapTest extends TestCase {
     assertEquals(ImmutableMap.of("a", 1, "b", 2), filtered);
   }
 
+  @Test
   public void testFilteredKeysFilteredReflectsBackingChanges() {
     Map<String, Integer> unfiltered = createUnfiltered();
     Map<String, Integer> filtered = filterKeys(unfiltered, NOT_LENGTH_3);
@@ -82,6 +87,7 @@ abstract class AbstractFilteredMapTest extends TestCase {
     assertEquals(ImmutableMap.of(), filtered);
   }
 
+  @Test
   public void testFilteredValuesIllegalPut() {
     Map<String, Integer> unfiltered = createUnfiltered();
     Map<String, Integer> filtered = filterValues(unfiltered, EVEN);
@@ -94,6 +100,7 @@ abstract class AbstractFilteredMapTest extends TestCase {
     assertEquals(ImmutableMap.of("a", 2, "b", 4), filtered);
   }
 
+  @Test
   public void testFilteredValuesIllegalPutAll() {
     Map<String, Integer> unfiltered = createUnfiltered();
     Map<String, Integer> filtered = filterValues(unfiltered, EVEN);
@@ -108,6 +115,7 @@ abstract class AbstractFilteredMapTest extends TestCase {
     assertEquals(ImmutableMap.of("a", 2, "b", 4), filtered);
   }
 
+  @Test
   public void testFilteredValuesIllegalSetValue() {
     Map<String, Integer> unfiltered = createUnfiltered();
     Map<String, Integer> filtered = filterValues(unfiltered, EVEN);
@@ -122,6 +130,7 @@ abstract class AbstractFilteredMapTest extends TestCase {
   }
 
   @SuppressWarnings("unchecked") // casting the elements of toArray() back to entries
+  @Test
   public void testFilteredValuesIllegalSetValueViaToArray() {
     Map<String, Integer> unfiltered = createUnfiltered();
     Map<String, Integer> filtered = filterValues(unfiltered, EVEN);
@@ -137,6 +146,7 @@ abstract class AbstractFilteredMapTest extends TestCase {
     assertEquals(ImmutableMap.of("a", 2, "b", 4), unfiltered);
   }
 
+  @Test
   public void testFilteredValuesToArrayEvaluatesPredicateOnce() {
     Map<String, Integer> unfiltered = createUnfiltered();
     unfiltered.put("a", 1);
@@ -174,6 +184,7 @@ abstract class AbstractFilteredMapTest extends TestCase {
     assertEquals(2, evaluations.get());
   }
 
+  @Test
   public void testFilteredValuesClear() {
     Map<String, Integer> unfiltered = createUnfiltered();
     unfiltered.put("one", 1);
@@ -189,6 +200,7 @@ abstract class AbstractFilteredMapTest extends TestCase {
     assertTrue(filtered.isEmpty());
   }
 
+  @Test
   public void testFilteredEntriesIllegalPut() {
     Map<String, Integer> unfiltered = createUnfiltered();
     unfiltered.put("cat", 3);
@@ -204,6 +216,7 @@ abstract class AbstractFilteredMapTest extends TestCase {
     assertEquals(ImmutableMap.of("cat", 3, "horse", 5, "chicken", 7), filtered);
   }
 
+  @Test
   public void testFilteredEntriesIllegalPutAll() {
     Map<String, Integer> unfiltered = createUnfiltered();
     unfiltered.put("cat", 3);
@@ -221,6 +234,7 @@ abstract class AbstractFilteredMapTest extends TestCase {
     assertEquals(ImmutableMap.of("cat", 3, "horse", 5, "chicken", 7), filtered);
   }
 
+  @Test
   public void testFilteredEntriesObjectPredicate() {
     Map<String, Integer> unfiltered = createUnfiltered();
     unfiltered.put("cat", 3);
@@ -231,6 +245,7 @@ abstract class AbstractFilteredMapTest extends TestCase {
     assertTrue(filtered.isEmpty());
   }
 
+  @Test
   public void testFilteredEntriesWildCardEntryPredicate() {
     Map<String, Integer> unfiltered = createUnfiltered();
     unfiltered.put("cat", 3);

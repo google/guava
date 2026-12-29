@@ -19,9 +19,11 @@ package com.google.common.collect;
 import static com.google.common.collect.Maps.filterEntries;
 import static com.google.common.collect.Maps.newTreeMap;
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
 
 import com.google.common.annotations.GwtCompatible;
 import java.util.SortedMap;
+import org.junit.Test;
 
 @GwtCompatible
 public class FilteredSortedMapTest extends AbstractFilteredMapTest {
@@ -30,6 +32,7 @@ public class FilteredSortedMapTest extends AbstractFilteredMapTest {
     return newTreeMap();
   }
 
+  @Test
   public void testFirstAndLastKeyFilteredMap() {
     SortedMap<String, Integer> unfiltered = createUnfiltered();
     unfiltered.put("apple", 2);
@@ -42,6 +45,7 @@ public class FilteredSortedMapTest extends AbstractFilteredMapTest {
     assertThat(filtered.lastKey()).isEqualTo("cat");
   }
 
+  @Test
   public void testHeadSubTailMap_filteredMap() {
     SortedMap<String, Integer> unfiltered = createUnfiltered();
     unfiltered.put("apple", 2);

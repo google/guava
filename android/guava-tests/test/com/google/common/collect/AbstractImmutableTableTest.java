@@ -17,10 +17,11 @@
 package com.google.common.collect;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 
 import com.google.common.annotations.GwtCompatible;
-import junit.framework.TestCase;
+import org.junit.Test;
 
 /**
  * Tests {@link ImmutableTable}
@@ -28,22 +29,25 @@ import junit.framework.TestCase;
  * @author Gregory Kick
  */
 @GwtCompatible
-public abstract class AbstractImmutableTableTest extends TestCase {
+public abstract class AbstractImmutableTableTest {
 
   abstract Iterable<ImmutableTable<Character, Integer, String>> getTestInstances();
 
+  @Test
   public final void testClear() {
     for (Table<Character, Integer, String> testInstance : getTestInstances()) {
       assertThrows(UnsupportedOperationException.class, () -> testInstance.clear());
     }
   }
 
+  @Test
   public final void testPut() {
     for (Table<Character, Integer, String> testInstance : getTestInstances()) {
       assertThrows(UnsupportedOperationException.class, () -> testInstance.put('a', 1, "blah"));
     }
   }
 
+  @Test
   public final void testPutAll() {
     for (Table<Character, Integer, String> testInstance : getTestInstances()) {
       assertThrows(
@@ -52,18 +56,21 @@ public abstract class AbstractImmutableTableTest extends TestCase {
     }
   }
 
+  @Test
   public final void testRemove() {
     for (Table<Character, Integer, String> testInstance : getTestInstances()) {
       assertThrows(UnsupportedOperationException.class, () -> testInstance.remove('a', 1));
     }
   }
 
+  @Test
   public final void testConsistentToString() {
     for (ImmutableTable<Character, Integer, String> testInstance : getTestInstances()) {
       assertThat(testInstance.toString()).isEqualTo(testInstance.rowMap().toString());
     }
   }
 
+  @Test
   public final void testConsistentHashCode() {
     for (ImmutableTable<Character, Integer, String> testInstance : getTestInstances()) {
       assertEquals(testInstance.cellSet().hashCode(), testInstance.hashCode());

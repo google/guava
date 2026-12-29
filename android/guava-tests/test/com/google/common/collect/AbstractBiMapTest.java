@@ -16,6 +16,7 @@ package com.google.common.collect;
 
 import static com.google.common.base.Preconditions.checkState;
 import static com.google.common.collect.Iterators.transform;
+import static org.junit.Assert.assertEquals;
 
 import com.google.common.collect.Maps.IteratorBasedAbstractMap;
 import java.util.AbstractMap.SimpleImmutableEntry;
@@ -23,16 +24,17 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Map.Entry;
-import junit.framework.TestCase;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tests for {@code AbstractBiMap}.
  *
  * @author Mike Bostock
  */
-public class AbstractBiMapTest extends TestCase {
+public class AbstractBiMapTest {
 
+  @Test
   public void testEntryNotAccessedAfterKeySetIteratorRemove() {
     BiMap<Integer, String> bimap =
         new AbstractBiMap<Integer, String>(
@@ -50,6 +52,7 @@ public class AbstractBiMapTest extends TestCase {
     assertEquals(1, bimap.inverse().size());
   }
 
+  @Test
   public void testEntryNotAccessedAfterEntrySetIteratorRemove() {
     BiMap<Integer, String> bimap =
         new AbstractBiMap<Integer, String>(
