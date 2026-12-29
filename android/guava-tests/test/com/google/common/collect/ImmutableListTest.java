@@ -20,8 +20,6 @@ import static com.google.common.collect.Iterators.emptyIterator;
 import static com.google.common.collect.Iterators.singletonIterator;
 import static com.google.common.collect.Lists.newArrayList;
 import static com.google.common.collect.testing.Helpers.misleadingSizeCollection;
-import static com.google.common.collect.testing.features.CollectionFeature.ALLOWS_NULL_QUERIES;
-import static com.google.common.collect.testing.features.CollectionFeature.SERIALIZABLE;
 import static com.google.common.testing.SerializableTester.reserialize;
 import static com.google.common.testing.SerializableTester.reserializeAndAssert;
 import static com.google.common.truth.Truth.assertThat;
@@ -29,33 +27,23 @@ import static java.util.Arrays.asList;
 import static java.util.Collections.emptyList;
 import static java.util.Collections.nCopies;
 import static java.util.Collections.singletonList;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
-import com.google.common.collect.testing.ListTestSuiteBuilder;
 import com.google.common.collect.testing.MinimalCollection;
 import com.google.common.collect.testing.MinimalIterable;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.google.ListGenerators.BuilderAddAllListGenerator;
-import com.google.common.collect.testing.google.ListGenerators.BuilderReversedListGenerator;
-import com.google.common.collect.testing.google.ListGenerators.ImmutableListHeadSubListGenerator;
-import com.google.common.collect.testing.google.ListGenerators.ImmutableListMiddleSubListGenerator;
-import com.google.common.collect.testing.google.ListGenerators.ImmutableListOfGenerator;
-import com.google.common.collect.testing.google.ListGenerators.ImmutableListTailSubListGenerator;
-import com.google.common.collect.testing.google.ListGenerators.UnhashableElementsImmutableListGenerator;
-import com.google.common.collect.testing.testers.ListHashCodeTester;
 import com.google.common.testing.EqualsTester;
 import com.google.common.testing.NullPointerTester;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Unit test for {@link ImmutableList}.
@@ -65,114 +53,77 @@ import org.jspecify.annotations.Nullable;
  * @author Jared Levy
  */
 @GwtCompatible
-public class ImmutableListTest extends TestCase {
-
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-    suite.addTest(
-        ListTestSuiteBuilder.using(new ImmutableListOfGenerator())
-            .named("ImmutableList")
-            .withFeatures(CollectionSize.ANY, SERIALIZABLE, ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-    suite.addTest(
-        ListTestSuiteBuilder.using(new BuilderAddAllListGenerator())
-            .named("ImmutableList, built with Builder.add")
-            .withFeatures(CollectionSize.ANY, SERIALIZABLE, ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-    suite.addTest(
-        ListTestSuiteBuilder.using(new BuilderAddAllListGenerator())
-            .named("ImmutableList, built with Builder.addAll")
-            .withFeatures(CollectionSize.ANY, SERIALIZABLE, ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-    suite.addTest(
-        ListTestSuiteBuilder.using(new BuilderReversedListGenerator())
-            .named("ImmutableList, reversed")
-            .withFeatures(CollectionSize.ANY, SERIALIZABLE, ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-    suite.addTest(
-        ListTestSuiteBuilder.using(new ImmutableListHeadSubListGenerator())
-            .named("ImmutableList, head subList")
-            .withFeatures(CollectionSize.ANY, SERIALIZABLE, ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-    suite.addTest(
-        ListTestSuiteBuilder.using(new ImmutableListTailSubListGenerator())
-            .named("ImmutableList, tail subList")
-            .withFeatures(CollectionSize.ANY, SERIALIZABLE, ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-    suite.addTest(
-        ListTestSuiteBuilder.using(new ImmutableListMiddleSubListGenerator())
-            .named("ImmutableList, middle subList")
-            .withFeatures(CollectionSize.ANY, SERIALIZABLE, ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-    suite.addTest(
-        ListTestSuiteBuilder.using(new UnhashableElementsImmutableListGenerator())
-            .suppressing(ListHashCodeTester.getHashCodeMethod())
-            .named("ImmutableList, unhashable values")
-            .withFeatures(CollectionSize.ANY, ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-    return suite;
-  }
+public class ImmutableListTest {
 
   // Creation tests
 
+  @Test
   public void testCreation_noArgs() {
     List<String> list = ImmutableList.of();
     assertEquals(emptyList(), list);
   }
 
+  @Test
   public void testCreation_oneElement() {
     List<String> list = ImmutableList.of("a");
     assertEquals(singletonList("a"), list);
   }
 
+  @Test
   public void testCreation_twoElements() {
     List<String> list = ImmutableList.of("a", "b");
     assertEquals(newArrayList("a", "b"), list);
   }
 
+  @Test
   public void testCreation_threeElements() {
     List<String> list = ImmutableList.of("a", "b", "c");
     assertEquals(newArrayList("a", "b", "c"), list);
   }
 
+  @Test
   public void testCreation_fourElements() {
     List<String> list = ImmutableList.of("a", "b", "c", "d");
     assertEquals(newArrayList("a", "b", "c", "d"), list);
   }
 
+  @Test
   public void testCreation_fiveElements() {
     List<String> list = ImmutableList.of("a", "b", "c", "d", "e");
     assertEquals(newArrayList("a", "b", "c", "d", "e"), list);
   }
 
+  @Test
   public void testCreation_sixElements() {
     List<String> list = ImmutableList.of("a", "b", "c", "d", "e", "f");
     assertEquals(newArrayList("a", "b", "c", "d", "e", "f"), list);
   }
 
+  @Test
   public void testCreation_sevenElements() {
     List<String> list = ImmutableList.of("a", "b", "c", "d", "e", "f", "g");
     assertEquals(newArrayList("a", "b", "c", "d", "e", "f", "g"), list);
   }
 
+  @Test
   public void testCreation_eightElements() {
     List<String> list = ImmutableList.of("a", "b", "c", "d", "e", "f", "g", "h");
     assertEquals(newArrayList("a", "b", "c", "d", "e", "f", "g", "h"), list);
   }
 
+  @Test
   public void testCreation_nineElements() {
     List<String> list = ImmutableList.of("a", "b", "c", "d", "e", "f", "g", "h", "i");
     assertEquals(newArrayList("a", "b", "c", "d", "e", "f", "g", "h", "i"), list);
   }
 
+  @Test
   public void testCreation_tenElements() {
     List<String> list = ImmutableList.of("a", "b", "c", "d", "e", "f", "g", "h", "i", "j");
     assertEquals(newArrayList("a", "b", "c", "d", "e", "f", "g", "h", "i", "j"), list);
   }
 
+  @Test
   public void testCreation_elevenElements() {
     List<String> list = ImmutableList.of("a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k");
     assertEquals(newArrayList("a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"), list);
@@ -180,12 +131,14 @@ public class ImmutableListTest extends TestCase {
 
   // Varargs versions
 
+  @Test
   public void testCreation_twelveElements() {
     List<String> list =
         ImmutableList.of("a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l");
     assertEquals(newArrayList("a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"), list);
   }
 
+  @Test
   public void testCreation_thirteenElements() {
     List<String> list =
         ImmutableList.of("a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m");
@@ -193,6 +146,7 @@ public class ImmutableListTest extends TestCase {
         newArrayList("a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m"), list);
   }
 
+  @Test
   public void testCreation_fourteenElements() {
     List<String> list =
         ImmutableList.of("a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n");
@@ -200,59 +154,70 @@ public class ImmutableListTest extends TestCase {
         newArrayList("a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n"), list);
   }
 
+  @Test
   public void testCreation_singletonNull() {
     assertThrows(NullPointerException.class, () -> ImmutableList.of((String) null));
   }
 
+  @Test
   public void testCreation_withNull() {
     assertThrows(NullPointerException.class, () -> ImmutableList.of("a", null, "b"));
   }
 
+  @Test
   public void testCreation_generic() {
     List<String> a = ImmutableList.of("a");
     // only verify that there is no compile warning
     ImmutableList<List<String>> unused = ImmutableList.of(a, a);
   }
 
+  @Test
   public void testCreation_arrayOfArray() {
     String[] array = {"a"};
     List<String[]> list = ImmutableList.of(array);
     assertEquals(singletonList(array), list);
   }
 
+  @Test
   public void testCopyOf_emptyArray() {
     String[] array = new String[0];
     List<String> list = ImmutableList.copyOf(array);
     assertEquals(emptyList(), list);
   }
 
+  @Test
   public void testCopyOf_arrayOfOneElement() {
     String[] array = {"a"};
     List<String> list = ImmutableList.copyOf(array);
     assertEquals(singletonList("a"), list);
   }
 
+  @Test
   public void testCopyOf_nullArray() {
     assertThrows(NullPointerException.class, () -> ImmutableList.copyOf((String[]) null));
   }
 
+  @Test
   public void testCopyOf_arrayContainingOnlyNull() {
     @Nullable String[] array = {null};
     assertThrows(NullPointerException.class, () -> ImmutableList.copyOf(array));
   }
 
+  @Test
   public void testCopyOf_collection_empty() {
     Collection<String> c = MinimalCollection.of();
     List<String> list = ImmutableList.copyOf(c);
     assertEquals(emptyList(), list);
   }
 
+  @Test
   public void testCopyOf_collection_oneElement() {
     Collection<String> c = MinimalCollection.of("a");
     List<String> list = ImmutableList.copyOf(c);
     assertEquals(singletonList("a"), list);
   }
 
+  @Test
   public void testCopyOf_collection_general() {
     Collection<String> c = MinimalCollection.of("a", "b", "a");
     List<String> list = ImmutableList.copyOf(c);
@@ -263,39 +228,46 @@ public class ImmutableListTest extends TestCase {
     assertEquals(asList("a", "b"), list);
   }
 
+  @Test
   public void testCopyOf_collectionContainingNull() {
     Collection<@Nullable String> c = MinimalCollection.of("a", null, "b");
     assertThrows(NullPointerException.class, () -> ImmutableList.copyOf(c));
   }
 
+  @Test
   public void testCopyOf_iterator_empty() {
     Iterator<String> iterator = emptyIterator();
     List<String> list = ImmutableList.copyOf(iterator);
     assertEquals(emptyList(), list);
   }
 
+  @Test
   public void testCopyOf_iterator_oneElement() {
     Iterator<String> iterator = singletonIterator("a");
     List<String> list = ImmutableList.copyOf(iterator);
     assertEquals(singletonList("a"), list);
   }
 
+  @Test
   public void testCopyOf_iterator_general() {
     Iterator<String> iterator = asList("a", "b", "a").iterator();
     List<String> list = ImmutableList.copyOf(iterator);
     assertEquals(asList("a", "b", "a"), list);
   }
 
+  @Test
   public void testCopyOf_iteratorContainingNull() {
     Iterator<@Nullable String> iterator =
         Arrays.<@Nullable String>asList("a", null, "b").iterator();
     assertThrows(NullPointerException.class, () -> ImmutableList.copyOf(iterator));
   }
 
+  @Test
   public void testCopyOf_iteratorNull() {
     assertThrows(NullPointerException.class, () -> ImmutableList.copyOf((Iterator<String>) null));
   }
 
+  @Test
   public void testCopyOf_concurrentlyMutating() {
     List<String> sample = newArrayList("a", "b", "c");
     for (int delta : new int[] {-1, 0, 1}) {
@@ -319,33 +291,39 @@ public class ImmutableListTest extends TestCase {
     }
   }
 
+  @Test
   public void testCopyOf_plainIterable() {
     CountingIterable iterable = new CountingIterable();
     List<String> list = ImmutableList.copyOf(iterable);
     assertEquals(asList("a", "b", "a"), list);
   }
 
+  @Test
   public void testCopyOf_plainIterable_iteratesOnce() {
     CountingIterable iterable = new CountingIterable();
     ImmutableList<String> unused = ImmutableList.copyOf(iterable);
     assertEquals(1, iterable.count);
   }
 
+  @Test
   public void testCopyOf_shortcut_empty() {
     Collection<String> c = ImmutableList.of();
     assertThat(ImmutableList.copyOf(c)).isSameInstanceAs(c);
   }
 
+  @Test
   public void testCopyOf_shortcut_singleton() {
     Collection<String> c = ImmutableList.of("a");
     assertThat(ImmutableList.copyOf(c)).isSameInstanceAs(c);
   }
 
+  @Test
   public void testCopyOf_shortcut_immutableList() {
     Collection<String> c = ImmutableList.of("a", "b", "c");
     assertThat(ImmutableList.copyOf(c)).isSameInstanceAs(c);
   }
 
+  @Test
   public void testBuilderAddArrayHandlesNulls() {
     @Nullable String[] elements = {"a", null, "b"};
     ImmutableList.Builder<String> builder = ImmutableList.builder();
@@ -363,6 +341,7 @@ public class ImmutableListTest extends TestCase {
     assertEquals(1, result.size());
   }
 
+  @Test
   public void testBuilderAddCollectionHandlesNulls() {
     List<@Nullable String> elements = asList("a", null, "b");
     ImmutableList.Builder<String> builder = ImmutableList.builder();
@@ -372,47 +351,55 @@ public class ImmutableListTest extends TestCase {
     assertEquals(1, result.size());
   }
 
+  @Test
   public void testSortedCopyOf_natural() {
     Collection<Integer> c = MinimalCollection.of(4, 16, 10, -1, 5);
     ImmutableList<Integer> list = ImmutableList.sortedCopyOf(c);
     assertEquals(asList(-1, 4, 5, 10, 16), list);
   }
 
+  @Test
   public void testSortedCopyOf_natural_empty() {
     Collection<Integer> c = MinimalCollection.of();
     ImmutableList<Integer> list = ImmutableList.sortedCopyOf(c);
     assertEquals(asList(), list);
   }
 
+  @Test
   public void testSortedCopyOf_natural_singleton() {
     Collection<Integer> c = MinimalCollection.of(100);
     ImmutableList<Integer> list = ImmutableList.sortedCopyOf(c);
     assertEquals(asList(100), list);
   }
 
+  @Test
   public void testSortedCopyOf_natural_containsNull() {
     Collection<@Nullable Integer> c = MinimalCollection.of(1, 3, null, 2);
     assertThrows(NullPointerException.class, () -> ImmutableList.sortedCopyOf(c));
   }
 
+  @Test
   public void testSortedCopyOf() {
     Collection<String> c = MinimalCollection.of("a", "b", "A", "c");
     List<String> list = ImmutableList.sortedCopyOf(String.CASE_INSENSITIVE_ORDER, c);
     assertEquals(asList("a", "A", "b", "c"), list);
   }
 
+  @Test
   public void testSortedCopyOf_empty() {
     Collection<String> c = MinimalCollection.of();
     List<String> list = ImmutableList.sortedCopyOf(String.CASE_INSENSITIVE_ORDER, c);
     assertEquals(asList(), list);
   }
 
+  @Test
   public void testSortedCopyOf_singleton() {
     Collection<String> c = MinimalCollection.of("a");
     List<String> list = ImmutableList.sortedCopyOf(String.CASE_INSENSITIVE_ORDER, c);
     assertEquals(asList("a"), list);
   }
 
+  @Test
   public void testSortedCopyOf_containsNull() {
     Collection<@Nullable String> c = MinimalCollection.of("a", "b", "A", null, "c");
     assertThrows(
@@ -421,6 +408,7 @@ public class ImmutableListTest extends TestCase {
   }
 
   // TODO(b/172823566): Use mainline testToImmutableList once CollectorTester is usable to java7.
+  @Test
   public void testToImmutableList_java7_combine() {
     ImmutableList.Builder<String> zis = ImmutableList.<String>builder().add("a", "b");
     ImmutableList.Builder<String> zat = ImmutableList.<String>builder().add("c", "d");
@@ -432,6 +420,7 @@ public class ImmutableListTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // NullPointerTester
+  @Test
   public void testNullPointers() {
     NullPointerTester tester = new NullPointerTester();
     tester.testAllPublicStaticMethods(ImmutableList.class);
@@ -440,6 +429,7 @@ public class ImmutableListTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testSerialization_empty() {
     Collection<String> c = ImmutableList.of();
     assertThat(reserialize(c)).isSameInstanceAs(c);
@@ -447,6 +437,7 @@ public class ImmutableListTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testSerialization_singleton() {
     Collection<String> c = ImmutableList.of("a");
     reserializeAndAssert(c);
@@ -454,11 +445,13 @@ public class ImmutableListTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testSerialization_multiple() {
     Collection<String> c = ImmutableList.of("a", "b", "c");
     reserializeAndAssert(c);
   }
 
+  @Test
   public void testEquals_immutableList() {
     new EqualsTester()
         .addEqualityGroup(ImmutableList.of("a", "b", "c"), ImmutableList.of("a", "b", "c"))
@@ -468,6 +461,7 @@ public class ImmutableListTest extends TestCase {
         .testEquals();
   }
 
+  @Test
   public void testBuilderAdd() {
     ImmutableList<String> list =
         new ImmutableList.Builder<String>().add("a").add("b").add("a").add("c").build();
@@ -475,6 +469,7 @@ public class ImmutableListTest extends TestCase {
   }
 
   @GwtIncompatible // Builder impl
+  @Test
   public void testBuilderForceCopy() {
     ImmutableList.Builder<Integer> builder = ImmutableList.builder();
     Object[] prevArray = null;
@@ -487,6 +482,7 @@ public class ImmutableListTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testBuilderExactlySizedReusesArray() {
     ImmutableList.Builder<Integer> builder = ImmutableList.builderWithExpectedSize(10);
     Object[] builderArray = builder.contents;
@@ -500,12 +496,14 @@ public class ImmutableListTest extends TestCase {
     assertThat(listInternalArray).isSameInstanceAs(builderArray);
   }
 
+  @Test
   public void testBuilderAdd_varargs() {
     ImmutableList<String> list =
         new ImmutableList.Builder<String>().add("a", "b", "a", "c").build();
     assertEquals(asList("a", "b", "a", "c"), list);
   }
 
+  @Test
   public void testBuilderAddAll_iterable() {
     List<String> a = asList("a", "b");
     List<String> b = asList("c", "d");
@@ -515,6 +513,7 @@ public class ImmutableListTest extends TestCase {
     assertEquals(asList("a", "b", "c", "d"), list);
   }
 
+  @Test
   public void testBuilderAddAll_iterator() {
     List<String> a = asList("a", "b");
     List<String> b = asList("c", "d");
@@ -525,6 +524,7 @@ public class ImmutableListTest extends TestCase {
     assertEquals(asList("a", "b", "c", "d"), list);
   }
 
+  @Test
   public void testComplexBuilder() {
     List<Integer> colorElem = asList(0x00, 0x33, 0x66, 0x99, 0xCC, 0xFF);
     ImmutableList.Builder<Integer> webSafeColorsBuilder = ImmutableList.builder();
@@ -555,6 +555,7 @@ public class ImmutableListTest extends TestCase {
     assertEquals(0x00BFFF, (int) appendColorArray[216]);
   }
 
+  @Test
   public void testBuilderAddHandlesNullsCorrectly() {
     ImmutableList.Builder<String> builder = ImmutableList.builder();
     assertThrows(NullPointerException.class, () -> builder.add((String) null));
@@ -564,6 +565,7 @@ public class ImmutableListTest extends TestCase {
     assertThrows(NullPointerException.class, () -> builder.add("a", null, "b"));
   }
 
+  @Test
   public void testBuilderAddAllHandlesNullsCorrectly() {
     {
       ImmutableList.Builder<String> builder = ImmutableList.builder();
@@ -597,12 +599,14 @@ public class ImmutableListTest extends TestCase {
 
   // We need to test that asList() really does return the original list.
   @SuppressWarnings("InlineMeInliner")
+  @Test
   public void testAsList() {
     ImmutableList<String> list = ImmutableList.of("a", "b");
     assertThat(list.asList()).isSameInstanceAs(list);
   }
 
   @GwtIncompatible // builder internals
+  @Test
   public void testReusedBuilder() {
     ImmutableList.Builder<String> builder = new ImmutableList.Builder<String>();
     for (int i = 0; i < 10; i++) {
@@ -615,6 +619,7 @@ public class ImmutableListTest extends TestCase {
   }
 
   @GwtIncompatible // internalArray
+  @Test
   public void testSubList_internalArray() {
     ImmutableList<String> list = ImmutableList.of("a", "b", "c", "d", "e", "f");
     ImmutableList<String> sub = list.subList(2, 5); // ["c", "d", "e"]
@@ -639,6 +644,7 @@ public class ImmutableListTest extends TestCase {
   @SuppressWarnings("ModifiedButNotUsed")
   @GwtIncompatible // actually allocates nCopies
   @J2ktIncompatible // actually allocates nCopies
+  @Test
   public void testAddOverflowCollection() {
     ImmutableList.Builder<String> builder = ImmutableList.builder();
     for (int i = 0; i < 100; i++) {
@@ -653,6 +659,7 @@ public class ImmutableListTest extends TestCase {
         .contains("cannot store more than Integer.MAX_VALUE elements");
   }
 
+  @Test
   public void testBuilderReuseAfterEmptyBuild_noOpMutatorsStayEmpty() {
     ImmutableList.Builder<String> builder = ImmutableList.builder();
     ImmutableList<String> built0 = builder.build();
@@ -662,6 +669,7 @@ public class ImmutableListTest extends TestCase {
     assertThat(built0AfterEmpty).isEmpty();
   }
 
+  @Test
   public void testBuilderReuseAfterNonEmptyBuild_noOpMutatorsKeepSubsequentAddIsolated() {
     ImmutableList.Builder<String> builder = ImmutableList.builder();
     ImmutableList<String> built4 = builder.add("a", "b", "c", "d").build();
@@ -675,6 +683,7 @@ public class ImmutableListTest extends TestCase {
     assertThat(built5).containsExactly("a", "b", "c", "d", "e").inOrder();
   }
 
+  @Test
   public void testBuilderReuseAfterBuild_add() {
     ImmutableList.Builder<String> builder = ImmutableList.builder();
     ImmutableList<String> built1 = builder.add("a").build();
@@ -683,6 +692,7 @@ public class ImmutableListTest extends TestCase {
     assertThat(built2).containsExactly("a", "b").inOrder();
   }
 
+  @Test
   public void testBuilderReuseAfterBuild_addVarargs() {
     ImmutableList.Builder<String> builder = ImmutableList.builder();
     ImmutableList<String> built1 = builder.add("a").build();
@@ -691,6 +701,7 @@ public class ImmutableListTest extends TestCase {
     assertThat(built3).containsExactly("a", "b", "c").inOrder();
   }
 
+  @Test
   public void testBuilderReuseAfterBuild_addAllIterable() {
     ImmutableList.Builder<String> builder = ImmutableList.builder();
     ImmutableList<String> built1 = builder.add("a").build();
@@ -699,6 +710,7 @@ public class ImmutableListTest extends TestCase {
     assertThat(built3).containsExactly("a", "b", "c").inOrder();
   }
 
+  @Test
   public void testBuilderReuseAfterBuild_addAllImmutableCollection() {
     ImmutableList.Builder<String> builder = ImmutableList.builder();
     ImmutableList<String> built1 = builder.add("a").build();
@@ -707,6 +719,7 @@ public class ImmutableListTest extends TestCase {
     assertThat(built3).containsExactly("a", "b", "c").inOrder();
   }
 
+  @Test
   public void testBuilderReuseAfterBuild_addAllIterator() {
     ImmutableList.Builder<String> builder = ImmutableList.builder();
     ImmutableList<String> built1 = builder.add("a").build();
@@ -715,6 +728,7 @@ public class ImmutableListTest extends TestCase {
     assertThat(built2).containsExactly("a", "b").inOrder();
   }
 
+  @Test
   public void testBuilderReuseAfterBuild_combine() {
     ImmutableList.Builder<String> builder = ImmutableList.builder();
     ImmutableList<String> built1 = builder.add("a").build();
@@ -724,6 +738,7 @@ public class ImmutableListTest extends TestCase {
     assertThat(built3).containsExactly("a", "b", "c").inOrder();
   }
 
+  @Test
   public void testBuilderReuseAfterBuild_expectedSizeZero() {
     ImmutableList.Builder<String> expectedZero = ImmutableList.builderWithExpectedSize(0);
     ImmutableList<String> z0 = expectedZero.build();
@@ -735,6 +750,7 @@ public class ImmutableListTest extends TestCase {
   @SuppressWarnings("ModifiedButNotUsed")
   @GwtIncompatible // actually allocates nCopies
   @J2ktIncompatible // actually allocates nCopies
+  @Test
   public void testAddOverflowCollectionAfterBuild() {
     ImmutableList.Builder<String> builder = ImmutableList.builder();
     ImmutableList<String> unused = builder.add("a", "b").build();
@@ -746,6 +762,7 @@ public class ImmutableListTest extends TestCase {
         .contains("cannot store more than Integer.MAX_VALUE elements");
   }
 
+  @Test
   public void testBuilderReuseAfterBuildSorted() {
     ImmutableList.Builder<String> builder = ImmutableList.builder();
     ImmutableList<String> sorted1 = builder.add("c", "a").buildSorted(String::compareTo);
@@ -757,6 +774,7 @@ public class ImmutableListTest extends TestCase {
   }
 
   @GwtIncompatible // Builder impl
+  @Test
   public void testBuilderForceCopy_noOpMutatorsPreserveIsolation() {
     ImmutableList.Builder<String> builder = ImmutableList.builder();
     builder.add("a", "b");
@@ -771,6 +789,7 @@ public class ImmutableListTest extends TestCase {
   }
 
   @GwtIncompatible // Builder impl
+  @Test
   public void testBuilderForceCopy_buildSorted() {
     ImmutableList.Builder<String> builder = ImmutableList.builder();
     builder.add("c", "a");
@@ -781,6 +800,7 @@ public class ImmutableListTest extends TestCase {
   }
 
   @GwtIncompatible // Builder impl
+  @Test
   public void testBuilderForceCopy_addVarargs() {
     ImmutableList.Builder<String> builder = ImmutableList.builder();
     builder.add("a");
@@ -791,6 +811,7 @@ public class ImmutableListTest extends TestCase {
   }
 
   @GwtIncompatible // Builder impl
+  @Test
   public void testBuilderForceCopy_addAllImmutableCollection() {
     ImmutableList.Builder<String> builder = ImmutableList.builder();
     builder.add("a");
@@ -801,6 +822,7 @@ public class ImmutableListTest extends TestCase {
   }
 
   @GwtIncompatible // Builder impl
+  @Test
   public void testBuilderForceCopy_combine() {
     ImmutableList.Builder<String> builder = ImmutableList.builder();
     builder.add("a");

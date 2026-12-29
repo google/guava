@@ -23,7 +23,10 @@ import static com.google.common.testing.SerializableTester.reserializeAndAssert;
 import static com.google.common.truth.Truth.assertThat;
 import static java.util.Arrays.asList;
 import static java.util.Collections.emptyMap;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.collect.MapMakerInternalMap.InternalEntry;
 import com.google.common.collect.MapMakerInternalMap.Segment;
@@ -39,22 +42,23 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.atomic.AtomicReferenceArray;
-import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /** Legacy unit tests for MapMaker. */
 @NullUnmarked
-public class LegacyMapMakerTest extends TestCase {
-
+public class LegacyMapMakerTest {
   // Maker tests
 
+  @Test
   public void testSizingDefaults() {
     MapMakerInternalMap<?, ?, ?, ?> map = makeCustomMap(new MapMaker());
     assertThat(map.segments).hasLength(4); // concurrency level
     assertEquals(4, map.segments[0].table.length()); // capacity / conc level
   }
 
+  @Test
   public void testInitialCapacity_small() {
     MapMaker maker = new MapMaker().initialCapacity(5);
     MapMakerInternalMap<?, ?, ?, ?> map = makeCustomMap(maker);
@@ -62,6 +66,7 @@ public class LegacyMapMakerTest extends TestCase {
     assertEquals(2, map.segments[0].table.length());
   }
 
+  @Test
   public void testInitialCapacity_smallest() {
     MapMaker maker = new MapMaker().initialCapacity(0);
     MapMakerInternalMap<?, ?, ?, ?> map = makeCustomMap(maker);
@@ -70,53 +75,63 @@ public class LegacyMapMakerTest extends TestCase {
     assertEquals(1, map.segments[0].table.length());
   }
 
+  @Test
   public void testInitialCapacity_large() {
     new MapMaker().initialCapacity(Integer.MAX_VALUE);
     // that the maker didn't blow up is enough;
     // don't actually create this monster!
   }
 
+  @Test
   public void testInitialCapacity_negative() {
     MapMaker maker = new MapMaker();
     assertThrows(IllegalArgumentException.class, () -> maker.initialCapacity(-1));
   }
 
+  @Test
   public void testInitialCapacity_setTwice() {
     MapMaker maker = new MapMaker().initialCapacity(16);
     assertThrows(IllegalStateException.class, () -> maker.initialCapacity(16));
   }
 
+  @Test
   public void testConcurrencyLevel_small() {
     MapMaker maker = new MapMaker().concurrencyLevel(1);
     MapMakerInternalMap<?, ?, ?, ?> map = makeCustomMap(maker);
     assertThat(map.segments).hasLength(1);
   }
 
+  @Test
   public void testConcurrencyLevel_large() {
     new MapMaker().concurrencyLevel(Integer.MAX_VALUE);
     // don't actually build this beast
   }
 
+  @Test
   public void testConcurrencyLevel_zero() {
     MapMaker maker = new MapMaker();
     assertThrows(IllegalArgumentException.class, () -> maker.concurrencyLevel(0));
   }
 
+  @Test
   public void testConcurrencyLevel_setTwice() {
     MapMaker maker = new MapMaker().concurrencyLevel(16);
     assertThrows(IllegalStateException.class, () -> maker.concurrencyLevel(16));
   }
 
+  @Test
   public void testKeyStrengthSetTwice() {
     MapMaker maker1 = new MapMaker().weakKeys();
     assertThrows(IllegalStateException.class, () -> maker1.weakKeys());
   }
 
+  @Test
   public void testValueStrengthSetTwice() {
     MapMaker maker1 = new MapMaker().weakValues();
     assertThrows(IllegalStateException.class, () -> maker1.weakValues());
   }
 
+  @Test
   public void testReturnsPlainConcurrentHashMapWhenPossible() {
     Map<?, ?> map = new MapMaker().concurrencyLevel(5).initialCapacity(5).makeMap();
     assertThat(map).isInstanceOf(ConcurrentHashMap.class);
@@ -124,11 +139,13 @@ public class LegacyMapMakerTest extends TestCase {
 
   // Tests for basic map functionality
 
+  @Test
   public void testReplace() {
     ConcurrentMap<Object, Object> map = new MapMaker().makeMap();
     assertThat(map.replace("one", 1)).isNull();
   }
 
+  @Test
   public void testNoNotificationOnRemove() {
     ConcurrentMap<Object, Object> map = new MapMaker().makeMap();
     map.put("one", 1);
@@ -137,6 +154,7 @@ public class LegacyMapMakerTest extends TestCase {
     assertEquals(0, map.size());
   }
 
+  @Test
   public void testWeakKeyIdentityLookup() {
     ConcurrentMap<MyInteger, String> map = new MapMaker().weakKeys().makeMap();
     MyInteger key1 = new MyInteger(12357);
@@ -146,6 +164,7 @@ public class LegacyMapMakerTest extends TestCase {
     assertFalse(map.containsKey(key2));
   }
 
+  @Test
   public void testWeakValueIdentityLookup() {
     ConcurrentMap<String, MyInteger> map = new MapMaker().weakValues().makeMap();
     MyInteger value1 = new MyInteger(12357);
@@ -155,6 +174,7 @@ public class LegacyMapMakerTest extends TestCase {
     assertFalse(map.containsValue(value2));
   }
 
+  @Test
   public void testWeakKeyEntrySetRemove() {
     ConcurrentMap<MyInteger, String> map = new MapMaker().weakKeys().makeMap();
     MyInteger key1 = new MyInteger(12357);
@@ -166,6 +186,7 @@ public class LegacyMapMakerTest extends TestCase {
     assertEquals(0, map.size());
   }
 
+  @Test
   public void testEntrySetIteratorRemove() {
     ConcurrentMap<String, Integer> map = new MapMaker().makeMap();
     map.put("foo", 1);
@@ -182,6 +203,7 @@ public class LegacyMapMakerTest extends TestCase {
     assertEquals(0, map.size());
   }
 
+  @Test
   public void testSerialization_weakKeys() {
     ConcurrentMap<String, Integer> map = new MapMaker().weakKeys().makeMap();
     map.put("one", 1);
@@ -200,6 +222,7 @@ public class LegacyMapMakerTest extends TestCase {
 
   private static final int WARMED_SIZE = 100;
 
+  @Test
   public void testClear_populated() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     warmUp(map, 0, WARMED_SIZE);
@@ -208,6 +231,7 @@ public class LegacyMapMakerTest extends TestCase {
     checkValidState(map);
   }
 
+  @Test
   public void testSize_populated() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     warmUp(map, 0, WARMED_SIZE);
@@ -215,12 +239,14 @@ public class LegacyMapMakerTest extends TestCase {
     checkValidState(map);
   }
 
+  @Test
   public void testIsEmpty_populated() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     map.put(1, 2);
     assertFalse(map.isEmpty());
   }
 
+  @Test
   public void testEqualsAndHashCode_populated() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     Map<Integer, Integer> other = new HashMap<>();
@@ -230,6 +256,7 @@ public class LegacyMapMakerTest extends TestCase {
     checkValidState(map);
   }
 
+  @Test
   public void testEqualsAndHashCode_populatedFails() {
     Map<Integer, Integer> data1 = new HashMap<>();
     Map<Integer, Integer> data2 = new HashMap<>();
@@ -241,6 +268,7 @@ public class LegacyMapMakerTest extends TestCase {
     checkEqualsAndHashCodeFails(data1, data2);
   }
 
+  @Test
   public void testContainsKey_found() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     map.put(1, 2);
@@ -248,6 +276,7 @@ public class LegacyMapMakerTest extends TestCase {
     checkValidState(map);
   }
 
+  @Test
   public void testContainsValue_found() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     map.put(1, 2);
@@ -255,6 +284,7 @@ public class LegacyMapMakerTest extends TestCase {
     checkValidState(map);
   }
 
+  @Test
   public void testGet_found() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     map.put(1, 2);
@@ -262,6 +292,7 @@ public class LegacyMapMakerTest extends TestCase {
     checkValidState(map);
   }
 
+  @Test
   public void testPut() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     assertThat(map.put(1, 2)).isNull();
@@ -270,6 +301,7 @@ public class LegacyMapMakerTest extends TestCase {
     checkValidState(map);
   }
 
+  @Test
   public void testPutAll() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     Map<Integer, Integer> data = ImmutableMap.of(0, 0, 1, 1, 2, 2, 3, 3, 4, 4);
@@ -278,6 +310,7 @@ public class LegacyMapMakerTest extends TestCase {
     checkValidState(map);
   }
 
+  @Test
   public void testPutIfAbsent() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     for (int i = 0; i < 10; i++) {
@@ -289,6 +322,7 @@ public class LegacyMapMakerTest extends TestCase {
     checkValidState(map);
   }
 
+  @Test
   public void testPutOnUnset() {
     if (!isMapMakerInternalMap(makeMap())) {
       return;
@@ -317,6 +351,7 @@ public class LegacyMapMakerTest extends TestCase {
     checkValidState(map);
   }
 
+  @Test
   public void testRemove_byKey() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     warmUp(map, 0, WARMED_SIZE);
@@ -328,6 +363,7 @@ public class LegacyMapMakerTest extends TestCase {
     checkEmpty(map);
   }
 
+  @Test
   public void testRemove_byKeyAndValue() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     warmUp(map, 0, WARMED_SIZE);
@@ -340,6 +376,7 @@ public class LegacyMapMakerTest extends TestCase {
     checkEmpty(map);
   }
 
+  @Test
   public void testReplace_byKey() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     map.put(1, 2);
@@ -349,6 +386,7 @@ public class LegacyMapMakerTest extends TestCase {
     checkValidState(map);
   }
 
+  @Test
   public void testReplace_byKeyAndValue() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     map.put(1, 2);
@@ -359,6 +397,7 @@ public class LegacyMapMakerTest extends TestCase {
     checkValidState(map);
   }
 
+  @Test
   public void testToString_populated() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     warmUp(map, 0, 5);
@@ -368,6 +407,7 @@ public class LegacyMapMakerTest extends TestCase {
     }
   }
 
+  @Test
   public void testSerialization_populated() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     warmUp(map, 0, WARMED_SIZE);
@@ -381,6 +421,7 @@ public class LegacyMapMakerTest extends TestCase {
     checkValidState(newMap);
   }
 
+  @Test
   public void testKeySet_populated() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     Set<Integer> keys = map.keySet();
@@ -407,6 +448,7 @@ public class LegacyMapMakerTest extends TestCase {
     checkEmpty(map);
   }
 
+  @Test
   public void testValues_populated() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     Collection<Integer> values = map.values();
@@ -429,6 +471,7 @@ public class LegacyMapMakerTest extends TestCase {
     checkEmpty(map);
   }
 
+  @Test
   public void testEntrySet_populated() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     Set<Entry<Integer, Integer>> entries = map.entrySet();
@@ -457,6 +500,7 @@ public class LegacyMapMakerTest extends TestCase {
     checkEmpty(map);
   }
 
+  @Test
   public void testWriteThroughEntry() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     map.put(1, 2);
@@ -473,38 +517,45 @@ public class LegacyMapMakerTest extends TestCase {
     assertThrows(NullPointerException.class, () -> entry.setValue(null));
   }
 
+  @Test
   public void testEmpty() {
     checkEmpty(makeMap());
   }
 
+  @Test
   public void testClear_empty() {
     ConcurrentMap<?, ?> map = makeMap();
     map.clear();
     checkEmpty(map);
   }
 
+  @Test
   public void testSize_empty() {
     ConcurrentMap<?, ?> map = makeMap();
     assertEquals(0, map.size());
     checkEmpty(map);
   }
 
+  @Test
   public void testIsEmpty_empty() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     assertTrue(map.isEmpty());
   }
 
+  @Test
   public void testEquals_null() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     assertFalse(map.equals(null));
   }
 
+  @Test
   public void testEqualsAndHashCode_same() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     new EqualsTester().addEqualityGroup(map).testEquals();
     checkValidState(map);
   }
 
+  @Test
   public void testEqualsAndHashCode_empty() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     new EqualsTester()
@@ -514,6 +565,7 @@ public class LegacyMapMakerTest extends TestCase {
     checkEmpty(map);
   }
 
+  @Test
   public void testEqualsAndHashCode_emptyFails() {
     Map<Integer, Integer> empty = ImmutableMap.of();
     Map<Integer, Integer> data = new HashMap<>();
@@ -530,12 +582,14 @@ public class LegacyMapMakerTest extends TestCase {
     checkValidState(map);
   }
 
+  @Test
   public void testContainsKey_null() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     assertFalse(map.containsKey(null));
     checkEmpty(map);
   }
 
+  @Test
   public void testContainsKey_notFound() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     map.put(1, 2);
@@ -543,12 +597,14 @@ public class LegacyMapMakerTest extends TestCase {
     checkValidState(map);
   }
 
+  @Test
   public void testContainsValue_null() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     assertFalse(map.containsValue(null));
     checkEmpty(map);
   }
 
+  @Test
   public void testContainsValue_notFound() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     map.put(1, 2);
@@ -556,12 +612,14 @@ public class LegacyMapMakerTest extends TestCase {
     checkValidState(map);
   }
 
+  @Test
   public void testGet_null() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     assertThat(map.get(null)).isNull();
     checkEmpty(map);
   }
 
+  @Test
   public void testGet_notFound() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     map.put(1, 2);
@@ -569,6 +627,7 @@ public class LegacyMapMakerTest extends TestCase {
     checkValidState(map);
   }
 
+  @Test
   public void testPut_null() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     assertThrows(NullPointerException.class, () -> map.put(1, null));
@@ -577,12 +636,14 @@ public class LegacyMapMakerTest extends TestCase {
     checkEmpty(map);
   }
 
+  @Test
   public void testPutAll_null() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     assertThrows(NullPointerException.class, () -> map.putAll(null));
     checkEmpty(map);
   }
 
+  @Test
   public void testPutAll_empty() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     map.putAll(ImmutableMap.of());
@@ -590,6 +651,7 @@ public class LegacyMapMakerTest extends TestCase {
     checkValidState(map);
   }
 
+  @Test
   public void testPutIfAbsent_null() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     assertThrows(NullPointerException.class, () -> map.putIfAbsent(1, null));
@@ -598,6 +660,7 @@ public class LegacyMapMakerTest extends TestCase {
     checkEmpty(map);
   }
 
+  @Test
   public void testRemove_null() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     assertThat(map.remove(null)).isNull();
@@ -607,6 +670,7 @@ public class LegacyMapMakerTest extends TestCase {
     checkEmpty(map);
   }
 
+  @Test
   public void testRemove_empty() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     assertThat(map.remove(1)).isNull();
@@ -614,6 +678,7 @@ public class LegacyMapMakerTest extends TestCase {
     checkEmpty(map);
   }
 
+  @Test
   public void testReplace_null() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     assertThrows(NullPointerException.class, () -> map.replace(null, 2, 3));
@@ -622,6 +687,7 @@ public class LegacyMapMakerTest extends TestCase {
     checkEmpty(map);
   }
 
+  @Test
   public void testReplace_empty() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     assertThat(map.replace(1, 2)).isNull();
@@ -629,11 +695,13 @@ public class LegacyMapMakerTest extends TestCase {
     checkEmpty(map);
   }
 
+  @Test
   public void testToString_empty() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     assertThat(map.toString()).isEqualTo(emptyMap().toString());
   }
 
+  @Test
   public void testSerialization_empty() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     reserializeAndAssert(map);
@@ -642,6 +710,7 @@ public class LegacyMapMakerTest extends TestCase {
 
   /* ---------------- Key Set -------------- */
 
+  @Test
   public void testKeySet_nullToArray() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     Set<Integer> keys = map.keySet();
@@ -649,17 +718,20 @@ public class LegacyMapMakerTest extends TestCase {
     checkEmpty(map);
   }
 
+  @Test
   public void testKeySet_empty() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     Set<Integer> keys = map.keySet();
     checkEmpty(keys);
   }
 
+  @Test
   public void testKeySet_addNotSupported() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     assertThrows(UnsupportedOperationException.class, () -> assertFalse(map.keySet().add(1)));
   }
 
+  @Test
   public void testKeySet_clear() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     warmUp(map, 0, 100);
@@ -672,6 +744,7 @@ public class LegacyMapMakerTest extends TestCase {
 
   /* ---------------- Values -------------- */
 
+  @Test
   public void testValues_nullToArray() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     Collection<Integer> values = map.values();
@@ -679,17 +752,20 @@ public class LegacyMapMakerTest extends TestCase {
     checkEmpty(map);
   }
 
+  @Test
   public void testValues_empty() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     Collection<Integer> values = map.values();
     checkEmpty(values);
   }
 
+  @Test
   public void testValues_addNotSupported() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     assertThrows(UnsupportedOperationException.class, () -> assertFalse(map.values().add(1)));
   }
 
+  @Test
   public void testValues_clear() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     warmUp(map, 0, 100);
@@ -702,6 +778,7 @@ public class LegacyMapMakerTest extends TestCase {
 
   /* ---------------- Entry Set -------------- */
 
+  @Test
   public void testEntrySet_nullToArray() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     Set<Entry<Integer, Integer>> entries = map.entrySet();
@@ -709,12 +786,14 @@ public class LegacyMapMakerTest extends TestCase {
     checkEmpty(map);
   }
 
+  @Test
   public void testEntrySet_empty() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     Set<Entry<Integer, Integer>> entries = map.entrySet();
     checkEmpty(entries);
   }
 
+  @Test
   public void testEntrySet_addNotSupported() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     assertThrows(
@@ -722,6 +801,7 @@ public class LegacyMapMakerTest extends TestCase {
         () -> assertFalse(map.entrySet().add(immutableEntry(1, -1))));
   }
 
+  @Test
   public void testEntrySet_clear() {
     ConcurrentMap<Integer, Integer> map = makeMap();
     warmUp(map, 0, 100);

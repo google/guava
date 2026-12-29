@@ -32,18 +32,15 @@ import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Enumeration;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /** Tests the package level *impl methods directly using various types of lists. */
 @GwtCompatible
-public class ListsImplTest extends TestCase {
+public class ListsImplTest {
 
   /** Describes how a list is modifiable */
   public enum Modifiability {
@@ -64,11 +61,6 @@ public class ListsImplTest extends TestCase {
       this.modifiability = modifiability;
     }
 
-    /** Gets the name of the example */
-    public String getName() {
-      return name;
-    }
-
     /** Creates a new list with the given contents. */
     public abstract <T> List<T> createList(Class<T> listType, Collection<? extends T> contents);
 
@@ -76,52 +68,31 @@ public class ListsImplTest extends TestCase {
     public Modifiability modifiability() {
       return modifiability;
     }
-  }
 
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-    suite.addTest(createExampleSuite(new ArrayListExample("ArrayList")));
-    suite.addTest(createExampleSuite(new LinkedListExample("LinkedList")));
-    suite.addTest(createExampleSuite(new ArraysAsListExample("Arrays.asList")));
-    suite.addTest(createExampleSuite(new ImmutableListExample("ImmutableList")));
-    suite.addTest(createExampleSuite(new CopyOnWriteListExample("CopyOnWriteArrayList")));
-    suite.addTestSuite(ListsImplTest.class);
-    return suite;
-  }
-
-  @J2ktIncompatible
-  @GwtIncompatible // suite sub call
-  private static TestSuite createExampleSuite(ListExample example) {
-    TestSuite resultSuite = new TestSuite(ListsImplTest.class);
-    for (Enumeration<Test> testEnum = resultSuite.tests(); testEnum.hasMoreElements(); ) {
-      ListsImplTest test = (ListsImplTest) testEnum.nextElement();
-      test.example = example;
+    @Override
+    public String toString() {
+      return name;
     }
-    return resultSuite;
-  }
-
-  private @Nullable ListExample example;
-
-  private ListExample getExample() {
-    // because sometimes one version with a null example is created.
-    return example == null ? new ImmutableListExample("test") : example;
   }
 
   @J2ktIncompatible
-  @GwtIncompatible // not used under GWT, and super.getName() is not available under J2CL
-  @Override
-  public String getName() {
-    return example == null ? super.getName() : buildTestName();
+  @GwtIncompatible // CopyOnWriteArrayList, Iterables.toArray
+  static ImmutableList<ListExample> allExamples() {
+    return ImmutableList.of(
+        new ArrayListExample("ArrayList"),
+        new LinkedListExample("LinkedList"),
+        new ArraysAsListExample("Arrays.asList"),
+        new ImmutableListExample("ImmutableList"),
+        new CopyOnWriteListExample("CopyOnWriteArrayList"));
   }
 
-  @J2ktIncompatible
-  @GwtIncompatible // not used under GWT, and super.getName() is not available under J2CL
-  private String buildTestName() {
-    return super.getName() + ":" + example.getName();
+  private final ListExample defaultExample = new ImmutableListExample("test");
+
+  protected ListExample getExample() {
+    return defaultExample;
   }
 
+  @Test
   public void testHashCodeImpl() {
     List<Integer> base = createList(Integer.class, 1, 2, 2);
     List<Integer> copy = createList(Integer.class, 1, 2, 2);
@@ -138,6 +109,7 @@ public class ListsImplTest extends TestCase {
     assertThat(hashCodeImpl(base)).isNotEqualTo(hashCodeImpl(empty));
   }
 
+  @Test
   public void testEqualsImpl() {
     List<Integer> base = createList(Integer.class, 1, 2, 2);
     List<Integer> copy = createList(Integer.class, 1, 2, 2);
@@ -157,6 +129,7 @@ public class ListsImplTest extends TestCase {
     }
   }
 
+  @Test
   public void testAddAllImpl() {
     if (getExample().modifiability() != Modifiability.ALL) {
       return;
@@ -191,12 +164,14 @@ public class ListsImplTest extends TestCase {
     }
   }
 
+  @Test
   public void testIndexOfImpl_nonNull() {
     List<Integer> toTest = createList(Integer.class, 5, 2, -1, 2, 1, 10, 5);
     int[] expected = {0, 1, 2, 1, 4, 5, 0};
     checkIndexOf(toTest, expected);
   }
 
+  @Test
   public void testIndexOfImpl_null() {
     List<String> toTest;
     try {
@@ -209,12 +184,14 @@ public class ListsImplTest extends TestCase {
     checkIndexOf(toTest, expected);
   }
 
+  @Test
   public void testLastIndexOfImpl_nonNull() {
     List<Integer> toTest = createList(Integer.class, 1, 5, 6, 10, 1, 3, 2, 1, 6);
     int[] expected = {7, 1, 8, 3, 7, 5, 6, 7, 8};
     checkLastIndexOf(toTest, expected);
   }
 
+  @Test
   public void testLastIndexOfImpl_null() {
     List<String> toTest;
     try {

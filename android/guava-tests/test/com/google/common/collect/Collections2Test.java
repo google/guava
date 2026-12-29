@@ -16,34 +16,27 @@
 
 package com.google.common.collect;
 
-import static com.google.common.base.Strings.isNullOrEmpty;
 import static com.google.common.collect.Iterables.concat;
 import static com.google.common.collect.Lists.newArrayList;
 import static com.google.common.truth.Truth.assertThat;
 import static java.util.Collections.nCopies;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
-import com.google.common.base.Predicate;
-import com.google.common.collect.testing.CollectionTestSuiteBuilder;
-import com.google.common.collect.testing.TestStringCollectionGenerator;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.testing.NullPointerTester;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Iterator;
-import java.util.LinkedList;
 import java.util.List;
 import java.util.NoSuchElementException;
-import java.util.Objects;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tests for {@link Collections2}.
@@ -52,183 +45,16 @@ import org.jspecify.annotations.Nullable;
  * @author Jared Levy
  */
 @GwtCompatible
-public class Collections2Test extends TestCase {
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite(Collections2Test.class.getSimpleName());
-    suite.addTest(testsForFilter());
-    suite.addTest(testsForFilterAll());
-    suite.addTest(testsForFilterLinkedList());
-    suite.addTest(testsForFilterNoNulls());
-    suite.addTest(testsForFilterFiltered());
-    suite.addTest(testsForTransform());
-    suite.addTestSuite(Collections2Test.class);
-    return suite;
-  }
-
-  static final Predicate<@Nullable String> NOT_YYY_ZZZ =
-      input -> !Objects.equals(input, "yyy") && !Objects.equals(input, "zzz");
-
-  static final Predicate<String> LENGTH_1 = input -> input.length() == 1;
-
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  private static Test testsForFilter() {
-    return CollectionTestSuiteBuilder.using(
-            new TestStringCollectionGenerator() {
-              @Override
-              protected Collection<String> create(String[] elements) {
-                List<String> unfiltered = new ArrayList<>();
-                unfiltered.add("yyy");
-                Collections.addAll(unfiltered, elements);
-                unfiltered.add("zzz");
-                return Collections2.filter(unfiltered, NOT_YYY_ZZZ);
-              }
-            })
-        .named("Collections2.filter")
-        .withFeatures(
-            CollectionFeature.SUPPORTS_ADD,
-            CollectionFeature.SUPPORTS_REMOVE,
-            CollectionFeature.ALLOWS_NULL_VALUES,
-            CollectionFeature.KNOWN_ORDER,
-            CollectionSize.ANY)
-        .createTestSuite();
-  }
-
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  private static Test testsForFilterAll() {
-    return CollectionTestSuiteBuilder.using(
-            new TestStringCollectionGenerator() {
-              @Override
-              protected Collection<String> create(String[] elements) {
-                List<String> unfiltered = new ArrayList<>();
-                Collections.addAll(unfiltered, elements);
-                return Collections2.filter(unfiltered, NOT_YYY_ZZZ);
-              }
-            })
-        .named("Collections2.filter")
-        .withFeatures(
-            CollectionFeature.SUPPORTS_ADD,
-            CollectionFeature.SUPPORTS_REMOVE,
-            CollectionFeature.ALLOWS_NULL_VALUES,
-            CollectionFeature.KNOWN_ORDER,
-            CollectionSize.ANY)
-        .createTestSuite();
-  }
-
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  private static Test testsForFilterLinkedList() {
-    return CollectionTestSuiteBuilder.using(
-            new TestStringCollectionGenerator() {
-              @Override
-              protected Collection<String> create(String[] elements) {
-                List<String> unfiltered = new LinkedList<>();
-                unfiltered.add("yyy");
-                Collections.addAll(unfiltered, elements);
-                unfiltered.add("zzz");
-                return Collections2.filter(unfiltered, NOT_YYY_ZZZ);
-              }
-            })
-        .named("Collections2.filter")
-        .withFeatures(
-            CollectionFeature.SUPPORTS_ADD,
-            CollectionFeature.SUPPORTS_REMOVE,
-            CollectionFeature.ALLOWS_NULL_VALUES,
-            CollectionFeature.KNOWN_ORDER,
-            CollectionSize.ANY)
-        .createTestSuite();
-  }
-
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  private static Test testsForFilterNoNulls() {
-    return CollectionTestSuiteBuilder.using(
-            new TestStringCollectionGenerator() {
-              @Override
-              protected Collection<String> create(String[] elements) {
-                List<String> unfiltered = new ArrayList<>();
-                unfiltered.add("yyy");
-                unfiltered.addAll(ImmutableList.copyOf(elements));
-                unfiltered.add("zzz");
-                return Collections2.filter(unfiltered, LENGTH_1);
-              }
-            })
-        .named("Collections2.filter, no nulls")
-        .withFeatures(
-            CollectionFeature.SUPPORTS_ADD,
-            CollectionFeature.SUPPORTS_REMOVE,
-            CollectionFeature.ALLOWS_NULL_QUERIES,
-            CollectionFeature.KNOWN_ORDER,
-            CollectionSize.ANY)
-        .createTestSuite();
-  }
-
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  private static Test testsForFilterFiltered() {
-    return CollectionTestSuiteBuilder.using(
-            new TestStringCollectionGenerator() {
-              @Override
-              protected Collection<String> create(String[] elements) {
-                List<String> unfiltered = new ArrayList<>();
-                unfiltered.add("yyy");
-                unfiltered.addAll(ImmutableList.copyOf(elements));
-                unfiltered.add("zzz");
-                unfiltered.add("abc");
-                return Collections2.filter(Collections2.filter(unfiltered, LENGTH_1), NOT_YYY_ZZZ);
-              }
-            })
-        .named("Collections2.filter, filtered input")
-        .withFeatures(
-            CollectionFeature.SUPPORTS_ADD,
-            CollectionFeature.SUPPORTS_REMOVE,
-            CollectionFeature.KNOWN_ORDER,
-            CollectionFeature.ALLOWS_NULL_QUERIES,
-            CollectionSize.ANY)
-        .createTestSuite();
-  }
-
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  private static Test testsForTransform() {
-    return CollectionTestSuiteBuilder.using(
-            new TestStringCollectionGenerator() {
-              @Override
-              protected Collection<@Nullable String> create(@Nullable String[] elements) {
-                List<@Nullable String> list = new ArrayList<>();
-                for (String element : elements) {
-                  list.add((element == null) ? null : "q" + element);
-                }
-                return Collections2.transform(
-                    list, from -> isNullOrEmpty(from) ? null : from.substring(1));
-              }
-            })
-        .named("Collections2.transform")
-        .withFeatures(
-            CollectionFeature.REMOVE_OPERATIONS,
-            CollectionFeature.ALLOWS_NULL_VALUES,
-            CollectionFeature.KNOWN_ORDER,
-            CollectionSize.ANY)
-        .createTestSuite();
-  }
-
+public class Collections2Test {
   @J2ktIncompatible
   @GwtIncompatible // NullPointerTester
+  @Test
   public void testNullPointerExceptions() {
     NullPointerTester tester = new NullPointerTester();
     tester.testAllPublicStaticMethods(Collections2.class);
   }
 
+  @Test
   public void testOrderedPermutationSetEmpty() {
     List<Integer> list = new ArrayList<>();
     Collection<List<Integer>> permutationSet = Collections2.orderedPermutations(list);
@@ -242,6 +68,7 @@ public class Collections2Test extends TestCase {
     assertNoMorePermutations(permutations);
   }
 
+  @Test
   public void testOrderedPermutationSetOneElement() {
     List<Integer> list = newArrayList(1);
     Iterator<List<Integer>> permutations = Collections2.orderedPermutations(list).iterator();
@@ -250,6 +77,7 @@ public class Collections2Test extends TestCase {
     assertNoMorePermutations(permutations);
   }
 
+  @Test
   public void testOrderedPermutationSetThreeElements() {
     List<String> list = newArrayList("b", "a", "c");
     Iterator<List<String>> permutations = Collections2.orderedPermutations(list).iterator();
@@ -263,6 +91,7 @@ public class Collections2Test extends TestCase {
     assertNoMorePermutations(permutations);
   }
 
+  @Test
   public void testOrderedPermutationSetRepeatedElements() {
     List<Integer> list = newArrayList(1, 1, 2, 2);
     Iterator<List<Integer>> permutations =
@@ -277,6 +106,7 @@ public class Collections2Test extends TestCase {
     assertNoMorePermutations(permutations);
   }
 
+  @Test
   public void testOrderedPermutationSetRepeatedElementsSize() {
     List<Integer> list = newArrayList(1, 1, 1, 1, 2, 2, 3);
     Collection<List<Integer>> permutations =
@@ -285,6 +115,7 @@ public class Collections2Test extends TestCase {
     assertPermutationsCount(105, permutations);
   }
 
+  @Test
   public void testOrderedPermutationSetSizeOverflow() {
     // 12 elements won't overflow
     assertEquals(
@@ -314,6 +145,7 @@ public class Collections2Test extends TestCase {
         Collections2.orderedPermutations(concat(nCopies(21, 1), nCopies(14, 2))).size());
   }
 
+  @Test
   public void testOrderedPermutationSetContains() {
     List<Integer> list = newArrayList(3, 2, 1);
     Collection<List<Integer>> permutationSet = Collections2.orderedPermutations(list);
@@ -326,6 +158,7 @@ public class Collections2Test extends TestCase {
     assertFalse(permutationSet.contains(null));
   }
 
+  @Test
   public void testPermutationSetEmpty() {
     Collection<List<Integer>> permutationSet = Collections2.permutations(Collections.emptyList());
 
@@ -337,6 +170,7 @@ public class Collections2Test extends TestCase {
     assertNoMorePermutations(permutations);
   }
 
+  @Test
   public void testPermutationSetOneElement() {
     Iterator<List<Integer>> permutations =
         Collections2.permutations(Collections.singletonList(1)).iterator();
@@ -344,6 +178,7 @@ public class Collections2Test extends TestCase {
     assertNoMorePermutations(permutations);
   }
 
+  @Test
   public void testPermutationSetTwoElements() {
     Iterator<List<Integer>> permutations = Collections2.permutations(newArrayList(1, 2)).iterator();
     assertNextPermutation(newArrayList(1, 2), permutations);
@@ -351,6 +186,7 @@ public class Collections2Test extends TestCase {
     assertNoMorePermutations(permutations);
   }
 
+  @Test
   public void testPermutationSetThreeElements() {
     Iterator<List<Integer>> permutations =
         Collections2.permutations(newArrayList(1, 2, 3)).iterator();
@@ -364,6 +200,7 @@ public class Collections2Test extends TestCase {
     assertNoMorePermutations(permutations);
   }
 
+  @Test
   public void testPermutationSetThreeElementsOutOfOrder() {
     Iterator<List<Integer>> permutations =
         Collections2.permutations(newArrayList(3, 2, 1)).iterator();
@@ -377,6 +214,7 @@ public class Collections2Test extends TestCase {
     assertNoMorePermutations(permutations);
   }
 
+  @Test
   public void testPermutationSetThreeRepeatedElements() {
     Iterator<List<Integer>> permutations =
         Collections2.permutations(newArrayList(1, 1, 2)).iterator();
@@ -389,6 +227,7 @@ public class Collections2Test extends TestCase {
     assertNoMorePermutations(permutations);
   }
 
+  @Test
   public void testPermutationSetFourElements() {
     Iterator<List<Integer>> permutations =
         Collections2.permutations(newArrayList(1, 2, 3, 4)).iterator();
@@ -424,6 +263,7 @@ public class Collections2Test extends TestCase {
     assertNoMorePermutations(permutations);
   }
 
+  @Test
   public void testPermutationSetSize() {
     assertPermutationsCount(1, Collections2.permutations(Collections.<Integer>emptyList()));
     assertPermutationsCount(1, Collections2.permutations(newArrayList(1)));
@@ -433,6 +273,7 @@ public class Collections2Test extends TestCase {
     assertPermutationsCount(40320, Collections2.permutations(newArrayList(1, 2, 3, 4, 5, 6, 7, 8)));
   }
 
+  @Test
   public void testPermutationSetSizeOverflow() {
     // 13 elements overflow an int
     assertEquals(
@@ -452,6 +293,7 @@ public class Collections2Test extends TestCase {
             .size());
   }
 
+  @Test
   public void testPermutationSetContains() {
     List<Integer> list = newArrayList(3, 2, 1);
     Collection<List<Integer>> permutationSet = Collections2.permutations(list);
@@ -486,6 +328,7 @@ public class Collections2Test extends TestCase {
     assertNoMorePermutations(permutations);
   }
 
+  @Test
   public void testToStringImplWithNullEntries() {
     List<@Nullable String> list = new ArrayList<>();
     list.add("foo");

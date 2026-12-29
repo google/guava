@@ -78,6 +78,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.NavigableSet;
 import java.util.NoSuchElementException;
+import java.util.Objects;
 import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
@@ -181,6 +182,20 @@ public class SetsTest extends TestCase {
   @J2ktIncompatible
   @GwtIncompatible // suite
   @AndroidIncompatible // test-suite builders
+  private static boolean notYyyZzz(@Nullable String input) {
+    return !Objects.equals(input, "yyy") && !Objects.equals(input, "zzz");
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // suite
+  @AndroidIncompatible // test-suite builders
+  private static boolean isLength1(String input) {
+    return input.length() == 1;
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // suite
+  @AndroidIncompatible // test-suite builders
   private static Test testsForFilter() {
     return SetTestSuiteBuilder.using(
             new TestStringSetGenerator() {
@@ -190,7 +205,7 @@ public class SetsTest extends TestCase {
                 unfiltered.add("yyy");
                 Collections.addAll(unfiltered, elements);
                 unfiltered.add("zzz");
-                return Sets.filter(unfiltered, Collections2Test.NOT_YYY_ZZZ);
+                return Sets.filter(unfiltered, SetsTest::notYyyZzz);
               }
             })
         .named("Sets.filter")
@@ -217,7 +232,7 @@ public class SetsTest extends TestCase {
                     unfiltered.add("yyy");
                     unfiltered.addAll(ImmutableList.copyOf(elements));
                     unfiltered.add("zzz");
-                    return Sets.filter(unfiltered, Collections2Test.LENGTH_1);
+                    return Sets.filter(unfiltered, SetsTest::isLength1);
                   }
                 })
             .named("Sets.filter, no nulls")
@@ -237,7 +252,7 @@ public class SetsTest extends TestCase {
                     unfiltered.add("yyy");
                     unfiltered.addAll(ImmutableList.copyOf(elements));
                     unfiltered.add("zzz");
-                    return Sets.filter(unfiltered, Collections2Test.LENGTH_1);
+                    return Sets.filter(unfiltered, SetsTest::isLength1);
                   }
 
                   @Override
@@ -270,8 +285,7 @@ public class SetsTest extends TestCase {
                 unfiltered.add("zzz");
                 unfiltered.add("abc");
                 return Sets.filter(
-                    Sets.filter(unfiltered, Collections2Test.LENGTH_1),
-                    Collections2Test.NOT_YYY_ZZZ);
+                    Sets.filter(unfiltered, SetsTest::isLength1), SetsTest::notYyyZzz);
               }
             })
         .named("Sets.filter, filtered input")

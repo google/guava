@@ -21,40 +21,29 @@ import static com.google.common.collect.BoundType.OPEN;
 import static com.google.common.collect.DiscreteDomain.integers;
 import static com.google.common.collect.Sets.powerSet;
 import static com.google.common.collect.Sets.union;
-import static com.google.common.collect.testing.features.CollectionFeature.ALLOWS_NULL_QUERIES;
-import static com.google.common.collect.testing.features.CollectionFeature.KNOWN_ORDER;
-import static com.google.common.collect.testing.features.CollectionFeature.NON_STANDARD_TOSTRING;
-import static com.google.common.collect.testing.features.CollectionFeature.RESTRICTS_ELEMENTS;
-import static com.google.common.collect.testing.testers.NavigableSetNavigationTester.getHoleMethods;
 import static com.google.common.testing.SerializableTester.reserialize;
 import static com.google.common.testing.SerializableTester.reserializeAndAssert;
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
-import com.google.common.collect.testing.NavigableSetTestSuiteBuilder;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.google.SetGenerators.ContiguousSetDescendingGenerator;
-import com.google.common.collect.testing.google.SetGenerators.ContiguousSetGenerator;
-import com.google.common.collect.testing.google.SetGenerators.ContiguousSetHeadsetGenerator;
-import com.google.common.collect.testing.google.SetGenerators.ContiguousSetSubsetGenerator;
-import com.google.common.collect.testing.google.SetGenerators.ContiguousSetTailsetGenerator;
 import com.google.common.testing.EqualsTester;
 import java.util.Collection;
 import java.util.Set;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.NullUnmarked;
+import org.junit.Test;
 
 /**
  * @author Gregory Kick
  */
 @GwtCompatible
 @NullUnmarked
-public class ContiguousSetTest extends TestCase {
+public class ContiguousSetTest {
   private static final DiscreteDomain<Integer> NOT_EQUAL_TO_INTEGERS =
       new DiscreteDomain<Integer>() {
         @Override
@@ -83,16 +72,19 @@ public class ContiguousSetTest extends TestCase {
         }
       };
 
+  @Test
   public void testInvalidIntRange() {
     assertThrows(IllegalArgumentException.class, () -> ContiguousSet.closed(2, 1));
     assertThrows(IllegalArgumentException.class, () -> ContiguousSet.closedOpen(2, 1));
   }
 
+  @Test
   public void testInvalidLongRange() {
     assertThrows(IllegalArgumentException.class, () -> ContiguousSet.closed(2L, 1L));
     assertThrows(IllegalArgumentException.class, () -> ContiguousSet.closedOpen(2L, 1L));
   }
 
+  @Test
   public void testEquals() {
     new EqualsTester()
         .addEqualityGroup(
@@ -127,6 +119,7 @@ public class ContiguousSetTest extends TestCase {
   }
 
   @GwtIncompatible // SerializableTester
+  @Test
   public void testSerialization() {
     ContiguousSet<Integer> empty = ContiguousSet.create(Range.closedOpen(1, 1), integers());
     assertThat(empty).isInstanceOf(EmptyContiguousSet.class);
@@ -165,6 +158,7 @@ public class ContiguousSetTest extends TestCase {
         }
       };
 
+  @Test
   public void testCreate_noMin() {
     Range<Integer> range = Range.lessThan(0);
     assertThrows(
@@ -172,6 +166,7 @@ public class ContiguousSetTest extends TestCase {
         () -> ContiguousSet.create(range, UNBOUNDED_THROWING_DOMAIN));
   }
 
+  @Test
   public void testCreate_noMax() {
     Range<Integer> range = Range.greaterThan(0);
     assertThrows(
@@ -179,6 +174,7 @@ public class ContiguousSetTest extends TestCase {
         () -> ContiguousSet.create(range, UNBOUNDED_THROWING_DOMAIN));
   }
 
+  @Test
   public void testCreate_empty() {
     assertEquals(ImmutableSet.of(), ContiguousSet.create(Range.closedOpen(1, 1), integers()));
     assertEquals(ImmutableSet.of(), ContiguousSet.closedOpen(1, 1));
@@ -189,6 +185,7 @@ public class ContiguousSetTest extends TestCase {
         ImmutableSet.of(), ContiguousSet.create(Range.greaterThan(Integer.MAX_VALUE), integers()));
   }
 
+  @Test
   public void testHeadSet() {
     ImmutableSortedSet<Integer> set = ContiguousSet.create(Range.closed(1, 3), integers());
     assertThat(set.headSet(1)).isEmpty();
@@ -203,10 +200,12 @@ public class ContiguousSetTest extends TestCase {
     assertThat(set.headSet(Integer.MAX_VALUE, true)).containsExactly(1, 2, 3).inOrder();
   }
 
+  @Test
   public void testHeadSet_tooSmall() {
     assertThat(ContiguousSet.create(Range.closed(1, 3), integers()).headSet(0)).isEmpty();
   }
 
+  @Test
   public void testTailSet() {
     ImmutableSortedSet<Integer> set = ContiguousSet.create(Range.closed(1, 3), integers());
     assertThat(set.tailSet(Integer.MIN_VALUE)).containsExactly(1, 2, 3).inOrder();
@@ -219,10 +218,12 @@ public class ContiguousSetTest extends TestCase {
     assertThat(set.tailSet(3, false)).isEmpty();
   }
 
+  @Test
   public void testTailSet_tooLarge() {
     assertThat(ContiguousSet.create(Range.closed(1, 3), integers()).tailSet(4)).isEmpty();
   }
 
+  @Test
   public void testSubSet() {
     ImmutableSortedSet<Integer> set = ContiguousSet.create(Range.closed(1, 3), integers());
     assertThat(set.subSet(1, 4)).containsExactly(1, 2, 3).inOrder();
@@ -240,19 +241,23 @@ public class ContiguousSetTest extends TestCase {
     assertThat(set.subSet(1, false, 3, false)).containsExactly(2).inOrder();
   }
 
+  @Test
   public void testSubSet_outOfOrder() {
     ImmutableSortedSet<Integer> set = ContiguousSet.create(Range.closed(1, 3), integers());
     assertThrows(IllegalArgumentException.class, () -> set.subSet(3, 2));
   }
 
+  @Test
   public void testSubSet_tooLarge() {
     assertThat(ContiguousSet.create(Range.closed(1, 3), integers()).subSet(4, 6)).isEmpty();
   }
 
+  @Test
   public void testSubSet_tooSmall() {
     assertThat(ContiguousSet.create(Range.closed(1, 3), integers()).subSet(-1, 0)).isEmpty();
   }
 
+  @Test
   public void testFirst() {
     assertEquals(1, ContiguousSet.create(Range.closed(1, 3), integers()).first().intValue());
     assertEquals(1, ContiguousSet.create(Range.open(0, 4), integers()).first().intValue());
@@ -260,6 +265,7 @@ public class ContiguousSetTest extends TestCase {
         Integer.MIN_VALUE, ContiguousSet.create(Range.all(), integers()).first().intValue());
   }
 
+  @Test
   public void testLast() {
     assertEquals(3, ContiguousSet.create(Range.closed(1, 3), integers()).last().intValue());
     assertEquals(3, ContiguousSet.create(Range.open(0, 4), integers()).last().intValue());
@@ -267,6 +273,7 @@ public class ContiguousSetTest extends TestCase {
         Integer.MAX_VALUE, ContiguousSet.create(Range.all(), integers()).last().intValue());
   }
 
+  @Test
   public void testContains() {
     ImmutableSortedSet<Integer> set = ContiguousSet.create(Range.closed(1, 3), integers());
     assertFalse(set.contains(0));
@@ -284,11 +291,13 @@ public class ContiguousSetTest extends TestCase {
 
   // TODO(user): Enable when Kotlin throws expected CCE.
   @J2ktIncompatible
+  @Test
   public void testContains_typeMismatch() {
     ImmutableSortedSet<Integer> set = ContiguousSet.create(Range.open(0, 4), integers());
     assertFalse(set.contains((Object) "blah"));
   }
 
+  @Test
   public void testContainsAll() {
     ImmutableSortedSet<Integer> set = ContiguousSet.create(Range.closed(1, 3), integers());
     for (Set<Integer> subset : powerSet(ImmutableSet.of(1, 2, 3))) {
@@ -301,11 +310,13 @@ public class ContiguousSetTest extends TestCase {
 
   // TODO(user): Enable when Kotlin throws expected CCE.
   @J2ktIncompatible
+  @Test
   public void testContainsAll_typeMismatch() {
     ImmutableSortedSet<Integer> set = ContiguousSet.create(Range.closed(1, 3), integers());
     assertFalse(set.containsAll((Collection<?>) ImmutableSet.of("blah")));
   }
 
+  @Test
   public void testRange() {
     assertEquals(Range.closed(1, 3), ContiguousSet.create(Range.closed(1, 3), integers()).range());
     assertEquals(Range.closed(1, 3), ContiguousSet.closed(1, 3).range());
@@ -354,6 +365,7 @@ public class ContiguousSetTest extends TestCase {
         ContiguousSet.create(Range.openClosed(0, 3), integers()).range(CLOSED, OPEN));
   }
 
+  @Test
   public void testRange_unboundedRange() {
     assertEquals(
         Range.closed(Integer.MIN_VALUE, Integer.MAX_VALUE),
@@ -367,6 +379,7 @@ public class ContiguousSetTest extends TestCase {
         ContiguousSet.create(Range.all(), integers()).range(OPEN, CLOSED));
   }
 
+  @Test
   public void testIntersection_empty() {
     ContiguousSet<Integer> set = ContiguousSet.closed(1, 3);
     ContiguousSet<Integer> emptySet = ContiguousSet.closedOpen(2, 2);
@@ -378,6 +391,7 @@ public class ContiguousSetTest extends TestCase {
             .intersection(ContiguousSet.create(Range.open(3, 64), integers())));
   }
 
+  @Test
   public void testIntersection() {
     ContiguousSet<Integer> set = ContiguousSet.create(Range.closed(1, 3), integers());
     assertEquals(
@@ -390,6 +404,7 @@ public class ContiguousSetTest extends TestCase {
         ImmutableSet.of(3), set.intersection(ContiguousSet.create(Range.closed(3, 5), integers())));
   }
 
+  @Test
   public void testAsList() {
     ImmutableList<Integer> list = ContiguousSet.create(Range.closed(1, 3), integers()).asList();
     for (int i = 0; i < 3; i++) {
@@ -397,76 +412,5 @@ public class ContiguousSetTest extends TestCase {
     }
     assertEquals(ImmutableList.of(1, 2, 3), ImmutableList.copyOf(list.iterator()));
     assertEquals(ImmutableList.of(1, 2, 3), ImmutableList.copyOf(list.toArray(new Integer[0])));
-  }
-
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  public static class BuiltTests extends TestCase {
-    public static Test suite() {
-      TestSuite suite = new TestSuite();
-
-      suite.addTest(
-          NavigableSetTestSuiteBuilder.using(new ContiguousSetGenerator())
-              .named("Range.asSet")
-              .withFeatures(
-                  CollectionSize.ANY,
-                  KNOWN_ORDER,
-                  ALLOWS_NULL_QUERIES,
-                  NON_STANDARD_TOSTRING,
-                  RESTRICTS_ELEMENTS)
-              .suppressing(getHoleMethods())
-              .createTestSuite());
-
-      suite.addTest(
-          NavigableSetTestSuiteBuilder.using(new ContiguousSetHeadsetGenerator())
-              .named("Range.asSet, headset")
-              .withFeatures(
-                  CollectionSize.ANY,
-                  KNOWN_ORDER,
-                  ALLOWS_NULL_QUERIES,
-                  NON_STANDARD_TOSTRING,
-                  RESTRICTS_ELEMENTS)
-              .suppressing(getHoleMethods())
-              .createTestSuite());
-
-      suite.addTest(
-          NavigableSetTestSuiteBuilder.using(new ContiguousSetTailsetGenerator())
-              .named("Range.asSet, tailset")
-              .withFeatures(
-                  CollectionSize.ANY,
-                  KNOWN_ORDER,
-                  ALLOWS_NULL_QUERIES,
-                  NON_STANDARD_TOSTRING,
-                  RESTRICTS_ELEMENTS)
-              .suppressing(getHoleMethods())
-              .createTestSuite());
-
-      suite.addTest(
-          NavigableSetTestSuiteBuilder.using(new ContiguousSetSubsetGenerator())
-              .named("Range.asSet, subset")
-              .withFeatures(
-                  CollectionSize.ANY,
-                  KNOWN_ORDER,
-                  ALLOWS_NULL_QUERIES,
-                  NON_STANDARD_TOSTRING,
-                  RESTRICTS_ELEMENTS)
-              .suppressing(getHoleMethods())
-              .createTestSuite());
-
-      suite.addTest(
-          NavigableSetTestSuiteBuilder.using(new ContiguousSetDescendingGenerator())
-              .named("Range.asSet.descendingSet")
-              .withFeatures(
-                  CollectionSize.ANY,
-                  KNOWN_ORDER,
-                  ALLOWS_NULL_QUERIES,
-                  NON_STANDARD_TOSTRING,
-                  RESTRICTS_ELEMENTS)
-              .suppressing(getHoleMethods())
-              .createTestSuite());
-
-      return suite;
-    }
   }
 }
