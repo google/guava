@@ -223,6 +223,13 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
     assertThat(set).containsExactly("a", "b", "c").inOrder();
   }
 
+  @SuppressWarnings("UndefinedEquals") // intentional test of handling of arrays as elements
+  public void testCreation_arrayOfArray() {
+    String[] array = {"a"};
+    ImmutableSet<String[]> set = ImmutableSet.of(array);
+    assertEquals(singleton(array), set);
+  }
+
   @GwtIncompatible // Builder impl
   public void testBuilderForceCopy() {
     ImmutableSet.Builder<Integer> builder = ImmutableSet.builder();
@@ -264,12 +271,6 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
         prevArray = builder.contents;
       }
     }
-  }
-
-  public void testCreation_arrayOfArray() {
-    String[] array = {"a"};
-    Set<String[]> set = ImmutableSet.of(array);
-    assertEquals(singleton(array), set);
   }
 
   @GwtIncompatible // ImmutableSet.chooseTableSize

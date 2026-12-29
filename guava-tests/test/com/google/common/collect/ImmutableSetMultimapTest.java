@@ -238,7 +238,7 @@ public class ImmutableSetMultimapTest extends TestCase {
     builder.putAll("foo", Arrays.asList(1, 2, 3));
     builder.putAll("bar", Arrays.asList(4, 5));
     builder.putAll("foo", Arrays.asList(6, 7));
-    Multimap<String, Integer> multimap = builder.build();
+    ImmutableSetMultimap<String, Integer> multimap = builder.build();
     assertEquals(ImmutableSet.of(1, 2, 3, 6, 7), multimap.get("foo"));
     assertEquals(ImmutableSet.of(4, 5), multimap.get("bar"));
     assertEquals(7, multimap.size());
@@ -249,7 +249,7 @@ public class ImmutableSetMultimapTest extends TestCase {
     builder.putAll("foo", 1, 2, 3);
     builder.putAll("bar", 4, 5);
     builder.putAll("foo", 6, 7);
-    Multimap<String, Integer> multimap = builder.build();
+    ImmutableSetMultimap<String, Integer> multimap = builder.build();
     assertEquals(ImmutableSet.of(1, 2, 3, 6, 7), multimap.get("foo"));
     assertEquals(ImmutableSet.of(4, 5), multimap.get("bar"));
     assertEquals(7, multimap.size());
@@ -268,7 +268,7 @@ public class ImmutableSetMultimapTest extends TestCase {
     ImmutableSetMultimap.Builder<String, Integer> builder = ImmutableSetMultimap.builder();
     builder.putAll(toPut);
     builder.putAll(moreToPut);
-    Multimap<String, Integer> multimap = builder.build();
+    ImmutableSetMultimap<String, Integer> multimap = builder.build();
     assertEquals(ImmutableSet.of(1, 2, 3, 6, 7), multimap.get("foo"));
     assertEquals(ImmutableSet.of(4, 5), multimap.get("bar"));
     assertEquals(7, multimap.size());
@@ -428,7 +428,7 @@ public class ImmutableSetMultimapTest extends TestCase {
     input.put("foo", 1);
     input.put("bar", 2);
     input.put("foo", 3);
-    Multimap<String, Integer> multimap = ImmutableSetMultimap.copyOf(input);
+    ImmutableSetMultimap<String, Integer> multimap = ImmutableSetMultimap.copyOf(input);
     assertEquals(multimap, input);
     assertEquals(input, multimap);
   }
@@ -445,7 +445,7 @@ public class ImmutableSetMultimapTest extends TestCase {
 
   public void testCopyOfEmpty() {
     HashMultimap<String, Integer> input = HashMultimap.create();
-    Multimap<String, Integer> multimap = ImmutableSetMultimap.copyOf(input);
+    ImmutableSetMultimap<String, Integer> multimap = ImmutableSetMultimap.copyOf(input);
     assertEquals(multimap, input);
     assertEquals(input, multimap);
   }
@@ -508,7 +508,7 @@ public class ImmutableSetMultimapTest extends TestCase {
   }
 
   public void testEmptyMultimapReads() {
-    Multimap<String, Integer> multimap = ImmutableSetMultimap.of();
+    ImmutableSetMultimap<String, Integer> multimap = ImmutableSetMultimap.of();
     assertFalse(multimap.containsKey("foo"));
     assertFalse(multimap.containsValue(1));
     assertFalse(multimap.containsEntry("foo", 1));

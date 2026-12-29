@@ -19,13 +19,11 @@ package com.google.common.collect;
 import static com.google.common.collect.Maps.immutableEntry;
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
-import static java.util.Arrays.asList;
 import static org.junit.Assert.assertThrows;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
-import com.google.common.collect.ImmutableMultimap.Builder;
 import com.google.common.collect.testing.SampleElements;
 import com.google.common.collect.testing.SampleElements.Unhashables;
 import com.google.common.collect.testing.UnhashableObject;
@@ -43,15 +41,14 @@ import org.jspecify.annotations.Nullable;
 @GwtCompatible
 public class ImmutableMultimapTest extends TestCase {
 
-  @SuppressWarnings("JUnitIncompatibleType")
   public void testBuilder_withImmutableEntry() {
     ImmutableMultimap<String, Integer> multimap =
-        new Builder<String, Integer>().put(immutableEntry("one", 1)).build();
-    assertEquals(asList(1), multimap.get("one"));
+        new ImmutableMultimap.Builder<String, Integer>().put(immutableEntry("one", 1)).build();
+    assertThat(multimap.get("one")).containsExactly(1);
   }
 
   public void testBuilder_withImmutableEntryAndNullContents() {
-    Builder<String, Integer> builder = new Builder<>();
+    ImmutableMultimap.Builder<String, Integer> builder = new ImmutableMultimap.Builder<>();
     assertThrows(NullPointerException.class, () -> builder.put(immutableEntry("one", null)));
     assertThrows(NullPointerException.class, () -> builder.put(immutableEntry(null, 1)));
   }
@@ -98,9 +95,8 @@ public class ImmutableMultimapTest extends TestCase {
     @Nullable String string;
   }
 
-  @SuppressWarnings("JUnitIncompatibleType")
   public void testBuilder_withMutableEntry() {
-    ImmutableMultimap.Builder<String, Integer> builder = new Builder<>();
+    ImmutableMultimap.Builder<String, Integer> builder = new ImmutableMultimap.Builder<>();
     StringHolder holder = new StringHolder();
     holder.string = "one";
     Entry<String, Integer> entry =
@@ -118,7 +114,36 @@ public class ImmutableMultimapTest extends TestCase {
 
     builder.put(entry);
     holder.string = "two";
-    assertEquals(asList(1), builder.build().get("one"));
+    assertThat(builder.build().get("one")).containsExactly(1);
+  }
+
+  public void testConstructionReturnsImmutableListMultimap() {
+    assertThat(ImmutableMultimap.of()).isInstanceOf(ImmutableListMultimap.class);
+    assertThat(ImmutableMultimap.of("a", 1)).isInstanceOf(ImmutableListMultimap.class);
+    assertThat(ImmutableMultimap.of("a", 1, "b", 2)).isInstanceOf(ImmutableListMultimap.class);
+    assertThat(ImmutableMultimap.of("a", 1, "b", 2, "c", 3))
+        .isInstanceOf(ImmutableListMultimap.class);
+    assertThat(ImmutableMultimap.of("a", 1, "b", 2, "c", 3, "d", 4))
+        .isInstanceOf(ImmutableListMultimap.class);
+    assertThat(ImmutableMultimap.of("a", 1, "b", 2, "c", 3, "d", 4, "e", 5))
+        .isInstanceOf(ImmutableListMultimap.class);
+    assertThat(ImmutableMultimap.<String, Integer>builder().build())
+        .isInstanceOf(ImmutableListMultimap.class);
+    assertThat(ImmutableMultimap.<String, Integer>builder().put("a", 1).build())
+        .isInstanceOf(ImmutableListMultimap.class);
+    assertThat(ImmutableMultimap.<String, Integer>builderWithExpectedKeys(1).build())
+        .isInstanceOf(ImmutableListMultimap.class);
+    assertThat(ImmutableMultimap.<String, Integer>builderWithExpectedKeys(1).put("a", 1).build())
+        .isInstanceOf(ImmutableListMultimap.class);
+    assertThat(ImmutableMultimap.copyOf(HashMultimap.<String, Integer>create()))
+        .isInstanceOf(ImmutableListMultimap.class);
+    HashMultimap<String, Integer> nonEmpty = HashMultimap.create();
+    nonEmpty.put("a", 1);
+    assertThat(ImmutableMultimap.copyOf(nonEmpty)).isInstanceOf(ImmutableListMultimap.class);
+    assertThat(ImmutableMultimap.copyOf(ImmutableList.<Entry<String, Integer>>of()))
+        .isInstanceOf(ImmutableListMultimap.class);
+    assertThat(ImmutableMultimap.copyOf(ImmutableList.of(immutableEntry("a", 1))))
+        .isInstanceOf(ImmutableListMultimap.class);
   }
 
   // TODO: test ImmutableMultimap builder and factory methods

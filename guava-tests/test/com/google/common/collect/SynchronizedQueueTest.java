@@ -156,7 +156,7 @@ public class SynchronizedQueueTest extends TestCase {
     private static final long serialVersionUID = 0;
   }
 
-  @SuppressWarnings("CheckReturnValue")
+  @SuppressWarnings({"CheckReturnValue", "UndefinedEquals"}) // testing all Queue/Object methods
   public void testHoldsLockOnAllOperations() {
     create().element();
     create().offer("foo");

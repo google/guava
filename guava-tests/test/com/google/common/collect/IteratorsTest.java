@@ -513,7 +513,7 @@ public class IteratorsTest extends TestCase {
     assertTrue(cycle.hasNext());
     assertThat(cycle.next()).isEqualTo("a");
     cycle.remove();
-    assertEquals(emptyList(), iterable);
+    assertThat(iterable).isEmpty();
     assertFalse(cycle.hasNext());
   }
 
@@ -537,13 +537,13 @@ public class IteratorsTest extends TestCase {
     assertTrue(cycle.hasNext());
     assertThat(cycle.next()).isEqualTo("a");
     cycle.remove();
-    assertEquals(singletonList("b"), iterable);
+    assertThat(iterable).containsExactly("b");
     assertTrue(cycle.hasNext());
     assertThat(cycle.next()).isEqualTo("b");
     assertTrue(cycle.hasNext());
     assertThat(cycle.next()).isEqualTo("b");
     cycle.remove();
-    assertEquals(emptyList(), iterable);
+    assertThat(iterable).isEmpty();
     assertFalse(cycle.hasNext());
   }
 
@@ -574,7 +574,7 @@ public class IteratorsTest extends TestCase {
     assertThat(cycle.next()).isEqualTo("a");
     assertTrue(cycle.hasNext());
     cycle.remove();
-    assertEquals(emptyList(), iterable);
+    assertThat(iterable).isEmpty();
     assertFalse(cycle.hasNext());
   }
 

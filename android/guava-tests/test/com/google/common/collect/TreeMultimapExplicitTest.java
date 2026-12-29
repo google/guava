@@ -173,7 +173,7 @@ public class TreeMultimapExplicitTest extends TestCase {
   }
 
   public void testMultimapComparators() {
-    Multimap<String, Integer> multimap = create();
+    SetMultimap<String, Integer> multimap = create();
     multimap.put("foo", 3);
     multimap.put("bar", 1);
     multimap.putAll("foo", asList(-1, 2, 4));

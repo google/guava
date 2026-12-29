@@ -72,7 +72,7 @@ public class FilteredMultimapTest extends TestCase {
   }
 
   public void testFilterValuesIllegalSetValue() {
-    Multimap<String, Integer> unfiltered = LinkedListMultimap.create();
+    ListMultimap<String, Integer> unfiltered = LinkedListMultimap.create();
     unfiltered.put("foo", 1);
     Multimap<String, Integer> filtered = filterValues(unfiltered, VALUE_PREDICATE);
 
@@ -86,7 +86,7 @@ public class FilteredMultimapTest extends TestCase {
 
   @SuppressWarnings("unchecked") // casting the elements of toArray() back to entries
   public void testFilterValuesIllegalSetValueViaToArray() {
-    Multimap<String, Integer> unfiltered = LinkedListMultimap.create();
+    ListMultimap<String, Integer> unfiltered = LinkedListMultimap.create();
     unfiltered.put("foo", 1);
     Multimap<String, Integer> filtered = filterValues(unfiltered, VALUE_PREDICATE);
 

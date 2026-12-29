@@ -109,9 +109,11 @@ public class HashMultimapTest extends TestCase {
     assertThrows(IllegalArgumentException.class, () -> HashMultimap.create(20, -15));
   }
 
+  // This is a test of the one case in which cross-type Multimap equality *is* defined.
+  @SuppressWarnings("UndefinedEquals")
   public void testEmptyMultimapsEqual() {
-    Multimap<String, Integer> setMultimap = HashMultimap.create();
-    Multimap<String, Integer> listMultimap = ArrayListMultimap.create();
+    SetMultimap<String, Integer> setMultimap = HashMultimap.create();
+    ListMultimap<String, Integer> listMultimap = ArrayListMultimap.create();
     assertTrue(setMultimap.equals(listMultimap));
     assertTrue(listMultimap.equals(setMultimap));
   }

@@ -22,7 +22,6 @@ import static com.google.common.collect.Iterables.any;
 import static com.google.common.collect.Iterables.getOnlyElement;
 import static com.google.common.collect.Iterables.transform;
 import static com.google.common.collect.Lists.newArrayList;
-import static com.google.common.collect.Sets.intersection;
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
 import static com.google.common.util.concurrent.Futures.allAsList;
@@ -69,7 +68,6 @@ import com.google.common.base.Function;
 import com.google.common.base.Joiner;
 import com.google.common.base.Predicate;
 import com.google.common.collect.ImmutableList;
-import com.google.common.collect.ImmutableSet;
 import com.google.common.testing.ClassSanityTester;
 import com.google.common.testing.GcFinalization;
 import com.google.common.testing.TearDownStack;
@@ -83,7 +81,6 @@ import java.io.IOException;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CountDownLatch;
@@ -2641,67 +2638,80 @@ public class FuturesTest extends TestCase {
           throw new IllegalArgumentException(input.toString());
         };
 
-    static boolean intersect(Set<?> a, Set<?> b) {
-      return !intersection(a, b).isEmpty();
+    /*
+     * Future implementations don't normally override `equals`, anyway, so using it would trigger an
+     * UndefinedEquals warning: b/601292597.
+     */
+    @SuppressWarnings("ReferenceEquality")
+    static boolean intersect(
+        ImmutableList<ListenableFuture<String>> a, ImmutableList<ListenableFuture<String>> b) {
+      for (ListenableFuture<String> x : a) {
+        for (ListenableFuture<String> y : b) {
+          if (x == y) {
+            return true;
+          }
+        }
+      }
+      return false;
     }
 
     /**
      * Like {@code inputs.toString()}, but with the nonsense {@code toString} representations
      * replaced with the name of each future from {@link #allFutures}.
      */
-    String smartToString(ImmutableSet<ListenableFuture<String>> inputs) {
+    String smartToString(ImmutableList<ListenableFuture<String>> inputs) {
       Iterable<String> inputNames = transform(inputs, nameGetter);
       return Joiner.on(", ").join(inputNames);
     }
 
     void smartAssertTrue(
-        ImmutableSet<ListenableFuture<String>> inputs, Exception cause, boolean expression) {
+        ImmutableList<ListenableFuture<String>> inputs, Exception cause, boolean expression) {
       if (!expression) {
         throw new AssertionError(smartToString(inputs), cause);
       }
     }
 
     boolean hasDelayed(ListenableFuture<String> a, ListenableFuture<String> b) {
-      ImmutableSet<ListenableFuture<String>> inputs = ImmutableSet.of(a, b);
+      ImmutableList<ListenableFuture<String>> inputs = ImmutableList.of(a, b);
       return intersect(
           inputs,
-          ImmutableSet.of(
+          ImmutableList.of(
               delayedSuccess, delayedFailed, delayedCancelled, delayedRuntimeException));
     }
 
     void assertHasDelayed(ListenableFuture<String> a, ListenableFuture<String> b, Exception e) {
-      ImmutableSet<ListenableFuture<String>> inputs = ImmutableSet.of(a, b);
+      ImmutableList<ListenableFuture<String>> inputs = ImmutableList.of(a, b);
       smartAssertTrue(inputs, e, hasDelayed(a, b));
     }
 
     void assertHasFailure(ListenableFuture<String> a, ListenableFuture<String> b, Exception e) {
-      ImmutableSet<ListenableFuture<String>> inputs = ImmutableSet.of(a, b);
+      ImmutableList<ListenableFuture<String>> inputs = ImmutableList.of(a, b);
       smartAssertTrue(
           inputs,
           e,
           intersect(
               inputs,
-              ImmutableSet.of(
+              ImmutableList.of(
                   doneFailed, doneRuntimeException, delayedFailed, delayedRuntimeException)));
     }
 
     void assertHasCancel(ListenableFuture<String> a, ListenableFuture<String> b, Exception e) {
-      ImmutableSet<ListenableFuture<String>> inputs = ImmutableSet.of(a, b);
+      ImmutableList<ListenableFuture<String>> inputs = ImmutableList.of(a, b);
       smartAssertTrue(
-          inputs, e, intersect(inputs, ImmutableSet.of(doneCancelled, delayedCancelled)));
+          inputs, e, intersect(inputs, ImmutableList.of(doneCancelled, delayedCancelled)));
     }
 
     void assertHasImmediateFailure(
         ListenableFuture<String> a, ListenableFuture<String> b, Exception e) {
-      ImmutableSet<ListenableFuture<String>> inputs = ImmutableSet.of(a, b);
+      ImmutableList<ListenableFuture<String>> inputs = ImmutableList.of(a, b);
       smartAssertTrue(
-          inputs, e, intersect(inputs, ImmutableSet.of(doneFailed, doneRuntimeException)));
+          inputs, e, intersect(inputs, ImmutableList.of(doneFailed, doneRuntimeException)));
     }
 
     void assertHasImmediateCancel(
         ListenableFuture<String> a, ListenableFuture<String> b, Exception e) {
-      ImmutableSet<ListenableFuture<String>> inputs = ImmutableSet.of(a, b);
-      smartAssertTrue(inputs, e, intersect(inputs, ImmutableSet.of(doneCancelled)));
+      ImmutableList<ListenableFuture<String>> inputs = ImmutableList.of(a, b);
+      smartAssertTrue(inputs, e, intersect(inputs, ImmutableList.of(doneCancelled)));
     }
   }
 
@@ -2720,7 +2730,7 @@ public class FuturesTest extends TestCase {
           @Override
           public ListenableFuture<List<String>> merged(
               ListenableFuture<String> a, ListenableFuture<String> b) {
-            return allAsList(ImmutableSet.of(a, b));
+            return allAsList(ImmutableList.of(a, b));
           }
         };
     Merger successMerger =
@@ -2728,7 +2738,7 @@ public class FuturesTest extends TestCase {
           @Override
           public ListenableFuture<List<String>> merged(
               ListenableFuture<String> a, ListenableFuture<String> b) {
-            return successfulAsList(ImmutableSet.of(a, b));
+            return successfulAsList(ImmutableList.of(a, b));
           }
         };
   }

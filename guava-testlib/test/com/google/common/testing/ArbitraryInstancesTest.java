@@ -174,7 +174,10 @@ public class ArbitraryInstancesTest {
     assertEquals(0, ArbitraryInstances.get(BigDecimal.class).intValue());
     assertEquals(0, ArbitraryInstances.get(BigInteger.class).intValue());
     assertThat(ArbitraryInstances.get(String.class)).isEqualTo("");
-    assertEquals("", ArbitraryInstances.get(CharSequence.class));
+
+    assertThat(ArbitraryInstances.get(CharSequence.class)).isInstanceOf(String.class);
+    assertThat(ArbitraryInstances.get(CharSequence.class).toString()).isEmpty();
+
     assertThat(ArbitraryInstances.get(TimeUnit.class)).isEqualTo(SECONDS);
     assertThat(ArbitraryInstances.get(Object.class)).isNotNull();
     assertEquals(0, ArbitraryInstances.get(Number.class));
@@ -191,13 +194,21 @@ public class ArbitraryInstancesTest {
     assertEquals(ImmutableSet.of().iterator(), ArbitraryInstances.get(Iterator.class));
     assertFalse(ArbitraryInstances.get(PeekingIterator.class).hasNext());
     assertFalse(ArbitraryInstances.get(ListIterator.class).hasNext());
-    assertEquals(ImmutableSet.of(), ArbitraryInstances.get(Iterable.class));
+
+    assertThat(ArbitraryInstances.get(Iterable.class)).isInstanceOf(ImmutableSet.class);
+    assertThat(ArbitraryInstances.get(Iterable.class)).isEmpty();
+
     assertEquals(ImmutableSet.of(), ArbitraryInstances.get(Set.class));
     assertEquals(ImmutableSet.of(), ArbitraryInstances.get(ImmutableSet.class));
     assertEquals(ImmutableSortedSet.of(), ArbitraryInstances.get(SortedSet.class));
     assertEquals(ImmutableSortedSet.of(), ArbitraryInstances.get(ImmutableSortedSet.class));
-    assertEquals(ImmutableList.of(), ArbitraryInstances.get(Collection.class));
-    assertEquals(ImmutableList.of(), ArbitraryInstances.get(ImmutableCollection.class));
+
+    assertThat(ArbitraryInstances.get(Collection.class)).isInstanceOf(ImmutableList.class);
+    assertThat(ArbitraryInstances.get(Collection.class)).isEmpty();
+
+    assertThat(ArbitraryInstances.get(ImmutableCollection.class)).isInstanceOf(ImmutableList.class);
+    assertThat(ArbitraryInstances.get(ImmutableCollection.class)).isEmpty();
+
     assertEquals(ImmutableList.of(), ArbitraryInstances.get(List.class));
     assertEquals(ImmutableList.of(), ArbitraryInstances.get(ImmutableList.class));
     assertEquals(ImmutableMap.of(), ArbitraryInstances.get(Map.class));
@@ -207,8 +218,11 @@ public class ArbitraryInstancesTest {
     assertEquals(ImmutableMultiset.of(), ArbitraryInstances.get(Multiset.class));
     assertEquals(ImmutableMultiset.of(), ArbitraryInstances.get(ImmutableMultiset.class));
     assertTrue(ArbitraryInstances.get(SortedMultiset.class).isEmpty());
-    assertEquals(ImmutableMultimap.of(), ArbitraryInstances.get(Multimap.class));
-    assertEquals(ImmutableMultimap.of(), ArbitraryInstances.get(ImmutableMultimap.class));
+
+    assertThat(ArbitraryInstances.get(Multimap.class)).isInstanceOf(ImmutableMultimap.class);
+    assertThat(ArbitraryInstances.get(Multimap.class)).isEmpty();
+
+    assertThat(ArbitraryInstances.get(ImmutableMultimap.class)).isEmpty();
     assertTrue(ArbitraryInstances.get(SortedSetMultimap.class).isEmpty());
     assertEquals(ImmutableTable.of(), ArbitraryInstances.get(Table.class));
     assertEquals(ImmutableTable.of(), ArbitraryInstances.get(ImmutableTable.class));

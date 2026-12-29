@@ -122,11 +122,11 @@ public class ArrayListMultimapTest extends TestCase {
   }
 
   public void testCreateFromMultimap() {
-    Multimap<String, Integer> multimap = ArrayListMultimap.create();
+    ListMultimap<String, Integer> multimap = ArrayListMultimap.create();
     multimap.put("foo", 1);
     multimap.put("foo", 3);
     multimap.put("bar", 2);
-    ArrayListMultimap<String, Integer> copy = ArrayListMultimap.create(multimap);
+    ListMultimap<String, Integer> copy = ArrayListMultimap.create(multimap);
     assertEquals(multimap, copy);
   }
 

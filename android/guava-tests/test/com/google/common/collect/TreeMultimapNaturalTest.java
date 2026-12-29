@@ -350,7 +350,7 @@ public class TreeMultimapNaturalTest extends TestCase {
    * TreeMultimap.
    */
   public void testCreateFromTreeMultimap() {
-    Multimap<Double, Double> tree = TreeMultimap.create(KEY_COMPARATOR, VALUE_COMPARATOR);
+    SetMultimap<Double, Double> tree = TreeMultimap.create(KEY_COMPARATOR, VALUE_COMPARATOR);
     tree.put(1.0, 2.0);
     tree.put(2.0, 3.0);
     tree.put(3.0, 4.0);
@@ -365,7 +365,7 @@ public class TreeMultimapNaturalTest extends TestCase {
 
   /** Test that creating one TreeMultimap from a non-TreeMultimap results in natural ordering. */
   public void testCreateFromHashMultimap() {
-    Multimap<Double, Double> hash = HashMultimap.create();
+    SetMultimap<Double, Double> hash = HashMultimap.create();
     hash.put(1.0, 2.0);
     hash.put(2.0, 3.0);
     hash.put(3.0, 4.0);
@@ -414,7 +414,7 @@ public class TreeMultimapNaturalTest extends TestCase {
   @GwtIncompatible // SerializableTester
   public void testTreeMultimapDerived() {
     TreeMultimap<DerivedComparable, DerivedComparable> multimap = TreeMultimap.create();
-    assertEquals(ImmutableMultimap.of(), multimap);
+    assertEquals(ImmutableSetMultimap.of(), multimap);
     multimap.put(new DerivedComparable("foo"), new DerivedComparable("f"));
     multimap.put(new DerivedComparable("foo"), new DerivedComparable("o"));
     multimap.put(new DerivedComparable("foo"), new DerivedComparable("o"));
@@ -441,7 +441,7 @@ public class TreeMultimapNaturalTest extends TestCase {
   @GwtIncompatible // SerializableTester
   public void testTreeMultimapNonGeneric() {
     TreeMultimap<LegacyComparable, LegacyComparable> multimap = TreeMultimap.create();
-    assertEquals(ImmutableMultimap.of(), multimap);
+    assertEquals(ImmutableSetMultimap.of(), multimap);
     multimap.put(new LegacyComparable("foo"), new LegacyComparable("f"));
     multimap.put(new LegacyComparable("foo"), new LegacyComparable("o"));
     multimap.put(new LegacyComparable("foo"), new LegacyComparable("o"));

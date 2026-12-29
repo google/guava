@@ -235,6 +235,8 @@ public class MultimapsTest extends TestCase {
     assertThat(multimap.valueComparator()).isEqualTo(INT_COMPARATOR);
   }
 
+  // Testing equality between a Multimap and its unmodifiable view.
+  @SuppressWarnings("UndefinedEquals")
   public void testUnmodifiableMultimapIsView() {
     Multimap<String, Integer> mod = HashMultimap.create();
     Multimap<String, Integer> unmod = Multimaps.unmodifiableMultimap(mod);
@@ -274,6 +276,8 @@ public class MultimapsTest extends TestCase {
    * multimap does not support null keys or values, alternatives may be specified for tests
    * involving nulls.
    */
+  // Testing equality between a Multimap and its unmodifiable view.
+  @SuppressWarnings("UndefinedEquals")
   private static void checkUnmodifiableMultimap(
       Multimap<@Nullable String, @Nullable Integer> multimap,
       boolean permitsDuplicates,
@@ -355,8 +359,8 @@ public class MultimapsTest extends TestCase {
   public void testInvertFrom() {
     ImmutableMultimap<Integer, String> empty = ImmutableMultimap.of();
 
-    // typical usage example - sad that ArrayListMultimap.create() won't work
-    Multimap<String, Integer> multimap = Multimaps.invertFrom(empty, ArrayListMultimap.create());
+    ListMultimap<String, Integer> multimap =
+        Multimaps.invertFrom(empty, ArrayListMultimap.create());
     assertTrue(multimap.isEmpty());
 
     ImmutableMultimap<Integer, String> single =
@@ -365,8 +369,8 @@ public class MultimapsTest extends TestCase {
     // copy into existing multimap
     assertThat(Multimaps.invertFrom(single, multimap)).isSameInstanceAs(multimap);
 
-    ImmutableMultimap<String, Integer> expected =
-        new ImmutableMultimap.Builder<String, Integer>().put("one", 1).put("two", 2).build();
+    ImmutableListMultimap<String, Integer> expected =
+        new ImmutableListMultimap.Builder<String, Integer>().put("one", 1).put("two", 2).build();
 
     assertEquals(expected, multimap);
   }
@@ -400,12 +404,12 @@ public class MultimapsTest extends TestCase {
     Map<String, Integer> map = new HashMap<>();
     map.put("foo", 1);
     map.put("bar", 2);
-    Multimap<String, Integer> multimap = HashMultimap.create();
+    SetMultimap<String, Integer> multimap = HashMultimap.create();
     multimap.put("foo", 1);
     multimap.put("bar", 2);
-    Multimap<String, Integer> multimapView = Multimaps.forMap(map);
+    SetMultimap<String, Integer> multimapView = Multimaps.forMap(map);
     new EqualsTester().addEqualityGroup(multimap, multimapView).addEqualityGroup(map).testEquals();
-    Multimap<String, Integer> multimap2 = HashMultimap.create();
+    SetMultimap<String, Integer> multimap2 = HashMultimap.create();
     multimap2.put("foo", 1);
     assertFalse(multimapView.equals(multimap2));
     multimap2.put("bar", 1);
@@ -464,7 +468,7 @@ public class MultimapsTest extends TestCase {
     map.put("foo", 1);
     map.put("bar", 2);
     map.put("cow", 3);
-    Multimap<String, Integer> multimap = Multimaps.forMap(map);
+    SetMultimap<String, Integer> multimap = Multimaps.forMap(map);
     assertEquals(3, multimap.size());
     assertEquals(emptySet(), multimap.removeAll("dog"));
     assertEquals(3, multimap.size());
@@ -479,7 +483,7 @@ public class MultimapsTest extends TestCase {
     map.put("foo", 1);
     map.put("bar", 2);
     Map<String, Collection<Integer>> asMap = Multimaps.forMap(map).asMap();
-    assertEquals(singleton(1), asMap.get("foo"));
+    assertThat(asMap.get("foo")).containsExactly(1);
     assertThat(asMap.get("cow")).isNull();
     assertTrue(asMap.containsKey("foo"));
     assertFalse(asMap.containsKey("cow"));
@@ -503,7 +507,7 @@ public class MultimapsTest extends TestCase {
     IteratorTester<Integer> tester =
         new IteratorTester<Integer>(
             4, MODIFIABLE, newHashSet(1), IteratorTester.KnownOrder.KNOWN_ORDER) {
-          @Nullable Multimap<String, Integer> multimap;
+          @Nullable SetMultimap<String, Integer> multimap;
 
           @Override
           protected Iterator<Integer> newTargetIterator() {
@@ -586,6 +590,7 @@ public class MultimapsTest extends TestCase {
         .containsExactly(immutableEntry(Color.RED, 1), immutableEntry(Color.BLUE, 2));
   }
 
+  @SuppressWarnings("UndefinedEquals") // testing reflexivity of collection.equals
   public void testNewMultimap() {
     // The ubiquitous EnumLinkedListMultimap
     CountingSupplier<Queue<Integer>> factory = new QueueSupplier();
@@ -739,8 +744,8 @@ public class MultimapsTest extends TestCase {
   }
 
   public void testIndex() {
-    Multimap<String, Object> stringToObject =
-        new ImmutableMultimap.Builder<String, Object>()
+    ImmutableListMultimap<String, Object> stringToObject =
+        new ImmutableListMultimap.Builder<String, Object>()
             .put("1", 1)
             .put("1", 1L)
             .put("1", "1")
@@ -748,14 +753,14 @@ public class MultimapsTest extends TestCase {
             .put("2", 2L)
             .build();
 
-    ImmutableMultimap<String, Object> outputMap =
+    ImmutableListMultimap<String, Object> outputMap =
         Multimaps.index(stringToObject.values(), Functions.toStringFunction());
     assertEquals(stringToObject, outputMap);
   }
 
   public void testIndexIterator() {
-    Multimap<String, Object> stringToObject =
-        new ImmutableMultimap.Builder<String, Object>()
+    ImmutableListMultimap<String, Object> stringToObject =
+        new ImmutableListMultimap.Builder<String, Object>()
             .put("1", 1)
             .put("1", 1L)
             .put("1", "1")
@@ -763,13 +768,13 @@ public class MultimapsTest extends TestCase {
             .put("2", 2L)
             .build();
 
-    ImmutableMultimap<String, Object> outputMap =
+    ImmutableListMultimap<String, Object> outputMap =
         Multimaps.index(stringToObject.values().iterator(), Functions.toStringFunction());
     assertEquals(stringToObject, outputMap);
   }
 
   public void testIndex_ordering() {
-    Multimap<Integer, String> expectedIndex =
+    ImmutableListMultimap<Integer, String> expectedIndex =
         new ImmutableListMultimap.Builder<Integer, String>()
             .put(4, "Inky")
             .put(6, "Blinky")
@@ -787,7 +792,7 @@ public class MultimapsTest extends TestCase {
           }
         };
 
-    Multimap<Integer, String> index = Multimaps.index(badGuys, stringLengthFunction);
+    ImmutableListMultimap<Integer, String> index = Multimaps.index(badGuys, stringLengthFunction);
 
     assertEquals(expectedIndex, index);
   }
