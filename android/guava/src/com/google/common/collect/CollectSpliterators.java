@@ -32,7 +32,6 @@ import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 import java.util.function.LongConsumer;
 import java.util.function.Predicate;
-import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
@@ -54,52 +53,87 @@ final class CollectSpliterators {
     if (comparator != null) {
       checkArgument((extraCharacteristics & Spliterator.SORTED) != 0);
     }
-    final class WithCharacteristics implements Spliterator<T> {
-      private final Spliterator.OfInt delegate;
+    checkNotNull(function);
+    int characteristics =
+        Spliterator.ORDERED | Spliterator.SIZED | Spliterator.SUBSIZED | extraCharacteristics;
+    int fence = max(size, 0); // Matches IntStream.range(0, size) for negative sizes.
+    return new IndexedSpliterator<>(0, fence, characteristics, function, comparator);
+  }
 
-      WithCharacteristics(Spliterator.OfInt delegate) {
-        this.delegate = delegate;
-      }
+  private static final class IndexedSpliterator<T extends @Nullable Object>
+      implements Spliterator<T> {
+    private int index;
+    private final int fence;
+    private final int characteristics;
+    private final IntFunction<T> function;
+    private final @Nullable Comparator<? super T> comparator;
 
-      @Override
-      public boolean tryAdvance(Consumer<? super T> action) {
-        return delegate.tryAdvance((IntConsumer) i -> action.accept(function.apply(i)));
-      }
+    IndexedSpliterator(
+        int index,
+        int fence,
+        int characteristics,
+        IntFunction<T> function,
+        @Nullable Comparator<? super T> comparator) {
+      this.index = index;
+      this.fence = fence;
+      this.characteristics = characteristics;
+      this.function = function;
+      this.comparator = comparator;
+    }
 
-      @Override
-      public void forEachRemaining(Consumer<? super T> action) {
-        delegate.forEachRemaining((IntConsumer) i -> action.accept(function.apply(i)));
-      }
-
-      @Override
-      public @Nullable Spliterator<T> trySplit() {
-        Spliterator.OfInt split = delegate.trySplit();
-        return (split == null) ? null : new WithCharacteristics(split);
-      }
-
-      @Override
-      public long estimateSize() {
-        return delegate.estimateSize();
-      }
-
-      @Override
-      public int characteristics() {
-        return Spliterator.ORDERED
-            | Spliterator.SIZED
-            | Spliterator.SUBSIZED
-            | extraCharacteristics;
-      }
-
-      @Override
-      public @Nullable Comparator<? super T> getComparator() {
-        if (hasCharacteristics(Spliterator.SORTED)) {
-          return comparator;
-        } else {
-          throw new IllegalStateException();
-        }
+    @Override
+    public boolean tryAdvance(Consumer<? super T> action) {
+      checkNotNull(action);
+      if (index < fence) {
+        action.accept(function.apply(index++));
+        return true;
+      } else {
+        return false;
       }
     }
-    return new WithCharacteristics(IntStream.range(0, size).spliterator());
+
+    @Override
+    public void forEachRemaining(Consumer<? super T> action) {
+      checkNotNull(action);
+      int i = index;
+      int hi = fence;
+      index = hi;
+      for (; i < hi; i++) {
+        action.accept(function.apply(i));
+      }
+    }
+
+    @Override
+    public @Nullable Spliterator<T> trySplit() {
+      int lo = index;
+      // 0 <= lo <= fence, so the unsigned 32-bit sum cannot overflow.
+      int mid = (lo + fence) >>> 1;
+      if (lo >= mid) {
+        return null;
+      } else {
+        index = mid;
+        return new IndexedSpliterator<>(lo, mid, characteristics, function, comparator);
+      }
+    }
+
+    @Override
+    public long estimateSize() {
+      return (long) fence - index;
+    }
+
+    @Override
+    public int characteristics() {
+      return characteristics;
+    }
+
+    @Override
+    public @Nullable Comparator<? super T> getComparator() {
+      if (hasCharacteristics(Spliterator.SORTED)) {
+        return comparator;
+      } else {
+        throw new IllegalStateException();
+      }
+    }
   }
 
   /**
