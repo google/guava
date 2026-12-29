@@ -17,7 +17,10 @@ package com.google.common.collect;
 import static com.google.common.collect.BoundType.CLOSED;
 import static com.google.common.collect.BoundType.OPEN;
 import static java.util.Collections.unmodifiableList;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
@@ -26,8 +29,8 @@ import com.google.common.testing.NullPointerTester;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
-import junit.framework.TestCase;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tests for {@code GeneralRange}.
@@ -35,13 +38,14 @@ import org.jspecify.annotations.Nullable;
  * @author Louis Wasserman
  */
 @GwtCompatible
-public class GeneralRangeTest extends TestCase {
+public class GeneralRangeTest {
   private static final Ordering<@Nullable Integer> ORDERING =
       Ordering.<Integer>natural().nullsFirst();
 
   private static final List<@Nullable Integer> IN_ORDER_VALUES =
       unmodifiableList(Arrays.<@Nullable Integer>asList(null, 1, 2, 3, 4, 5));
 
+  @Test
   public void testCreateEmptyRangeFails() {
     for (BoundType lboundType : BoundType.values()) {
       for (BoundType uboundType : BoundType.values()) {
@@ -52,6 +56,7 @@ public class GeneralRangeTest extends TestCase {
     }
   }
 
+  @Test
   public void testCreateEmptyRangeOpenOpenFails() {
     for (Integer i : IN_ORDER_VALUES) {
       assertThrows(
@@ -60,6 +65,7 @@ public class GeneralRangeTest extends TestCase {
     }
   }
 
+  @Test
   public void testCreateEmptyRangeClosedOpenSucceeds() {
     for (Integer i : IN_ORDER_VALUES) {
       GeneralRange<@Nullable Integer> range = GeneralRange.range(ORDERING, i, CLOSED, i, OPEN);
@@ -69,6 +75,7 @@ public class GeneralRangeTest extends TestCase {
     }
   }
 
+  @Test
   public void testCreateEmptyRangeOpenClosedSucceeds() {
     for (Integer i : IN_ORDER_VALUES) {
       GeneralRange<@Nullable Integer> range = GeneralRange.range(ORDERING, i, OPEN, i, CLOSED);
@@ -78,6 +85,7 @@ public class GeneralRangeTest extends TestCase {
     }
   }
 
+  @Test
   public void testCreateSingletonRangeSucceeds() {
     for (Integer i : IN_ORDER_VALUES) {
       GeneralRange<@Nullable Integer> range = GeneralRange.range(ORDERING, i, CLOSED, i, CLOSED);
@@ -87,6 +95,7 @@ public class GeneralRangeTest extends TestCase {
     }
   }
 
+  @Test
   public void testSingletonRange() {
     GeneralRange<@Nullable Integer> range = GeneralRange.range(ORDERING, 3, CLOSED, 3, CLOSED);
     for (Integer i : IN_ORDER_VALUES) {
@@ -94,6 +103,7 @@ public class GeneralRangeTest extends TestCase {
     }
   }
 
+  @Test
   public void testLowerRange() {
     for (BoundType lBoundType : BoundType.values()) {
       GeneralRange<@Nullable Integer> range = GeneralRange.downTo(ORDERING, 3, lBoundType);
@@ -109,6 +119,7 @@ public class GeneralRangeTest extends TestCase {
     }
   }
 
+  @Test
   public void testUpperRange() {
     for (BoundType lBoundType : BoundType.values()) {
       GeneralRange<@Nullable Integer> range = GeneralRange.upTo(ORDERING, 3, lBoundType);
@@ -124,6 +135,7 @@ public class GeneralRangeTest extends TestCase {
     }
   }
 
+  @Test
   public void testDoublyBoundedAgainstRange() {
     for (BoundType lboundType : BoundType.values()) {
       for (BoundType uboundType : BoundType.values()) {
@@ -137,6 +149,7 @@ public class GeneralRangeTest extends TestCase {
     }
   }
 
+  @Test
   public void testIntersectAgainstMatchingEndpointsRange() {
     GeneralRange<Integer> range = GeneralRange.range(ORDERING, 2, CLOSED, 4, OPEN);
     assertEquals(
@@ -144,6 +157,7 @@ public class GeneralRangeTest extends TestCase {
         range.intersect(GeneralRange.range(ORDERING, 2, OPEN, 4, CLOSED)));
   }
 
+  @Test
   public void testIntersectAgainstBiggerRange() {
     GeneralRange<Integer> range = GeneralRange.range(ORDERING, 2, CLOSED, 4, OPEN);
 
@@ -160,6 +174,7 @@ public class GeneralRangeTest extends TestCase {
         range.intersect(GeneralRange.range(ORDERING, 1, OPEN, 4, OPEN)));
   }
 
+  @Test
   public void testIntersectAgainstSmallerRange() {
     GeneralRange<Integer> range = GeneralRange.range(ORDERING, 2, OPEN, 4, OPEN);
     assertEquals(
@@ -167,6 +182,7 @@ public class GeneralRangeTest extends TestCase {
         range.intersect(GeneralRange.range(ORDERING, 3, CLOSED, 4, CLOSED)));
   }
 
+  @Test
   public void testIntersectOverlappingRange() {
     GeneralRange<Integer> range = GeneralRange.range(ORDERING, 2, OPEN, 4, CLOSED);
     assertEquals(
@@ -177,16 +193,19 @@ public class GeneralRangeTest extends TestCase {
         range.intersect(GeneralRange.range(ORDERING, 1, OPEN, 3, OPEN)));
   }
 
+  @Test
   public void testIntersectNonOverlappingRange() {
     GeneralRange<Integer> range = GeneralRange.range(ORDERING, 2, OPEN, 4, CLOSED);
     assertTrue(range.intersect(GeneralRange.range(ORDERING, 5, CLOSED, 6, CLOSED)).isEmpty());
     assertTrue(range.intersect(GeneralRange.range(ORDERING, 1, OPEN, 2, OPEN)).isEmpty());
   }
 
+  @Test
   public void testFromRangeAll() {
     assertEquals(GeneralRange.all(Ordering.natural()), GeneralRange.from(Range.all()));
   }
 
+  @Test
   public void testFromRangeOneEnd() {
     for (BoundType endpointType : BoundType.values()) {
       assertEquals(
@@ -199,6 +218,7 @@ public class GeneralRangeTest extends TestCase {
     }
   }
 
+  @Test
   public void testFromRangeTwoEnds() {
     for (BoundType lowerType : BoundType.values()) {
       for (BoundType upperType : BoundType.values()) {
@@ -209,6 +229,7 @@ public class GeneralRangeTest extends TestCase {
     }
   }
 
+  @Test
   public void testReverse() {
     assertEquals(GeneralRange.all(ORDERING.reverse()), GeneralRange.all(ORDERING).reverse());
     assertEquals(
@@ -224,6 +245,7 @@ public class GeneralRangeTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // NullPointerTester
+  @Test
   public void testNullPointers() {
     new NullPointerTester().testAllPublicStaticMethods(GeneralRange.class);
   }

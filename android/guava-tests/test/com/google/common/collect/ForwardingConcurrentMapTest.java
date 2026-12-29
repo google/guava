@@ -17,11 +17,14 @@
 package com.google.common.collect;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.collect.ForwardingConcurrentMap.SimpleForwardingConcurrentMap;
 import java.util.concurrent.ConcurrentHashMap;
-import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
+import org.junit.Test;
 
 /**
  * Tests for {@link ForwardingConcurrentMap}.
@@ -29,7 +32,7 @@ import org.jspecify.annotations.NullUnmarked;
  * @author Jared Levy
  */
 @NullUnmarked
-public class ForwardingConcurrentMapTest extends TestCase {
+public class ForwardingConcurrentMapTest {
 
   private static class TestMap extends SimpleForwardingConcurrentMap<String, Integer> {
     TestMap() {
@@ -37,6 +40,7 @@ public class ForwardingConcurrentMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testPutIfAbsent() {
     TestMap map = new TestMap();
     map.put("foo", 1);
@@ -46,6 +50,7 @@ public class ForwardingConcurrentMapTest extends TestCase {
     assertEquals(Integer.valueOf(3), map.get("bar"));
   }
 
+  @Test
   public void testRemove() {
     TestMap map = new TestMap();
     map.put("foo", 1);
@@ -56,6 +61,7 @@ public class ForwardingConcurrentMapTest extends TestCase {
     assertTrue(map.isEmpty());
   }
 
+  @Test
   public void testReplace() {
     TestMap map = new TestMap();
     map.put("foo", 1);
@@ -65,6 +71,7 @@ public class ForwardingConcurrentMapTest extends TestCase {
     assertFalse(map.containsKey("bar"));
   }
 
+  @Test
   public void testReplaceConditional() {
     TestMap map = new TestMap();
     map.put("foo", 1);

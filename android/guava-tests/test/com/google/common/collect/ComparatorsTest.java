@@ -29,14 +29,16 @@ import static java.util.Collections.singleton;
 import static java.util.Comparator.comparing;
 import static java.util.Comparator.naturalOrder;
 import static java.util.Comparator.reverseOrder;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.testing.EqualsTester;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Optional;
-import junit.framework.TestCase;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tests for {@code Comparators}.
@@ -44,7 +46,8 @@ import org.jspecify.annotations.Nullable;
  * @author Louis Wasserman
  */
 @GwtCompatible
-public class ComparatorsTest extends TestCase {
+public class ComparatorsTest {
+  @Test
   public void testLexicographical() {
     Comparator<String> comparator = Ordering.natural();
     Comparator<Iterable<String>> lexy = Comparators.lexicographical(comparator);
@@ -64,6 +67,7 @@ public class ComparatorsTest extends TestCase {
         .testEquals();
   }
 
+  @Test
   public void testIsInOrder() {
     assertFalse(isInOrder(asList(5, 3, 0, 9), Ordering.natural()));
     assertFalse(isInOrder(asList(0, 5, 3, 9), Ordering.natural()));
@@ -74,6 +78,7 @@ public class ComparatorsTest extends TestCase {
     assertTrue(isInOrder(ImmutableList.of(), Ordering.natural()));
   }
 
+  @Test
   public void testIsInStrictOrder() {
     assertFalse(isInStrictOrder(asList(5, 3, 0, 9), Ordering.natural()));
     assertFalse(isInStrictOrder(asList(0, 5, 3, 9), Ordering.natural()));
@@ -84,6 +89,7 @@ public class ComparatorsTest extends TestCase {
     assertTrue(isInStrictOrder(ImmutableList.of(), Ordering.natural()));
   }
 
+  @Test
   public void testEmptiesFirst() {
     Optional<String> empty = Optional.empty();
     Optional<String> abc = Optional.of("abc");
@@ -96,6 +102,7 @@ public class ComparatorsTest extends TestCase {
     Comparator<Optional<String>> unused = emptiesFirst(naturalOrder());
   }
 
+  @Test
   public void testEmptiesLast() {
     Optional<String> empty = Optional.empty();
     Optional<String> abc = Optional.of("abc");
@@ -108,6 +115,7 @@ public class ComparatorsTest extends TestCase {
     Comparator<Optional<String>> unused = emptiesLast(naturalOrder());
   }
 
+  @Test
   public void testMinMaxNatural() {
     assertThat(min(1, 2)).isEqualTo(1);
     assertThat(min(2, 1)).isEqualTo(1);
@@ -115,6 +123,7 @@ public class ComparatorsTest extends TestCase {
     assertThat(max(2, 1)).isEqualTo(2);
   }
 
+  @Test
   public void testMinMaxNatural_equalInstances() {
     Foo a = new Foo(1);
     Foo b = new Foo(1);
@@ -122,6 +131,7 @@ public class ComparatorsTest extends TestCase {
     assertThat(max(a, b)).isSameInstanceAs(a);
   }
 
+  @Test
   public void testMinMaxComparator() {
     Comparator<Integer> reverse = reverseOrder();
     assertThat(min(1, 2, reverse)).isEqualTo(2);
@@ -134,6 +144,7 @@ public class ComparatorsTest extends TestCase {
    * Fails compilation if the signature of min and max is changed to take {@code Comparator<T>}
    * instead of {@code Comparator<? super T>}.
    */
+  @Test
   public void testMinMaxWithSupertypeComparator() {
     Comparator<Number> numberComparator = comparing(Number::intValue);
     Integer comparand1 = 1;
@@ -146,6 +157,7 @@ public class ComparatorsTest extends TestCase {
     assertThat(max).isEqualTo(2);
   }
 
+  @Test
   public void testMinMaxComparator_equalInstances() {
     Comparator<Foo> natural = Ordering.natural();
     Comparator<Foo> reverse = Collections.reverseOrder(natural);

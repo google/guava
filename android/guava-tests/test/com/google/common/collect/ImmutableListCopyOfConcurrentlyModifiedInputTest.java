@@ -20,6 +20,7 @@ import static com.google.common.collect.Iterables.getOnlyElement;
 import static com.google.common.collect.Iterables.unmodifiableIterable;
 import static com.google.common.reflect.Reflection.newProxy;
 import static java.util.Arrays.asList;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtIncompatible;
 import java.lang.reflect.InvocationHandler;
@@ -31,13 +32,13 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
-import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 @GwtIncompatible // reflection
 @NullUnmarked
-public class ImmutableListCopyOfConcurrentlyModifiedInputTest extends TestCase {
+public class ImmutableListCopyOfConcurrentlyModifiedInputTest {
   enum WrapWithIterable {
     WRAP,
     NO_WRAP
@@ -96,10 +97,12 @@ public class ImmutableListCopyOfConcurrentlyModifiedInputTest extends TestCase {
     return ImmutableList.copyOf(elements);
   }
 
+  @Test
   public void testCopyOf_concurrentlyMutatedList() {
     runConcurrentlyMutatedTest(WrapWithIterable.NO_WRAP);
   }
 
+  @Test
   public void testCopyOf_concurrentlyMutatedIterable() {
     runConcurrentlyMutatedTest(WrapWithIterable.WRAP);
   }

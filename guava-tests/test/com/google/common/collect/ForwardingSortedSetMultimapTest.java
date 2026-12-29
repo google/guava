@@ -19,8 +19,8 @@ package com.google.common.collect;
 import com.google.common.base.Function;
 import com.google.common.testing.EqualsTester;
 import com.google.common.testing.ForwardingWrapperTester;
-import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
+import org.junit.Test;
 
 /**
  * Unit test for {@link ForwardingSortedSetMultimap}.
@@ -28,9 +28,10 @@ import org.jspecify.annotations.NullUnmarked;
  * @author Kurt Alfred Kluever
  */
 @NullUnmarked
-public class ForwardingSortedSetMultimapTest extends TestCase {
+public class ForwardingSortedSetMultimapTest {
 
   @SuppressWarnings("rawtypes")
+  @Test
   public void testForwarding() {
     new ForwardingWrapperTester()
         .testForwarding(
@@ -43,6 +44,7 @@ public class ForwardingSortedSetMultimapTest extends TestCase {
             });
   }
 
+  @Test
   public void testEquals() {
     SortedSetMultimap<Integer, String> map1 = TreeMultimap.create(ImmutableMultimap.of(1, "one"));
     SortedSetMultimap<Integer, String> map2 = TreeMultimap.create(ImmutableMultimap.of(2, "two"));

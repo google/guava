@@ -19,8 +19,8 @@ package com.google.common.collect;
 import com.google.common.base.Function;
 import com.google.common.testing.EqualsTester;
 import com.google.common.testing.ForwardingWrapperTester;
-import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
+import org.junit.Test;
 
 /**
  * Unit test for {@link ForwardingMultimap}.
@@ -28,9 +28,10 @@ import org.jspecify.annotations.NullUnmarked;
  * @author Hayward Chan
  */
 @NullUnmarked
-public class ForwardingMultimapTest extends TestCase {
+public class ForwardingMultimapTest {
 
   @SuppressWarnings("rawtypes")
+  @Test
   public void testForwarding() {
     new ForwardingWrapperTester()
         .testForwarding(
@@ -43,6 +44,7 @@ public class ForwardingMultimapTest extends TestCase {
             });
   }
 
+  @Test
   public void testEquals() {
     Multimap<Integer, String> map1 = ImmutableMultimap.of(1, "one");
     Multimap<Integer, String> map2 = ImmutableMultimap.of(2, "two");

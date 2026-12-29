@@ -36,6 +36,7 @@ import com.google.common.base.Predicate;
 import com.google.common.collect.ForwardingSortedMap.SimpleForwardingSortedMap;
 import com.google.common.collect.ForwardingSortedSet.SimpleForwardingSortedSet;
 import com.google.common.collect.Maps.EntryTransformer;
+import com.google.common.collect.testing.FeatureSpecificTestSuiteBuilder;
 import com.google.common.collect.testing.MapTestSuiteBuilder;
 import com.google.common.collect.testing.NavigableMapTestSuiteBuilder;
 import com.google.common.collect.testing.SafeTreeMap;
@@ -44,12 +45,14 @@ import com.google.common.collect.testing.SortedMapTestSuiteBuilder;
 import com.google.common.collect.testing.TestMapGenerator;
 import com.google.common.collect.testing.TestStringMapGenerator;
 import com.google.common.collect.testing.TestStringSortedMapGenerator;
+import com.google.common.collect.testing.TestSuiteBuilderRunner;
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.collect.testing.features.MapFeature;
 import com.google.common.collect.testing.google.BiMapTestSuiteBuilder;
 import com.google.common.collect.testing.google.TestStringBiMapGenerator;
 import com.google.common.io.BaseEncoding;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -63,11 +66,9 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.SortedMap;
 import java.util.SortedSet;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.NullUnmarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.runner.RunWith;
 
 /**
  * Test suites for wrappers in {@code Maps}.
@@ -76,11 +77,12 @@ import org.jspecify.annotations.Nullable;
  */
 @NullUnmarked
 @AndroidIncompatible // test-suite builders
-public class MapsCollectionTest extends TestCase {
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
+@RunWith(TestSuiteBuilderRunner.class)
+public class MapsCollectionTest {
+  public static List<FeatureSpecificTestSuiteBuilder<?, ?>> suite() {
+    List<FeatureSpecificTestSuiteBuilder<?, ?>> builders = new ArrayList<>();
 
-    suite.addTest(
+    builders.add(
         NavigableMapTestSuiteBuilder.using(
                 new TestStringSortedMapGenerator() {
                   @Override
@@ -92,9 +94,8 @@ public class MapsCollectionTest extends TestCase {
                 })
             .named("unmodifiableNavigableMap[SafeTreeMap]")
             .withFeatures(
-                CollectionSize.ANY, MapFeature.ALLOWS_NULL_VALUES, CollectionFeature.SERIALIZABLE)
-            .createTestSuite());
-    suite.addTest(
+                CollectionSize.ANY, MapFeature.ALLOWS_NULL_VALUES, CollectionFeature.SERIALIZABLE));
+    builders.add(
         BiMapTestSuiteBuilder.using(
                 new TestStringBiMapGenerator() {
                   @Override
@@ -114,9 +115,8 @@ public class MapsCollectionTest extends TestCase {
                 MapFeature.ALLOWS_NULL_KEYS,
                 MapFeature.ALLOWS_ANY_NULL_QUERIES,
                 MapFeature.REJECTS_DUPLICATES_AT_CREATION,
-                CollectionFeature.SERIALIZABLE)
-            .createTestSuite());
-    suite.addTest(
+                CollectionFeature.SERIALIZABLE));
+    builders.add(
         MapTestSuiteBuilder.using(
                 new TestMapGenerator<String, Integer>() {
                   @Override
@@ -173,9 +173,8 @@ public class MapsCollectionTest extends TestCase {
             .withFeatures(
                 CollectionSize.ANY,
                 MapFeature.SUPPORTS_REMOVE,
-                CollectionFeature.SUPPORTS_ITERATOR_REMOVE)
-            .createTestSuite());
-    suite.addTest(
+                CollectionFeature.SUPPORTS_ITERATOR_REMOVE));
+    builders.add(
         SortedMapTestSuiteBuilder.using(
                 new TestMapGenerator<String, Integer>() {
                   @Override
@@ -240,9 +239,8 @@ public class MapsCollectionTest extends TestCase {
             .withFeatures(
                 CollectionSize.ANY,
                 CollectionFeature.SUPPORTS_ITERATOR_REMOVE,
-                MapFeature.SUPPORTS_REMOVE)
-            .createTestSuite());
-    suite.addTest(
+                MapFeature.SUPPORTS_REMOVE));
+    builders.add(
         NavigableMapTestSuiteBuilder.using(
                 new TestMapGenerator<String, Integer>() {
                   @Override
@@ -307,25 +305,24 @@ public class MapsCollectionTest extends TestCase {
             .withFeatures(
                 CollectionSize.ANY,
                 MapFeature.SUPPORTS_REMOVE,
-                CollectionFeature.SUPPORTS_ITERATOR_REMOVE)
-            .createTestSuite());
-    suite.addTest(filterSuite());
-    suite.addTest(transformSuite());
-    return suite;
+                CollectionFeature.SUPPORTS_ITERATOR_REMOVE));
+    builders.addAll(filterSuite());
+    builders.addAll(transformSuite());
+    return builders;
   }
 
-  static TestSuite filterSuite() {
-    TestSuite suite = new TestSuite("Filter");
-    suite.addTest(filterMapSuite());
-    suite.addTest(filterBiMapSuite());
-    suite.addTest(filterSortedMapSuite());
-    suite.addTest(filterNavigableMapSuite());
-    return suite;
+  static List<FeatureSpecificTestSuiteBuilder<?, ?>> filterSuite() {
+    List<FeatureSpecificTestSuiteBuilder<?, ?>> builders = new ArrayList<>();
+    builders.addAll(filterMapSuite());
+    builders.addAll(filterBiMapSuite());
+    builders.addAll(filterSortedMapSuite());
+    builders.addAll(filterNavigableMapSuite());
+    return builders;
   }
 
-  static TestSuite filterMapSuite() {
-    TestSuite suite = new TestSuite("FilterMap");
-    suite.addTest(
+  static List<FeatureSpecificTestSuiteBuilder<?, ?>> filterMapSuite() {
+    List<FeatureSpecificTestSuiteBuilder<?, ?>> builders = new ArrayList<>();
+    builders.add(
         MapTestSuiteBuilder.using(
                 new TestStringMapGenerator() {
                   @Override
@@ -342,9 +339,8 @@ public class MapsCollectionTest extends TestCase {
                 MapFeature.ALLOWS_NULL_VALUES,
                 MapFeature.ALLOWS_ANY_NULL_QUERIES,
                 MapFeature.GENERAL_PURPOSE,
-                CollectionSize.ANY)
-            .createTestSuite());
-    suite.addTest(
+                CollectionSize.ANY));
+    builders.add(
         MapTestSuiteBuilder.using(
                 new TestStringMapGenerator() {
                   @Override
@@ -361,9 +357,8 @@ public class MapsCollectionTest extends TestCase {
                 MapFeature.ALLOWS_NULL_VALUES,
                 MapFeature.ALLOWS_ANY_NULL_QUERIES,
                 MapFeature.GENERAL_PURPOSE,
-                CollectionSize.ANY)
-            .createTestSuite());
-    suite.addTest(
+                CollectionSize.ANY));
+    builders.add(
         MapTestSuiteBuilder.using(
                 new TestStringMapGenerator() {
                   @Override
@@ -380,9 +375,8 @@ public class MapsCollectionTest extends TestCase {
                 MapFeature.ALLOWS_NULL_VALUES,
                 MapFeature.ALLOWS_ANY_NULL_QUERIES,
                 MapFeature.GENERAL_PURPOSE,
-                CollectionSize.ANY)
-            .createTestSuite());
-    suite.addTest(
+                CollectionSize.ANY));
+    builders.add(
         MapTestSuiteBuilder.using(
                 new TestStringMapGenerator() {
                   @Override
@@ -400,14 +394,13 @@ public class MapsCollectionTest extends TestCase {
                 MapFeature.ALLOWS_NULL_VALUES,
                 MapFeature.ALLOWS_ANY_NULL_QUERIES,
                 MapFeature.GENERAL_PURPOSE,
-                CollectionSize.ANY)
-            .createTestSuite());
-    return suite;
+                CollectionSize.ANY));
+    return builders;
   }
 
-  static TestSuite filterBiMapSuite() {
-    TestSuite suite = new TestSuite("FilterBiMap");
-    suite.addTest(
+  static List<FeatureSpecificTestSuiteBuilder<?, ?>> filterBiMapSuite() {
+    List<FeatureSpecificTestSuiteBuilder<?, ?>> builders = new ArrayList<>();
+    builders.add(
         BiMapTestSuiteBuilder.using(
                 new TestStringBiMapGenerator() {
                   @Override
@@ -423,9 +416,8 @@ public class MapsCollectionTest extends TestCase {
                 MapFeature.ALLOWS_NULL_KEYS,
                 MapFeature.ALLOWS_NULL_VALUES,
                 MapFeature.GENERAL_PURPOSE,
-                CollectionSize.ANY)
-            .createTestSuite());
-    suite.addTest(
+                CollectionSize.ANY));
+    builders.add(
         BiMapTestSuiteBuilder.using(
                 new TestStringBiMapGenerator() {
                   @Override
@@ -442,9 +434,8 @@ public class MapsCollectionTest extends TestCase {
                 MapFeature.ALLOWS_NULL_VALUES,
                 MapFeature.ALLOWS_ANY_NULL_QUERIES,
                 MapFeature.GENERAL_PURPOSE,
-                CollectionSize.ANY)
-            .createTestSuite());
-    suite.addTest(
+                CollectionSize.ANY));
+    builders.add(
         BiMapTestSuiteBuilder.using(
                 new TestStringBiMapGenerator() {
                   @Override
@@ -461,14 +452,13 @@ public class MapsCollectionTest extends TestCase {
                 MapFeature.ALLOWS_NULL_VALUES,
                 MapFeature.ALLOWS_ANY_NULL_QUERIES,
                 MapFeature.GENERAL_PURPOSE,
-                CollectionSize.ANY)
-            .createTestSuite());
-    return suite;
+                CollectionSize.ANY));
+    return builders;
   }
 
-  static TestSuite filterSortedMapSuite() {
-    TestSuite suite = new TestSuite("FilterSortedMap");
-    suite.addTest(
+  static List<FeatureSpecificTestSuiteBuilder<?, ?>> filterSortedMapSuite() {
+    List<FeatureSpecificTestSuiteBuilder<?, ?>> builders = new ArrayList<>();
+    builders.add(
         SortedMapTestSuiteBuilder.using(
                 new TestStringSortedMapGenerator() {
                   @Override
@@ -481,9 +471,8 @@ public class MapsCollectionTest extends TestCase {
                 })
             .named("Maps.filterKeys[SortedMap, Predicate]")
             .withFeatures(
-                MapFeature.ALLOWS_NULL_VALUES, MapFeature.GENERAL_PURPOSE, CollectionSize.ANY)
-            .createTestSuite());
-    suite.addTest(
+                MapFeature.ALLOWS_NULL_VALUES, MapFeature.GENERAL_PURPOSE, CollectionSize.ANY));
+    builders.add(
         SortedMapTestSuiteBuilder.using(
                 new TestStringSortedMapGenerator() {
                   @Override
@@ -496,9 +485,8 @@ public class MapsCollectionTest extends TestCase {
                 })
             .named("Maps.filterValues[SortedMap, Predicate]")
             .withFeatures(
-                MapFeature.ALLOWS_NULL_VALUES, MapFeature.GENERAL_PURPOSE, CollectionSize.ANY)
-            .createTestSuite());
-    suite.addTest(
+                MapFeature.ALLOWS_NULL_VALUES, MapFeature.GENERAL_PURPOSE, CollectionSize.ANY));
+    builders.add(
         SortedMapTestSuiteBuilder.using(
                 new TestStringSortedMapGenerator() {
                   @Override
@@ -511,14 +499,13 @@ public class MapsCollectionTest extends TestCase {
                 })
             .named("Maps.filterEntries[SortedMap, Predicate]")
             .withFeatures(
-                MapFeature.ALLOWS_NULL_VALUES, MapFeature.GENERAL_PURPOSE, CollectionSize.ANY)
-            .createTestSuite());
-    return suite;
+                MapFeature.ALLOWS_NULL_VALUES, MapFeature.GENERAL_PURPOSE, CollectionSize.ANY));
+    return builders;
   }
 
-  static TestSuite filterNavigableMapSuite() {
-    TestSuite suite = new TestSuite("FilterNavigableMap");
-    suite.addTest(
+  static List<FeatureSpecificTestSuiteBuilder<?, ?>> filterNavigableMapSuite() {
+    List<FeatureSpecificTestSuiteBuilder<?, ?>> builders = new ArrayList<>();
+    builders.add(
         NavigableMapTestSuiteBuilder.using(
                 new TestStringSortedMapGenerator() {
                   @Override
@@ -532,9 +519,8 @@ public class MapsCollectionTest extends TestCase {
                 })
             .named("Maps.filterKeys[NavigableMap, Predicate]")
             .withFeatures(
-                MapFeature.ALLOWS_NULL_VALUES, MapFeature.GENERAL_PURPOSE, CollectionSize.ANY)
-            .createTestSuite());
-    suite.addTest(
+                MapFeature.ALLOWS_NULL_VALUES, MapFeature.GENERAL_PURPOSE, CollectionSize.ANY));
+    builders.add(
         NavigableMapTestSuiteBuilder.using(
                 new TestStringSortedMapGenerator() {
                   @Override
@@ -548,9 +534,8 @@ public class MapsCollectionTest extends TestCase {
                 })
             .named("Maps.filterValues[NavigableMap, Predicate]")
             .withFeatures(
-                MapFeature.ALLOWS_NULL_VALUES, MapFeature.GENERAL_PURPOSE, CollectionSize.ANY)
-            .createTestSuite());
-    suite.addTest(
+                MapFeature.ALLOWS_NULL_VALUES, MapFeature.GENERAL_PURPOSE, CollectionSize.ANY));
+    builders.add(
         NavigableMapTestSuiteBuilder.using(
                 new TestStringSortedMapGenerator() {
                   @Override
@@ -564,9 +549,8 @@ public class MapsCollectionTest extends TestCase {
                 })
             .named("Maps.filterEntries[NavigableMap, Predicate]")
             .withFeatures(
-                MapFeature.ALLOWS_NULL_VALUES, MapFeature.GENERAL_PURPOSE, CollectionSize.ANY)
-            .createTestSuite());
-    return suite;
+                MapFeature.ALLOWS_NULL_VALUES, MapFeature.GENERAL_PURPOSE, CollectionSize.ANY));
+    return builders;
   }
 
   static void putEntries(Map<String, String> map, Entry<String, String>[] entries) {
@@ -659,17 +643,17 @@ public class MapsCollectionTest extends TestCase {
         }
       };
 
-  static TestSuite transformSuite() {
-    TestSuite suite = new TestSuite("Maps.transform");
-    suite.addTest(transformMapSuite());
-    suite.addTest(transformSortedMapSuite());
-    suite.addTest(transformNavigableMapSuite());
-    return suite;
+  static List<FeatureSpecificTestSuiteBuilder<?, ?>> transformSuite() {
+    List<FeatureSpecificTestSuiteBuilder<?, ?>> builders = new ArrayList<>();
+    builders.addAll(transformMapSuite());
+    builders.addAll(transformSortedMapSuite());
+    builders.addAll(transformNavigableMapSuite());
+    return builders;
   }
 
-  static TestSuite transformMapSuite() {
-    TestSuite suite = new TestSuite("TransformMap");
-    suite.addTest(
+  static List<FeatureSpecificTestSuiteBuilder<?, ?>> transformMapSuite() {
+    List<FeatureSpecificTestSuiteBuilder<?, ?>> builders = new ArrayList<>();
+    builders.add(
         MapTestSuiteBuilder.using(
                 new TestStringMapGenerator() {
                   @Override
@@ -688,9 +672,8 @@ public class MapsCollectionTest extends TestCase {
                 MapFeature.ALLOWS_NULL_KEYS,
                 MapFeature.ALLOWS_ANY_NULL_QUERIES,
                 MapFeature.SUPPORTS_REMOVE,
-                CollectionFeature.SUPPORTS_ITERATOR_REMOVE)
-            .createTestSuite());
-    suite.addTest(
+                CollectionFeature.SUPPORTS_ITERATOR_REMOVE));
+    builders.add(
         MapTestSuiteBuilder.using(
                 new TestStringMapGenerator() {
                   @Override
@@ -709,14 +692,13 @@ public class MapsCollectionTest extends TestCase {
                 MapFeature.ALLOWS_NULL_KEYS,
                 MapFeature.ALLOWS_ANY_NULL_QUERIES,
                 MapFeature.SUPPORTS_REMOVE,
-                CollectionFeature.SUPPORTS_ITERATOR_REMOVE)
-            .createTestSuite());
-    return suite;
+                CollectionFeature.SUPPORTS_ITERATOR_REMOVE));
+    return builders;
   }
 
-  static TestSuite transformSortedMapSuite() {
-    TestSuite suite = new TestSuite("TransformSortedMap");
-    suite.addTest(
+  static List<FeatureSpecificTestSuiteBuilder<?, ?>> transformSortedMapSuite() {
+    List<FeatureSpecificTestSuiteBuilder<?, ?>> builders = new ArrayList<>();
+    builders.add(
         SortedMapTestSuiteBuilder.using(
                 new TestStringSortedMapGenerator() {
                   @Override
@@ -733,9 +715,8 @@ public class MapsCollectionTest extends TestCase {
                 CollectionSize.ANY,
                 CollectionFeature.KNOWN_ORDER,
                 MapFeature.SUPPORTS_REMOVE,
-                CollectionFeature.SUPPORTS_ITERATOR_REMOVE)
-            .createTestSuite());
-    suite.addTest(
+                CollectionFeature.SUPPORTS_ITERATOR_REMOVE));
+    builders.add(
         SortedMapTestSuiteBuilder.using(
                 new TestStringSortedMapGenerator() {
                   @Override
@@ -752,14 +733,13 @@ public class MapsCollectionTest extends TestCase {
                 CollectionSize.ANY,
                 CollectionFeature.KNOWN_ORDER,
                 MapFeature.SUPPORTS_REMOVE,
-                CollectionFeature.SUPPORTS_ITERATOR_REMOVE)
-            .createTestSuite());
-    return suite;
+                CollectionFeature.SUPPORTS_ITERATOR_REMOVE));
+    return builders;
   }
 
-  static TestSuite transformNavigableMapSuite() {
-    TestSuite suite = new TestSuite("TransformNavigableMap");
-    suite.addTest(
+  static List<FeatureSpecificTestSuiteBuilder<?, ?>> transformNavigableMapSuite() {
+    List<FeatureSpecificTestSuiteBuilder<?, ?>> builders = new ArrayList<>();
+    builders.add(
         NavigableMapTestSuiteBuilder.using(
                 new TestStringSortedMapGenerator() {
                   @Override
@@ -776,9 +756,8 @@ public class MapsCollectionTest extends TestCase {
                 CollectionSize.ANY,
                 CollectionFeature.KNOWN_ORDER,
                 MapFeature.SUPPORTS_REMOVE,
-                CollectionFeature.SUPPORTS_ITERATOR_REMOVE)
-            .createTestSuite());
-    suite.addTest(
+                CollectionFeature.SUPPORTS_ITERATOR_REMOVE));
+    builders.add(
         NavigableMapTestSuiteBuilder.using(
                 new TestStringSortedMapGenerator() {
                   @Override
@@ -795,8 +774,7 @@ public class MapsCollectionTest extends TestCase {
                 CollectionSize.ANY,
                 CollectionFeature.KNOWN_ORDER,
                 MapFeature.SUPPORTS_REMOVE,
-                CollectionFeature.SUPPORTS_ITERATOR_REMOVE)
-            .createTestSuite());
-    return suite;
+                CollectionFeature.SUPPORTS_ITERATOR_REMOVE));
+    return builders;
   }
 }

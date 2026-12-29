@@ -29,7 +29,10 @@ import static java.util.Collections.emptyList;
 import static java.util.Collections.nCopies;
 import static java.util.Collections.singletonList;
 import static java.util.concurrent.TimeUnit.SECONDS;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
@@ -50,10 +53,9 @@ import java.util.List;
 import java.util.Set;
 import java.util.SortedSet;
 import java.util.concurrent.TimeUnit;
-import junit.framework.AssertionFailedError;
-import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Unit test for {@link FluentIterable}.
@@ -62,23 +64,27 @@ import org.jspecify.annotations.Nullable;
  */
 @GwtCompatible
 @NullUnmarked
-public class FluentIterableTest extends TestCase {
+public class FluentIterableTest {
 
   @GwtIncompatible // NullPointerTester
+  @Test
   public void testNullPointerExceptions() {
     NullPointerTester tester = new NullPointerTester();
     tester.testAllPublicStaticMethods(FluentIterable.class);
   }
 
+  @Test
   public void testFromArrayAndAppend() {
     FluentIterable<TimeUnit> unused = FluentIterable.from(TimeUnit.values()).append(SECONDS);
   }
 
+  @Test
   public void testFromArrayAndIteratorRemove() {
     FluentIterable<TimeUnit> units = FluentIterable.from(TimeUnit.values());
     assertThrows(UnsupportedOperationException.class, () -> removeIf(units, equalTo(SECONDS)));
   }
 
+  @Test
   public void testFrom() {
     assertEquals(
         ImmutableList.of(1, 2, 3, 4),
@@ -90,26 +96,31 @@ public class FluentIterableTest extends TestCase {
     // We need to test that from(FluentIterable) really is just a null check.
     "InlineMeInliner",
   })
+  @Test
   public void testFrom_alreadyFluentIterable() {
     FluentIterable<Integer> iterable = FluentIterable.from(asList(1));
     assertThat(FluentIterable.from(iterable)).isSameInstanceAs(iterable);
   }
 
+  @Test
   public void testOf() {
     assertEquals(ImmutableList.of(1, 2, 3, 4), newArrayList(FluentIterable.of(1, 2, 3, 4)));
   }
 
+  @Test
   public void testFromArray() {
     assertEquals(
         ImmutableList.of("1", "2", "3", "4"),
         newArrayList(FluentIterable.from(new Object[] {"1", "2", "3", "4"})));
   }
 
+  @Test
   public void testOf_empty() {
     assertEquals(ImmutableList.of(), newArrayList(FluentIterable.of()));
   }
 
   // Exhaustive tests are in IteratorsTest. These are copied from IterablesTest.
+  @Test
   public void testConcatIterable() {
     List<Integer> list1 = newArrayList(1);
     List<Integer> list2 = newArrayList(4);
@@ -129,6 +140,7 @@ public class FluentIterableTest extends TestCase {
     assertThat(result.toString()).isEqualTo("[1, 2, 3, 4]");
   }
 
+  @Test
   public void testConcatVarargs() {
     List<Integer> list1 = newArrayList(1);
     List<Integer> list2 = newArrayList(4);
@@ -140,6 +152,7 @@ public class FluentIterableTest extends TestCase {
     assertThat(result.toString()).isEqualTo("[1, 4, 7, 8, 9, 10]");
   }
 
+  @Test
   public void testConcatNullPointerException() {
     List<Integer> list1 = newArrayList(1);
     List<Integer> list2 = newArrayList(4);
@@ -147,6 +160,7 @@ public class FluentIterableTest extends TestCase {
     assertThrows(NullPointerException.class, () -> FluentIterable.concat(list1, null, list2));
   }
 
+  @Test
   public void testConcatPeformingFiniteCycle() {
     Iterable<Integer> iterable = asList(1, 2, 3);
     int n = 4;
@@ -169,6 +183,7 @@ public class FluentIterableTest extends TestCase {
    * href="https://docs.oracle.com/javase/specs/jls/se27/html/jls-4.html#jls-4.9">intersection</a>
    * of the supertypes of {@code A} and the supertypes of {@code B}.
    */
+  @Test
   public void testConcatIntersectionType() {
     Iterable<A> aIterable = ImmutableList.of();
     Iterable<B> bIterable = ImmutableList.of();
@@ -195,14 +210,17 @@ public class FluentIterableTest extends TestCase {
     // FluentIterable.of().append(aIterable).append(bIterable).filter(xPredicate);
   }
 
+  @Test
   public void testSize0() {
     assertEquals(0, FluentIterable.<String>of().size());
   }
 
+  @Test
   public void testSize1Collection() {
     assertEquals(1, FluentIterable.from(asList("a")).size());
   }
 
+  @Test
   public void testSize2NonCollection() {
     Iterable<Integer> iterable =
         new Iterable<Integer>() {
@@ -214,63 +232,74 @@ public class FluentIterableTest extends TestCase {
     assertEquals(2, FluentIterable.from(iterable).size());
   }
 
+  @Test
   public void testSize_collectionDoesntIterate() {
     List<Integer> nums = asList(1, 2, 3, 4, 5);
     List<Integer> collection =
         new ArrayList<Integer>(nums) {
           @Override
           public Iterator<Integer> iterator() {
-            throw new AssertionFailedError("Don't iterate me!");
+            throw new AssertionError("Don't iterate me!");
           }
         };
     assertEquals(5, FluentIterable.from(collection).size());
   }
 
+  @Test
   public void testContains_nullSetYes() {
     Iterable<String> set = newHashSet("a", null, "b");
     assertTrue(FluentIterable.from(set).contains(null));
   }
 
+  @Test
   public void testContains_nullSetNo() {
     Iterable<String> set = ImmutableSortedSet.of("a", "b");
     assertFalse(FluentIterable.from(set).contains(null));
   }
 
+  @Test
   public void testContains_nullIterableYes() {
     Iterable<String> iterable = iterable("a", null, "b");
     assertTrue(FluentIterable.from(iterable).contains(null));
   }
 
+  @Test
   public void testContains_nullIterableNo() {
     Iterable<String> iterable = iterable("a", "b");
     assertFalse(FluentIterable.from(iterable).contains(null));
   }
 
+  @Test
   public void testContains_nonNullSetYes() {
     Iterable<String> set = newHashSet("a", null, "b");
     assertTrue(FluentIterable.from(set).contains("b"));
   }
 
+  @Test
   public void testContains_nonNullSetNo() {
     Iterable<String> set = newHashSet("a", "b");
     assertFalse(FluentIterable.from(set).contains("c"));
   }
 
+  @Test
   public void testContains_nonNullIterableYes() {
     Iterable<String> set = iterable("a", null, "b");
     assertTrue(FluentIterable.from(set).contains("b"));
   }
 
+  @Test
   public void testContains_nonNullIterableNo() {
     Iterable<String> iterable = iterable("a", "b");
     assertFalse(FluentIterable.from(iterable).contains("c"));
   }
 
+  @Test
   public void testOfToString() {
     assertThat(FluentIterable.of("yam", "bam", "jam", "ham").toString())
         .isEqualTo("[yam, bam, jam, ham]");
   }
 
+  @Test
   public void testToString() {
     assertThat(FluentIterable.from(emptyList()).toString()).isEqualTo("[]");
     assertThat(FluentIterable.<String>of().toString()).isEqualTo("[]");
@@ -279,6 +308,7 @@ public class FluentIterableTest extends TestCase {
         .isEqualTo("[yam, bam, jam, ham]");
   }
 
+  @Test
   public void testCycle() {
     FluentIterable<String> cycle = FluentIterable.from(asList("a", "b")).cycle();
 
@@ -296,11 +326,13 @@ public class FluentIterableTest extends TestCase {
     assertThat(cycle.iterator().next()).isEqualTo("a");
   }
 
+  @Test
   public void testCycle_emptyIterable() {
     FluentIterable<Integer> cycle = FluentIterable.<Integer>of().cycle();
     assertFalse(cycle.iterator().hasNext());
   }
 
+  @Test
   public void testCycle_removingAllElementsStopsCycle() {
     FluentIterable<Integer> cycle = fluent(1, 2).cycle();
     Iterator<Integer> iterator = cycle.iterator();
@@ -312,6 +344,7 @@ public class FluentIterableTest extends TestCase {
     assertFalse(cycle.iterator().hasNext());
   }
 
+  @Test
   public void testAppend() {
     FluentIterable<Integer> result =
         FluentIterable.from(asList(1, 2, 3)).append(newArrayList(4, 5, 6));
@@ -323,17 +356,20 @@ public class FluentIterableTest extends TestCase {
     assertThat(result.toString()).isEqualTo("[1, 2, 3, 4, 5, 6]");
   }
 
+  @Test
   public void testAppend_toEmpty() {
     FluentIterable<Integer> result = FluentIterable.<Integer>of().append(newArrayList(1, 2, 3));
     assertEquals(asList(1, 2, 3), newArrayList(result));
   }
 
+  @Test
   public void testAppend_emptyList() {
     FluentIterable<Integer> result =
         FluentIterable.from(asList(1, 2, 3)).append(new ArrayList<Integer>());
     assertEquals(asList(1, 2, 3), newArrayList(result));
   }
 
+  @Test
   public void testAppend_nullPointerException() {
     assertThrows(
         NullPointerException.class,
@@ -344,6 +380,7 @@ public class FluentIterableTest extends TestCase {
    * Tests for partition(int size) method.
    */
 
+  @Test
   public void testFilter() {
     FluentIterable<String> filtered =
         FluentIterable.from(asList("foo", "bar")).filter(equalTo("foo"));
@@ -362,6 +399,7 @@ public class FluentIterableTest extends TestCase {
   private static class HasBoth extends TypeA implements TypeB {}
 
   @GwtIncompatible // Iterables.filter(Iterable, Class)
+  @Test
   public void testFilterByType() {
     HasBoth hasBoth = new HasBoth();
     FluentIterable<TypeA> alist =
@@ -370,6 +408,7 @@ public class FluentIterableTest extends TestCase {
     assertThat(blist).containsExactly(hasBoth).inOrder();
   }
 
+  @Test
   public void testAnyMatch() {
     ArrayList<String> list = new ArrayList<>();
     FluentIterable<String> iterable = FluentIterable.from(list);
@@ -382,6 +421,7 @@ public class FluentIterableTest extends TestCase {
     assertTrue(iterable.anyMatch(predicate));
   }
 
+  @Test
   public void testAllMatch() {
     List<String> list = new ArrayList<>();
     FluentIterable<String> iterable = FluentIterable.from(list);
@@ -394,6 +434,7 @@ public class FluentIterableTest extends TestCase {
     assertFalse(iterable.allMatch(predicate));
   }
 
+  @Test
   public void testFirstMatch() {
     FluentIterable<String> iterable = FluentIterable.from(newArrayList("cool", "pants"));
     assertThat(iterable.firstMatch(equalTo("cool"))).hasValue("cool");
@@ -409,6 +450,7 @@ public class FluentIterableTest extends TestCase {
     }
   }
 
+  @Test
   public void testTransformWith() {
     List<String> input = asList("1", "2", "3");
     Iterable<Integer> iterable = FluentIterable.from(input).transform(new IntegerValueOfFunction());
@@ -418,6 +460,7 @@ public class FluentIterableTest extends TestCase {
     assertThat(iterable.toString()).isEqualTo("[1, 2, 3]");
   }
 
+  @Test
   public void testTransformWith_poorlyBehavedTransform() {
     List<String> input = asList("1", null, "3");
     Iterable<Integer> iterable = FluentIterable.from(input).transform(new IntegerValueOfFunction());
@@ -435,6 +478,7 @@ public class FluentIterableTest extends TestCase {
     }
   }
 
+  @Test
   public void testTransformWith_nullFriendlyTransform() {
     List<Integer> input = asList(1, 2, null, 3);
     Iterable<String> result = FluentIterable.from(input).transform(new StringValueOfFunction());
@@ -451,6 +495,7 @@ public class FluentIterableTest extends TestCase {
     }
   }
 
+  @Test
   public void testTransformAndConcat() {
     List<Integer> input = asList(1, 2, 3);
     Iterable<String> result =
@@ -467,114 +512,136 @@ public class FluentIterableTest extends TestCase {
     }
   }
 
+  @Test
   public void testTransformAndConcat_wildcardFunctionGenerics() {
     List<Integer> input = asList(1, 2, 3);
     FluentIterable<String> unused =
         FluentIterable.from(input).transformAndConcat(new RepeatedStringValueOfWildcardFunction());
   }
 
+  @Test
   public void testFirst_list() {
     List<String> list = newArrayList("a", "b", "c");
     assertThat(FluentIterable.from(list).first()).hasValue("a");
   }
 
+  @Test
   public void testFirst_null() {
     List<String> list = newArrayList(null, "a", "b");
     assertThrows(NullPointerException.class, () -> FluentIterable.from(list).first());
   }
 
+  @Test
   public void testFirst_emptyList() {
     List<String> list = emptyList();
     assertThat(FluentIterable.from(list).first()).isAbsent();
   }
 
+  @Test
   public void testFirst_sortedSet() {
     SortedSet<String> sortedSet = ImmutableSortedSet.of("b", "c", "a");
     assertThat(FluentIterable.from(sortedSet).first()).hasValue("a");
   }
 
+  @Test
   public void testFirst_emptySortedSet() {
     SortedSet<String> sortedSet = ImmutableSortedSet.of();
     assertThat(FluentIterable.from(sortedSet).first()).isAbsent();
   }
 
+  @Test
   public void testFirst_iterable() {
     Set<String> set = ImmutableSet.of("a", "b", "c");
     assertThat(FluentIterable.from(set).first()).hasValue("a");
   }
 
+  @Test
   public void testFirst_emptyIterable() {
     Set<String> set = new HashSet<>();
     assertThat(FluentIterable.from(set).first()).isAbsent();
   }
 
+  @Test
   public void testLast_list() {
     List<String> list = newArrayList("a", "b", "c");
     assertThat(FluentIterable.from(list).last()).hasValue("c");
   }
 
+  @Test
   public void testLast_null() {
     List<String> list = newArrayList("a", "b", null);
     assertThrows(NullPointerException.class, () -> FluentIterable.from(list).last());
   }
 
+  @Test
   public void testLast_emptyList() {
     List<String> list = emptyList();
     assertThat(FluentIterable.from(list).last()).isAbsent();
   }
 
+  @Test
   public void testLast_sortedSet() {
     SortedSet<String> sortedSet = ImmutableSortedSet.of("b", "c", "a");
     assertThat(FluentIterable.from(sortedSet).last()).hasValue("c");
   }
 
+  @Test
   public void testLast_emptySortedSet() {
     SortedSet<String> sortedSet = ImmutableSortedSet.of();
     assertThat(FluentIterable.from(sortedSet).last()).isAbsent();
   }
 
+  @Test
   public void testLast_iterable() {
     Set<String> set = ImmutableSet.of("a", "b", "c");
     assertThat(FluentIterable.from(set).last()).hasValue("c");
   }
 
+  @Test
   public void testLast_emptyIterable() {
     Set<String> set = new HashSet<>();
     assertThat(FluentIterable.from(set).last()).isAbsent();
   }
 
+  @Test
   public void testSkip_simple() {
     Collection<String> set = ImmutableSet.of("a", "b", "c", "d", "e");
     assertEquals(newArrayList("c", "d", "e"), newArrayList(FluentIterable.from(set).skip(2)));
     assertThat(FluentIterable.from(set).skip(2).toString()).isEqualTo("[c, d, e]");
   }
 
+  @Test
   public void testSkip_simpleList() {
     Collection<String> list = newArrayList("a", "b", "c", "d", "e");
     assertEquals(newArrayList("c", "d", "e"), newArrayList(FluentIterable.from(list).skip(2)));
     assertThat(FluentIterable.from(list).skip(2).toString()).isEqualTo("[c, d, e]");
   }
 
+  @Test
   public void testSkip_pastEnd() {
     Collection<String> set = ImmutableSet.of("a", "b");
     assertEquals(emptyList(), newArrayList(FluentIterable.from(set).skip(20)));
   }
 
+  @Test
   public void testSkip_pastEndList() {
     Collection<String> list = newArrayList("a", "b");
     assertEquals(emptyList(), newArrayList(FluentIterable.from(list).skip(20)));
   }
 
+  @Test
   public void testSkip_skipNone() {
     Collection<String> set = ImmutableSet.of("a", "b");
     assertEquals(newArrayList("a", "b"), newArrayList(FluentIterable.from(set).skip(0)));
   }
 
+  @Test
   public void testSkip_skipNoneList() {
     Collection<String> list = newArrayList("a", "b");
     assertEquals(newArrayList("a", "b"), newArrayList(FluentIterable.from(list).skip(0)));
   }
 
+  @Test
   public void testSkip_iterator() {
     new IteratorTester<Integer>(
         5, IteratorFeature.MODIFIABLE, newArrayList(2, 3), IteratorTester.KnownOrder.KNOWN_ORDER) {
@@ -587,6 +654,7 @@ public class FluentIterableTest extends TestCase {
     }.test();
   }
 
+  @Test
   public void testSkip_iteratorList() {
     new IteratorTester<Integer>(
         5, IteratorFeature.MODIFIABLE, newArrayList(2, 3), IteratorTester.KnownOrder.KNOWN_ORDER) {
@@ -597,6 +665,7 @@ public class FluentIterableTest extends TestCase {
     }.test();
   }
 
+  @Test
   public void testSkip_nonStructurallyModifiedList() {
     List<String> list = newArrayList("a", "b", "c");
     FluentIterable<String> tail = FluentIterable.from(list).skip(1);
@@ -607,6 +676,7 @@ public class FluentIterableTest extends TestCase {
     assertFalse(tailIterator.hasNext());
   }
 
+  @Test
   public void testSkip_structurallyModifiedSkipSome() {
     Collection<String> set = new LinkedHashSet<>();
     Collections.addAll(set, "a", "b", "c");
@@ -616,6 +686,7 @@ public class FluentIterableTest extends TestCase {
     assertThat(tail).containsExactly("c", "X", "Y", "Z").inOrder();
   }
 
+  @Test
   public void testSkip_structurallyModifiedSkipSomeList() {
     List<String> list = newArrayList("a", "b", "c");
     FluentIterable<String> tail = FluentIterable.from(list).skip(1);
@@ -624,6 +695,7 @@ public class FluentIterableTest extends TestCase {
     assertThat(tail).containsExactly("Y", "Z", "a").inOrder();
   }
 
+  @Test
   public void testSkip_structurallyModifiedSkipAll() {
     Collection<String> set = new LinkedHashSet<>();
     Collections.addAll(set, "a", "b", "c");
@@ -633,6 +705,7 @@ public class FluentIterableTest extends TestCase {
     assertFalse(tail.iterator().hasNext());
   }
 
+  @Test
   public void testSkip_structurallyModifiedSkipAllList() {
     List<String> list = newArrayList("a", "b", "c");
     FluentIterable<String> tail = FluentIterable.from(list).skip(2);
@@ -640,11 +713,13 @@ public class FluentIterableTest extends TestCase {
     assertThat(tail).isEmpty();
   }
 
+  @Test
   public void testSkip_illegalArgument() {
     assertThrows(
         IllegalArgumentException.class, () -> FluentIterable.from(asList("a", "b", "c")).skip(-1));
   }
 
+  @Test
   public void testLimit() {
     Iterable<String> iterable = newArrayList("foo", "bar", "baz");
     FluentIterable<String> limited = FluentIterable.from(iterable).limit(2);
@@ -654,84 +729,101 @@ public class FluentIterableTest extends TestCase {
     assertThat(limited.toString()).isEqualTo("[foo, bar]");
   }
 
+  @Test
   public void testLimit_illegalArgument() {
     assertThrows(
         IllegalArgumentException.class,
         () -> FluentIterable.from(newArrayList("a", "b", "c")).limit(-1));
   }
 
+  @Test
   public void testIsEmpty() {
     assertTrue(FluentIterable.from(Collections.emptyList()).isEmpty());
     assertFalse(FluentIterable.from(newArrayList("foo")).isEmpty());
   }
 
+  @Test
   public void testToList() {
     assertEquals(newArrayList(1, 2, 3, 4), fluent(1, 2, 3, 4).toList());
   }
 
+  @Test
   public void testToList_empty() {
     assertTrue(fluent().toList().isEmpty());
   }
 
+  @Test
   public void testToSortedList_withComparator() {
     assertEquals(
         newArrayList(4, 3, 2, 1),
         fluent(4, 1, 3, 2).toSortedList(Ordering.<Integer>natural().reverse()));
   }
 
+  @Test
   public void testToSortedList_withDuplicates() {
     assertEquals(
         newArrayList(4, 3, 1, 1),
         fluent(1, 4, 1, 3).toSortedList(Ordering.<Integer>natural().reverse()));
   }
 
+  @Test
   public void testToSet() {
     assertThat(fluent(1, 2, 3, 4).toSet()).containsExactly(1, 2, 3, 4).inOrder();
   }
 
+  @Test
   public void testToSet_removeDuplicates() {
     assertThat(fluent(1, 2, 1, 2).toSet()).containsExactly(1, 2).inOrder();
   }
 
+  @Test
   public void testToSet_empty() {
     assertTrue(fluent().toSet().isEmpty());
   }
 
+  @Test
   public void testToSortedSet() {
     assertThat(fluent(1, 4, 2, 3).toSortedSet(Ordering.<Integer>natural().reverse()))
         .containsExactly(4, 3, 2, 1)
         .inOrder();
   }
 
+  @Test
   public void testToSortedSet_removeDuplicates() {
     assertThat(fluent(1, 4, 1, 3).toSortedSet(Ordering.<Integer>natural().reverse()))
         .containsExactly(4, 3, 1)
         .inOrder();
   }
 
+  @Test
   public void testToMultiset() {
     assertThat(fluent(1, 2, 1, 3, 2, 4).toMultiset()).containsExactly(1, 1, 2, 2, 3, 4).inOrder();
   }
 
+  @Test
   public void testToMultiset_empty() {
     assertThat(fluent().toMultiset()).isEmpty();
   }
 
+  @Test
   public void testToMap() {
     assertThat(fluent(1, 2, 3).toMap(Functions.toStringFunction()).entrySet())
         .containsExactly(immutableEntry(1, "1"), immutableEntry(2, "2"), immutableEntry(3, "3"))
         .inOrder();
   }
 
+  @Test
   public void testToMap_nullKey() {
     assertThrows(
         NullPointerException.class, () -> fluent(1, null, 2).toMap(Functions.constant("foo")));
   }
 
+  @Test
   public void testToMap_nullValue() {
     assertThrows(NullPointerException.class, () -> fluent(1, 2, 3).toMap(Functions.constant(null)));
   }
 
+  @Test
   public void testIndex() {
     ImmutableListMultimap<Integer, String> expected =
         ImmutableListMultimap.<Integer, String>builder()
@@ -751,15 +843,18 @@ public class FluentIterableTest extends TestCase {
     assertEquals(expected, index);
   }
 
+  @Test
   public void testIndex_nullKey() {
     assertThrows(NullPointerException.class, () -> fluent(1, 2, 3).index(Functions.constant(null)));
   }
 
+  @Test
   public void testIndex_nullValue() {
     assertThrows(
         NullPointerException.class, () -> fluent(1, null, 2).index(Functions.constant("foo")));
   }
 
+  @Test
   public void testUniqueIndex() {
     ImmutableMap<Integer, String> expected = ImmutableMap.of(3, "two", 5, "three", 4, "four");
     ImmutableMap<Integer, String> index =
@@ -774,6 +869,7 @@ public class FluentIterableTest extends TestCase {
     assertEquals(expected, index);
   }
 
+  @Test
   public void testUniqueIndex_duplicateKey() {
     assertThrows(
         IllegalArgumentException.class,
@@ -788,11 +884,13 @@ public class FluentIterableTest extends TestCase {
                     }));
   }
 
+  @Test
   public void testUniqueIndex_nullKey() {
     assertThrows(
         NullPointerException.class, () -> fluent(1, 2, 3).uniqueIndex(Functions.constant(null)));
   }
 
+  @Test
   public void testUniqueIndex_nullValue() {
     assertThrows(
         NullPointerException.class,
@@ -807,20 +905,24 @@ public class FluentIterableTest extends TestCase {
                     }));
   }
 
+  @Test
   public void testCopyInto_list() {
     assertThat(fluent(1, 3, 5).copyInto(newArrayList(1, 2)))
         .containsExactly(1, 2, 1, 3, 5)
         .inOrder();
   }
 
+  @Test
   public void testCopyInto_set() {
     assertThat(fluent(1, 3, 5).copyInto(newHashSet(1, 2))).containsExactly(1, 2, 3, 5);
   }
 
+  @Test
   public void testCopyInto_setAllDuplicates() {
     assertThat(fluent(1, 3, 5).copyInto(newHashSet(1, 2, 3, 5))).containsExactly(1, 2, 3, 5);
   }
 
+  @Test
   public void testCopyInto_nonCollection() {
     ArrayList<Integer> list = newArrayList(1, 2, 3);
 
@@ -838,20 +940,24 @@ public class FluentIterableTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testJoin() {
     assertThat(fluent(2, 1, 3, 4).join(Joiner.on(","))).isEqualTo("2,1,3,4");
   }
 
+  @Test
   public void testJoin_empty() {
     assertThat(fluent().join(Joiner.on(","))).isEqualTo("");
   }
 
+  @Test
   public void testGet() {
     assertThat(FluentIterable.from(newArrayList("a", "b", "c")).get(0)).isEqualTo("a");
     assertThat(FluentIterable.from(newArrayList("a", "b", "c")).get(1)).isEqualTo("b");
     assertThat(FluentIterable.from(newArrayList("a", "b", "c")).get(2)).isEqualTo("c");
   }
 
+  @Test
   public void testGet_outOfBounds() {
     assertThrows(
         IndexOutOfBoundsException.class,

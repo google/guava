@@ -19,8 +19,8 @@ package com.google.common.collect;
 import com.google.common.base.Function;
 import com.google.common.testing.ForwardingWrapperTester;
 import java.util.ListIterator;
-import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
+import org.junit.Test;
 
 /**
  * Tests for {@code ForwardingListIterator}.
@@ -28,9 +28,10 @@ import org.jspecify.annotations.NullUnmarked;
  * @author Robert Konigsberg
  */
 @NullUnmarked
-public class ForwardingListIteratorTest extends TestCase {
+public class ForwardingListIteratorTest {
 
   @SuppressWarnings("rawtypes")
+  @Test
   public void testForwarding() {
     new ForwardingWrapperTester()
         .testForwarding(

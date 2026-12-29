@@ -22,6 +22,7 @@ import static java.lang.reflect.Modifier.isPublic;
 import static java.lang.reflect.Modifier.isStatic;
 import static java.util.Arrays.asList;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.fail;
 
 import com.google.common.base.Function;
 import com.google.common.base.Joiner;
@@ -35,9 +36,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tests that all {@code public static} methods "inherited" from superclasses are "overridden" in
@@ -47,27 +48,33 @@ import org.jspecify.annotations.Nullable;
  * @author Chris Povirk
  */
 @NullUnmarked
-public class FauxveridesTest extends TestCase {
+public class FauxveridesTest {
+  @Test
   public void testImmutableBiMap() {
     doHasAllFauxveridesTest(ImmutableBiMap.class, ImmutableMap.class);
   }
 
+  @Test
   public void testImmutableListMultimap() {
     doHasAllFauxveridesTest(ImmutableListMultimap.class, ImmutableMultimap.class);
   }
 
+  @Test
   public void testImmutableSetMultimap() {
     doHasAllFauxveridesTest(ImmutableSetMultimap.class, ImmutableMultimap.class);
   }
 
+  @Test
   public void testImmutableSortedMap() {
     doHasAllFauxveridesTest(ImmutableSortedMap.class, ImmutableMap.class);
   }
 
+  @Test
   public void testImmutableSortedSet() {
     doHasAllFauxveridesTest(ImmutableSortedSet.class, ImmutableSet.class);
   }
 
+  @Test
   public void testImmutableSortedMultiset() {
     doHasAllFauxveridesTest(ImmutableSortedMultiset.class, ImmutableMultiset.class);
   }
@@ -78,6 +85,7 @@ public class FauxveridesTest extends TestCase {
    * restrict (see ImmutableSortedSetFauxverideShim).
    */
 
+  @Test
   public void testImmutableSortedMapCopyOfMap() {
     Map<Object, Object> original =
         ImmutableMap.of(new Object(), new Object(), new Object(), new Object());
@@ -85,6 +93,7 @@ public class FauxveridesTest extends TestCase {
     assertThrows(ClassCastException.class, () -> ImmutableSortedMap.copyOf(original));
   }
 
+  @Test
   public void testImmutableSortedSetCopyOfIterable() {
     // false positive: `new Object()` is not equal to `new Object()`
     @SuppressWarnings("DistinctVarargsChecker")
@@ -93,6 +102,7 @@ public class FauxveridesTest extends TestCase {
     assertThrows(ClassCastException.class, () -> ImmutableSortedSet.copyOf(original));
   }
 
+  @Test
   public void testImmutableSortedSetCopyOfIterator() {
     // false positive: `new Object()` is not equal to `new Object()`
     @SuppressWarnings("DistinctVarargsChecker")

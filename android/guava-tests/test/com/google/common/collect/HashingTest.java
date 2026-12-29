@@ -15,13 +15,15 @@
 package com.google.common.collect;
 
 import static com.google.common.collect.Hashing.smear;
+import static org.junit.Assert.assertEquals;
 
 import com.google.common.annotations.GwtCompatible;
-import junit.framework.TestCase;
+import org.junit.Test;
 
 /** Tests for {@code Hashing}. */
 @GwtCompatible
-public class HashingTest extends TestCase {
+public class HashingTest {
+  @Test
   public void testSmear() {
     assertEquals(1459320713, smear(754102528));
     assertEquals(-160560296, smear(1234567890));

@@ -17,11 +17,12 @@
 package com.google.common.collect;
 
 import static com.google.common.collect.Sets.newHashSet;
+import static org.junit.Assert.assertEquals;
 
 import com.google.common.testing.EqualsTester;
 import java.util.Set;
-import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
+import org.junit.Test;
 
 /**
  * Tests for {@code ForwardingObject}.
@@ -29,8 +30,9 @@ import org.jspecify.annotations.NullUnmarked;
  * @author Mike Bostock
  */
 @NullUnmarked
-public class ForwardingObjectTest extends TestCase {
+public class ForwardingObjectTest {
 
+  @Test
   public void testEqualsReflexive() {
     Object delegate = new Object();
     ForwardingObject forward =
@@ -43,6 +45,7 @@ public class ForwardingObjectTest extends TestCase {
     new EqualsTester().addEqualityGroup(forward).testEquals();
   }
 
+  @Test
   public void testEqualsSymmetric() {
     Set<String> delegate = newHashSet("foo");
     ForwardingObject forward =

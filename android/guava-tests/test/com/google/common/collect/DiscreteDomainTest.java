@@ -17,13 +17,14 @@
 package com.google.common.collect;
 
 import static com.google.common.testing.SerializableTester.reserializeAndAssert;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 
 import com.google.common.annotations.GwtIncompatible;
 import java.math.BigInteger;
-import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tests for {@link DiscreteDomain}.
@@ -32,13 +33,15 @@ import org.jspecify.annotations.Nullable;
  */
 @GwtIncompatible // SerializableTester
 @NullUnmarked
-public class DiscreteDomainTest extends TestCase {
+public class DiscreteDomainTest {
+  @Test
   public void testSerialization() {
     reserializeAndAssert(DiscreteDomain.integers());
     reserializeAndAssert(DiscreteDomain.longs());
     reserializeAndAssert(DiscreteDomain.bigIntegers());
   }
 
+  @Test
   public void testIntegersOffset() {
     assertEquals(1, DiscreteDomain.integers().offset(0, 1).intValue());
     assertEquals(
@@ -46,6 +49,7 @@ public class DiscreteDomainTest extends TestCase {
         DiscreteDomain.integers().offset(Integer.MIN_VALUE, (1L << 32) - 1).intValue());
   }
 
+  @Test
   public void testIntegersOffsetExceptions() {
     assertThrows(IllegalArgumentException.class, () -> DiscreteDomain.integers().offset(0, -1));
     assertThrows(
@@ -53,17 +57,20 @@ public class DiscreteDomainTest extends TestCase {
         () -> DiscreteDomain.integers().offset(Integer.MAX_VALUE, 1));
   }
 
+  @Test
   public void testLongsOffset() {
     assertEquals(1, DiscreteDomain.longs().offset(0L, 1).longValue());
     assertEquals(Long.MAX_VALUE, DiscreteDomain.longs().offset(0L, Long.MAX_VALUE).longValue());
   }
 
+  @Test
   public void testLongsOffsetExceptions() {
     assertThrows(IllegalArgumentException.class, () -> DiscreteDomain.longs().offset(0L, -1));
     assertThrows(
         IllegalArgumentException.class, () -> DiscreteDomain.longs().offset(Long.MAX_VALUE, 1));
   }
 
+  @Test
   public void testBigIntegersOffset() {
     assertEquals(BigInteger.ONE, DiscreteDomain.bigIntegers().offset(BigInteger.ZERO, 1));
     assertEquals(
@@ -71,12 +78,14 @@ public class DiscreteDomainTest extends TestCase {
         DiscreteDomain.bigIntegers().offset(BigInteger.ZERO, Long.MAX_VALUE));
   }
 
+  @Test
   public void testBigIntegersOffsetExceptions() {
     assertThrows(
         IllegalArgumentException.class,
         () -> DiscreteDomain.bigIntegers().offset(BigInteger.ZERO, -1));
   }
 
+  @Test
   public void testCustomOffsetExceptions() {
     assertThrows(IllegalArgumentException.class, () -> new MyIntegerDomain().offset(0, -1));
     assertThrows(

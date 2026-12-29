@@ -19,6 +19,9 @@ package com.google.common.collect;
 import static com.google.common.collect.MapMakerInternalMap.DRAIN_THRESHOLD;
 import static com.google.common.testing.SerializableTester.reserialize;
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.base.Equivalence;
 import com.google.common.collect.MapMakerInternalMap.InternalEntry;
@@ -34,15 +37,15 @@ import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.lang.ref.Reference;
 import java.util.concurrent.atomic.AtomicReferenceArray;
-import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
+import org.junit.Test;
 
 /**
  * @author Charles Fry
  */
 @SuppressWarnings("deprecation") // many tests of deprecated methods
 @NullUnmarked
-public class MapMakerInternalMapTest extends TestCase {
+public class MapMakerInternalMapTest {
 
   static final int SMALL_MAX_SIZE = DRAIN_THRESHOLD * 5;
 
@@ -60,6 +63,7 @@ public class MapMakerInternalMapTest extends TestCase {
 
   // constructor tests
 
+  @Test
   public void testDefaults() {
     MapMakerInternalMap<Object, Object, ?, ?> map = makeMap(createMapMaker());
 
@@ -79,6 +83,7 @@ public class MapMakerInternalMapTest extends TestCase {
     assertEquals(16 / map.segments.length, map.segments[0].table.length());
   }
 
+  @Test
   public void testSetKeyEquivalence() {
     Equivalence<Object> testEquivalence =
         new Equivalence<Object>() {
@@ -99,6 +104,7 @@ public class MapMakerInternalMapTest extends TestCase {
     assertThat(map.valueEquivalence()).isEqualTo(map.valueStrength().defaultEquivalence());
   }
 
+  @Test
   public void testSetConcurrencyLevel() {
     // round up to the nearest power of two
 
@@ -118,6 +124,7 @@ public class MapMakerInternalMapTest extends TestCase {
     assertThat(map.segments).hasLength(segmentCount);
   }
 
+  @Test
   public void testSetInitialCapacity() {
     // share capacity over each segment, then round up to the nearest power of two
 
@@ -162,6 +169,7 @@ public class MapMakerInternalMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testSetWeakKeys() {
     MapMakerInternalMap<Object, Object, ?, ?> map = makeMap(createMapMaker().weakKeys());
     checkStrength(map, Strength.WEAK, Strength.STRONG);
@@ -169,6 +177,7 @@ public class MapMakerInternalMapTest extends TestCase {
         .isInstanceOf(MapMakerInternalMap.WeakKeyStrongValueEntry.Helper.class);
   }
 
+  @Test
   public void testSetWeakValues() {
     MapMakerInternalMap<Object, Object, ?, ?> map = makeMap(createMapMaker().weakValues());
     checkStrength(map, Strength.STRONG, Strength.WEAK);
@@ -186,6 +195,7 @@ public class MapMakerInternalMapTest extends TestCase {
 
   // Segment core tests
 
+  @Test
   public void testNewEntry() {
     for (MapMaker maker : allWeakValueStrengthMakers()) {
       MapMakerInternalMap<Object, Object, ?, ?> map = makeMap(maker);
@@ -223,6 +233,7 @@ public class MapMakerInternalMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testCopyEntry() {
     for (MapMaker maker : allWeakValueStrengthMakers()) {
       MapMakerInternalMap<Object, Object, ?, ?> map = makeMap(maker);
@@ -254,6 +265,7 @@ public class MapMakerInternalMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testSegmentGetAndContains() {
     MapMakerInternalMap<Object, Object, ?, ?> map =
         makeMap(createMapMaker().concurrencyLevel(1).weakValues());
@@ -324,6 +336,7 @@ public class MapMakerInternalMapTest extends TestCase {
     assertTrue(segment.containsValue(dummyValue));
   }
 
+  @Test
   public void testSegmentReplaceValue() {
     MapMakerInternalMap<Object, Object, ?, ?> map =
         makeMap(createMapMaker().concurrencyLevel(1).weakValues());
@@ -368,6 +381,7 @@ public class MapMakerInternalMapTest extends TestCase {
     assertThat(segment.get(key, hash)).isNull();
   }
 
+  @Test
   public void testSegmentReplace() {
     MapMakerInternalMap<Object, Object, ?, ?> map =
         makeMap(createMapMaker().concurrencyLevel(1).weakValues());
@@ -407,6 +421,7 @@ public class MapMakerInternalMapTest extends TestCase {
     assertThat(segment.get(key, hash)).isNull();
   }
 
+  @Test
   public void testSegmentPut() {
     MapMakerInternalMap<Object, Object, ?, ?> map =
         makeMap(createMapMaker().concurrencyLevel(1).weakValues());
@@ -440,6 +455,7 @@ public class MapMakerInternalMapTest extends TestCase {
     assertThat(segment.get(key, hash)).isEqualTo(newValue);
   }
 
+  @Test
   public void testSegmentPutIfAbsent() {
     MapMakerInternalMap<Object, Object, ?, ?> map =
         makeMap(createMapMaker().concurrencyLevel(1).weakValues());
@@ -473,6 +489,7 @@ public class MapMakerInternalMapTest extends TestCase {
     assertThat(segment.get(key, hash)).isEqualTo(newValue);
   }
 
+  @Test
   public void testSegmentPut_expand() {
     MapMakerInternalMap<Object, Object, ?, ?> map =
         makeMap(createMapMaker().concurrencyLevel(1).initialCapacity(1));
@@ -489,6 +506,7 @@ public class MapMakerInternalMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testSegmentRemove() {
     MapMakerInternalMap<Object, Object, ?, ?> map =
         makeMap(createMapMaker().concurrencyLevel(1).weakValues());
@@ -530,6 +548,7 @@ public class MapMakerInternalMapTest extends TestCase {
     assertThat(segment.get(key, hash)).isNull();
   }
 
+  @Test
   public void testSegmentRemoveValue() {
     MapMakerInternalMap<Object, Object, ?, ?> map =
         makeMap(createMapMaker().concurrencyLevel(1).weakValues());
@@ -579,6 +598,7 @@ public class MapMakerInternalMapTest extends TestCase {
   }
 
   @SuppressWarnings("GuardedBy")
+  @Test
   public void testExpand() {
     MapMakerInternalMap<Object, Object, ?, ?> map =
         makeMap(createMapMaker().concurrencyLevel(1).initialCapacity(1));
@@ -615,6 +635,7 @@ public class MapMakerInternalMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testRemoveFromChain() {
     MapMakerInternalMap<Object, Object, ?, ?> map = makeMap(createMapMaker().concurrencyLevel(1));
     Segment<Object, Object, ?, ?> segment = map.segments[0];
@@ -665,6 +686,7 @@ public class MapMakerInternalMapTest extends TestCase {
   }
 
   @SuppressWarnings("GuardedBy")
+  @Test
   public void testExpand_cleanup() {
     MapMakerInternalMap<Object, Object, ?, ?> map =
         makeMap(createMapMaker().concurrencyLevel(1).initialCapacity(1));
@@ -725,6 +747,7 @@ public class MapMakerInternalMapTest extends TestCase {
     return result;
   }
 
+  @Test
   public void testClear() {
     MapMakerInternalMap<Object, Object, ?, ?> map =
         makeMap(createMapMaker().concurrencyLevel(1).initialCapacity(1));
@@ -750,6 +773,7 @@ public class MapMakerInternalMapTest extends TestCase {
     assertEquals(0, segment.count);
   }
 
+  @Test
   public void testRemoveEntry() {
     MapMakerInternalMap<Object, Object, ?, ?> map =
         makeMap(createMapMaker().concurrencyLevel(1).initialCapacity(1));
@@ -773,6 +797,7 @@ public class MapMakerInternalMapTest extends TestCase {
     assertThat(table.get(0)).isNull();
   }
 
+  @Test
   public void testClearValue() {
     MapMakerInternalMap<Object, Object, ?, ?> map =
         makeMap(createMapMaker().concurrencyLevel(1).initialCapacity(1).weakValues());
@@ -809,6 +834,7 @@ public class MapMakerInternalMapTest extends TestCase {
 
   // reference queues
 
+  @Test
   public void testDrainKeyReferenceQueueOnWrite() {
     for (MapMaker maker : allWeakKeyStrengthMakers()) {
       MapMakerInternalMap<Object, Object, ?, ?> map = makeMap(maker.concurrencyLevel(1));
@@ -838,6 +864,7 @@ public class MapMakerInternalMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testDrainValueReferenceQueueOnWrite() {
     for (MapMaker maker : allWeakValueStrengthMakers()) {
       MapMakerInternalMap<Object, Object, ?, ?> map = makeMap(maker.concurrencyLevel(1));
@@ -869,6 +896,7 @@ public class MapMakerInternalMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testDrainKeyReferenceQueueOnRead() {
     for (MapMaker maker : allWeakKeyStrengthMakers()) {
       MapMakerInternalMap<Object, Object, ?, ?> map = makeMap(maker.concurrencyLevel(1));
@@ -899,6 +927,7 @@ public class MapMakerInternalMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testDrainValueReferenceQueueOnRead() {
     for (MapMaker maker : allWeakValueStrengthMakers()) {
       MapMakerInternalMap<Object, Object, ?, ?> map = makeMap(maker.concurrencyLevel(1));
@@ -942,11 +971,13 @@ public class MapMakerInternalMapTest extends TestCase {
         createMapMaker().weakValues(), createMapMaker().weakKeys().weakValues());
   }
 
+  @Test
   public void testNullParameters() {
     NullPointerTester tester = new NullPointerTester();
     tester.testAllPublicInstanceMethods(makeMap(createMapMaker()));
   }
 
+  @Test
   public void testDeserializeWithHugeSize() throws Exception {
     ByteArrayOutputStream baos = new ByteArrayOutputStream();
     try (ObjectOutputStream oos = new ObjectOutputStream(baos)) {
@@ -967,6 +998,7 @@ public class MapMakerInternalMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testDeserializeWithHugeConcurrencyLevel() {
     MapMakerInternalMap<?, ?, ?, ?> map =
         makeMap(createMapMaker().concurrencyLevel(Integer.MAX_VALUE));

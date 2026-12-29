@@ -38,12 +38,12 @@ import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.Spliterator;
 import java.util.TreeMap;
-import junit.framework.TestCase;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /** Unit tests for {@link FlatMapEntrySet}. */
 @GwtCompatible
-public class FlatMapEntrySetTest extends TestCase {
+public class FlatMapEntrySetTest {
   private static FlatMapEntrySet<String, Integer> flatEntrySet(Object... alternatingKeysAndValues) {
     ImmutableMap.Builder<String, Integer> builder = ImmutableMap.builder();
     for (int i = 0; i < alternatingKeysAndValues.length; i += 2) {
@@ -52,6 +52,7 @@ public class FlatMapEntrySetTest extends TestCase {
     return FlatMapEntrySet.forForward(builder.buildOrThrow(), alternatingKeysAndValues);
   }
 
+  @Test
   public void testIterationAndAsList() {
     ImmutableSet<Entry<String, Integer>> entrySet =
         flatEntrySet("one", 1, "two", 2, "three", 3, "four", 4);
@@ -86,6 +87,7 @@ public class FlatMapEntrySetTest extends TestCase {
   }
 
   @GwtIncompatible // copyIntoArray, Spliterator
+  @Test
   public void testCopyIntoArrayAndSpliterator() {
     FlatMapEntrySet<String, Integer> entrySet =
         flatEntrySet("one", 1, "two", 2, "three", 3, "four", 4);
@@ -125,11 +127,13 @@ public class FlatMapEntrySetTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // assumptions about splitting
+  @Test
   public void testSpliteratorSplits() {
     assertThat(flatEntrySet("one", 1, "two", 2, "three", 3, "four", 4).spliterator().trySplit())
         .isNotNull();
   }
 
+  @Test
   public void testContainsAll() {
     FlatMapEntrySet<String, Integer> entrySet = flatEntrySet("k0", 0, "k1", 1, "k2", 2);
     ImmutableSet<?> sameInstance = entrySet;
@@ -167,6 +171,7 @@ public class FlatMapEntrySetTest extends TestCase {
   }
 
   @SuppressWarnings("EqualsIncompatibleType") // verifying equalsForward returns false
+  @Test
   public void testEqualsForward() {
     ImmutableMap<String, Integer> map = ImmutableMap.of("a", 1, "b", 2);
     Object[] alternatingKeysAndValues = {"a", 1, "b", 2};
@@ -232,6 +237,7 @@ public class FlatMapEntrySetTest extends TestCase {
   @J2ktIncompatible
   @GwtIncompatible // ClassCastException from TreeMap.get with incompatible key types
   @SuppressWarnings("EqualsIncompatibleType") // verifying equalsForward returns false
+  @Test
   public void testEqualsForwardIncompatibleKeyTypes() {
     ImmutableMap<String, Integer> map = ImmutableMap.of("a", 1, "b", 2);
     Object[] alternatingKeysAndValues = {"a", 1, "b", 2};
@@ -240,6 +246,7 @@ public class FlatMapEntrySetTest extends TestCase {
         .isFalse();
   }
 
+  @Test
   public void testEqualsForward_identicalValuesSkipEquals() {
     CountingValue value = new CountingValue(1);
     ImmutableMap<Object, Object> map = ImmutableMap.of("a", value, "b", "bval");
@@ -251,6 +258,7 @@ public class FlatMapEntrySetTest extends TestCase {
     assertThat(value.equalsCalls).isEqualTo(0);
   }
 
+  @Test
   public void testEqualsForward_distinctEqualValuesCallEquals() {
     CountingValue firstValue = new CountingValue(1);
     CountingValue secondValue = new CountingValue(1);
@@ -263,6 +271,7 @@ public class FlatMapEntrySetTest extends TestCase {
     assertThat(firstValue.equalsCalls).isEqualTo(1);
   }
 
+  @Test
   public void testContainsAll_identicalValuesSkipEquals() {
     CountingValue value = new CountingValue(1);
     ImmutableMap<Object, Object> map = ImmutableMap.of("a", value, "b", "bval");
@@ -275,6 +284,7 @@ public class FlatMapEntrySetTest extends TestCase {
     assertThat(value.equalsCalls).isEqualTo(0);
   }
 
+  @Test
   public void testContainsAll_distinctEqualValuesCallEquals() {
     CountingValue firstValue = new CountingValue(1);
     CountingValue secondValue = new CountingValue(1);
@@ -288,6 +298,7 @@ public class FlatMapEntrySetTest extends TestCase {
     assertThat(firstValue.equalsCalls).isEqualTo(1);
   }
 
+  @Test
   public void testContainsAll_sameBackingArraySkipsLookupsAndEquals() {
     CountingKey key = new CountingKey("a");
     CountingValue value = new CountingValue(1);
@@ -350,6 +361,7 @@ public class FlatMapEntrySetTest extends TestCase {
 
   @J2ktIncompatible // null arguments in @NullMarked code
   @SuppressWarnings("nullness")
+  @Test
   public void testNullArguments() {
     FlatMapEntrySet<String, Integer> entrySet = flatEntrySet("k0", 0, "k1", 1);
     assertThrows(NullPointerException.class, () -> entrySet.containsAll(null));

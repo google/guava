@@ -19,8 +19,7 @@ package com.google.common.collect;
 import static com.google.common.truth.Truth.assertThat;
 
 import com.google.common.annotations.GwtCompatible;
-import junit.framework.AssertionFailedError;
-import junit.framework.TestCase;
+import org.junit.Test;
 
 /**
  * Unit test for {@link ComparisonChain}.
@@ -28,17 +27,18 @@ import junit.framework.TestCase;
  * @author Kevin Bourrillion
  */
 @GwtCompatible
-public class ComparisonChainTest extends TestCase {
+public class ComparisonChainTest {
   private static final DontCompareMe DONT_COMPARE_ME = new DontCompareMe();
 
   private static class DontCompareMe implements Comparable<DontCompareMe> {
     @Override
     public int compareTo(DontCompareMe o) {
-      throw new AssertionFailedError();
+      throw new AssertionError();
     }
   }
 
   @SuppressWarnings({"deprecation", "InlineMeInliner"}) // test of a deprecated method
+  @Test
   public void testCompareBooleans() {
     assertThat(
             ComparisonChain.start()
@@ -50,20 +50,24 @@ public class ComparisonChainTest extends TestCase {
         .isEqualTo(0);
   }
 
+  @Test
   public void testDegenerate() {
     // kinda bogus, but who cares?
     assertThat(ComparisonChain.start().result()).isEqualTo(0);
   }
 
+  @Test
   public void testOneEqual() {
     assertThat(ComparisonChain.start().compare("a", "a").result()).isEqualTo(0);
   }
 
+  @Test
   public void testOneEqualUsingComparator() {
     assertThat(ComparisonChain.start().compare("a", "A", String.CASE_INSENSITIVE_ORDER).result())
         .isEqualTo(0);
   }
 
+  @Test
   public void testManyEqual() {
     assertThat(
             ComparisonChain.start()
@@ -77,6 +81,7 @@ public class ComparisonChainTest extends TestCase {
         .isEqualTo(0);
   }
 
+  @Test
   public void testShortCircuitLess() {
     assertThat(
             ComparisonChain.start()
@@ -86,6 +91,7 @@ public class ComparisonChainTest extends TestCase {
         .isLessThan(0);
   }
 
+  @Test
   public void testShortCircuitGreater() {
     assertThat(
             ComparisonChain.start()
@@ -95,6 +101,7 @@ public class ComparisonChainTest extends TestCase {
         .isGreaterThan(0);
   }
 
+  @Test
   public void testShortCircuitSecondStep() {
     assertThat(
             ComparisonChain.start()
@@ -105,6 +112,7 @@ public class ComparisonChainTest extends TestCase {
         .isLessThan(0);
   }
 
+  @Test
   public void testCompareFalseFirst() {
     assertThat(ComparisonChain.start().compareFalseFirst(true, true).result()).isEqualTo(0);
     assertThat(ComparisonChain.start().compareFalseFirst(true, false).result()).isGreaterThan(0);
@@ -112,6 +120,7 @@ public class ComparisonChainTest extends TestCase {
     assertThat(ComparisonChain.start().compareFalseFirst(false, false).result()).isEqualTo(0);
   }
 
+  @Test
   public void testCompareTrueFirst() {
     assertThat(ComparisonChain.start().compareTrueFirst(true, true).result()).isEqualTo(0);
     assertThat(ComparisonChain.start().compareTrueFirst(true, false).result()).isLessThan(0);

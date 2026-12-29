@@ -20,7 +20,10 @@ import static com.google.common.collect.Multimaps.filterKeys;
 import static com.google.common.collect.Multimaps.filterValues;
 import static com.google.common.collect.Multimaps.forMap;
 import static java.util.Arrays.asList;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.base.Predicate;
@@ -28,8 +31,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
-import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
+import org.junit.Test;
 
 /**
  * Unit tests for {@link Multimaps} filtering methods.
@@ -38,7 +41,8 @@ import org.jspecify.annotations.NullUnmarked;
  */
 @GwtIncompatible // nottested
 @NullUnmarked
-public class FilteredMultimapTest extends TestCase {
+public class FilteredMultimapTest {
+  @Test
   public void testFilterKeys() {
     Multimap<String, Integer> unfiltered = HashMultimap.create();
     unfiltered.put("foo", BAD_VALUE);
@@ -48,6 +52,7 @@ public class FilteredMultimapTest extends TestCase {
     assertTrue(filtered.containsEntry("foo", BAD_VALUE));
   }
 
+  @Test
   public void testFilterValues() {
     Multimap<String, Integer> unfiltered = HashMultimap.create();
     unfiltered.put("foo", BAD_VALUE);
@@ -58,6 +63,7 @@ public class FilteredMultimapTest extends TestCase {
     assertTrue(filtered.containsEntry(BAD_KEY, 1));
   }
 
+  @Test
   public void testFilterFiltered() {
     Multimap<String, Integer> unfiltered = HashMultimap.create();
     unfiltered.put("foo", BAD_VALUE);
@@ -71,6 +77,7 @@ public class FilteredMultimapTest extends TestCase {
     assertEquals(0, filtered.size());
   }
 
+  @Test
   public void testFilterValuesIllegalSetValue() {
     ListMultimap<String, Integer> unfiltered = LinkedListMultimap.create();
     unfiltered.put("foo", 1);
@@ -85,6 +92,7 @@ public class FilteredMultimapTest extends TestCase {
   }
 
   @SuppressWarnings("unchecked") // casting the elements of toArray() back to entries
+  @Test
   public void testFilterValuesIllegalSetValueViaToArray() {
     ListMultimap<String, Integer> unfiltered = LinkedListMultimap.create();
     unfiltered.put("foo", 1);
@@ -99,6 +107,7 @@ public class FilteredMultimapTest extends TestCase {
     assertEquals(ImmutableListMultimap.of("foo", 1), unfiltered);
   }
 
+  @Test
   public void testFilterValuesSetMultimapIllegalSetValue() {
     Map<String, Integer> backing = new HashMap<>();
     backing.put("foo", 1);

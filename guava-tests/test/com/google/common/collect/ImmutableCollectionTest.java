@@ -19,10 +19,11 @@ package com.google.common.collect;
 import static com.google.common.collect.Maps.immutableEntry;
 import static com.google.common.truth.Truth.assertThat;
 import static java.util.Arrays.asList;
+import static org.junit.Assert.assertEquals;
 
 import java.util.List;
-import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
+import org.junit.Test;
 
 /**
  * Tests for {@code ImmutableCollection}.
@@ -30,7 +31,8 @@ import org.jspecify.annotations.NullUnmarked;
  * @author Louis Wasserman
  */
 @NullUnmarked
-public class ImmutableCollectionTest extends TestCase {
+public class ImmutableCollectionTest {
+  @Test
   public void testCapacityExpansion() {
     assertEquals(1, ImmutableCollection.Builder.expandedCapacity(0, 1));
     assertEquals(2, ImmutableCollection.Builder.expandedCapacity(0, 2));
@@ -46,6 +48,7 @@ public class ImmutableCollectionTest extends TestCase {
     assertEquals(13, ImmutableCollection.Builder.expandedCapacity(8, 9));
   }
 
+  @Test
   public void testToArray_exactObjectArrayAndDefensiveCopy() {
     Object[] empty = ImmutableList.of().toArray();
     assertThat(empty.getClass()).isEqualTo(Object[].class);

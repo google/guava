@@ -18,7 +18,10 @@ package com.google.common.collect;
 
 import static com.google.common.testing.SerializableTester.reserialize;
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
@@ -27,7 +30,7 @@ import com.google.common.testing.NullPointerTester;
 import java.util.AbstractList;
 import java.util.List;
 import java.util.NoSuchElementException;
-import junit.framework.TestCase;
+import org.junit.Test;
 
 /**
  * Tests for {@link EvictingQueue}.
@@ -35,12 +38,14 @@ import junit.framework.TestCase;
  * @author Kurt Alfred Kluever
  */
 @GwtCompatible
-public class EvictingQueueTest extends TestCase {
+public class EvictingQueueTest {
 
+  @Test
   public void testCreateWithNegativeSize() {
     assertThrows(IllegalArgumentException.class, () -> EvictingQueue.create(-1));
   }
 
+  @Test
   public void testCreateWithZeroSize() {
     EvictingQueue<String> queue = EvictingQueue.create(0);
     assertEquals(0, queue.size());
@@ -61,11 +66,13 @@ public class EvictingQueueTest extends TestCase {
     assertThrows(NoSuchElementException.class, () -> queue.remove());
   }
 
+  @Test
   public void testRemainingCapacity_maxSize0() {
     EvictingQueue<String> queue = EvictingQueue.create(0);
     assertEquals(0, queue.remainingCapacity());
   }
 
+  @Test
   public void testRemainingCapacity_maxSize1() {
     EvictingQueue<String> queue = EvictingQueue.create(1);
     assertEquals(1, queue.remainingCapacity());
@@ -73,6 +80,7 @@ public class EvictingQueueTest extends TestCase {
     assertEquals(0, queue.remainingCapacity());
   }
 
+  @Test
   public void testRemainingCapacity_maxSize3() {
     EvictingQueue<String> queue = EvictingQueue.create(3);
     assertEquals(3, queue.remainingCapacity());
@@ -84,6 +92,7 @@ public class EvictingQueueTest extends TestCase {
     assertEquals(0, queue.remainingCapacity());
   }
 
+  @Test
   public void testEvictingAfterOne() {
     EvictingQueue<String> queue = EvictingQueue.create(1);
     assertEquals(0, queue.size());
@@ -106,6 +115,7 @@ public class EvictingQueueTest extends TestCase {
     assertEquals(1, queue.remainingCapacity());
   }
 
+  @Test
   public void testEvictingAfterThree() {
     EvictingQueue<String> queue = EvictingQueue.create(3);
     assertEquals(0, queue.size());
@@ -130,6 +140,7 @@ public class EvictingQueueTest extends TestCase {
     assertEquals(1, queue.remainingCapacity());
   }
 
+  @Test
   public void testAddAll() {
     EvictingQueue<String> queue = EvictingQueue.create(3);
     assertEquals(0, queue.size());
@@ -152,6 +163,7 @@ public class EvictingQueueTest extends TestCase {
     assertEquals(1, queue.remainingCapacity());
   }
 
+  @Test
   public void testAddAll_largeList() {
     List<String> list = ImmutableList.of("one", "two", "three", "four", "five");
     List<String> misbehavingList =
@@ -181,6 +193,7 @@ public class EvictingQueueTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // NullPointerTester
+  @Test
   public void testNullPointerExceptions() {
     NullPointerTester tester = new NullPointerTester();
     tester.testAllPublicStaticMethods(EvictingQueue.class);
@@ -191,6 +204,7 @@ public class EvictingQueueTest extends TestCase {
     tester.testAllPublicInstanceMethods(queue);
   }
 
+  @Test
   public void testSerialization() {
     EvictingQueue<String> original = EvictingQueue.create(5);
     original.add("one");

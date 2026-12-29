@@ -14,8 +14,10 @@
 
 package com.google.common.collect;
 
+import static org.junit.Assert.assertEquals;
+
 import com.google.common.annotations.GwtCompatible;
-import junit.framework.TestCase;
+import org.junit.Test;
 
 /**
  * Tests for {@code Count}.
@@ -23,11 +25,13 @@ import junit.framework.TestCase;
  * @author Louis Wasserman
  */
 @GwtCompatible
-public class CountTest extends TestCase {
+public class CountTest {
+  @Test
   public void testGet() {
     assertEquals(20, new Count(20).get());
   }
 
+  @Test
   public void testGetAndAdd() {
     Count holder = new Count(20);
     assertEquals(20, holder.get());
@@ -35,17 +39,20 @@ public class CountTest extends TestCase {
     assertEquals(21, holder.get());
   }
 
+  @Test
   public void testAddAndGet() {
     Count holder = new Count(20);
     assertEquals(21, holder.addAndGet(1));
   }
 
+  @Test
   public void testGetAndSet() {
     Count holder = new Count(10);
     assertEquals(10, holder.getAndSet(20));
     assertEquals(20, holder.get());
   }
 
+  @Test
   public void testSet() {
     Count holder = new Count(10);
     holder.set(20);

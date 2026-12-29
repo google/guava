@@ -18,7 +18,10 @@ import static com.google.common.collect.BoundType.OPEN;
 import static com.google.common.collect.Maps.immutableEntry;
 import static com.google.common.testing.SerializableTester.reserializeAndAssert;
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.testing.CollectorTester;
@@ -26,8 +29,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map.Entry;
 import java.util.NoSuchElementException;
-import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
+import org.junit.Test;
 
 /**
  * Tests for {@code ImmutableRangeMap}.
@@ -36,7 +39,7 @@ import org.jspecify.annotations.NullUnmarked;
  */
 @GwtIncompatible // NavigableMap
 @NullUnmarked
-public class ImmutableRangeMapTest extends TestCase {
+public class ImmutableRangeMapTest {
   private static final ImmutableList<Range<Integer>> RANGES;
   private static final int MIN_BOUND = 0;
   private static final int MAX_BOUND = 10;
@@ -70,6 +73,7 @@ public class ImmutableRangeMapTest extends TestCase {
     RANGES = builder.build();
   }
 
+  @Test
   public void testBuilderRejectsEmptyRanges() {
     for (int i = MIN_BOUND; i <= MAX_BOUND; i++) {
       int ii = i;
@@ -79,6 +83,7 @@ public class ImmutableRangeMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testOverlapRejection() {
     for (Range<Integer> range1 : RANGES) {
       for (Range<Integer> range2 : RANGES) {
@@ -96,6 +101,7 @@ public class ImmutableRangeMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testGet() {
     for (Range<Integer> range1 : RANGES) {
       for (Range<Integer> range2 : RANGES) {
@@ -118,10 +124,12 @@ public class ImmutableRangeMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testSpanEmpty() {
     assertThrows(NoSuchElementException.class, () -> ImmutableRangeMap.of().span());
   }
 
+  @Test
   public void testSpanSingleRange() {
     for (Range<Integer> range : RANGES) {
       RangeMap<Integer, Integer> rangemap =
@@ -130,6 +138,7 @@ public class ImmutableRangeMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testSpanTwoRanges() {
     for (Range<Integer> range1 : RANGES) {
       for (Range<Integer> range2 : RANGES) {
@@ -142,6 +151,7 @@ public class ImmutableRangeMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testGetEntry() {
     for (Range<Integer> range1 : RANGES) {
       for (Range<Integer> range2 : RANGES) {
@@ -164,6 +174,7 @@ public class ImmutableRangeMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testGetLargeRangeMap() {
     ImmutableRangeMap.Builder<Integer, Integer> builder = ImmutableRangeMap.builder();
     for (int i = 0; i < 100; i++) {
@@ -176,6 +187,7 @@ public class ImmutableRangeMapTest extends TestCase {
   }
 
   // Android: takes ~25s
+  @Test
   public void testAsMapOfRanges() {
     for (Range<Integer> range1 : RANGES) {
       for (Range<Integer> range2 : RANGES) {
@@ -205,6 +217,7 @@ public class ImmutableRangeMapTest extends TestCase {
 
   @AndroidIncompatible // ~30s; doable but probably not worth it. We could test on fewer ranges
 
+  @Test
   public void testSubRangeMap() {
     for (Range<Integer> range1 : RANGES) {
       for (Range<Integer> range2 : RANGES) {
@@ -230,6 +243,7 @@ public class ImmutableRangeMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testSerialization() {
     ImmutableRangeMap<Integer, Integer> emptyRangeMap = ImmutableRangeMap.of();
     reserializeAndAssert(emptyRangeMap);
@@ -253,6 +267,7 @@ public class ImmutableRangeMapTest extends TestCase {
     reserializeAndAssert(nonEmptyRangeMap);
   }
 
+  @Test
   public void testAsDescendingMapOfRangesComparator() {
     ImmutableRangeMap<Integer, Integer> rangeMap =
         ImmutableRangeMap.<Integer, Integer>builder()
@@ -280,6 +295,7 @@ public class ImmutableRangeMapTest extends TestCase {
    * {@code subRangeMap(...).asMapOfRanges()} is backed by a lazily computed list (end ranges are
    * clipped on access), so it exercises the non-array {@code ImmutableSortedMap} view path.
    */
+  @Test
   public void testSubRangeMapAsMapOfRangesView() {
     ImmutableRangeMap<Integer, Integer> rangeMap =
         ImmutableRangeMap.<Integer, Integer>builder()
@@ -348,6 +364,7 @@ public class ImmutableRangeMapTest extends TestCase {
     assertThat(view.hashCode()).isEqualTo(copy.hashCode());
   }
 
+  @Test
   public void testToImmutableRangeMap() {
     Range<Integer> rangeOne = Range.closedOpen(1, 5);
     Range<Integer> rangeTwo = Range.openClosed(6, 7);

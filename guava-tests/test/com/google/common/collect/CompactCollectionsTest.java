@@ -29,16 +29,17 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
-import junit.framework.TestCase;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Cross-platform unit tests for {@link CompactHashMap}, {@link CompactHashSet}, {@link
  * CompactLinkedHashMap}, and {@link CompactLinkedHashSet}.
  */
 @GwtCompatible
-public class CompactCollectionsTest extends TestCase {
+public class CompactCollectionsTest {
 
+  @Test
   public void testCompactHashMapFactories() {
     CompactHashMap<String, Integer> map = CompactHashMap.create();
     assertThat(map).isEmpty();
@@ -58,6 +59,7 @@ public class CompactCollectionsTest extends TestCase {
     assertThrows(IllegalArgumentException.class, () -> CompactHashMap.createWithExpectedSize(-1));
   }
 
+  @Test
   public void testCompactHashSetFactories() {
     CompactHashSet<String> set = CompactHashSet.create();
     assertThat(set).isEmpty();
@@ -80,6 +82,7 @@ public class CompactCollectionsTest extends TestCase {
     assertThrows(IllegalArgumentException.class, () -> CompactHashSet.createWithExpectedSize(-1));
   }
 
+  @Test
   public void testCompactLinkedHashSetFactories() {
     CompactLinkedHashSet<String> set = CompactLinkedHashSet.create();
     assertThat(set).isEmpty();
@@ -106,6 +109,7 @@ public class CompactCollectionsTest extends TestCase {
   }
 
   @J2ktIncompatible
+  @Test
   public void testCompactLinkedHashMapFactories() {
     CompactLinkedHashMap<String, Integer> map = CompactLinkedHashMap.create();
     assertThat(map).isEmpty();
@@ -128,6 +132,7 @@ public class CompactCollectionsTest extends TestCase {
         IllegalArgumentException.class, () -> new CompactLinkedHashMap<String, Integer>(-1, true));
   }
 
+  @Test
   public void testCompactHashMapNoRemovalInsertionOrder() {
     CompactHashMap<@Nullable String, @Nullable Integer> map = CompactHashMap.create();
     map.put("c", 3);
@@ -146,6 +151,7 @@ public class CompactCollectionsTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testCompactHashSetNoRemovalInsertionOrder() {
     CompactHashSet<@Nullable String> set = CompactHashSet.create();
     set.add("c");
@@ -157,6 +163,7 @@ public class CompactCollectionsTest extends TestCase {
   }
 
   @J2ktIncompatible
+  @Test
   public void testCompactLinkedHashMapAccessOrder() {
     CompactLinkedHashMap<String, Integer> map =
         new CompactLinkedHashMap<>(4, /* accessOrder= */ true);
@@ -175,6 +182,7 @@ public class CompactCollectionsTest extends TestCase {
     assertThat(map.values()).containsExactly(3, 1, 20).inOrder();
   }
 
+  @Test
   public void testSelfReferentialToString() {
     CompactHashSet<Object> hashSet = CompactHashSet.create();
     hashSet.add(hashSet);
@@ -196,6 +204,7 @@ public class CompactCollectionsTest extends TestCase {
   }
 
   @J2ktIncompatible
+  @Test
   public void testCompactLinkedHashMapSelfReferentialToString() {
     CompactLinkedHashMap<Object, Object> linkedHashMap = CompactLinkedHashMap.create();
     Set<Object> keys = linkedHashMap.keySet();
@@ -208,6 +217,7 @@ public class CompactCollectionsTest extends TestCase {
     assertThat(vals.toString()).isEqualTo("[(this Collection)]");
   }
 
+  @Test
   public void testCompactHashMapNullKeyNullValueEqualityAndEntrySet() {
     CompactHashMap<@Nullable String, @Nullable Integer> map = CompactHashMap.create();
     map.put(null, null);
@@ -247,6 +257,7 @@ public class CompactCollectionsTest extends TestCase {
   }
 
   @J2ktIncompatible
+  @Test
   public void testCompactLinkedHashMapNullKeyNullValueEqualityAndEntrySet() {
     CompactLinkedHashMap<@Nullable String, @Nullable Integer> map = CompactLinkedHashMap.create();
     map.put(null, null);
@@ -276,6 +287,7 @@ public class CompactCollectionsTest extends TestCase {
     assertThat(map.entrySet()).isNotEqualTo(otherWithNullNonNull.entrySet());
   }
 
+  @Test
   public void testTrimToSizeAndToArray() {
     CompactHashMap<String, Integer> map = CompactHashMap.createWithExpectedSize(16);
     map.put("a", 1);
@@ -303,6 +315,7 @@ public class CompactCollectionsTest extends TestCase {
   }
 
   @SuppressWarnings("TruthGetOrDefault") // We are testing our implementation of getOrDefault.
+  @Test
   public void testJava8DefaultMethods() {
     CompactHashMap<String, Integer> map = CompactHashMap.create();
     map.put("a", 1);
@@ -362,6 +375,7 @@ public class CompactCollectionsTest extends TestCase {
 
   @J2ktIncompatible
   @SuppressWarnings("TruthGetOrDefault") // We are testing our implementation of getOrDefault.
+  @Test
   public void testCompactLinkedHashMapAccessOrderDefaultMethods() {
     CompactLinkedHashMap<String, Integer> map =
         new CompactLinkedHashMap<>(4, /* accessOrder= */ true);
@@ -376,12 +390,14 @@ public class CompactCollectionsTest extends TestCase {
     assertThat(map.keySet()).containsExactly("c", "a", "b").inOrder();
   }
 
+  @Test
   public void testCompactHashMapBackedMultimapIterationAndRemoval() {
     assertMultimapIterationAndRemoval(
         Multimaps.newListMultimap(CompactHashMap.create(), ArrayList::new));
   }
 
   @J2ktIncompatible
+  @Test
   public void testCompactLinkedHashMapBackedMultimapIterationAndRemoval() {
     assertMultimapIterationAndRemoval(
         Multimaps.newListMultimap(CompactLinkedHashMap.create(), ArrayList::new));

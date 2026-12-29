@@ -30,8 +30,9 @@ import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
-import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
+import org.junit.Ignore;
+import org.junit.Test;
 
 /**
  * @author Charles Fry
@@ -39,8 +40,9 @@ import org.jspecify.annotations.NullUnmarked;
 @GwtCompatible
 @J2ktIncompatible // MapMaker
 @NullUnmarked
-public class MapMakerTest extends TestCase {
+public class MapMakerTest {
   @GwtIncompatible // NullPointerTester
+  @Test
   public void testNullParameters() {
     NullPointerTester tester = new NullPointerTester();
     tester.testAllPublicInstanceMethods(new MapMaker());
@@ -67,18 +69,22 @@ public class MapMakerTest extends TestCase {
    * anywhere else
    */
 
+  @Test
   public void testInitialCapacity_negative() {
     MapMaker maker = new MapMaker();
     assertThrows(IllegalArgumentException.class, () -> maker.initialCapacity(-1));
   }
 
   // TODO(cpovirk): enable when ready (apparently after a change to our GWT emulation)
+  @Ignore
+  @Test
   public void xtestInitialCapacity_setTwice() {
     MapMaker maker = new MapMaker().initialCapacity(16);
     // even to the same value is not allowed
     assertThrows(IllegalStateException.class, () -> maker.initialCapacity(16));
   }
 
+  @Test
   public void testReturnsPlainConcurrentHashMapWhenPossible() {
     Map<?, ?> map = new MapMaker().initialCapacity(5).makeMap();
     assertThat(map).isInstanceOf(ConcurrentHashMap.class);

@@ -19,8 +19,8 @@ package com.google.common.collect;
 import com.google.common.base.Function;
 import com.google.common.testing.EqualsTester;
 import com.google.common.testing.ForwardingWrapperTester;
-import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
+import org.junit.Test;
 
 /**
  * Tests {@link ForwardingTable}.
@@ -28,9 +28,10 @@ import org.jspecify.annotations.NullUnmarked;
  * @author Gregory Kick
  */
 @NullUnmarked
-public class ForwardingTableTest extends TestCase {
+public class ForwardingTableTest {
 
   @SuppressWarnings("rawtypes")
+  @Test
   public void testForwarding() {
     new ForwardingWrapperTester()
         .testForwarding(
@@ -43,6 +44,7 @@ public class ForwardingTableTest extends TestCase {
             });
   }
 
+  @Test
   public void testEquals() {
     Table<Integer, Integer, String> table1 = ImmutableTable.of(1, 1, "one");
     Table<Integer, Integer, String> table2 = ImmutableTable.of(2, 2, "two");
