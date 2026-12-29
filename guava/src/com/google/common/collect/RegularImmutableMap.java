@@ -179,38 +179,27 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
   }
 
   /**
-   * Creates a 2-entry map from an exact-length array of non-null keys and values, using one of the
-   * shared {@link #twoEntryTables} and throwing on duplicate keys.
+   * Creates a 2-entry map (or 1-entry map when {@code !throwIfDuplicateKeys} and the keys are
+   * equal, keeping the first key and last value) from an exact-length array of non-null keys and
+   * values, using one of the shared {@link #twoEntryTables}.
    */
-  static <K, V> ImmutableMap<K, V> create2(Object[] alternatingKeysAndValues) {
+  static <K, V> ImmutableMap<K, V> create2(
+      Object[] alternatingKeysAndValues, boolean throwIfDuplicateKeys) {
     Object key1 = alternatingKeysAndValues[0];
     Object key2 = alternatingKeysAndValues[2];
     int slot1 = Hashing.smear(key1.hashCode()) & 3;
     int slot2 = Hashing.smear(key2.hashCode()) & 3;
     if (slot1 == slot2 && key2.equals(key1)) {
-      throw duplicateKeyException(
-          alternatingKeysAndValues, /* laterIndex= */ 1, /* earlierIndex= */ 0);
-    }
-    return new RegularImmutableMap<>(
-        twoEntryTables[(slot1 << 2) | slot2], alternatingKeysAndValues);
-  }
-
-  /**
-   * Creates a 2-entry map (or 1-entry map if the keys are equal, keeping the first key and last
-   * value) from an exact-length array of non-null keys and values, using one of the shared {@link
-   * #twoEntryTables}.
-   */
-  private static <K, V> ImmutableMap<K, V> create2KeepingLast(Object[] alternatingKeysAndValues) {
-    Object key1 = alternatingKeysAndValues[0];
-    Object key2 = alternatingKeysAndValues[2];
-    int slot1 = Hashing.smear(key1.hashCode()) & 3;
-    int slot2 = Hashing.smear(key2.hashCode()) & 3;
-    if (slot1 == slot2 && key2.equals(key1)) {
-      @SuppressWarnings("unchecked") // callers store K at even indices and V at odd indices
-      K key = (K) key1;
-      @SuppressWarnings("unchecked") // callers store K at even indices and V at odd indices
-      V value = (V) alternatingKeysAndValues[3];
-      return of(key, value);
+      if (throwIfDuplicateKeys) {
+        throw duplicateKeyException(
+            alternatingKeysAndValues, /* laterIndex= */ 1, /* earlierIndex= */ 0);
+      } else {
+        @SuppressWarnings("unchecked") // callers store K at even indices and V at odd indices
+        K key = (K) key1;
+        @SuppressWarnings("unchecked") // callers store K at even indices and V at odd indices
+        V value = (V) alternatingKeysAndValues[3];
+        return of(key, value);
+      }
     }
     return new RegularImmutableMap<>(
         twoEntryTables[(slot1 << 2) | slot2], alternatingKeysAndValues);
@@ -245,10 +234,9 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
 
   /**
    * Trims {@code rawAlternatingKeysAndValues} if over-allocated and dispatches construction to
-   * {@link #create2} / {@link #create2KeepingLast} ({@code n == 2}), {@link #createSmall} ({@code
-   * throwIfDuplicateKeys && 3 <= n <= 16}), the Tier-1 {@code byte[]} builder ({@code 3 <= n <=
-   * 255}), or the Tiers 2–4 SWAR {@code long[]} builder ({@code n >= 256}), returning {@code null}
-   * if hash flooding is detected.
+   * {@link #create2} ({@code n == 2}), {@link #createSmall} ({@code throwIfDuplicateKeys && 3 <= n
+   * <= 16}), the Tier-1 {@code byte[]} builder ({@code 3 <= n <= 255}), or the Tiers 2–4 SWAR
+   * {@code long[]} builder ({@code n >= 256}), returning {@code null} if hash flooding is detected.
    */
   private static <K, V> @Nullable ImmutableMap<K, V> createCheckingFlooding(
       int n, @Nullable Object[] rawAlternatingKeysAndValues, boolean throwIfDuplicateKeys) {
@@ -259,9 +247,7 @@ final class RegularImmutableMap<K, V> extends ImmutableMap<K, V> {
             : Arrays.copyOf(rawAlternatingKeysAndValues, 2 * n, Object[].class);
     boolean canWriteToArray = alternatingKeysAndValues != rawAlternatingKeysAndValues;
     if (n == 2) {
-      return throwIfDuplicateKeys
-          ? create2(alternatingKeysAndValues)
-          : create2KeepingLast(alternatingKeysAndValues);
+      return create2(alternatingKeysAndValues, throwIfDuplicateKeys);
     } else if (throwIfDuplicateKeys && n <= 16) {
       return createSmall(n, alternatingKeysAndValues);
     } else if (n <= LinearTables.MAX_SIZE) {
