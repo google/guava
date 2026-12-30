@@ -1072,7 +1072,11 @@ final class MapMakerInternalMap<
    * Segments are specialized versions of hash tables. This subclass inherits from ReentrantLock
    * opportunistically, just to simplify some locking and avoid separate construction.
    */
-  @SuppressWarnings("serial") // This class is never serialized.
+  @SuppressWarnings({
+    // All updates of `modCount` perform their write and any preceding read under the lock.
+    "NonAtomicVolatileUpdate",
+    "serial", // This class is never serialized.
+  })
   abstract static class Segment<
           K, V, E extends InternalEntry<K, V, E>, S extends Segment<K, V, E, S>>
       extends ReentrantLock {
@@ -1119,7 +1123,7 @@ final class MapMakerInternalMap<
      * computing size or checking containsValue, then we might have an inconsistent view of state so
      * (usually) must retry.
      */
-    int modCount;
+    volatile int modCount;
 
     /**
      * The table is expanded when its size exceeds this threshold. (The value of this field is
