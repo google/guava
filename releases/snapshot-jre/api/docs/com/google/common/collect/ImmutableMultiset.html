@@ -95,6 +95,7 @@ initTheme();
 <li><a href="#copyOf(java.lang.Iterable)" tabindex="0">copyOf(Iterable)</a></li>
 <li><a href="#copyOf(java.util.Iterator)" tabindex="0">copyOf(Iterator)</a></li>
 <li><a href="#iterator()" tabindex="0">iterator()</a></li>
+<li><a href="#forEach(java.util.function.Consumer)" tabindex="0">forEach(Consumer)</a></li>
 <li><a href="#asList()" tabindex="0">asList()</a></li>
 <li><a href="#contains(java.lang.Object)" tabindex="0">contains(Object)</a></li>
 <li><a href="#add(E,int)" tabindex="0">add(E, int)</a></li>
@@ -263,113 +264,116 @@ each providing an element of the multiset and the count of that element.</div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Compares the specified object with this multiset for equality.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hashCode()" class="member-name-link">hashCode</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#forEach(java.util.function.Consumer)" class="member-name-link">forEach</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/Consumer.html" title="interface in java.util.function" class="external-link">Consumer</a>&lt;? super <a href="#type-param-E" title="type parameter in ImmutableMultiset">E</a>&gt;&nbsp;action)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hashCode()" class="member-name-link">hashCode</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the hash code for this multiset.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="UnmodifiableIterator.html" title="class in com.google.common.collect">UnmodifiableIterator</a><wbr>&lt;<a href="#type-param-E" title="type parameter in ImmutableMultiset">E</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#iterator()" class="member-name-link">iterator</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="UnmodifiableIterator.html" title="class in com.google.common.collect">UnmodifiableIterator</a><wbr>&lt;<a href="#type-param-E" title="type parameter in ImmutableMultiset">E</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#iterator()" class="member-name-link">iterator</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns an unmodifiable iterator across the elements in this collection.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;E&gt;&nbsp;<a href="ImmutableMultiset.html" title="class in com.google.common.collect">ImmutableMultiset</a><wbr>&lt;E&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of()" class="member-name-link">of</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;E&gt;&nbsp;<a href="ImmutableMultiset.html" title="class in com.google.common.collect">ImmutableMultiset</a><wbr>&lt;E&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of()" class="member-name-link">of</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns the empty immutable multiset.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;E&gt;&nbsp;<a href="ImmutableMultiset.html" title="class in com.google.common.collect">ImmutableMultiset</a><wbr>&lt;E&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of(E)" class="member-name-link">of</a><wbr>(E&nbsp;e1)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;E&gt;&nbsp;<a href="ImmutableMultiset.html" title="class in com.google.common.collect">ImmutableMultiset</a><wbr>&lt;E&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of(E)" class="member-name-link">of</a><wbr>(E&nbsp;e1)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns an immutable multiset containing a single element.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;E&gt;&nbsp;<a href="ImmutableMultiset.html" title="class in com.google.common.collect">ImmutableMultiset</a><wbr>&lt;E&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of(E,E)" class="member-name-link">of</a><wbr>(E&nbsp;e1,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;E&gt;&nbsp;<a href="ImmutableMultiset.html" title="class in com.google.common.collect">ImmutableMultiset</a><wbr>&lt;E&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of(E,E)" class="member-name-link">of</a><wbr>(E&nbsp;e1,
  E&nbsp;e2)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns an immutable multiset containing the given elements, in order.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;E&gt;&nbsp;<a href="ImmutableMultiset.html" title="class in com.google.common.collect">ImmutableMultiset</a><wbr>&lt;E&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of(E,E,E)" class="member-name-link">of</a><wbr>(E&nbsp;e1,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;E&gt;&nbsp;<a href="ImmutableMultiset.html" title="class in com.google.common.collect">ImmutableMultiset</a><wbr>&lt;E&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of(E,E,E)" class="member-name-link">of</a><wbr>(E&nbsp;e1,
  E&nbsp;e2,
  E&nbsp;e3)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns an immutable multiset containing the given elements, in the "grouped iteration order"
 described in the class documentation.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;E&gt;&nbsp;<a href="ImmutableMultiset.html" title="class in com.google.common.collect">ImmutableMultiset</a><wbr>&lt;E&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of(E,E,E,E)" class="member-name-link">of</a><wbr>(E&nbsp;e1,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;E&gt;&nbsp;<a href="ImmutableMultiset.html" title="class in com.google.common.collect">ImmutableMultiset</a><wbr>&lt;E&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of(E,E,E,E)" class="member-name-link">of</a><wbr>(E&nbsp;e1,
  E&nbsp;e2,
  E&nbsp;e3,
  E&nbsp;e4)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns an immutable multiset containing the given elements, in the "grouped iteration order"
 described in the class documentation.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;E&gt;&nbsp;<a href="ImmutableMultiset.html" title="class in com.google.common.collect">ImmutableMultiset</a><wbr>&lt;E&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of(E,E,E,E,E)" class="member-name-link">of</a><wbr>(E&nbsp;e1,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;E&gt;&nbsp;<a href="ImmutableMultiset.html" title="class in com.google.common.collect">ImmutableMultiset</a><wbr>&lt;E&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of(E,E,E,E,E)" class="member-name-link">of</a><wbr>(E&nbsp;e1,
  E&nbsp;e2,
  E&nbsp;e3,
  E&nbsp;e4,
  E&nbsp;e5)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns an immutable multiset containing the given elements, in the "grouped iteration order"
 described in the class documentation.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;E&gt;&nbsp;<a href="ImmutableMultiset.html" title="class in com.google.common.collect">ImmutableMultiset</a><wbr>&lt;E&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of(E,E,E,E,E,E,E...)" class="member-name-link">of</a><wbr>(E&nbsp;e1,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;E&gt;&nbsp;<a href="ImmutableMultiset.html" title="class in com.google.common.collect">ImmutableMultiset</a><wbr>&lt;E&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#of(E,E,E,E,E,E,E...)" class="member-name-link">of</a><wbr>(E&nbsp;e1,
  E&nbsp;e2,
  E&nbsp;e3,
  E&nbsp;e4,
  E&nbsp;e5,
  E&nbsp;e6,
  E...&nbsp;others)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns an immutable multiset containing the given elements, in the "grouped iteration order"
 described in the class documentation.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code>final int</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#remove(java.lang.Object,int)" class="member-name-link">remove</a><wbr>(<a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Object.html" title="class in java.lang" class="external-link">Object</a>&nbsp;element,
- int&nbsp;occurrences)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6">
-<div class="block"><span class="deprecated-label">Deprecated.</span>
-<div class="deprecation-comment">Unsupported operation.</div>
-</div>
-</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code>final int</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#setCount(E,int)" class="member-name-link">setCount</a><wbr>(<a href="#type-param-E" title="type parameter in ImmutableMultiset">E</a>&nbsp;element,
- int&nbsp;count)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#remove(java.lang.Object,int)" class="member-name-link">remove</a><wbr>(<a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Object.html" title="class in java.lang" class="external-link">Object</a>&nbsp;element,
+ int&nbsp;occurrences)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6">
 <div class="block"><span class="deprecated-label">Deprecated.</span>
 <div class="deprecation-comment">Unsupported operation.</div>
 </div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code>final boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#setCount(E,int,int)" class="member-name-link">setCount</a><wbr>(<a href="#type-param-E" title="type parameter in ImmutableMultiset">E</a>&nbsp;element,
- int&nbsp;oldCount,
- int&nbsp;newCount)</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code>final int</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#setCount(E,int)" class="member-name-link">setCount</a><wbr>(<a href="#type-param-E" title="type parameter in ImmutableMultiset">E</a>&nbsp;element,
+ int&nbsp;count)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6">
 <div class="block"><span class="deprecated-label">Deprecated.</span>
 <div class="deprecation-comment">Unsupported operation.</div>
 </div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;E&gt;&nbsp;<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/stream/Collector.html" title="interface in java.util.stream" class="external-link">Collector</a><wbr>&lt;E, ?, <a href="ImmutableMultiset.html" title="class in com.google.common.collect">ImmutableMultiset</a>&lt;E&gt;&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#toImmutableMultiset()" class="member-name-link">toImmutableMultiset</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code>final boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#setCount(E,int,int)" class="member-name-link">setCount</a><wbr>(<a href="#type-param-E" title="type parameter in ImmutableMultiset">E</a>&nbsp;element,
+ int&nbsp;oldCount,
+ int&nbsp;newCount)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6">
+<div class="block"><span class="deprecated-label">Deprecated.</span>
+<div class="deprecation-comment">Unsupported operation.</div>
+</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;E&gt;&nbsp;<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/stream/Collector.html" title="interface in java.util.stream" class="external-link">Collector</a><wbr>&lt;E, ?, <a href="ImmutableMultiset.html" title="class in com.google.common.collect">ImmutableMultiset</a>&lt;E&gt;&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#toImmutableMultiset()" class="member-name-link">toImmutableMultiset</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns a <code>Collector</code> that accumulates the input elements into a new <code>
 ImmutableMultiset</code>.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;T extends <a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Object.html" title="class in java.lang" class="external-link">Object</a>, E&gt;<br><a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/stream/Collector.html" title="interface in java.util.stream" class="external-link">Collector</a><wbr>&lt;T, ?, <a href="ImmutableMultiset.html" title="class in com.google.common.collect">ImmutableMultiset</a>&lt;E&gt;&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#toImmutableMultiset(java.util.function.Function,java.util.function.ToIntFunction)" class="member-name-link">toImmutableMultiset</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/Function.html" title="interface in java.util.function" class="external-link">Function</a>&lt;? super T, ? extends E&gt;&nbsp;elementFunction,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static &lt;T extends <a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Object.html" title="class in java.lang" class="external-link">Object</a>, E&gt;<br><a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/stream/Collector.html" title="interface in java.util.stream" class="external-link">Collector</a><wbr>&lt;T, ?, <a href="ImmutableMultiset.html" title="class in com.google.common.collect">ImmutableMultiset</a>&lt;E&gt;&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#toImmutableMultiset(java.util.function.Function,java.util.function.ToIntFunction)" class="member-name-link">toImmutableMultiset</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/Function.html" title="interface in java.util.function" class="external-link">Function</a>&lt;? super T, ? extends E&gt;&nbsp;elementFunction,
  <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/ToIntFunction.html" title="interface in java.util.function" class="external-link">ToIntFunction</a>&lt;? super T&gt;&nbsp;countFunction)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns a <code>Collector</code> that accumulates elements into an <code>ImmutableMultiset</code> whose
 elements are the result of applying <code>elementFunction</code> to the inputs, with counts equal to
 the result of applying <code>countFunction</code> to the inputs.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/String.html" title="class in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/String.html" title="class in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"></div>
 </div>
 </div>
 </div>
@@ -451,7 +455,7 @@ the result of applying <code>countFunction</code> to the inputs.</div>
 <code><a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Collection.html#parallelStream()" title="parallelStream()" class="external-link">parallelStream</a>, <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Collection.html#stream()" title="stream()" class="external-link">stream</a>, <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Collection.html#toArray(java.util.function.IntFunction)" title="toArray(IntFunction)" class="external-link">toArray</a></code></div>
 <div class="inherited-list">
 <h3 id="methods-inherited-from-class-com.google.common.collect.Multiset">Methods inherited from interface&nbsp;<a href="Multiset.html#method-summary" title="interface in com.google.common.collect">Multiset</a></h3>
-<code><a href="Multiset.html#add(E)" title="add(E)">add</a>, <a href="Multiset.html#containsAll(java.util.Collection)" title="containsAll(Collection)">containsAll</a>, <a href="Multiset.html#count(java.lang.Object)" title="count(Object)">count</a>, <a href="Multiset.html#forEach(java.util.function.Consumer)" title="forEach(Consumer)">forEach</a>, <a href="Multiset.html#forEachEntry(java.util.function.ObjIntConsumer)" title="forEachEntry(ObjIntConsumer)">forEachEntry</a>, <a href="Multiset.html#remove(java.lang.Object)" title="remove(Object)">remove</a>, <a href="Multiset.html#removeAll(java.util.Collection)" title="removeAll(Collection)">removeAll</a>, <a href="Multiset.html#retainAll(java.util.Collection)" title="retainAll(Collection)">retainAll</a>, <a href="Multiset.html#size()" title="size()">size</a>, <a href="Multiset.html#spliterator()" title="spliterator()">spliterator</a></code>
+<code><a href="Multiset.html#add(E)" title="add(E)">add</a>, <a href="Multiset.html#containsAll(java.util.Collection)" title="containsAll(Collection)">containsAll</a>, <a href="Multiset.html#count(java.lang.Object)" title="count(Object)">count</a>, <a href="Multiset.html#forEachEntry(java.util.function.ObjIntConsumer)" title="forEachEntry(ObjIntConsumer)">forEachEntry</a>, <a href="Multiset.html#remove(java.lang.Object)" title="remove(Object)">remove</a>, <a href="Multiset.html#removeAll(java.util.Collection)" title="removeAll(Collection)">removeAll</a>, <a href="Multiset.html#retainAll(java.util.Collection)" title="retainAll(Collection)">retainAll</a>, <a href="Multiset.html#size()" title="size()">size</a>, <a href="Multiset.html#spliterator()" title="spliterator()">spliterator</a></code>
 <div class="summary-table three-column-summary">
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
@@ -474,33 +478,30 @@ specified collection.</div>
 element).</div>
 </div>
 <div class="col-first odd-row-color"><code>default void</code></div>
-<div class="col-second odd-row-color"><code><a href="Multiset.html#forEach(java.util.function.Consumer)" class="member-name-link">forEach</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/Consumer.html" title="interface in java.util.function" class="external-link">Consumer</a>&lt;? super <a href="#type-param-E" title="type parameter in ImmutableMultiset">E</a>&gt;&nbsp;action)</code></div>
-<div class="col-last odd-row-color"></div>
-<div class="col-first even-row-color"><code>default void</code></div>
-<div class="col-second even-row-color"><code><a href="Multiset.html#forEachEntry(java.util.function.ObjIntConsumer)" class="member-name-link">forEachEntry</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/ObjIntConsumer.html" title="interface in java.util.function" class="external-link">ObjIntConsumer</a>&lt;? super <a href="#type-param-E" title="type parameter in ImmutableMultiset">E</a>&gt;&nbsp;action)</code></div>
-<div class="col-last even-row-color">
+<div class="col-second odd-row-color"><code><a href="Multiset.html#forEachEntry(java.util.function.ObjIntConsumer)" class="member-name-link">forEachEntry</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/ObjIntConsumer.html" title="interface in java.util.function" class="external-link">ObjIntConsumer</a>&lt;? super <a href="#type-param-E" title="type parameter in ImmutableMultiset">E</a>&gt;&nbsp;action)</code></div>
+<div class="col-last odd-row-color">
 <div class="block">Runs the specified action for each distinct element in this multiset, and the number of
 occurrences of that element.</div>
 </div>
-<div class="col-first odd-row-color"><code>boolean</code></div>
-<div class="col-second odd-row-color"><code><a href="Multiset.html#remove(java.lang.Object)" class="member-name-link">remove</a><wbr>(<a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Object.html" title="class in java.lang" class="external-link">Object</a>&nbsp;element)</code></div>
-<div class="col-last odd-row-color">
+<div class="col-first even-row-color"><code>boolean</code></div>
+<div class="col-second even-row-color"><code><a href="Multiset.html#remove(java.lang.Object)" class="member-name-link">remove</a><wbr>(<a href="https://jspecify.dev/docs/api/org/jspecify/annotations/Nullable.html" title="annotation in org.jspecify.annotations" class="external-link">@Nullable</a> <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Object.html" title="class in java.lang" class="external-link">Object</a>&nbsp;element)</code></div>
+<div class="col-last even-row-color">
 <div class="block">Removes a <i>single</i> occurrence of the specified element from this multiset, if present.</div>
 </div>
-<div class="col-first even-row-color"><code>boolean</code></div>
-<div class="col-second even-row-color"><code><a href="Multiset.html#removeAll(java.util.Collection)" class="member-name-link">removeAll</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Collection.html" title="interface in java.util" class="external-link">Collection</a>&lt;?&gt;&nbsp;c)</code></div>
-<div class="col-last even-row-color"></div>
 <div class="col-first odd-row-color"><code>boolean</code></div>
-<div class="col-second odd-row-color"><code><a href="Multiset.html#retainAll(java.util.Collection)" class="member-name-link">retainAll</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Collection.html" title="interface in java.util" class="external-link">Collection</a>&lt;?&gt;&nbsp;c)</code></div>
+<div class="col-second odd-row-color"><code><a href="Multiset.html#removeAll(java.util.Collection)" class="member-name-link">removeAll</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Collection.html" title="interface in java.util" class="external-link">Collection</a>&lt;?&gt;&nbsp;c)</code></div>
 <div class="col-last odd-row-color"></div>
-<div class="col-first even-row-color"><code>int</code></div>
-<div class="col-second even-row-color"><code><a href="Multiset.html#size()" class="member-name-link">size</a>()</code></div>
-<div class="col-last even-row-color">
+<div class="col-first even-row-color"><code>boolean</code></div>
+<div class="col-second even-row-color"><code><a href="Multiset.html#retainAll(java.util.Collection)" class="member-name-link">retainAll</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Collection.html" title="interface in java.util" class="external-link">Collection</a>&lt;?&gt;&nbsp;c)</code></div>
+<div class="col-last even-row-color"></div>
+<div class="col-first odd-row-color"><code>int</code></div>
+<div class="col-second odd-row-color"><code><a href="Multiset.html#size()" class="member-name-link">size</a>()</code></div>
+<div class="col-last odd-row-color">
 <div class="block">Returns the total number of all occurrences of all elements in this multiset.</div>
 </div>
-<div class="col-first odd-row-color"><code>default <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Spliterator.html" title="interface in java.util" class="external-link">Spliterator</a><wbr>&lt;<a href="#type-param-E" title="type parameter in ImmutableMultiset">E</a>&gt;</code></div>
-<div class="col-second odd-row-color"><code><a href="Multiset.html#spliterator()" class="member-name-link">spliterator</a>()</code></div>
-<div class="col-last odd-row-color">&nbsp;</div>
+<div class="col-first even-row-color"><code>default <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Spliterator.html" title="interface in java.util" class="external-link">Spliterator</a><wbr>&lt;<a href="#type-param-E" title="type parameter in ImmutableMultiset">E</a>&gt;</code></div>
+<div class="col-second even-row-color"><code><a href="Multiset.html#spliterator()" class="member-name-link">spliterator</a>()</code></div>
+<div class="col-last even-row-color">&nbsp;</div>
 </div>
 </div>
 </section>
@@ -732,6 +733,25 @@ described in the class documentation.</div>
 <dd><code><a href="Multiset.html#iterator()">iterator</a></code>&nbsp;in interface&nbsp;<code><a href="Multiset.html" title="interface in com.google.common.collect">Multiset</a>&lt;<a href="#type-param-E" title="type parameter in ImmutableMultiset">E</a>&gt;</code></dd>
 <dt>Specified by:</dt>
 <dd><code><a href="ImmutableCollection.html#iterator()">iterator</a></code>&nbsp;in class&nbsp;<code><a href="ImmutableCollection.html" title="class in com.google.common.collect">ImmutableCollection</a>&lt;<a href="#type-param-E" title="type parameter in ImmutableMultiset">E</a>&gt;</code></dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="forEach(java.util.function.Consumer)">
+<h3>forEach</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public final</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">forEach</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/function/Consumer.html" title="interface in java.util.function" class="external-link">Consumer</a>&lt;? super <a href="#type-param-E" title="type parameter in ImmutableMultiset">E</a>&gt;&nbsp;action)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="Multiset.html#forEach(java.util.function.Consumer)">Multiset</a></code></span></div>
+<div class="block">
+
+<p>Elements that occur multiple times in the multiset will be passed to the <code>Consumer</code>
+correspondingly many times, though not necessarily sequentially.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Iterable.html#forEach(java.util.function.Consumer)" class="external-link">forEach</a></code>&nbsp;in interface&nbsp;<code><a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Iterable.html" title="interface in java.lang" class="external-link">Iterable</a>&lt;<a href="#type-param-E" title="type parameter in ImmutableMultiset">E</a>&gt;</code></dd>
+<dt>Specified by:</dt>
+<dd><code><a href="Multiset.html#forEach(java.util.function.Consumer)">forEach</a></code>&nbsp;in interface&nbsp;<code><a href="Multiset.html" title="interface in com.google.common.collect">Multiset</a>&lt;<a href="#type-param-E" title="type parameter in ImmutableMultiset">E</a>&gt;</code></dd>
 </dl>
 </div>
 </section>

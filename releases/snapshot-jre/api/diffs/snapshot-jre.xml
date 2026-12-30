@@ -20613,6 +20613,12 @@
       static="false" final="true" visibility="public"
       deprecated="not deprecated">
     </method>
+    <method name="forEach"
+      abstract="false" native="false" synchronized="false"
+      static="false" final="true" visibility="public"
+      deprecated="not deprecated">
+      <param name="action" type="java.util.function.Consumer&lt;? super E&gt;"/>
+    </method>
     <method name="asList" return="com.google.common.collect.ImmutableList&lt;E&gt;"
       abstract="false" native="false" synchronized="false"
       static="false" final="true" visibility="public"
