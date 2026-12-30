@@ -32,9 +32,12 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Provides utility methods for working with resources in the classpath. Note that even though these
- * methods use {@link URL} parameters, they are usually not appropriate for HTTP or other
- * non-classpath resources.
+ * Provides utility methods for working with resources in the classpath.
+ *
+ * <p>The methods that read from a {@link URL} are usually not appropriate for HTTP or other
+ * non-classpath resources. They use {@link URL#openStream()} without exposing the connection, so
+ * callers cannot set per-request timeouts or inspect the HTTP response status. For HTTP requests,
+ * consider using {@code java.net.http.HttpClient} (Java 11 or later).
  *
  * @author Chris Nokleberg
  * @author Ben Yu
