@@ -3427,6 +3427,11 @@ public final class Maps {
     }
 
     @Override
+    public boolean containsValue(@Nullable Object value) {
+      return inverse.containsKey(value);
+    }
+
+    @Override
     public BiMap<V, K> inverse() {
       return inverse;
     }

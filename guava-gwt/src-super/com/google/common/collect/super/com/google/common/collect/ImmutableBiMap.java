@@ -284,6 +284,11 @@ public final class ImmutableBiMap<K, V> extends ForwardingImmutableMap<K, V>
   }
 
   @Override
+  public boolean containsValue(@Nullable Object value) {
+    return inverse().containsKey(value);
+  }
+
+  @Override
   public ImmutableBiMap<V, K> inverse() {
     return requireNonNull(inverse);
   }

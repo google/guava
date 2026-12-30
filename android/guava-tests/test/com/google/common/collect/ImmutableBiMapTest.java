@@ -605,6 +605,54 @@ public class ImmutableBiMapTest extends TestCase {
     assertThat(bimap.inverse().inverse()).isSameInstanceAs(bimap);
   }
 
+  public void testContainsValueAvoidsLinearScan() {
+    int[] equalsCalls = {0};
+    final class CountingKey {
+      final int id;
+
+      CountingKey(int id) {
+        this.id = id;
+      }
+
+      @Override
+      public int hashCode() {
+        return id;
+      }
+
+      @Override
+      public boolean equals(@Nullable Object other) {
+        equalsCalls[0]++;
+        return other instanceof CountingKey && id == ((CountingKey) other).id;
+      }
+    }
+
+    ImmutableBiMap.Builder<CountingKey, CountingKey> builder = ImmutableBiMap.builder();
+    for (int i = 0; i < 100; i++) {
+      builder.put(new CountingKey(i), new CountingKey(i + 1000));
+    }
+    ImmutableBiMap<CountingKey, CountingKey> bimap = builder.buildOrThrow();
+
+    equalsCalls[0] = 0;
+    assertThat(bimap.containsValue(new CountingKey(1050))).isTrue();
+    assertThat(equalsCalls[0]).isLessThan(10);
+
+    equalsCalls[0] = 0;
+    assertThat(bimap.containsValue(new CountingKey(9999))).isFalse();
+    assertThat(equalsCalls[0]).isLessThan(10);
+
+    assertThat(bimap.containsValue(null)).isFalse();
+
+    equalsCalls[0] = 0;
+    assertThat(bimap.inverse().containsValue(new CountingKey(50))).isTrue();
+    assertThat(equalsCalls[0]).isLessThan(10);
+
+    equalsCalls[0] = 0;
+    assertThat(bimap.inverse().containsValue(new CountingKey(9999))).isFalse();
+    assertThat(equalsCalls[0]).isLessThan(10);
+
+    assertThat(bimap.inverse().containsValue(null)).isFalse();
+  }
+
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
   public void testEmptySerialization() {

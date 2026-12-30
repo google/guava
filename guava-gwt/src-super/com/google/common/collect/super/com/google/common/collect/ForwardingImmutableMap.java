@@ -77,7 +77,7 @@ class ForwardingImmutableMap<K, V> extends ImmutableMap<K, V> {
   }
 
   @Override
-  public final boolean containsValue(@Nullable Object value) {
+  public boolean containsValue(@Nullable Object value) {
     return delegate.containsValue(value);
   }
 

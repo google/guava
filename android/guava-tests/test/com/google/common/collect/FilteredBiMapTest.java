@@ -17,6 +17,7 @@
 package com.google.common.collect;
 
 import static com.google.common.collect.Maps.filterValues;
+import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 
@@ -94,5 +95,58 @@ public class FilteredBiMapTest extends AbstractFilteredMapTest {
         IllegalArgumentException.class,
         () -> filtered.replaceAll((key, value) -> key.equals("c") ? 5 : value * 10));
     assertEquals(ImmutableMap.of("a", 20, "b", 3, "c", 4), backing);
+  }
+
+  @Test
+  public void testContainsValueAvoidsLinearScan() {
+    BiMap<@Nullable Integer, @Nullable Integer> unfiltered = HashBiMap.create();
+    for (int i = 0; i < 100; i++) {
+      unfiltered.put(i, i + 1000);
+    }
+    unfiltered.put(null, -2);
+    int[] predicateCalls = {0};
+    BiMap<@Nullable Integer, @Nullable Integer> filtered =
+        filterValues(
+            unfiltered,
+            value -> {
+              predicateCalls[0]++;
+              return value != null && value % 2 == 0;
+            });
+
+    predicateCalls[0] = 0;
+    assertThat(filtered.containsValue(1050)).isTrue();
+    assertThat(predicateCalls[0]).isEqualTo(1);
+
+    predicateCalls[0] = 0;
+    assertThat(filtered.containsValue(1051)).isFalse();
+    assertThat(predicateCalls[0]).isEqualTo(1);
+
+    predicateCalls[0] = 0;
+    assertThat(filtered.containsValue(9999)).isFalse();
+    assertThat(predicateCalls[0]).isEqualTo(0);
+
+    predicateCalls[0] = 0;
+    assertThat(filtered.containsValue(-2)).isTrue();
+    assertThat(predicateCalls[0]).isEqualTo(1);
+
+    predicateCalls[0] = 0;
+    assertThat(filtered.containsValue(null)).isFalse();
+    assertThat(predicateCalls[0]).isEqualTo(0);
+
+    predicateCalls[0] = 0;
+    assertThat(filtered.inverse().containsValue(50)).isTrue();
+    assertThat(predicateCalls[0]).isEqualTo(1);
+
+    predicateCalls[0] = 0;
+    assertThat(filtered.inverse().containsValue(51)).isFalse();
+    assertThat(predicateCalls[0]).isEqualTo(1);
+
+    predicateCalls[0] = 0;
+    assertThat(filtered.inverse().containsValue(9999)).isFalse();
+    assertThat(predicateCalls[0]).isEqualTo(0);
+
+    predicateCalls[0] = 0;
+    assertThat(filtered.inverse().containsValue(null)).isTrue();
+    assertThat(predicateCalls[0]).isEqualTo(1);
   }
 }
