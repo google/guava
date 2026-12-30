@@ -17,7 +17,10 @@
 package com.google.common.collect;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
@@ -25,8 +28,9 @@ import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.testing.EqualsTester;
 import com.google.common.testing.NullPointerTester;
 import java.util.Objects;
-import junit.framework.TestCase;
 import org.jspecify.annotations.Nullable;
+import org.junit.Before;
+import org.junit.Test;
 
 /**
  * Test cases for {@link Table} read operations.
@@ -34,7 +38,8 @@ import org.jspecify.annotations.Nullable;
  * @author Jared Levy
  */
 @GwtCompatible
-public abstract class AbstractTableReadTest<C extends @Nullable Character> extends TestCase {
+public abstract class AbstractTableReadTest<C extends @Nullable Character> {
+  @SuppressWarnings("nullness:initialization.field.uninitialized") // For J2KT
   Table<String, Integer, C> table;
 
   /**
@@ -50,12 +55,12 @@ public abstract class AbstractTableReadTest<C extends @Nullable Character> exten
     assertEquals(expectedSize, table.size());
   }
 
-  @Override
-  protected void setUp() throws Exception {
-    super.setUp();
+  @Before
+  public void setUp() throws Exception {
     table = create();
   }
 
+  @Test
   public void testContains() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     assertTrue(table.contains("foo", 1));
@@ -69,6 +74,7 @@ public abstract class AbstractTableReadTest<C extends @Nullable Character> exten
     assertFalse(table.contains(null, null));
   }
 
+  @Test
   public void testContainsRow() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     assertTrue(table.containsRow("foo"));
@@ -77,6 +83,7 @@ public abstract class AbstractTableReadTest<C extends @Nullable Character> exten
     assertFalse(table.containsRow(null));
   }
 
+  @Test
   public void testContainsColumn() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     assertTrue(table.containsColumn(1));
@@ -85,6 +92,7 @@ public abstract class AbstractTableReadTest<C extends @Nullable Character> exten
     assertFalse(table.containsColumn(null));
   }
 
+  @Test
   public void testContainsValue() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     assertTrue(table.containsValue('a'));
@@ -94,6 +102,7 @@ public abstract class AbstractTableReadTest<C extends @Nullable Character> exten
     assertFalse(table.containsValue(null));
   }
 
+  @Test
   public void testGet() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     assertEquals((Character) 'a', table.get("foo", 1));
@@ -107,18 +116,21 @@ public abstract class AbstractTableReadTest<C extends @Nullable Character> exten
     assertThat(table.get(null, null)).isNull();
   }
 
+  @Test
   public void testIsEmpty() {
     assertTrue(table.isEmpty());
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     assertFalse(table.isEmpty());
   }
 
+  @Test
   public void testSize() {
     assertSize(0);
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     assertSize(3);
   }
 
+  @Test
   public void testEquals() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     // We know that we have only added non-null Characters.
@@ -136,6 +148,7 @@ public abstract class AbstractTableReadTest<C extends @Nullable Character> exten
         .testEquals();
   }
 
+  @Test
   public void testHashCode() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     int expected =
@@ -143,33 +156,39 @@ public abstract class AbstractTableReadTest<C extends @Nullable Character> exten
     assertEquals(expected, table.hashCode());
   }
 
+  @Test
   public void testToStringSize1() {
     table = create("foo", 1, 'a');
     assertThat(table.toString()).isEqualTo("{foo={1=a}}");
   }
 
+  @Test
   public void testRow() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     assertEquals(ImmutableMap.of(1, 'a', 3, 'c'), table.row("foo"));
   }
 
   // This test assumes that the implementation does not support null keys.
+  @Test
   public void testRowNull() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     assertThrows(NullPointerException.class, () -> table.row(null));
   }
 
+  @Test
   public void testColumn() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     assertEquals(ImmutableMap.of("foo", 'a', "bar", 'b'), table.column(1));
   }
 
   // This test assumes that the implementation does not support null keys.
+  @Test
   public void testColumnNull() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     assertThrows(NullPointerException.class, () -> table.column(null));
   }
 
+  @Test
   public void testColumnSetPartialOverlap() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 2, 'c', "bar", 3, 'd');
     assertThat(table.columnKeySet()).containsExactly(1, 2, 3);
@@ -177,6 +196,7 @@ public abstract class AbstractTableReadTest<C extends @Nullable Character> exten
 
   @J2ktIncompatible
   @GwtIncompatible // NullPointerTester
+  @Test
   public void testNullPointerInstance() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 2, 'c', "bar", 3, 'd');
     new NullPointerTester().testAllPublicInstanceMethods(table);

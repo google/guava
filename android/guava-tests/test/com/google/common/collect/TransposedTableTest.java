@@ -18,9 +18,11 @@ package com.google.common.collect;
 
 import static com.google.common.collect.Tables.transpose;
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
 
 import com.google.common.annotations.GwtCompatible;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Test cases for {@link Tables#transpose}.
@@ -39,11 +41,13 @@ public class TransposedTableTest extends AbstractTableTest<Character> {
     return table;
   }
 
+  @Test
   public void testTransposeTransposed() {
     Table<Integer, String, Character> original = HashBasedTable.create();
     assertThat(transpose(transpose(original))).isSameInstanceAs(original);
   }
 
+  @Test
   public void testPutOriginalModifiesTranspose() {
     Table<Integer, String, Character> original = HashBasedTable.create();
     Table<String, Integer, Character> transpose = transpose(original);
@@ -51,6 +55,7 @@ public class TransposedTableTest extends AbstractTableTest<Character> {
     assertEquals((Character) 'a', transpose.get("foo", 1));
   }
 
+  @Test
   public void testPutTransposeModifiesOriginal() {
     Table<Integer, String, Character> original = HashBasedTable.create();
     Table<String, Integer, Character> transpose = transpose(original);
@@ -58,6 +63,7 @@ public class TransposedTableTest extends AbstractTableTest<Character> {
     assertEquals((Character) 'a', original.get(1, "foo"));
   }
 
+  @Test
   public void testTransposedViews() {
     Table<Integer, String, Character> original = HashBasedTable.create();
     Table<String, Integer, Character> transpose = transpose(original);

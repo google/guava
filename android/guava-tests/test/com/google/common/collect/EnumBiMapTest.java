@@ -17,32 +17,23 @@
 package com.google.common.collect;
 
 import static com.google.common.collect.Sets.newIdentityHashSet;
-import static com.google.common.collect.testing.Helpers.mapEntry;
-import static com.google.common.collect.testing.Helpers.orderEntriesByKey;
 import static com.google.common.testing.SerializableTester.reserializeAndAssert;
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
-import com.google.common.collect.testing.SampleElements;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.features.MapFeature;
-import com.google.common.collect.testing.google.BiMapTestSuiteBuilder;
-import com.google.common.collect.testing.google.TestBiMapGenerator;
 import com.google.common.testing.EqualsTester;
 import com.google.common.testing.NullPointerTester;
 import java.util.Collections;
 import java.util.Iterator;
-import java.util.List;
 import java.util.Map;
-import java.util.Map.Entry;
 import java.util.Set;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
+import org.junit.Test;
 
 /**
  * Tests for {@code EnumBiMap}.
@@ -52,8 +43,8 @@ import junit.framework.TestSuite;
  */
 @J2ktIncompatible // EnumBimap
 @GwtCompatible
-public class EnumBiMapTest extends TestCase {
-  private enum Currency {
+public class EnumBiMapTest {
+  enum Currency {
     DOLLAR,
     FRANC,
     PESO,
@@ -61,7 +52,7 @@ public class EnumBiMapTest extends TestCase {
     YEN
   }
 
-  private enum Country {
+  enum Country {
     CANADA,
     CHILE,
     JAPAN,
@@ -69,69 +60,7 @@ public class EnumBiMapTest extends TestCase {
     UK
   }
 
-  @AndroidIncompatible // test-suite builders
-  public static final class EnumBiMapGenerator implements TestBiMapGenerator<Country, Currency> {
-    @SuppressWarnings("unchecked")
-    @Override
-    public BiMap<Country, Currency> create(Object... entries) {
-      BiMap<Country, Currency> result = EnumBiMap.create(Country.class, Currency.class);
-      for (Object object : entries) {
-        Entry<Country, Currency> entry = (Entry<Country, Currency>) object;
-        result.put(entry.getKey(), entry.getValue());
-      }
-      return result;
-    }
-
-    @Override
-    public SampleElements<Entry<Country, Currency>> samples() {
-      return new SampleElements<>(
-          mapEntry(Country.CANADA, Currency.DOLLAR),
-          mapEntry(Country.CHILE, Currency.PESO),
-          mapEntry(Country.UK, Currency.POUND),
-          mapEntry(Country.JAPAN, Currency.YEN),
-          mapEntry(Country.SWITZERLAND, Currency.FRANC));
-    }
-
-    @SuppressWarnings("unchecked")
-    @Override
-    public Entry<Country, Currency>[] createArray(int length) {
-      return (Entry<Country, Currency>[]) new Entry<?, ?>[length];
-    }
-
-    @Override
-    public Iterable<Entry<Country, Currency>> order(List<Entry<Country, Currency>> insertionOrder) {
-      return orderEntriesByKey(insertionOrder);
-    }
-
-    @Override
-    public Country[] createKeyArray(int length) {
-      return new Country[length];
-    }
-
-    @Override
-    public Currency[] createValueArray(int length) {
-      return new Currency[length];
-    }
-  }
-
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-    suite.addTest(
-        BiMapTestSuiteBuilder.using(new EnumBiMapGenerator())
-            .named("EnumBiMap")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.SUPPORTS_ITERATOR_REMOVE,
-                MapFeature.GENERAL_PURPOSE,
-                CollectionFeature.KNOWN_ORDER)
-            .createTestSuite());
-    suite.addTestSuite(EnumBiMapTest.class);
-    return suite;
-  }
-
+  @Test
   public void testCreate() {
     EnumBiMap<Currency, Country> bimap = EnumBiMap.create(Currency.class, Country.class);
     assertTrue(bimap.isEmpty());
@@ -142,6 +71,7 @@ public class EnumBiMapTest extends TestCase {
     assertThat(bimap.inverse()).containsEntry(Country.CANADA, Currency.DOLLAR);
   }
 
+  @Test
   public void testCreateFromMap() {
     /* Test with non-empty Map. */
     Map<Currency, Country> map =
@@ -167,6 +97,7 @@ public class EnumBiMapTest extends TestCase {
     assertTrue(bimap.isEmpty());
   }
 
+  @Test
   public void testEnumBiMapConstructor() {
     /* Test that it copies existing entries. */
     EnumBiMap<Currency, Country> bimap1 = EnumBiMap.create(Currency.class, Country.class);
@@ -186,17 +117,20 @@ public class EnumBiMapTest extends TestCase {
   }
 
   @GwtIncompatible // keyType
+  @Test
   public void testKeyType() {
     EnumBiMap<Currency, Country> bimap = EnumBiMap.create(Currency.class, Country.class);
     assertThat(bimap.keyType()).isEqualTo(Currency.class);
   }
 
   @GwtIncompatible // valueType
+  @Test
   public void testValueType() {
     EnumBiMap<Currency, Country> bimap = EnumBiMap.create(Currency.class, Country.class);
     assertThat(bimap.valueType()).isEqualTo(Country.class);
   }
 
+  @Test
   public void testIterationOrder() {
     // The enum orderings are alphabetical, leading to the bimap and its inverse
     // having inconsistent iteration orderings.
@@ -225,6 +159,7 @@ public class EnumBiMapTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testKeySetIteratorRemove() {
     // The enum orderings are alphabetical, leading to the bimap and its inverse
     // having inconsistent iteration orderings.
@@ -251,6 +186,7 @@ public class EnumBiMapTest extends TestCase {
     assertThat(bimap.inverse().values()).containsExactly(Currency.PESO, Currency.FRANC).inOrder();
   }
 
+  @Test
   public void testValuesIteratorRemove() {
     // The enum orderings are alphabetical, leading to the bimap and its inverse
     // having inconsistent iteration orderings.
@@ -276,6 +212,7 @@ public class EnumBiMapTest extends TestCase {
     assertThat(bimap.inverse().values()).containsExactly(Currency.DOLLAR, Currency.PESO).inOrder();
   }
 
+  @Test
   public void testEntrySet() {
     // Bug 3168290
     Map<Currency, Country> map =
@@ -290,11 +227,13 @@ public class EnumBiMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testSerializable() {
     reserializeAndAssert(EnumBiMap.create(ImmutableMap.of(Currency.DOLLAR, Country.CANADA)));
   }
 
   @GwtIncompatible // reflection
+  @Test
   public void testNulls() {
     new NullPointerTester().testAllPublicStaticMethods(EnumBiMap.class);
     new NullPointerTester()
@@ -302,6 +241,7 @@ public class EnumBiMapTest extends TestCase {
             EnumBiMap.create(ImmutableMap.of(Currency.DOLLAR, Country.CHILE)));
   }
 
+  @Test
   public void testEquals() {
     new EqualsTester()
         .addEqualityGroup(

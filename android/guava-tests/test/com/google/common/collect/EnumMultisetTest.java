@@ -20,27 +20,20 @@ import static com.google.common.collect.Sets.newIdentityHashSet;
 import static com.google.common.testing.SerializableTester.reserialize;
 import static com.google.common.truth.Truth.assertThat;
 import static java.util.Arrays.asList;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
-import com.google.common.collect.testing.AnEnum;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.google.MultisetFeature;
-import com.google.common.collect.testing.google.MultisetTestSuiteBuilder;
-import com.google.common.collect.testing.google.TestEnumMultisetGenerator;
 import com.google.common.testing.ClassSanityTester;
 import com.google.common.testing.NullPointerTester;
 import com.google.errorprone.annotations.Keep;
 import java.util.Collection;
 import java.util.EnumSet;
 import java.util.Set;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.NullUnmarked;
+import org.junit.Test;
 
 /**
  * Tests for an {@link EnumMultiset}.
@@ -50,38 +43,7 @@ import org.jspecify.annotations.NullUnmarked;
 @GwtCompatible
 @J2ktIncompatible // EnumMultiset
 @NullUnmarked
-public class EnumMultisetTest extends TestCase {
-
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-    suite.addTest(
-        MultisetTestSuiteBuilder.using(enumMultisetGenerator())
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.GENERAL_PURPOSE,
-                CollectionFeature.SUPPORTS_ITERATOR_REMOVE,
-                CollectionFeature.ALLOWS_NULL_QUERIES,
-                MultisetFeature.ENTRIES_ARE_VIEWS)
-            .named("EnumMultiset")
-            .createTestSuite());
-    suite.addTestSuite(EnumMultisetTest.class);
-    return suite;
-  }
-
-  @AndroidIncompatible // test-suite builders
-  private static TestEnumMultisetGenerator enumMultisetGenerator() {
-    return new TestEnumMultisetGenerator() {
-      @Override
-      protected Multiset<AnEnum> create(AnEnum[] elements) {
-        return (elements.length == 0)
-            ? EnumMultiset.create(AnEnum.class)
-            : EnumMultiset.create(asList(elements));
-      }
-    };
-  }
+public class EnumMultisetTest {
 
   private enum Color {
     BLUE,
@@ -96,6 +58,7 @@ public class EnumMultisetTest extends TestCase {
     FEMALE
   }
 
+  @Test
   public void testClassCreate() {
     Multiset<Color> ms = EnumMultiset.create(Color.class);
     ms.add(Color.RED);
@@ -106,6 +69,7 @@ public class EnumMultisetTest extends TestCase {
     assertEquals(2, ms.count(Color.RED));
   }
 
+  @Test
   public void testCollectionCreate() {
     Multiset<Color> ms = EnumMultiset.create(asList(Color.RED, Color.YELLOW, Color.RED));
     assertEquals(0, ms.count(Color.BLUE));
@@ -113,21 +77,25 @@ public class EnumMultisetTest extends TestCase {
     assertEquals(2, ms.count(Color.RED));
   }
 
+  @Test
   public void testIllegalCreate() {
     Collection<Color> empty = EnumSet.noneOf(Color.class);
     assertThrows(IllegalArgumentException.class, () -> EnumMultiset.create(empty));
   }
 
+  @Test
   public void testCreateEmptyWithClass() {
     Multiset<Color> ms = EnumMultiset.create(ImmutableList.of(), Color.class);
     ms.add(Color.RED);
   }
 
+  @Test
   public void testCreateEmptyWithoutClassFails() {
     assertThrows(
         IllegalArgumentException.class, () -> EnumMultiset.create(ImmutableList.<Color>of()));
   }
 
+  @Test
   public void testToString() {
     Multiset<Color> ms = EnumMultiset.create(Color.class);
     ms.add(Color.BLUE, 3);
@@ -137,11 +105,13 @@ public class EnumMultisetTest extends TestCase {
   }
 
   @GwtIncompatible // SerializableTester
+  @Test
   public void testSerializable() {
     Multiset<Color> ms = EnumMultiset.create(asList(Color.RED, Color.YELLOW, Color.RED));
     assertEquals(ms, reserialize(ms));
   }
 
+  @Test
   public void testEntrySet() {
     Multiset<Color> ms = EnumMultiset.create(Color.class);
     ms.add(Color.BLUE, 3);
@@ -164,6 +134,7 @@ public class EnumMultisetTest extends TestCase {
   }
 
   @GwtIncompatible // reflection
+  @Test
   public void testEquals() throws Exception {
     new ClassSanityTester()
         .setDistinctValues(Class.class, Color.class, Gender.class)
@@ -173,6 +144,7 @@ public class EnumMultisetTest extends TestCase {
   }
 
   @GwtIncompatible // reflection
+  @Test
   public void testNulls() {
     new NullPointerTester()
         .setDefault(Class.class, Color.class)

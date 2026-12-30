@@ -20,12 +20,16 @@ import static com.google.common.collect.Range.range;
 import static com.google.common.testing.SerializableTester.reserializeAndAssert;
 import static com.google.common.truth.Truth.assertThat;
 import static java.util.Arrays.asList;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtIncompatible;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.NavigableMap;
 import org.jspecify.annotations.NullUnmarked;
+import org.junit.Test;
 
 /**
  * Tests for {@link TreeRangeSet}.
@@ -173,6 +177,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
     }
   }
 
+  @Test
   public void testAllSingleRangesComplementAgainstRemove() {
     for (Range<Integer> range : QUERY_RANGES) {
       TreeRangeSet<Integer> rangeSet = TreeRangeSet.create();
@@ -189,15 +194,18 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
     }
   }
 
+  @Test
   public void testInvariantsEmpty() {
     testInvariants(TreeRangeSet.create());
   }
 
+  @Test
   public void testEmptyIntersecting() {
     testIntersects(TreeRangeSet.create());
     testIntersects(TreeRangeSet.<Integer>create().complement());
   }
 
+  @Test
   public void testAllSingleRangesIntersecting() {
     for (Range<Integer> range : QUERY_RANGES) {
       TreeRangeSet<Integer> rangeSet = TreeRangeSet.create();
@@ -207,6 +215,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
     }
   }
 
+  @Test
   public void testAllTwoRangesIntersecting() {
     for (Range<Integer> range1 : QUERY_RANGES) {
       for (Range<Integer> range2 : QUERY_RANGES) {
@@ -219,11 +228,13 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
     }
   }
 
+  @Test
   public void testEmptyEnclosing() {
     testEnclosing(TreeRangeSet.create());
     testEnclosing(TreeRangeSet.<Integer>create().complement());
   }
 
+  @Test
   public void testAllSingleRangesEnclosing() {
     for (Range<Integer> range : QUERY_RANGES) {
       TreeRangeSet<Integer> rangeSet = TreeRangeSet.create();
@@ -233,6 +244,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
     }
   }
 
+  @Test
   public void testAllTwoRangesEnclosing() {
     for (Range<Integer> range1 : QUERY_RANGES) {
       for (Range<Integer> range2 : QUERY_RANGES) {
@@ -245,6 +257,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
     }
   }
 
+  @Test
   public void testCreateCopy() {
     for (Range<Integer> range1 : QUERY_RANGES) {
       for (Range<Integer> range2 : QUERY_RANGES) {
@@ -277,6 +290,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
 
   @AndroidIncompatible // ~40s; doable but probably not worth it. We could test on fewer ranges
 
+  @Test
   public void testSubRangeSet() {
     for (Range<Integer> range1 : QUERY_RANGES) {
       for (Range<Integer> range2 : QUERY_RANGES) {
@@ -291,12 +305,14 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
     }
   }
 
+  @Test
   public void testSubRangeSetAdd() {
     TreeRangeSet<Integer> set = TreeRangeSet.create();
     Range<Integer> range = Range.closedOpen(0, 5);
     set.subRangeSet(range).add(range);
   }
 
+  @Test
   public void testSubRangeSetReplaceAdd() {
     TreeRangeSet<Integer> set = TreeRangeSet.create();
     Range<Integer> range = Range.closedOpen(0, 5);
@@ -304,6 +320,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
     set.subRangeSet(range).add(range);
   }
 
+  @Test
   public void testComplement() {
     for (Range<Integer> range1 : QUERY_RANGES) {
       for (Range<Integer> range2 : QUERY_RANGES) {
@@ -317,6 +334,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
 
   @AndroidIncompatible // ~70s; doable but probably not worth it. We could test on fewer ranges
 
+  @Test
   public void testSubRangeSetOfComplement() {
     for (Range<Integer> range1 : QUERY_RANGES) {
       for (Range<Integer> range2 : QUERY_RANGES) {
@@ -334,6 +352,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
 
   @AndroidIncompatible // ~90s; doable but probably not worth it. We could test on fewer ranges
 
+  @Test
   public void testComplementOfSubRangeSet() {
     for (Range<Integer> range1 : QUERY_RANGES) {
       for (Range<Integer> range2 : QUERY_RANGES) {
@@ -349,6 +368,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
     }
   }
 
+  @Test
   public void testRangesByUpperBound() {
     for (Range<Integer> range1 : QUERY_RANGES) {
       for (Range<Integer> range2 : QUERY_RANGES) {
@@ -368,6 +388,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
     }
   }
 
+  @Test
   public void testMergesConnectedWithOverlap() {
     TreeRangeSet<Integer> rangeSet = TreeRangeSet.create();
     rangeSet.add(Range.closed(1, 4));
@@ -379,6 +400,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
         .inOrder();
   }
 
+  @Test
   public void testMergesConnectedDisjoint() {
     TreeRangeSet<Integer> rangeSet = TreeRangeSet.create();
     rangeSet.add(Range.closed(1, 4));
@@ -390,6 +412,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
         .inOrder();
   }
 
+  @Test
   public void testIgnoresSmallerSharingNoBound() {
     TreeRangeSet<Integer> rangeSet = TreeRangeSet.create();
     rangeSet.add(Range.closed(1, 6));
@@ -401,6 +424,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
         .inOrder();
   }
 
+  @Test
   public void testIgnoresSmallerSharingLowerBound() {
     TreeRangeSet<Integer> rangeSet = TreeRangeSet.create();
     rangeSet.add(Range.closed(1, 6));
@@ -412,6 +436,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
         .inOrder();
   }
 
+  @Test
   public void testIgnoresSmallerSharingUpperBound() {
     TreeRangeSet<Integer> rangeSet = TreeRangeSet.create();
     rangeSet.add(Range.closed(1, 6));
@@ -423,6 +448,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
         .inOrder();
   }
 
+  @Test
   public void testIgnoresEqual() {
     TreeRangeSet<Integer> rangeSet = TreeRangeSet.create();
     rangeSet.add(Range.closed(1, 6));
@@ -434,6 +460,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
         .inOrder();
   }
 
+  @Test
   public void testExtendSameLowerBound() {
     TreeRangeSet<Integer> rangeSet = TreeRangeSet.create();
     rangeSet.add(Range.closed(1, 4));
@@ -445,6 +472,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
         .inOrder();
   }
 
+  @Test
   public void testExtendSameUpperBound() {
     TreeRangeSet<Integer> rangeSet = TreeRangeSet.create();
     rangeSet.add(Range.closed(3, 6));
@@ -456,6 +484,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
         .inOrder();
   }
 
+  @Test
   public void testExtendBothDirections() {
     TreeRangeSet<Integer> rangeSet = TreeRangeSet.create();
     rangeSet.add(Range.closed(3, 4));
@@ -467,6 +496,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
         .inOrder();
   }
 
+  @Test
   public void testAddEmpty() {
     TreeRangeSet<Integer> rangeSet = TreeRangeSet.create();
     rangeSet.add(Range.closedOpen(3, 3));
@@ -475,6 +505,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
     assertThat(rangeSet.complement().asRanges()).containsExactly(Range.<Integer>all());
   }
 
+  @Test
   public void testFillHoleExactly() {
     TreeRangeSet<Integer> rangeSet = TreeRangeSet.create();
     rangeSet.add(Range.closedOpen(1, 3));
@@ -487,6 +518,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
         .inOrder();
   }
 
+  @Test
   public void testFillHoleWithOverlap() {
     TreeRangeSet<Integer> rangeSet = TreeRangeSet.create();
     rangeSet.add(Range.closedOpen(1, 3));
@@ -499,6 +531,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
         .inOrder();
   }
 
+  @Test
   public void testAddManyPairs() {
     for (int aLow = 0; aLow < 6; aLow++) {
       for (int aHigh = 0; aHigh < 6; aHigh++) {
@@ -548,6 +581,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
     }
   }
 
+  @Test
   public void testRemoveEmpty() {
     TreeRangeSet<Integer> rangeSet = TreeRangeSet.create();
     rangeSet.add(Range.closed(1, 6));
@@ -559,6 +593,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
         .inOrder();
   }
 
+  @Test
   public void testRemovePartSharingLowerBound() {
     TreeRangeSet<Integer> rangeSet = TreeRangeSet.create();
     rangeSet.add(Range.closed(3, 5));
@@ -570,6 +605,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
         .inOrder();
   }
 
+  @Test
   public void testRemovePartSharingUpperBound() {
     TreeRangeSet<Integer> rangeSet = TreeRangeSet.create();
     rangeSet.add(Range.closed(3, 5));
@@ -581,6 +617,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
         .inOrder();
   }
 
+  @Test
   public void testRemoveMiddle() {
     TreeRangeSet<Integer> rangeSet = TreeRangeSet.create();
     rangeSet.add(Range.atMost(6));
@@ -594,6 +631,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
         .inOrder();
   }
 
+  @Test
   public void testRemoveNoOverlap() {
     TreeRangeSet<Integer> rangeSet = TreeRangeSet.create();
     rangeSet.add(Range.closed(3, 6));
@@ -602,6 +640,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
     assertThat(rangeSet.asRanges()).containsExactly(Range.closed(3, 6));
   }
 
+  @Test
   public void testRemovePartFromBelowLowerBound() {
     TreeRangeSet<Integer> rangeSet = TreeRangeSet.create();
     rangeSet.add(Range.closed(3, 6));
@@ -610,6 +649,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
     assertThat(rangeSet.asRanges()).containsExactly(Range.openClosed(3, 6));
   }
 
+  @Test
   public void testRemovePartFromAboveUpperBound() {
     TreeRangeSet<Integer> rangeSet = TreeRangeSet.create();
     rangeSet.add(Range.closed(3, 6));
@@ -618,6 +658,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
     assertThat(rangeSet.asRanges()).containsExactly(Range.closedOpen(3, 6));
   }
 
+  @Test
   public void testRemoveExact() {
     TreeRangeSet<Integer> rangeSet = TreeRangeSet.create();
     rangeSet.add(Range.closed(3, 6));
@@ -626,6 +667,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
     assertThat(rangeSet.asRanges()).isEmpty();
   }
 
+  @Test
   public void testRemoveAllFromBelowLowerBound() {
     TreeRangeSet<Integer> rangeSet = TreeRangeSet.create();
     rangeSet.add(Range.closed(3, 6));
@@ -634,6 +676,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
     assertThat(rangeSet.asRanges()).isEmpty();
   }
 
+  @Test
   public void testRemoveAllFromAboveUpperBound() {
     TreeRangeSet<Integer> rangeSet = TreeRangeSet.create();
     rangeSet.add(Range.closed(3, 6));
@@ -642,6 +685,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
     assertThat(rangeSet.asRanges()).isEmpty();
   }
 
+  @Test
   public void testRemoveAllExtendingBothDirections() {
     TreeRangeSet<Integer> rangeSet = TreeRangeSet.create();
     rangeSet.add(Range.closed(3, 6));
@@ -650,6 +694,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
     assertThat(rangeSet.asRanges()).isEmpty();
   }
 
+  @Test
   public void testRangeContaining1() {
     RangeSet<Integer> rangeSet = TreeRangeSet.create();
     rangeSet.add(Range.closed(3, 10));
@@ -659,6 +704,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
     assertFalse(rangeSet.contains(1));
   }
 
+  @Test
   public void testRangeContaining2() {
     RangeSet<Integer> rangeSet = TreeRangeSet.create();
     rangeSet.add(Range.closed(3, 10));
@@ -671,6 +717,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
     assertFalse(rangeSet.contains(6));
   }
 
+  @Test
   public void testAddAll() {
     RangeSet<Integer> rangeSet = TreeRangeSet.create();
     rangeSet.add(Range.closed(3, 10));
@@ -678,6 +725,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
     assertThat(rangeSet.asRanges()).containsExactly(Range.openClosed(1, 11)).inOrder();
   }
 
+  @Test
   public void testRemoveAll() {
     RangeSet<Integer> rangeSet = TreeRangeSet.create();
     rangeSet.add(Range.closed(3, 10));
@@ -687,6 +735,7 @@ public class TreeRangeSetTest extends AbstractRangeSetTest {
         .inOrder();
   }
 
+  @Test
   public void testSerialization() {
     RangeSet<Integer> rangeSet = TreeRangeSet.create();
     rangeSet.add(Range.closed(3, 10));

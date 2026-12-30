@@ -26,25 +26,14 @@ import static java.lang.Math.min;
 import static java.util.Arrays.asList;
 import static java.util.Arrays.sort;
 import static java.util.Collections.emptyList;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
-import com.google.common.collect.testing.ListTestSuiteBuilder;
-import com.google.common.collect.testing.NavigableSetTestSuiteBuilder;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.google.SetGenerators.ImmutableSortedSetAsListGenerator;
-import com.google.common.collect.testing.google.SetGenerators.ImmutableSortedSetCopyOfGenerator;
-import com.google.common.collect.testing.google.SetGenerators.ImmutableSortedSetDescendingAsListGenerator;
-import com.google.common.collect.testing.google.SetGenerators.ImmutableSortedSetDescendingGenerator;
-import com.google.common.collect.testing.google.SetGenerators.ImmutableSortedSetExplicitComparator;
-import com.google.common.collect.testing.google.SetGenerators.ImmutableSortedSetExplicitSuperclassComparatorGenerator;
-import com.google.common.collect.testing.google.SetGenerators.ImmutableSortedSetReversedOrderGenerator;
-import com.google.common.collect.testing.google.SetGenerators.ImmutableSortedSetSubsetAsListGenerator;
-import com.google.common.collect.testing.google.SetGenerators.ImmutableSortedSetUnhashableGenerator;
-import com.google.common.collect.testing.testers.SetHashCodeTester;
 import com.google.common.testing.EqualsTester;
 import com.google.common.testing.NullPointerTester;
 import java.util.Collection;
@@ -57,9 +46,8 @@ import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicInteger;
-import junit.framework.Test;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Unit tests for {@link ImmutableSortedSet}.
@@ -68,110 +56,6 @@ import org.jspecify.annotations.Nullable;
  */
 @GwtCompatible
 public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
-
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-
-    suite.addTest(
-        NavigableSetTestSuiteBuilder.using(new ImmutableSortedSetCopyOfGenerator())
-            .named(ImmutableSortedSetTest.class.getName())
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTest(
-        NavigableSetTestSuiteBuilder.using(new ImmutableSortedSetExplicitComparator())
-            .named(ImmutableSortedSetTest.class.getName() + ", explicit comparator, vararg")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTest(
-        NavigableSetTestSuiteBuilder.using(
-                new ImmutableSortedSetExplicitSuperclassComparatorGenerator())
-            .named(
-                ImmutableSortedSetTest.class.getName()
-                    + ", explicit superclass comparator, iterable")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTest(
-        NavigableSetTestSuiteBuilder.using(new ImmutableSortedSetReversedOrderGenerator())
-            .named(ImmutableSortedSetTest.class.getName() + ", reverseOrder, iterator")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTest(
-        NavigableSetTestSuiteBuilder.using(new ImmutableSortedSetUnhashableGenerator())
-            .suppressing(SetHashCodeTester.getHashCodeMethods())
-            .named(ImmutableSortedSetTest.class.getName() + ", unhashable")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTest(
-        NavigableSetTestSuiteBuilder.using(new ImmutableSortedSetDescendingGenerator())
-            .named(ImmutableSortedSetTest.class.getName() + ", descending")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTest(
-        ListTestSuiteBuilder.using(new ImmutableSortedSetAsListGenerator())
-            .named("ImmutableSortedSet.asList")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.REJECTS_DUPLICATES_AT_CREATION,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTest(
-        ListTestSuiteBuilder.using(new ImmutableSortedSetSubsetAsListGenerator())
-            .named("ImmutableSortedSet.subSet.asList")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.REJECTS_DUPLICATES_AT_CREATION,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTest(
-        ListTestSuiteBuilder.using(new ImmutableSortedSetDescendingAsListGenerator())
-            .named("ImmutableSortedSet.descendingSet.asList")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.REJECTS_DUPLICATES_AT_CREATION,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTestSuite(ImmutableSortedSetTest.class);
-
-    return suite;
-  }
 
   // enum singleton pattern
   private enum StringLengthComparator implements Comparator<String> {
@@ -245,35 +129,42 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
 
   @J2ktIncompatible
   @GwtIncompatible // NullPointerTester
+  @Test
   public void testNullPointers() {
     new NullPointerTester().testAllPublicStaticMethods(ImmutableSortedSet.class);
   }
 
+  @Test
   public void testEmpty_comparator() {
     SortedSet<String> set = of();
     assertThat(set.comparator()).isEqualTo(Ordering.natural());
   }
 
+  @Test
   public void testEmpty_headSet() {
     SortedSet<String> set = of();
     assertThat(set.headSet("c")).isSameInstanceAs(set);
   }
 
+  @Test
   public void testEmpty_tailSet() {
     SortedSet<String> set = of();
     assertThat(set.tailSet("f")).isSameInstanceAs(set);
   }
 
+  @Test
   public void testEmpty_subSet() {
     SortedSet<String> set = of();
     assertThat(set.subSet("c", "f")).isSameInstanceAs(set);
   }
 
+  @Test
   public void testEmpty_first() {
     SortedSet<String> set = of();
     assertThrows(NoSuchElementException.class, () -> set.first());
   }
 
+  @Test
   public void testEmpty_last() {
     SortedSet<String> set = of();
     assertThrows(NoSuchElementException.class, () -> set.last());
@@ -281,17 +172,20 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testEmpty_serialization() {
     SortedSet<String> set = of();
     SortedSet<String> copy = reserialize(set);
     assertThat(copy).isSameInstanceAs(set);
   }
 
+  @Test
   public void testSingle_comparator() {
     SortedSet<String> set = of("e");
     assertThat(set.comparator()).isEqualTo(Ordering.natural());
   }
 
+  @Test
   public void testSingle_headSet() {
     SortedSet<String> set = of("e");
     assertThat(set.headSet("g")).isInstanceOf(ImmutableSortedSet.class);
@@ -300,6 +194,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertThat(set.headSet("e")).isSameInstanceAs(this.<String>of());
   }
 
+  @Test
   public void testSingle_tailSet() {
     SortedSet<String> set = of("e");
     assertThat(set.tailSet("c")).isInstanceOf(ImmutableSortedSet.class);
@@ -308,6 +203,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertThat(set.tailSet("g")).isSameInstanceAs(this.<String>of());
   }
 
+  @Test
   public void testSingle_subSet() {
     SortedSet<String> set = of("e");
     assertThat(set.subSet("c", "g")).isInstanceOf(ImmutableSortedSet.class);
@@ -318,11 +214,13 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertThat(set.subSet("c", "d")).isSameInstanceAs(this.<String>of());
   }
 
+  @Test
   public void testSingle_first() {
     SortedSet<String> set = of("e");
     assertThat(set.first()).isEqualTo("e");
   }
 
+  @Test
   public void testSingle_last() {
     SortedSet<String> set = of("e");
     assertThat(set.last()).isEqualTo("e");
@@ -330,12 +228,14 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testSingle_serialization() {
     SortedSet<String> set = of("e");
     SortedSet<String> copy = reserializeAndAssert(set);
     assertEquals(set.comparator(), copy.comparator());
   }
 
+  @Test
   public void testOf_ordering() {
     SortedSet<String> set = of("e", "a", "f", "b", "d", "c");
     assertThat(set).containsExactly("a", "b", "c", "d", "e", "f").inOrder();
@@ -352,6 +252,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
    * interface type.
    */
   // TODO: test other collections for this problem
+  @Test
   public void testOf_gwtArraycopyBug() {
     /*
      * The test requires:
@@ -387,16 +288,19 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     }
   }
 
+  @Test
   public void testOf_ordering_dupes() {
     SortedSet<String> set = of("e", "a", "e", "f", "b", "b", "d", "a", "c");
     assertThat(set).containsExactly("a", "b", "c", "d", "e", "f").inOrder();
   }
 
+  @Test
   public void testOf_comparator() {
     SortedSet<String> set = of("e", "a", "f", "b", "d", "c");
     assertThat(set.comparator()).isEqualTo(Ordering.natural());
   }
 
+  @Test
   public void testOf_headSet() {
     SortedSet<String> set = of("e", "f", "b", "d", "c");
     assertThat(set.headSet("e")).isInstanceOf(ImmutableSortedSet.class);
@@ -406,6 +310,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertThat(set.headSet("b")).isSameInstanceAs(this.<String>of());
   }
 
+  @Test
   public void testOf_tailSet() {
     SortedSet<String> set = of("e", "f", "b", "d", "c");
     assertThat(set.tailSet("e")).isInstanceOf(ImmutableSortedSet.class);
@@ -414,6 +319,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertThat(set.tailSet("g")).isSameInstanceAs(this.<String>of());
   }
 
+  @Test
   public void testOf_subSet() {
     SortedSet<String> set = of("e", "f", "b", "d", "c");
     assertThat(set.subSet("c", "e")).isInstanceOf(ImmutableSortedSet.class);
@@ -427,16 +333,19 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testOf_subSetSerialization() {
     SortedSet<String> set = of("e", "f", "b", "d", "c");
     reserializeAndAssert(set.subSet("c", "e"));
   }
 
+  @Test
   public void testOf_first() {
     SortedSet<String> set = of("e", "f", "b", "d", "c");
     assertThat(set.first()).isEqualTo("b");
   }
 
+  @Test
   public void testOf_last() {
     SortedSet<String> set = of("e", "f", "b", "d", "c");
     assertThat(set.last()).isEqualTo("f");
@@ -444,6 +353,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testOf_serialization() {
     SortedSet<String> set = of("e", "f", "b", "d", "c");
     SortedSet<String> copy = reserializeAndAssert(set);
@@ -453,6 +363,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
 
   /* "Explicit" indicates an explicit comparator. */
 
+  @Test
   public void testExplicit_ordering() {
     SortedSet<String> set =
         ImmutableSortedSet.orderedBy(LENGTH_COMPARATOR)
@@ -461,6 +372,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertThat(set).containsExactly("a", "in", "the", "over", "quick", "jumped").inOrder();
   }
 
+  @Test
   public void testExplicit_ordering_dupes() {
     SortedSet<String> set =
         ImmutableSortedSet.orderedBy(LENGTH_COMPARATOR)
@@ -469,6 +381,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertThat(set).containsExactly("a", "in", "the", "over", "quick", "jumped").inOrder();
   }
 
+  @Test
   public void testExplicit_contains() {
     SortedSet<String> set =
         ImmutableSortedSet.orderedBy(LENGTH_COMPARATOR)
@@ -482,6 +395,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
   }
 
   @SuppressWarnings("CollectionIncompatibleType") // testing incompatible types
+  @Test
   public void testExplicit_containsMismatchedTypes() {
     SortedSet<String> set =
         ImmutableSortedSet.orderedBy(LENGTH_COMPARATOR)
@@ -490,6 +404,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertFalse(set.contains(3.7));
   }
 
+  @Test
   public void testExplicit_comparator() {
     SortedSet<String> set =
         ImmutableSortedSet.orderedBy(LENGTH_COMPARATOR)
@@ -498,6 +413,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertThat(set.comparator()).isEqualTo(LENGTH_COMPARATOR);
   }
 
+  @Test
   public void testExplicit_headSet() {
     SortedSet<String> set =
         ImmutableSortedSet.orderedBy(LENGTH_COMPARATOR)
@@ -513,6 +429,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertTrue(set.headSet("").isEmpty());
   }
 
+  @Test
   public void testExplicit_tailSet() {
     SortedSet<String> set =
         ImmutableSortedSet.orderedBy(LENGTH_COMPARATOR)
@@ -527,6 +444,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertTrue(set.tailSet("california").isEmpty());
   }
 
+  @Test
   public void testExplicit_subSet() {
     SortedSet<String> set =
         ImmutableSortedSet.orderedBy(LENGTH_COMPARATOR)
@@ -544,6 +462,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertThrows(IllegalArgumentException.class, () -> set.subSet("quick", "the"));
   }
 
+  @Test
   public void testExplicit_first() {
     SortedSet<String> set =
         ImmutableSortedSet.orderedBy(LENGTH_COMPARATOR)
@@ -552,6 +471,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertThat(set.first()).isEqualTo("a");
   }
 
+  @Test
   public void testExplicit_last() {
     SortedSet<String> set =
         ImmutableSortedSet.orderedBy(LENGTH_COMPARATOR)
@@ -562,6 +482,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testExplicitEmpty_serialization() {
     SortedSet<String> set = ImmutableSortedSet.orderedBy(LENGTH_COMPARATOR).build();
     SortedSet<String> copy = reserializeAndAssert(set);
@@ -572,6 +493,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testExplicit_serialization() {
     SortedSet<String> set =
         ImmutableSortedSet.orderedBy(LENGTH_COMPARATOR)
@@ -582,16 +504,19 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertThat(copy.comparator()).isEqualTo(set.comparator());
   }
 
+  @Test
   public void testCopyOf_ordering() {
     SortedSet<String> set = copyOf(asList("e", "a", "f", "b", "d", "c"));
     assertThat(set).containsExactly("a", "b", "c", "d", "e", "f").inOrder();
   }
 
+  @Test
   public void testCopyOf_ordering_dupes() {
     SortedSet<String> set = copyOf(asList("e", "a", "e", "f", "b", "b", "d", "a", "c"));
     assertThat(set).containsExactly("a", "b", "c", "d", "e", "f").inOrder();
   }
 
+  @Test
   public void testCopyOf_subSet() {
     SortedSet<String> set = of("e", "a", "f", "b", "d", "c");
     SortedSet<String> subset = set.subSet("c", "e");
@@ -599,6 +524,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertEquals(subset, copy);
   }
 
+  @Test
   public void testCopyOf_headSet() {
     SortedSet<String> set = of("e", "a", "f", "b", "d", "c");
     SortedSet<String> headset = set.headSet("d");
@@ -606,6 +532,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertEquals(headset, copy);
   }
 
+  @Test
   public void testCopyOf_tailSet() {
     SortedSet<String> set = of("e", "a", "f", "b", "d", "c");
     SortedSet<String> tailset = set.tailSet("d");
@@ -613,36 +540,43 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertEquals(tailset, copy);
   }
 
+  @Test
   public void testCopyOf_comparator() {
     SortedSet<String> set = copyOf(asList("e", "a", "f", "b", "d", "c"));
     assertThat(set.comparator()).isEqualTo(Ordering.natural());
   }
 
+  @Test
   public void testCopyOf_iterator_ordering() {
     SortedSet<String> set = copyOf(asIterator("e", "a", "f", "b", "d", "c"));
     assertThat(set).containsExactly("a", "b", "c", "d", "e", "f").inOrder();
   }
 
+  @Test
   public void testCopyOf_iterator_ordering_dupes() {
     SortedSet<String> set = copyOf(asIterator("e", "a", "e", "f", "b", "b", "d", "a", "c"));
     assertThat(set).containsExactly("a", "b", "c", "d", "e", "f").inOrder();
   }
 
+  @Test
   public void testCopyOf_iterator_comparator() {
     SortedSet<String> set = copyOf(asIterator("e", "a", "f", "b", "d", "c"));
     assertThat(set.comparator()).isEqualTo(Ordering.natural());
   }
 
+  @Test
   public void testCopyOf_sortedSet_ordering() {
     SortedSet<String> set = copyOf(new TreeSet<>(asList("e", "a", "f", "b", "d", "c")));
     assertThat(set).containsExactly("a", "b", "c", "d", "e", "f").inOrder();
   }
 
+  @Test
   public void testCopyOf_sortedSet_comparator() {
     SortedSet<String> set = copyOf(new TreeSet<>());
     assertThat(set.comparator()).isEqualTo(Ordering.natural());
   }
 
+  @Test
   public void testCopyOfExplicit_ordering() {
     SortedSet<String> set =
         ImmutableSortedSet.copyOf(
@@ -650,6 +584,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertThat(set).containsExactly("a", "in", "the", "over", "quick", "jumped").inOrder();
   }
 
+  @Test
   public void testCopyOfExplicit_ordering_dupes() {
     SortedSet<String> set =
         ImmutableSortedSet.copyOf(
@@ -658,6 +593,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertThat(set).containsExactly("a", "in", "the", "over", "quick", "jumped").inOrder();
   }
 
+  @Test
   public void testCopyOfExplicit_comparator() {
     SortedSet<String> set =
         ImmutableSortedSet.copyOf(
@@ -665,6 +601,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertThat(set.comparator()).isEqualTo(LENGTH_COMPARATOR);
   }
 
+  @Test
   public void testCopyOfExplicit_iterator_ordering() {
     SortedSet<String> set =
         ImmutableSortedSet.copyOf(
@@ -672,6 +609,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertThat(set).containsExactly("a", "in", "the", "over", "quick", "jumped").inOrder();
   }
 
+  @Test
   public void testCopyOfExplicit_iterator_ordering_dupes() {
     SortedSet<String> set =
         ImmutableSortedSet.copyOf(
@@ -680,6 +618,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertThat(set).containsExactly("a", "in", "the", "over", "quick", "jumped").inOrder();
   }
 
+  @Test
   public void testCopyOfExplicit_iterator_comparator() {
     SortedSet<String> set =
         ImmutableSortedSet.copyOf(
@@ -687,6 +626,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertThat(set.comparator()).isEqualTo(LENGTH_COMPARATOR);
   }
 
+  @Test
   public void testCopyOf_sortedSetIterable() {
     SortedSet<String> input = new TreeSet<>(LENGTH_COMPARATOR);
     Collections.addAll(input, "in", "the", "quick", "jumped", "over", "a");
@@ -694,18 +634,21 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertThat(set).containsExactly("a", "in", "jumped", "over", "quick", "the").inOrder();
   }
 
+  @Test
   public void testCopyOfSorted_natural_ordering() {
     SortedSet<String> input = new TreeSet<>(asList("in", "the", "quick", "jumped", "over", "a"));
     SortedSet<String> set = ImmutableSortedSet.copyOfSorted(input);
     assertThat(set).containsExactly("a", "in", "jumped", "over", "quick", "the").inOrder();
   }
 
+  @Test
   public void testCopyOfSorted_natural_comparator() {
     SortedSet<String> input = new TreeSet<>(asList("in", "the", "quick", "jumped", "over", "a"));
     SortedSet<String> set = ImmutableSortedSet.copyOfSorted(input);
     assertThat(set.comparator()).isEqualTo(Ordering.natural());
   }
 
+  @Test
   public void testCopyOfSorted_explicit_ordering() {
     SortedSet<String> input = new TreeSet<>(LENGTH_COMPARATOR);
     Collections.addAll(input, "in", "the", "quick", "jumped", "over", "a");
@@ -715,6 +658,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
   }
 
   // TODO(b/172823566): Use mainline testToImmutableSortedSet once CollectorTester is usable.
+  @Test
   public void testToImmutableSortedSet_java7() {
     // Note that a Collector should generally enforce consistent comparator between builders
     ImmutableSortedSet.Builder<String> zis =
@@ -727,6 +671,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
 
   // TODO(b/172823566): Use mainline testToImmutableSortedSet_customComparator once CollectorTester
   //  is usable to java7.
+  @Test
   public void testToImmutableSortedSet_customComparator_java7() {
     // Note that a Collector should generally enforce consistent comparator between builders.
     // So no tests for non-matching comparator shenanigans.
@@ -738,6 +683,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertThat(sortedSet).containsExactly("a", "bb", "ccc", "dddd").inOrder();
   }
 
+  @Test
   public void testEquals() {
     new EqualsTester()
         .addEqualityGroup(
@@ -751,6 +697,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
   }
 
   @SuppressWarnings("EqualsIncompatibleType") // test of a bogus call
+  @Test
   public void testEquals_bothNaturalComparator_stringVsInt() {
     SortedSet<String> set = of("a", "b", "c");
     SortedSet<Integer> other = new TreeSet<>(asList(4, 5, 6));
@@ -758,6 +705,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
   }
 
   @SuppressWarnings("EqualsIncompatibleType") // test of a bogus call
+  @Test
   public void testEquals_otherUsesAlternativeComparator_stringVsInt() {
     SortedSet<String> set = of("in", "the", "a");
     SortedSet<Integer> other = newTreeSetWithComparator(COMPLEMENT_COMPARATOR, 4, 5, 6);
@@ -765,12 +713,14 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
   }
 
   @SuppressWarnings("EqualsIncompatibleType") // test of a bogus call
+  @Test
   public void testEquals_otherNotSorted_stringVsInt() {
     SortedSet<String> set = of("in", "the", "a");
     Set<Integer> other = newHashSet(4, 5, 6);
     assertThat(set.equals(other)).isFalse();
   }
 
+  @Test
   public void testContainsAll_notSortedSet() {
     SortedSet<String> set = of("a", "b", "f");
     assertTrue(set.containsAll(emptyList()));
@@ -784,6 +734,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertFalse(set.containsAll(asList("f", "d", "a")));
   }
 
+  @Test
   public void testContainsAll_sameComparator() {
     SortedSet<String> set = of("a", "b", "f");
     assertTrue(set.containsAll(new TreeSet<>()));
@@ -797,6 +748,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
   }
 
   @SuppressWarnings("CollectionIncompatibleType") // testing incompatible types
+  @Test
   public void testContainsAll_sameComparator_stringVsInt() {
     SortedSet<String> set = of("a", "b", "f");
     SortedSet<Integer> unexpected = new TreeSet<>(Ordering.natural());
@@ -804,6 +756,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertFalse(set.containsAll(unexpected));
   }
 
+  @Test
   public void testContainsAll_differentComparator() {
     Comparator<Comparable<?>> comparator = Collections.reverseOrder();
     SortedSet<String> set =
@@ -820,6 +773,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testDifferentComparator_serialization() {
     // don't use Collections.reverseOrder(); it didn't reserialize to the same instance in JDK5
     Comparator<Comparable<?>> comparator = Ordering.natural().reverse();
@@ -830,6 +784,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertEquals(set.comparator(), copy.comparator());
   }
 
+  @Test
   public void testReverseOrder() {
     SortedSet<String> set = ImmutableSortedSet.<String>reverseOrder().add("a", "b", "c").build();
     assertThat(set).containsExactly("c", "b", "a").inOrder();
@@ -844,12 +799,14 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
         }
       };
 
+  @Test
   public void testSupertypeComparator() {
     SortedSet<Integer> set =
         new ImmutableSortedSet.Builder<Integer>(TO_STRING).add(3, 12, 101, 44).build();
     assertThat(set).containsExactly(101, 12, 3, 44).inOrder();
   }
 
+  @Test
   public void testSupertypeComparatorSubtypeElements() {
     SortedSet<Number> set =
         new ImmutableSortedSet.Builder<Number>(TO_STRING).add(3, 12, 101, 44).build();
@@ -866,6 +823,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     return 0x00FFFFFF;
   }
 
+  @Test
   public void testLegacyComparable_of() {
     ImmutableSortedSet<LegacyComparable> set0 = ImmutableSortedSet.of();
     assertThat(set0).isEmpty();
@@ -880,18 +838,21 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertThat(set2).containsExactly(LegacyComparable.Y, LegacyComparable.Z);
   }
 
+  @Test
   public void testLegacyComparable_copyOf_collection() {
     ImmutableSortedSet<LegacyComparable> set =
         ImmutableSortedSet.copyOf(LegacyComparable.VALUES_BACKWARD);
     assertTrue(elementsEqual(LegacyComparable.VALUES_FORWARD, set));
   }
 
+  @Test
   public void testLegacyComparable_copyOf_iterator() {
     ImmutableSortedSet<LegacyComparable> set =
         ImmutableSortedSet.copyOf(LegacyComparable.VALUES_BACKWARD.iterator());
     assertTrue(elementsEqual(LegacyComparable.VALUES_FORWARD, set));
   }
 
+  @Test
   public void testLegacyComparable_builder_natural() {
     // Note: IntelliJ wrongly reports an error for this statement
     ImmutableSortedSet.Builder<LegacyComparable> builder = ImmutableSortedSet.naturalOrder();
@@ -904,6 +865,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertTrue(elementsEqual(LegacyComparable.VALUES_FORWARD, set));
   }
 
+  @Test
   public void testLegacyComparable_builder_reverse() {
     // Note: IntelliJ wrongly reports an error for this statement
     ImmutableSortedSet.Builder<LegacyComparable> builder = ImmutableSortedSet.reverseOrder();
@@ -917,10 +879,12 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
   }
 
   @SuppressWarnings({"deprecation", "static-access", "DoNotCall"}) // test of a bogus call
+  @Test
   public void testBuilderMethod() {
     assertThrows(UnsupportedOperationException.class, () -> ImmutableSortedSet.builder());
   }
 
+  @Test
   public void testAsList() {
     ImmutableSet<String> set = ImmutableSortedSet.of("a", "e", "i", "o", "u");
     ImmutableList<String> list = set.asList();
@@ -930,6 +894,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester, ImmutableSortedAsList
+  @Test
   public void testAsListReturnTypeAndSerialization() {
     ImmutableSet<String> set = ImmutableSortedSet.of("a", "e", "i", "o", "u");
     ImmutableList<String> list = set.asList();
@@ -937,6 +902,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertEquals(list, copy);
   }
 
+  @Test
   public void testSubsetAsList() {
     ImmutableSet<String> set = ImmutableSortedSet.of("a", "e", "i", "o", "u").subSet("c", "r");
     ImmutableList<String> list = set.asList();
@@ -946,6 +912,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester, ImmutableSortedAsList
+  @Test
   public void testSubsetAsListReturnTypeAndSerialization() {
     ImmutableSet<String> set = ImmutableSortedSet.of("a", "e", "i", "o", "u").subSet("c", "r");
     ImmutableList<String> list = set.asList();
@@ -953,6 +920,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertEquals(list, copy);
   }
 
+  @Test
   public void testAsListInconsistentComparator() {
     ImmutableSet<String> set =
         ImmutableSortedSet.orderedBy(LENGTH_COMPARATOR)
@@ -974,6 +942,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     return asList(elements).iterator();
   }
 
+  @Test
   public void testHeadSetInclusive() {
     String[] strings = NUMBER_NAMES.toArray(new String[0]);
     ImmutableSortedSet<String> set = ImmutableSortedSet.copyOf(strings);
@@ -985,6 +954,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     }
   }
 
+  @Test
   public void testHeadSetExclusive() {
     String[] strings = NUMBER_NAMES.toArray(new String[0]);
     ImmutableSortedSet<String> set = ImmutableSortedSet.copyOf(strings);
@@ -996,6 +966,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     }
   }
 
+  @Test
   public void testTailSetInclusive() {
     String[] strings = NUMBER_NAMES.toArray(new String[0]);
     ImmutableSortedSet<String> set = ImmutableSortedSet.copyOf(strings);
@@ -1007,6 +978,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     }
   }
 
+  @Test
   public void testTailSetExclusive() {
     String[] strings = NUMBER_NAMES.toArray(new String[0]);
     ImmutableSortedSet<String> set = ImmutableSortedSet.copyOf(strings);
@@ -1018,11 +990,13 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     }
   }
 
+  @Test
   public void testFloor_emptySet() {
     ImmutableSortedSet<String> set = ImmutableSortedSet.copyOf(new String[] {});
     assertThat(set.floor("f")).isNull();
   }
 
+  @Test
   public void testFloor_elementPresent() {
     ImmutableSortedSet<String> set =
         ImmutableSortedSet.copyOf(new String[] {"e", "a", "e", "f", "b", "i", "d", "a", "c", "k"});
@@ -1031,17 +1005,20 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertThat(set.floor("q")).isEqualTo("k");
   }
 
+  @Test
   public void testFloor_elementAbsent() {
     ImmutableSortedSet<String> set =
         ImmutableSortedSet.copyOf(new String[] {"e", "e", "f", "b", "i", "d", "c", "k"});
     assertThat(set.floor("a")).isNull();
   }
 
+  @Test
   public void testCeiling_emptySet() {
     ImmutableSortedSet<String> set = ImmutableSortedSet.copyOf(new String[] {});
     assertThat(set.ceiling("f")).isNull();
   }
 
+  @Test
   public void testCeiling_elementPresent() {
     ImmutableSortedSet<String> set =
         ImmutableSortedSet.copyOf(new String[] {"e", "e", "f", "f", "i", "d", "c", "k", "p", "c"});
@@ -1050,12 +1027,14 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertThat(set.ceiling("a")).isEqualTo("c");
   }
 
+  @Test
   public void testCeiling_elementAbsent() {
     ImmutableSortedSet<String> set =
         ImmutableSortedSet.copyOf(new String[] {"e", "a", "e", "f", "b", "i", "d", "a", "c", "k"});
     assertThat(set.ceiling("l")).isNull();
   }
 
+  @Test
   public void testSubSetExclusiveExclusive() {
     String[] strings = NUMBER_NAMES.toArray(new String[0]);
     ImmutableSortedSet<String> set = ImmutableSortedSet.copyOf(strings);
@@ -1069,6 +1048,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     }
   }
 
+  @Test
   public void testSubSetInclusiveExclusive() {
     String[] strings = NUMBER_NAMES.toArray(new String[0]);
     ImmutableSortedSet<String> set = ImmutableSortedSet.copyOf(strings);
@@ -1082,6 +1062,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     }
   }
 
+  @Test
   public void testSubSetExclusiveInclusive() {
     String[] strings = NUMBER_NAMES.toArray(new String[0]);
     ImmutableSortedSet<String> set = ImmutableSortedSet.copyOf(strings);
@@ -1095,6 +1076,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     }
   }
 
+  @Test
   public void testSubSetInclusiveInclusive() {
     String[] strings = NUMBER_NAMES.toArray(new String[0]);
     ImmutableSortedSet<String> set = ImmutableSortedSet.copyOf(strings);
@@ -1125,6 +1107,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     }
   }
 
+  @Test
   public void testBuilderGenerics_selfComparable() {
     // testing simple creation
     ImmutableSortedSet.Builder<SelfComparableExample> natural = ImmutableSortedSet.naturalOrder();
@@ -1135,6 +1118,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
 
   private static class SuperComparableExample extends SelfComparableExample {}
 
+  @Test
   public void testBuilderGenerics_superComparable() {
     // testing simple creation
     ImmutableSortedSet.Builder<SuperComparableExample> natural = ImmutableSortedSet.naturalOrder();
@@ -1144,6 +1128,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // internals
+  @Test
   public void testControlsArraySize() {
     ImmutableSet.Builder<String> builder = ImmutableSortedSet.naturalOrder();
     for (int i = 0; i < 10; i++) {
@@ -1156,6 +1141,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // internals
+  @Test
   public void testReusedBuilder() {
     ImmutableSortedSet.Builder<String> builder = ImmutableSortedSet.naturalOrder();
     for (int i = 0; i < 10; i++) {
@@ -1168,6 +1154,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertTrue(list.array != builder.contents);
   }
 
+  @Test
   public void testBuilderAsymptotics() {
     int[] compares = {0};
     Comparator<Integer> countingComparator =
@@ -1190,6 +1177,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
 
   @GwtIncompatible // internalArray, indexOf
   @SuppressWarnings("CollectionIncompatibleType") // testing incompatible lookup types
+  @Test
   public void testSubSet_binarySearchOffsets() {
     ImmutableSortedSet<String> full = ImmutableSortedSet.of("b", "d", "f", "h", "j", "l", "n", "p");
     ImmutableSortedSet<String> sub = full.subSet("f", true, "n", false); // ["f", "h", "j", "l"]
@@ -1255,6 +1243,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // jdkSearchComparator, jdkSortComparator
+  @Test
   public void testNaturalOrderVsOrderingNatural() {
     assertThat(ImmutableSortedSet.jdkSearchComparator(Ordering.natural())).isNull();
     assertThat(ImmutableSortedSet.jdkSearchComparator(LENGTH_COMPARATOR))
@@ -1279,6 +1268,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // indexOf, internalArray
+  @Test
   public void testInconsistentWithEqualsComparator_subSetAndDuplicates() {
     ImmutableSortedSet<String> viaCopyOf =
         ImmutableSortedSet.copyOf(
@@ -1301,6 +1291,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
   @J2ktIncompatible // https://youtrack.jetbrains.com/issue/KT-58242/ undefined behavior (crash)
   @GwtIncompatible // indexOf
   @SuppressWarnings({"unchecked", "rawtypes", "CollectionIncompatibleType"})
+  @Test
   public void testNonComparable_classCastException() {
     // n == 1: matches baseline Arrays.sort behavior (no comparison needed during construction)
     Object obj1 = new Object();
@@ -1335,6 +1326,7 @@ public class ImmutableSortedSetTest extends AbstractImmutableSetTest {
     assertThrows(ClassCastException.class, () -> rawSubSet.tailSet(123));
   }
 
+  @Test
   public void testDuplicatesAndBuilderReuse() {
     // All-unique (exercises zero-self-write fast path in dedup loop)
     ImmutableSortedSet<String> allUnique =

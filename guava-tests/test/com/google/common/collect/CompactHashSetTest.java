@@ -18,29 +18,17 @@ package com.google.common.collect;
 
 import static com.google.common.truth.Truth.assertThat;
 import static java.lang.Math.max;
-import static java.util.Arrays.asList;
 import static org.junit.Assert.assertThrows;
 
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
-import com.google.common.collect.testing.SetTestSuiteBuilder;
-import com.google.common.collect.testing.TestStringSetGenerator;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.features.Feature;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
-import java.util.Set;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.NullUnmarked;
+import org.junit.Test;
 
 /**
  * Tests for CompactHashSet.
@@ -49,69 +37,8 @@ import org.jspecify.annotations.NullUnmarked;
  */
 @GwtIncompatible // java.util.Arrays#copyOf(Object[], int), java.lang.reflect.Array
 @NullUnmarked
-public class CompactHashSetTest extends TestCase {
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    List<Feature<?>> allFeatures =
-        Arrays.asList(
-            CollectionSize.ANY,
-            CollectionFeature.ALLOWS_NULL_VALUES,
-            CollectionFeature.FAILS_FAST_ON_CONCURRENT_MODIFICATION,
-            CollectionFeature.GENERAL_PURPOSE,
-            CollectionFeature.REMOVE_OPERATIONS,
-            CollectionFeature.SERIALIZABLE,
-            CollectionFeature.SUPPORTS_ADD,
-            CollectionFeature.SUPPORTS_REMOVE);
-
-    TestSuite suite = new TestSuite();
-    suite.addTestSuite(CompactHashSetTest.class);
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    return CompactHashSet.create(asList(elements));
-                  }
-                })
-            .named("CompactHashSet")
-            .withFeatures(allFeatures)
-            .createTestSuite());
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    CompactHashSet<String> set = CompactHashSet.create();
-                    set.convertToHashFloodingResistantImplementation();
-                    Collections.addAll(set, elements);
-                    return set;
-                  }
-                })
-            .named("CompactHashSet with flooding protection")
-            .withFeatures(allFeatures)
-            .createTestSuite());
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    CompactHashSet<String> set = CompactHashSet.create(asList(elements));
-                    for (int i = 0; i < 100; i++) {
-                      set.add("extra" + i);
-                    }
-                    for (int i = 0; i < 100; i++) {
-                      set.remove("extra" + i);
-                    }
-                    set.trimToSize();
-                    return set;
-                  }
-                })
-            .named("CompactHashSet#TrimToSize")
-            .withFeatures(allFeatures)
-            .createTestSuite());
-    return suite;
-  }
-
+public class CompactHashSetTest {
+  @Test
   public void testAllocArraysDefault() {
     CompactHashSet<Integer> set = CompactHashSet.create();
     assertThat(set.needsAllocArrays()).isTrue();
@@ -122,6 +49,7 @@ public class CompactHashSetTest extends TestCase {
     assertThat(set.elements).hasLength(CompactHashing.DEFAULT_SIZE);
   }
 
+  @Test
   public void testAllocArraysExpectedSize() {
     for (int i = 0; i <= CompactHashing.DEFAULT_SIZE; i++) {
       CompactHashSet<Integer> set = CompactHashSet.createWithExpectedSize(i);
@@ -137,6 +65,7 @@ public class CompactHashSetTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // java.io.ObjectInputStream
+  @Test
   public void testDeserializeWithHugeSize() throws Exception {
     CompactHashSet<Integer> set = CompactHashSet.create();
     set.add(1);

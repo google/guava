@@ -20,6 +20,7 @@ import static com.google.common.collect.TableCollectors.toImmutableTable;
 import static com.google.common.collect.Tables.immutableCell;
 import static com.google.common.testing.SerializableTester.reserializeAndAssert;
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 
 import com.google.common.annotations.GwtCompatible;
@@ -29,6 +30,7 @@ import com.google.common.collect.Table.Cell;
 import com.google.common.testing.CollectorTester;
 import java.util.stream.Collector;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tests common methods in {@link ImmutableTable}
@@ -48,6 +50,7 @@ public class ImmutableTableTest extends AbstractTableReadTest<Character> {
 
   // The bulk of the toImmutableTable tests can be found in TableCollectorsTest.
   // This gives minimal coverage to the forwarding functions
+  @Test
   public void testToImmutableTableSanityTest() {
     Collector<Cell<String, String, Integer>, ?, ImmutableTable<String, String, Integer>> collector =
         toImmutableTable(Cell::getRowKey, Cell::getColumnKey, Cell::getValue);
@@ -56,6 +59,7 @@ public class ImmutableTableTest extends AbstractTableReadTest<Character> {
         .expectCollects(ImmutableTable.of("one", "uno", 1), immutableCell("one", "uno", 1));
   }
 
+  @Test
   public void testToImmutableTableMergingSanityTest() {
     Collector<Cell<String, String, Integer>, ?, ImmutableTable<String, String, Integer>> collector =
         toImmutableTable(Cell::getRowKey, Cell::getColumnKey, Cell::getValue, Integer::sum);
@@ -67,6 +71,7 @@ public class ImmutableTableTest extends AbstractTableReadTest<Character> {
             immutableCell("one", "uno", 2));
   }
 
+  @Test
   public void testBuilder() {
     ImmutableTable.Builder<Character, Integer, String> builder = new ImmutableTable.Builder<>();
     assertEquals(ImmutableTable.of(), builder.buildOrThrow());
@@ -81,12 +86,14 @@ public class ImmutableTableTest extends AbstractTableReadTest<Character> {
     assertEquals(expectedTable, builder.putAll(otherTable).buildOrThrow());
   }
 
+  @Test
   public void testBuilder_withImmutableCell() {
     ImmutableTable.Builder<Character, Integer, String> builder = new ImmutableTable.Builder<>();
     assertEquals(
         ImmutableTable.of('a', 1, "foo"), builder.put(immutableCell('a', 1, "foo")).buildOrThrow());
   }
 
+  @Test
   public void testBuilder_withImmutableCellAndNullContents() {
     ImmutableTable.Builder<Character, Integer, String> builder = new ImmutableTable.Builder<>();
     assertThrows(NullPointerException.class, () -> builder.put(immutableCell(null, 1, "foo")));
@@ -98,6 +105,7 @@ public class ImmutableTableTest extends AbstractTableReadTest<Character> {
     @Nullable String string;
   }
 
+  @Test
   public void testBuilder_withMutableCell() {
     ImmutableTable.Builder<Character, Integer, String> builder = new ImmutableTable.Builder<>();
 
@@ -131,6 +139,7 @@ public class ImmutableTableTest extends AbstractTableReadTest<Character> {
     assertEquals(ImmutableTable.of('K', 42, "foo"), builder.buildOrThrow());
   }
 
+  @Test
   public void testBuilder_noDuplicates() {
     ImmutableTable.Builder<Character, Integer, String> builder =
         new ImmutableTable.Builder<Character, Integer, String>()
@@ -139,6 +148,7 @@ public class ImmutableTableTest extends AbstractTableReadTest<Character> {
     assertThrows(IllegalArgumentException.class, () -> builder.buildOrThrow());
   }
 
+  @Test
   public void testBuilder_noNulls() {
     ImmutableTable.Builder<Character, Integer, String> builder = new ImmutableTable.Builder<>();
     assertThrows(NullPointerException.class, () -> builder.put(null, 1, "foo"));
@@ -162,6 +172,7 @@ public class ImmutableTableTest extends AbstractTableReadTest<Character> {
     assertThat(copy.values()).containsExactlyElementsIn(original.values()).inOrder();
   }
 
+  @Test
   public void testCopyOf() {
     Table<Character, Integer, String> table = TreeBasedTable.create();
     validateTableCopies(table);
@@ -176,6 +187,7 @@ public class ImmutableTableTest extends AbstractTableReadTest<Character> {
     assertThat(ImmutableTable.copyOf(table).row('b').keySet()).containsExactly(2, 1).inOrder();
   }
 
+  @Test
   public void testCopyOfSparse() {
     Table<Character, Integer, String> table = TreeBasedTable.create();
     table.put('x', 2, "foo");
@@ -190,6 +202,7 @@ public class ImmutableTableTest extends AbstractTableReadTest<Character> {
     validateTableCopies(table);
   }
 
+  @Test
   public void testCopyOfDense() {
     Table<Character, Integer, String> table = TreeBasedTable.create();
     table.put('c', 3, "foo");
@@ -203,6 +216,7 @@ public class ImmutableTableTest extends AbstractTableReadTest<Character> {
     validateTableCopies(table);
   }
 
+  @Test
   public void testBuilder_orderRowsAndColumnsBy_putAll() {
     Table<Character, Integer, String> table = HashBasedTable.create();
     table.put('b', 2, "foo");
@@ -221,6 +235,7 @@ public class ImmutableTableTest extends AbstractTableReadTest<Character> {
     assertThat(copy.row('b').keySet()).containsExactly(1, 2).inOrder();
   }
 
+  @Test
   public void testBuilder_orderRowsAndColumnsBy_sparse() {
     ImmutableTable.Builder<Character, Integer, String> builder = ImmutableTable.builder();
     builder.orderRowsBy(Ordering.natural());
@@ -244,6 +259,7 @@ public class ImmutableTableTest extends AbstractTableReadTest<Character> {
     assertThat(table.column(5).keySet()).containsExactly('e', 'x').inOrder();
   }
 
+  @Test
   public void testBuilder_orderRowsAndColumnsBy_dense() {
     ImmutableTable.Builder<Character, Integer, String> builder = ImmutableTable.builder();
     builder.orderRowsBy(Ordering.natural());
@@ -266,6 +282,7 @@ public class ImmutableTableTest extends AbstractTableReadTest<Character> {
     assertThat(table.column(1).keySet()).containsExactly('a', 'b', 'c').inOrder();
   }
 
+  @Test
   public void testBuilder_orderRowsBy_sparse() {
     ImmutableTable.Builder<Character, Integer, String> builder = ImmutableTable.builder();
     builder.orderRowsBy(Ordering.natural());
@@ -283,6 +300,7 @@ public class ImmutableTableTest extends AbstractTableReadTest<Character> {
     assertThat(table.column(5).keySet()).containsExactly('e', 'x').inOrder();
   }
 
+  @Test
   public void testBuilder_orderRowsBy_dense() {
     ImmutableTable.Builder<Character, Integer, String> builder = ImmutableTable.builder();
     builder.orderRowsBy(Ordering.natural());
@@ -299,6 +317,7 @@ public class ImmutableTableTest extends AbstractTableReadTest<Character> {
     assertThat(table.column(1).keySet()).containsExactly('a', 'b', 'c').inOrder();
   }
 
+  @Test
   public void testBuilder_orderColumnsBy_sparse() {
     ImmutableTable.Builder<Character, Integer, String> builder = ImmutableTable.builder();
     builder.orderColumnsBy(Ordering.natural());
@@ -316,6 +335,7 @@ public class ImmutableTableTest extends AbstractTableReadTest<Character> {
     assertThat(table.row('c').keySet()).containsExactly(0, 3).inOrder();
   }
 
+  @Test
   public void testBuilder_orderColumnsBy_dense() {
     ImmutableTable.Builder<Character, Integer, String> builder = ImmutableTable.builder();
     builder.orderColumnsBy(Ordering.natural());
@@ -332,14 +352,17 @@ public class ImmutableTableTest extends AbstractTableReadTest<Character> {
     assertThat(table.row('c').keySet()).containsExactly(1, 2, 3).inOrder();
   }
 
+  @Test
   public void testSerialization_empty() {
     validateReserialization(ImmutableTable.of());
   }
 
+  @Test
   public void testSerialization_singleElement() {
     validateReserialization(ImmutableTable.of('a', 2, "foo"));
   }
 
+  @Test
   public void testDenseSerialization_manualOrder() {
     ImmutableTable.Builder<Character, Integer, String> builder = ImmutableTable.builder();
     builder.put('b', 2, "foo");
@@ -350,6 +373,7 @@ public class ImmutableTableTest extends AbstractTableReadTest<Character> {
     validateReserialization(table);
   }
 
+  @Test
   public void testDenseSerialization_rowOrder() {
     ImmutableTable.Builder<Character, Integer, String> builder = ImmutableTable.builder();
     builder.orderRowsBy(Ordering.natural());
@@ -361,6 +385,7 @@ public class ImmutableTableTest extends AbstractTableReadTest<Character> {
     validateReserialization(table);
   }
 
+  @Test
   public void testDenseSerialization_columnOrder() {
     ImmutableTable.Builder<Character, Integer, String> builder = ImmutableTable.builder();
     builder.orderColumnsBy(Ordering.natural());
@@ -372,6 +397,7 @@ public class ImmutableTableTest extends AbstractTableReadTest<Character> {
     validateReserialization(table);
   }
 
+  @Test
   public void testDenseSerialization_bothOrders() {
     ImmutableTable.Builder<Character, Integer, String> builder = ImmutableTable.builder();
     builder.orderRowsBy(Ordering.natural());
@@ -384,6 +410,7 @@ public class ImmutableTableTest extends AbstractTableReadTest<Character> {
     validateReserialization(table);
   }
 
+  @Test
   public void testSparseSerialization_manualOrder() {
     ImmutableTable.Builder<Character, Integer, String> builder = ImmutableTable.builder();
     builder.put('b', 2, "foo");
@@ -396,6 +423,7 @@ public class ImmutableTableTest extends AbstractTableReadTest<Character> {
     validateReserialization(table);
   }
 
+  @Test
   public void testSparseSerialization_rowOrder() {
     ImmutableTable.Builder<Character, Integer, String> builder = ImmutableTable.builder();
     builder.orderRowsBy(Ordering.natural());
@@ -409,6 +437,7 @@ public class ImmutableTableTest extends AbstractTableReadTest<Character> {
     validateReserialization(table);
   }
 
+  @Test
   public void testSparseSerialization_columnOrder() {
     ImmutableTable.Builder<Character, Integer, String> builder = ImmutableTable.builder();
     builder.orderColumnsBy(Ordering.natural());
@@ -422,6 +451,7 @@ public class ImmutableTableTest extends AbstractTableReadTest<Character> {
     validateReserialization(table);
   }
 
+  @Test
   public void testSparseSerialization_bothOrders() {
     ImmutableTable.Builder<Character, Integer, String> builder = ImmutableTable.builder();
     builder.orderRowsBy(Ordering.natural());
@@ -445,6 +475,7 @@ public class ImmutableTableTest extends AbstractTableReadTest<Character> {
 
   @J2ktIncompatible
   @GwtIncompatible // Mind-bogglingly slow in GWT
+  @Test
   public void testOverflowCondition() {
     // See https://github.com/google/guava/issues/1322 for details.
     ImmutableTable.Builder<Integer, Integer, String> builder = ImmutableTable.builder();

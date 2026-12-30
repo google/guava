@@ -18,6 +18,7 @@ package com.google.common.collect;
 
 import static com.google.common.testing.SerializableTester.reserializeAndAssert;
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 
 import com.google.common.annotations.GwtCompatible;
@@ -25,6 +26,7 @@ import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.testing.NullPointerTester;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Test cases for {@link HashBasedTable}.
@@ -44,6 +46,7 @@ public class HashBasedTableTest extends AbstractTableTest<Character> {
     return table;
   }
 
+  @Test
   public void testIterationOrder() {
     Table<String, String, String> table = HashBasedTable.create();
     for (int i = 0; i < 5; i++) {
@@ -54,6 +57,7 @@ public class HashBasedTableTest extends AbstractTableTest<Character> {
     assertThat(table.values()).containsExactly("v0", "v1", "v2", "v3", "v4").inOrder();
   }
 
+  @Test
   public void testCreateWithValidSizes() {
     Table<String, Integer, Character> table1 = HashBasedTable.create(100, 20);
     table1.put("foo", 1, 'a');
@@ -72,12 +76,14 @@ public class HashBasedTableTest extends AbstractTableTest<Character> {
     assertEquals((Character) 'a', table4.get("foo", 1));
   }
 
+  @Test
   public void testCreateWithInvalidSizes() {
     assertThrows(IllegalArgumentException.class, () -> HashBasedTable.create(100, -5));
 
     assertThrows(IllegalArgumentException.class, () -> HashBasedTable.create(-5, 20));
   }
 
+  @Test
   public void testCreateCopy() {
     Table<String, Integer, Character> original =
         create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
@@ -88,6 +94,7 @@ public class HashBasedTableTest extends AbstractTableTest<Character> {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testSerialization() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     reserializeAndAssert(table);
@@ -95,6 +102,7 @@ public class HashBasedTableTest extends AbstractTableTest<Character> {
 
   @J2ktIncompatible
   @GwtIncompatible // NullPointerTester
+  @Test
   public void testNullPointerStatic() {
     new NullPointerTester().testAllPublicStaticMethods(HashBasedTable.class);
   }

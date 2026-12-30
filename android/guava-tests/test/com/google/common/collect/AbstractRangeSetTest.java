@@ -16,12 +16,13 @@ package com.google.common.collect;
 
 import static com.google.common.collect.Lists.reverse;
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 
 import com.google.common.annotations.GwtIncompatible;
 import java.util.Iterator;
 import java.util.List;
 import java.util.NoSuchElementException;
-import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
 
 /**
@@ -31,7 +32,7 @@ import org.jspecify.annotations.NullUnmarked;
  */
 @GwtIncompatible // TreeRangeSet
 @NullUnmarked
-public abstract class AbstractRangeSetTest extends TestCase {
+public abstract class AbstractRangeSetTest {
   public static void testInvariants(RangeSet<?> rangeSet) {
     testInvariantsInternal(rangeSet);
     testInvariantsInternal(rangeSet.complement());

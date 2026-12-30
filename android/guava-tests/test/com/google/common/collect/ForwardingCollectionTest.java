@@ -16,22 +16,12 @@
 
 package com.google.common.collect;
 
-import static java.util.Arrays.asList;
-
 import com.google.common.base.Function;
 import com.google.common.collect.ForwardingCollection.SimpleForwardingCollection;
-import com.google.common.collect.testing.CollectionTestSuiteBuilder;
-import com.google.common.collect.testing.MinimalCollection;
-import com.google.common.collect.testing.TestStringCollectionGenerator;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.testing.ForwardingWrapperTester;
 import java.util.Collection;
-import java.util.LinkedList;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.NullUnmarked;
+import org.junit.Test;
 
 /**
  * Tests for {@link ForwardingCollection}.
@@ -41,7 +31,7 @@ import org.jspecify.annotations.NullUnmarked;
  * @author Louis Wasserman
  */
 @NullUnmarked
-public class ForwardingCollectionTest extends TestCase {
+public class ForwardingCollectionTest {
   static final class StandardImplForwardingCollection<T> extends SimpleForwardingCollection<T> {
     StandardImplForwardingCollection(Collection<T> backingCollection) {
       super(backingCollection);
@@ -98,42 +88,8 @@ public class ForwardingCollectionTest extends TestCase {
     }
   }
 
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-
-    suite.addTestSuite(ForwardingCollectionTest.class);
-    suite.addTest(
-        CollectionTestSuiteBuilder.using(
-                new TestStringCollectionGenerator() {
-                  @Override
-                  protected Collection<String> create(String[] elements) {
-                    return new StandardImplForwardingCollection<>(
-                        new LinkedList<>(asList(elements)));
-                  }
-                })
-            .named("ForwardingCollection[LinkedList] with standard implementations")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.ALLOWS_NULL_VALUES,
-                CollectionFeature.GENERAL_PURPOSE)
-            .createTestSuite());
-    suite.addTest(
-        CollectionTestSuiteBuilder.using(
-                new TestStringCollectionGenerator() {
-                  @Override
-                  protected Collection<String> create(String[] elements) {
-                    return new StandardImplForwardingCollection<>(MinimalCollection.of(elements));
-                  }
-                })
-            .named("ForwardingCollection[MinimalCollection] with standard implementations")
-            .withFeatures(CollectionSize.ANY, CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    return suite;
-  }
-
   @SuppressWarnings({"rawtypes", "unchecked"})
+  @Test
   public void testForwarding() {
     new ForwardingWrapperTester()
         .testForwarding(

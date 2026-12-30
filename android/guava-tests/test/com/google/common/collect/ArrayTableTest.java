@@ -20,7 +20,10 @@ import static com.google.common.collect.Tables.immutableCell;
 import static com.google.common.testing.SerializableTester.reserializeAndAssert;
 import static com.google.common.truth.Truth.assertThat;
 import static java.util.Arrays.asList;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
@@ -33,6 +36,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Test cases for {@link ArrayTable}.
@@ -70,6 +74,7 @@ public class ArrayTableTest extends AbstractTableTest<@Nullable Character> {
   // Overriding tests of behavior that differs for ArrayTable.
 
   @Override
+  @Test
   public void testContains() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     assertTrue(table.contains("foo", 1));
@@ -87,6 +92,7 @@ public class ArrayTableTest extends AbstractTableTest<@Nullable Character> {
   }
 
   @Override
+  @Test
   public void testContainsRow() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     assertTrue(table.containsRow("foo"));
@@ -97,6 +103,7 @@ public class ArrayTableTest extends AbstractTableTest<@Nullable Character> {
   }
 
   @Override
+  @Test
   public void testContainsColumn() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     assertTrue(table.containsColumn(1));
@@ -107,6 +114,7 @@ public class ArrayTableTest extends AbstractTableTest<@Nullable Character> {
   }
 
   @Override
+  @Test
   public void testContainsValue() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     assertTrue(table.containsValue('a'));
@@ -117,6 +125,7 @@ public class ArrayTableTest extends AbstractTableTest<@Nullable Character> {
   }
 
   @Override
+  @Test
   public void testIsEmpty() {
     assertFalse(table.isEmpty());
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
@@ -124,6 +133,7 @@ public class ArrayTableTest extends AbstractTableTest<@Nullable Character> {
   }
 
   @Override
+  @Test
   public void testEquals() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     Table<String, Integer, Character> hashCopy = HashBasedTable.create();
@@ -148,6 +158,7 @@ public class ArrayTableTest extends AbstractTableTest<@Nullable Character> {
   }
 
   @Override
+  @Test
   public void testHashCode() {
     table = ArrayTable.create(asList("foo", "bar"), asList(1, 3));
     table.put("foo", 1, 'a');
@@ -162,6 +173,7 @@ public class ArrayTableTest extends AbstractTableTest<@Nullable Character> {
   }
 
   @Override
+  @Test
   public void testRow() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     Map<Integer, @Nullable Character> expected = new HashMap<>();
@@ -172,6 +184,7 @@ public class ArrayTableTest extends AbstractTableTest<@Nullable Character> {
   }
 
   @Override
+  @Test
   public void testColumn() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     Map<String, @Nullable Character> expected = new HashMap<>();
@@ -182,36 +195,42 @@ public class ArrayTableTest extends AbstractTableTest<@Nullable Character> {
   }
 
   @Override
+  @Test
   public void testToStringSize1() {
     table = ArrayTable.create(ImmutableList.of("foo"), ImmutableList.of(1));
     table.put("foo", 1, 'a');
     assertThat(table.toString()).isEqualTo("{foo={1=a}}");
   }
 
+  @Test
   public void testCreateDuplicateRows() {
     assertThrows(
         IllegalArgumentException.class,
         () -> ArrayTable.create(asList("foo", "bar", "foo"), asList(1, 2, 3)));
   }
 
+  @Test
   public void testCreateDuplicateColumns() {
     assertThrows(
         IllegalArgumentException.class,
         () -> ArrayTable.create(asList("foo", "bar"), asList(1, 2, 3, 2)));
   }
 
+  @Test
   public void testCreateEmptyRows() {
     assertThrows(
         IllegalArgumentException.class,
         () -> ArrayTable.create(Arrays.<String>asList(), asList(1, 2, 3)));
   }
 
+  @Test
   public void testCreateEmptyColumns() {
     assertThrows(
         IllegalArgumentException.class,
         () -> ArrayTable.create(asList("foo", "bar"), Arrays.<Integer>asList()));
   }
 
+  @Test
   public void testCreateEmptyRowsXColumns() {
     ArrayTable<String, String, Character> table =
         ArrayTable.create(Arrays.asList(), Arrays.asList());
@@ -225,12 +244,14 @@ public class ArrayTableTest extends AbstractTableTest<@Nullable Character> {
   }
 
   @GwtIncompatible // toArray
+  @Test
   public void testEmptyToArry() {
     ArrayTable<String, String, Character> table =
         ArrayTable.create(Arrays.asList(), Arrays.asList());
     assertThat(table.toArray(Character.class)).asList().isEmpty();
   }
 
+  @Test
   public void testCreateCopyArrayTable() {
     Table<String, Integer, @Nullable Character> original =
         create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
@@ -243,6 +264,7 @@ public class ArrayTableTest extends AbstractTableTest<@Nullable Character> {
     assertEquals(copy.columnKeySet(), original.columnKeySet());
   }
 
+  @Test
   public void testCreateCopyHashBasedTable() {
     Table<String, Integer, Character> original = HashBasedTable.create();
     original.put("foo", 1, 'a');
@@ -261,6 +283,7 @@ public class ArrayTableTest extends AbstractTableTest<@Nullable Character> {
     assertEquals(copy.columnKeySet(), ImmutableSet.of(1, 3));
   }
 
+  @Test
   public void testCreateCopyEmptyTable() {
     Table<String, Integer, Character> original = HashBasedTable.create();
     ArrayTable<String, Integer, Character> copy = ArrayTable.create(original);
@@ -270,6 +293,7 @@ public class ArrayTableTest extends AbstractTableTest<@Nullable Character> {
     assertThat(copy).isEmpty();
   }
 
+  @Test
   public void testCreateCopyEmptyArrayTable() {
     Table<String, Integer, @Nullable Character> original =
         ArrayTable.create(Arrays.asList(), Arrays.asList());
@@ -278,6 +302,7 @@ public class ArrayTableTest extends AbstractTableTest<@Nullable Character> {
     assertThat(copy).isEmpty();
   }
 
+  @Test
   public void testSerialization() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     reserializeAndAssert(table);
@@ -285,10 +310,12 @@ public class ArrayTableTest extends AbstractTableTest<@Nullable Character> {
 
   @J2ktIncompatible
   @GwtIncompatible // reflection
+  @Test
   public void testNullPointerStatic() {
     new NullPointerTester().testAllPublicStaticMethods(ArrayTable.class);
   }
 
+  @Test
   public void testToString_ordered() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     assertThat(table.toString())
@@ -303,6 +330,7 @@ public class ArrayTableTest extends AbstractTableTest<@Nullable Character> {
                 + "cat={1=null, 2=null, 3=null}}");
   }
 
+  @Test
   public void testCellSetToString_ordered() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     assertThat(table.cellSet().toString())
@@ -312,40 +340,47 @@ public class ArrayTableTest extends AbstractTableTest<@Nullable Character> {
                 + "(cat,1)=null, (cat,2)=null, (cat,3)=null]");
   }
 
+  @Test
   public void testRowKeySetToString_ordered() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     assertThat(table.rowKeySet().toString()).isEqualTo("[foo, bar, cat]");
   }
 
+  @Test
   public void testColumnKeySetToString_ordered() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     assertThat(table.columnKeySet().toString()).isEqualTo("[1, 2, 3]");
   }
 
+  @Test
   public void testValuesToString_ordered() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     assertThat(table.values().toString())
         .isEqualTo("[a, null, c, b, null, null, null, null, null]");
   }
 
+  @Test
   public void testRowKeyList() {
     ArrayTable<String, Integer, Character> table =
         create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     assertThat(table.rowKeyList()).containsExactly("foo", "bar", "cat").inOrder();
   }
 
+  @Test
   public void testColumnKeyList() {
     ArrayTable<String, Integer, Character> table =
         create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     assertThat(table.columnKeyList()).containsExactly(1, 2, 3).inOrder();
   }
 
+  @Test
   public void testGetMissingKeys() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     assertThat(table.get("dog", 1)).isNull();
     assertThat(table.get("foo", 4)).isNull();
   }
 
+  @Test
   public void testAt() {
     ArrayTable<String, Integer, Character> table =
         create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
@@ -358,6 +393,7 @@ public class ArrayTableTest extends AbstractTableTest<@Nullable Character> {
     assertThrows(IndexOutOfBoundsException.class, () -> table.at(-1, 2));
   }
 
+  @Test
   public void testSet() {
     ArrayTable<String, Integer, Character> table =
         create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
@@ -374,6 +410,7 @@ public class ArrayTableTest extends AbstractTableTest<@Nullable Character> {
     assertFalse(table.containsValue('z'));
   }
 
+  @Test
   public void testEraseAll() {
     ArrayTable<String, Integer, Character> table =
         create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
@@ -384,6 +421,7 @@ public class ArrayTableTest extends AbstractTableTest<@Nullable Character> {
     assertFalse(table.containsValue('a'));
   }
 
+  @Test
   public void testPutIllegal() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     IllegalArgumentException expected =
@@ -394,6 +432,7 @@ public class ArrayTableTest extends AbstractTableTest<@Nullable Character> {
     assertFalse(table.containsValue('d'));
   }
 
+  @Test
   public void testErase() {
     ArrayTable<String, Integer, Character> table =
         create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
@@ -409,6 +448,7 @@ public class ArrayTableTest extends AbstractTableTest<@Nullable Character> {
   }
 
   @GwtIncompatible // ArrayTable.toArray(Class)
+  @Test
   public void testToArray() {
     ArrayTable<String, Integer, Character> table =
         create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
@@ -423,6 +463,7 @@ public class ArrayTableTest extends AbstractTableTest<@Nullable Character> {
     assertEquals((Character) 'd', table.at(0, 2));
   }
 
+  @Test
   public void testCellReflectsChanges() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     Cell<String, Integer, Character> cell = table.cellSet().iterator().next();
@@ -431,6 +472,7 @@ public class ArrayTableTest extends AbstractTableTest<@Nullable Character> {
     assertEquals(immutableCell("foo", 1, 'd'), cell);
   }
 
+  @Test
   public void testRowMissing() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     Map<Integer, Character> row = table.row("dog");
@@ -438,6 +480,7 @@ public class ArrayTableTest extends AbstractTableTest<@Nullable Character> {
     assertThrows(UnsupportedOperationException.class, () -> row.put(1, 'd'));
   }
 
+  @Test
   public void testColumnMissing() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     Map<String, Character> column = table.column(4);
@@ -445,6 +488,7 @@ public class ArrayTableTest extends AbstractTableTest<@Nullable Character> {
     assertThrows(UnsupportedOperationException.class, () -> column.put("foo", 'd'));
   }
 
+  @Test
   public void testRowPutIllegal() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     Map<Integer, Character> map = table.row("foo");
@@ -453,6 +497,7 @@ public class ArrayTableTest extends AbstractTableTest<@Nullable Character> {
     assertThat(expected).hasMessageThat().isEqualTo("Column 4 not in [1, 2, 3]");
   }
 
+  @Test
   public void testColumnPutIllegal() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     Map<String, Character> map = table.column(3);
@@ -463,12 +508,14 @@ public class ArrayTableTest extends AbstractTableTest<@Nullable Character> {
 
   @J2ktIncompatible
   @GwtIncompatible // reflection
+  @Test
   public void testNulls() {
     new NullPointerTester().testAllPublicInstanceMethods(create());
   }
 
   @GwtIncompatible
   @J2ktIncompatible
+  @Test
   public void testSerializable() {
     reserializeAndAssert(create());
   }

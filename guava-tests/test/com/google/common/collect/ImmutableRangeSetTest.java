@@ -17,21 +17,16 @@ package com.google.common.collect;
 import static com.google.common.collect.Sets.powerSet;
 import static com.google.common.testing.SerializableTester.reserializeAndAssert;
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtIncompatible;
-import com.google.common.collect.testing.NavigableSetTestSuiteBuilder;
-import com.google.common.collect.testing.SampleElements;
-import com.google.common.collect.testing.TestSetGenerator;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.testing.CollectorTester;
-import java.math.BigInteger;
-import java.util.List;
 import java.util.Set;
-import junit.framework.Test;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.NullUnmarked;
+import org.junit.Test;
 
 /**
  * Tests for {@link ImmutableRangeSet}.
@@ -42,98 +37,7 @@ import org.jspecify.annotations.NullUnmarked;
 @NullUnmarked
 public class ImmutableRangeSetTest extends AbstractRangeSetTest {
 
-  @AndroidIncompatible // test-suite builders
-  static final class ImmutableRangeSetIntegerAsSetGenerator implements TestSetGenerator<Integer> {
-    @Override
-    public SampleElements<Integer> samples() {
-      return new SampleElements<>(1, 4, 3, 2, 5);
-    }
-
-    @Override
-    public Integer[] createArray(int length) {
-      return new Integer[length];
-    }
-
-    @Override
-    public Iterable<Integer> order(List<Integer> insertionOrder) {
-      return Ordering.natural().sortedCopy(insertionOrder);
-    }
-
-    @Override
-    public Set<Integer> create(Object... elements) {
-      ImmutableRangeSet.Builder<Integer> builder = ImmutableRangeSet.builder();
-      for (Object o : elements) {
-        Integer i = (Integer) o;
-        builder.add(Range.singleton(i));
-      }
-      return builder.build().asSet(DiscreteDomain.integers());
-    }
-  }
-
-  @AndroidIncompatible // test-suite builders
-  static final class ImmutableRangeSetBigIntegerAsSetGenerator
-      implements TestSetGenerator<BigInteger> {
-    @Override
-    public SampleElements<BigInteger> samples() {
-      return new SampleElements<>(
-          BigInteger.valueOf(1),
-          BigInteger.valueOf(4),
-          BigInteger.valueOf(3),
-          BigInteger.valueOf(2),
-          BigInteger.valueOf(5));
-    }
-
-    @Override
-    public BigInteger[] createArray(int length) {
-      return new BigInteger[length];
-    }
-
-    @Override
-    public Iterable<BigInteger> order(List<BigInteger> insertionOrder) {
-      return Ordering.natural().sortedCopy(insertionOrder);
-    }
-
-    @Override
-    public Set<BigInteger> create(Object... elements) {
-      ImmutableRangeSet.Builder<BigInteger> builder = ImmutableRangeSet.builder();
-      for (Object o : elements) {
-        BigInteger i = (BigInteger) o;
-        builder.add(Range.closedOpen(i, i.add(BigInteger.ONE)));
-      }
-      return builder.build().asSet(DiscreteDomain.bigIntegers());
-    }
-  }
-
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-    suite.addTestSuite(ImmutableRangeSetTest.class);
-    suite.addTest(
-        NavigableSetTestSuiteBuilder.using(new ImmutableRangeSetIntegerAsSetGenerator())
-            .named("ImmutableRangeSet.asSet[DiscreteDomain.integers[]]")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.REJECTS_DUPLICATES_AT_CREATION,
-                CollectionFeature.ALLOWS_NULL_QUERIES,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.NON_STANDARD_TOSTRING,
-                CollectionFeature.SERIALIZABLE)
-            .createTestSuite());
-
-    suite.addTest(
-        NavigableSetTestSuiteBuilder.using(new ImmutableRangeSetBigIntegerAsSetGenerator())
-            .named("ImmutableRangeSet.asSet[DiscreteDomain.bigIntegers[]]")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.REJECTS_DUPLICATES_AT_CREATION,
-                CollectionFeature.ALLOWS_NULL_QUERIES,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.NON_STANDARD_TOSTRING,
-                CollectionFeature.SERIALIZABLE)
-            .createTestSuite());
-    return suite;
-  }
-
+  @Test
   public void testEmpty() {
     ImmutableRangeSet<Integer> rangeSet = ImmutableRangeSet.of();
 
@@ -146,6 +50,7 @@ public class ImmutableRangeSetTest extends AbstractRangeSetTest {
     assertTrue(rangeSet.isEmpty());
   }
 
+  @Test
   public void testAll() {
     ImmutableRangeSet<Integer> rangeSet = ImmutableRangeSet.all();
 
@@ -158,6 +63,7 @@ public class ImmutableRangeSetTest extends AbstractRangeSetTest {
     assertEquals(ImmutableRangeSet.<Integer>of(), rangeSet.complement());
   }
 
+  @Test
   public void testSingleBoundedRange() {
     ImmutableRangeSet<Integer> rangeSet = ImmutableRangeSet.of(Range.closedOpen(1, 5));
 
@@ -185,6 +91,7 @@ public class ImmutableRangeSetTest extends AbstractRangeSetTest {
     assertEquals(expectedComplement, rangeSet.complement());
   }
 
+  @Test
   public void testSingleBoundedBelowRange() {
     ImmutableRangeSet<Integer> rangeSet = ImmutableRangeSet.of(Range.greaterThan(2));
 
@@ -208,6 +115,7 @@ public class ImmutableRangeSetTest extends AbstractRangeSetTest {
     assertEquals(ImmutableRangeSet.of(Range.atMost(2)), rangeSet.complement());
   }
 
+  @Test
   public void testSingleBoundedAboveRange() {
     ImmutableRangeSet<Integer> rangeSet = ImmutableRangeSet.of(Range.atMost(3));
 
@@ -232,6 +140,7 @@ public class ImmutableRangeSetTest extends AbstractRangeSetTest {
     assertEquals(ImmutableRangeSet.of(Range.greaterThan(3)), rangeSet.complement());
   }
 
+  @Test
   public void testMultipleBoundedRanges() {
     ImmutableRangeSet<Integer> rangeSet =
         ImmutableRangeSet.<Integer>builder()
@@ -264,6 +173,7 @@ public class ImmutableRangeSetTest extends AbstractRangeSetTest {
     assertEquals(expectedComplement, rangeSet.complement());
   }
 
+  @Test
   public void testMultipleBoundedBelowRanges() {
     ImmutableRangeSet<Integer> rangeSet =
         ImmutableRangeSet.<Integer>builder()
@@ -292,6 +202,7 @@ public class ImmutableRangeSetTest extends AbstractRangeSetTest {
     assertEquals(expectedComplement, rangeSet.complement());
   }
 
+  @Test
   public void testMultipleBoundedAboveRanges() {
     ImmutableRangeSet<Integer> rangeSet =
         ImmutableRangeSet.<Integer>builder()
@@ -321,6 +232,7 @@ public class ImmutableRangeSetTest extends AbstractRangeSetTest {
   }
 
   @SuppressWarnings("DoNotCall")
+  @Test
   public void testAddUnsupported() {
     RangeSet<Integer> rangeSet =
         ImmutableRangeSet.<Integer>builder()
@@ -332,6 +244,7 @@ public class ImmutableRangeSetTest extends AbstractRangeSetTest {
   }
 
   @SuppressWarnings("DoNotCall")
+  @Test
   public void testAddAllUnsupported() {
     RangeSet<Integer> rangeSet =
         ImmutableRangeSet.<Integer>builder()
@@ -344,6 +257,7 @@ public class ImmutableRangeSetTest extends AbstractRangeSetTest {
   }
 
   @SuppressWarnings("DoNotCall")
+  @Test
   public void testRemoveUnsupported() {
     RangeSet<Integer> rangeSet =
         ImmutableRangeSet.<Integer>builder()
@@ -355,6 +269,7 @@ public class ImmutableRangeSetTest extends AbstractRangeSetTest {
   }
 
   @SuppressWarnings("DoNotCall")
+  @Test
   public void testRemoveAllUnsupported() {
     RangeSet<Integer> rangeSet =
         ImmutableRangeSet.<Integer>builder()
@@ -370,6 +285,7 @@ public class ImmutableRangeSetTest extends AbstractRangeSetTest {
         () -> rangeSet.removeAll(ImmutableRangeSet.of(Range.closed(6, 8))));
   }
 
+  @Test
   public void testExhaustive() {
     ImmutableSet<Range<Integer>> ranges =
         ImmutableSet.of(
@@ -450,6 +366,7 @@ public class ImmutableRangeSetTest extends AbstractRangeSetTest {
           .build();
 
   @SuppressWarnings("TruthConstantAsserts") // We are testing our implementation of `union`.
+  @Test
   public void testUnion() {
     RangeSet<Integer> expected =
         ImmutableRangeSet.<Integer>builder()
@@ -464,6 +381,7 @@ public class ImmutableRangeSetTest extends AbstractRangeSetTest {
   }
 
   @SuppressWarnings("TruthConstantAsserts") // We are testing our implementation of `intersection`.
+  @Test
   public void testIntersection() {
     RangeSet<Integer> expected =
         ImmutableRangeSet.<Integer>builder()
@@ -476,6 +394,7 @@ public class ImmutableRangeSetTest extends AbstractRangeSetTest {
   }
 
   @SuppressWarnings("TruthConstantAsserts") // We are testing our implementation of `difference`.
+  @Test
   public void testDifference() {
     RangeSet<Integer> expected =
         ImmutableRangeSet.<Integer>builder()
@@ -487,6 +406,7 @@ public class ImmutableRangeSetTest extends AbstractRangeSetTest {
     assertThat(RANGE_SET_ONE.difference(RANGE_SET_TWO)).isEqualTo(expected);
   }
 
+  @Test
   public void testAsSet() {
     ImmutableSortedSet<Integer> expectedSet = ImmutableSortedSet.of(2, 3, 4, 8, 9, 16, 17);
     ImmutableSortedSet<Integer> asSet = RANGE_SET_ONE.asSet(DiscreteDomain.integers());
@@ -496,6 +416,7 @@ public class ImmutableRangeSetTest extends AbstractRangeSetTest {
     reserializeAndAssert(asSet);
   }
 
+  @Test
   public void testAsSetHeadSet() {
     ImmutableSortedSet<Integer> expectedSet = ImmutableSortedSet.of(2, 3, 4, 8, 9, 16, 17);
     ImmutableSortedSet<Integer> asSet = RANGE_SET_ONE.asSet(DiscreteDomain.integers());
@@ -506,6 +427,7 @@ public class ImmutableRangeSetTest extends AbstractRangeSetTest {
     }
   }
 
+  @Test
   public void testAsSetTailSet() {
     ImmutableSortedSet<Integer> expectedSet = ImmutableSortedSet.of(2, 3, 4, 8, 9, 16, 17);
     ImmutableSortedSet<Integer> asSet = RANGE_SET_ONE.asSet(DiscreteDomain.integers());
@@ -516,6 +438,7 @@ public class ImmutableRangeSetTest extends AbstractRangeSetTest {
     }
   }
 
+  @Test
   public void testAsSetSubSet() {
     ImmutableSortedSet<Integer> expectedSet = ImmutableSortedSet.of(2, 3, 4, 8, 9, 16, 17);
     ImmutableSortedSet<Integer> asSet = RANGE_SET_ONE.asSet(DiscreteDomain.integers());
@@ -530,6 +453,7 @@ public class ImmutableRangeSetTest extends AbstractRangeSetTest {
     }
   }
 
+  @Test
   public void testSubRangeSet() {
     ImmutableList.Builder<Range<Integer>> rangesBuilder = ImmutableList.builder();
     rangesBuilder.add(Range.all());
@@ -579,6 +503,7 @@ public class ImmutableRangeSetTest extends AbstractRangeSetTest {
     }
   }
 
+  @Test
   public void testToImmutableRangeSet() {
     Range<Integer> rangeOne = Range.closedOpen(1, 5);
     Range<Integer> rangeTwo = Range.openClosed(6, 7);

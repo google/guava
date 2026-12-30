@@ -16,6 +16,8 @@
 
 package com.google.common.collect;
 
+import static org.junit.Assert.assertTrue;
+
 import java.io.Serializable;
 import java.util.Collection;
 import java.util.Map;

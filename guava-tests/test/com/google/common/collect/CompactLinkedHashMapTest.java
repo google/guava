@@ -17,21 +17,15 @@ package com.google.common.collect;
 import static com.google.common.collect.Maps.immutableEntry;
 import static com.google.common.truth.Truth.assertThat;
 import static java.lang.Math.max;
+import static org.junit.Assert.assertEquals;
 
-import com.google.common.collect.testing.MapTestSuiteBuilder;
-import com.google.common.collect.testing.TestStringMapGenerator;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.features.MapFeature;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.NullUnmarked;
+import org.junit.Test;
 
 /**
  * Tests for {@code CompactLinkedHashMap}.
@@ -39,59 +33,8 @@ import org.jspecify.annotations.NullUnmarked;
  * @author Louis Wasserman
  */
 @NullUnmarked
-public class CompactLinkedHashMapTest extends TestCase {
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-    suite.addTest(
-        MapTestSuiteBuilder.using(
-                new TestStringMapGenerator() {
-                  @Override
-                  protected Map<String, String> create(Entry<String, String>[] entries) {
-                    Map<String, String> map = CompactLinkedHashMap.create();
-                    for (Entry<String, String> entry : entries) {
-                      map.put(entry.getKey(), entry.getValue());
-                    }
-                    return map;
-                  }
-                })
-            .named("CompactLinkedHashMap")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.SUPPORTS_ITERATOR_REMOVE,
-                MapFeature.GENERAL_PURPOSE,
-                MapFeature.ALLOWS_NULL_KEYS,
-                MapFeature.ALLOWS_NULL_VALUES,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.KNOWN_ORDER)
-            .createTestSuite());
-    suite.addTest(
-        MapTestSuiteBuilder.using(
-                new TestStringMapGenerator() {
-                  @Override
-                  protected Map<String, String> create(Entry<String, String>[] entries) {
-                    CompactLinkedHashMap<String, String> map = CompactLinkedHashMap.create();
-                    map.convertToHashFloodingResistantImplementation();
-                    for (Entry<String, String> entry : entries) {
-                      map.put(entry.getKey(), entry.getValue());
-                    }
-                    return map;
-                  }
-                })
-            .named("CompactLinkedHashMap with flooding resistance")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.SUPPORTS_ITERATOR_REMOVE,
-                MapFeature.GENERAL_PURPOSE,
-                MapFeature.ALLOWS_NULL_KEYS,
-                MapFeature.ALLOWS_NULL_VALUES,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.KNOWN_ORDER)
-            .createTestSuite());
-    suite.addTestSuite(CompactLinkedHashMapTest.class);
-    return suite;
-  }
-
+public class CompactLinkedHashMapTest {
+  @Test
   public void testInsertionOrder() {
     Map<Integer, String> map = CompactLinkedHashMap.create();
     map.put(1, "a");
@@ -101,6 +44,7 @@ public class CompactLinkedHashMapTest extends TestCase {
     testHasMapEntriesInOrder(map, 1, "a", 4, "b", 3, "d", 2, "c");
   }
 
+  @Test
   public void testEntryReusingIteratorPreservesOrderAndRemoves() {
     CompactLinkedHashMap<Integer, String> map = CompactLinkedHashMap.create();
     map.put(1, "a");
@@ -129,6 +73,7 @@ public class CompactLinkedHashMapTest extends TestCase {
     testHasMapEntriesInOrder(map, 1, "a", 3, "d", 2, "c");
   }
 
+  @Test
   public void testInsertionOrderAfterPutKeyTwice() {
     Map<Integer, String> map = CompactLinkedHashMap.create();
     map.put(1, "a");
@@ -139,6 +84,7 @@ public class CompactLinkedHashMapTest extends TestCase {
     testHasMapEntriesInOrder(map, 1, "e", 4, "b", 3, "d", 2, "c");
   }
 
+  @Test
   public void testInsertionOrderAfterRemoveFirstEntry() {
     Map<Integer, String> map = CompactLinkedHashMap.create();
     map.put(1, "a");
@@ -149,6 +95,7 @@ public class CompactLinkedHashMapTest extends TestCase {
     testHasMapEntriesInOrder(map, 4, "b", 3, "d", 2, "c");
   }
 
+  @Test
   public void testInsertionOrderAfterRemoveMiddleEntry() {
     Map<Integer, String> map = CompactLinkedHashMap.create();
     map.put(1, "a");
@@ -159,6 +106,7 @@ public class CompactLinkedHashMapTest extends TestCase {
     testHasMapEntriesInOrder(map, 1, "a", 3, "d", 2, "c");
   }
 
+  @Test
   public void testInsertionOrderAfterRemoveLastEntry() {
     Map<Integer, String> map = CompactLinkedHashMap.create();
     map.put(1, "a");
@@ -169,6 +117,7 @@ public class CompactLinkedHashMapTest extends TestCase {
     testHasMapEntriesInOrder(map, 1, "a", 4, "b", 3, "d");
   }
 
+  @Test
   public void testTrimToSize() {
     CompactLinkedHashMap<Integer, String> map = CompactLinkedHashMap.createWithExpectedSize(100);
     map.put(1, "a");
@@ -200,6 +149,7 @@ public class CompactLinkedHashMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testAllocArraysDefault() {
     CompactLinkedHashMap<Integer, String> map = CompactLinkedHashMap.create();
     assertThat(map.needsAllocArrays()).isTrue();
@@ -214,6 +164,7 @@ public class CompactLinkedHashMapTest extends TestCase {
     assertThat(map.links).hasLength(CompactHashing.DEFAULT_SIZE);
   }
 
+  @Test
   public void testAllocArraysExpectedSize() {
     for (int i = 0; i <= CompactHashing.DEFAULT_SIZE; i++) {
       CompactLinkedHashMap<Integer, String> map = CompactLinkedHashMap.createWithExpectedSize(i);

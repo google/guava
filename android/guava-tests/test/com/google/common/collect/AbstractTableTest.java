@@ -18,13 +18,17 @@ package com.google.common.collect;
 
 import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import java.util.Collection;
 import java.util.Map;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Test cases for a {@link Table} implementation supporting reads and writes.
@@ -52,6 +56,7 @@ public abstract class AbstractTableTest<C extends @Nullable Character>
     return false;
   }
 
+  @Test
   public void testClear() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     if (supportsRemove()) {
@@ -63,6 +68,7 @@ public abstract class AbstractTableTest<C extends @Nullable Character>
     }
   }
 
+  @Test
   public void testPut() {
     assertThat(table.put("foo", 1, cellValue('a'))).isNull();
     assertThat(table.put("bar", 1, cellValue('b'))).isNull();
@@ -76,6 +82,7 @@ public abstract class AbstractTableTest<C extends @Nullable Character>
     assertSize(3);
   }
 
+  @Test
   public void testPutNull() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     assertSize(3);
@@ -90,6 +97,7 @@ public abstract class AbstractTableTest<C extends @Nullable Character>
     assertSize(3);
   }
 
+  @Test
   public void testPutNullReplace() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
 
@@ -101,6 +109,7 @@ public abstract class AbstractTableTest<C extends @Nullable Character>
     }
   }
 
+  @Test
   public void testPutAllTable() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     Table<String, Integer, @NonNull C> other = HashBasedTable.create();
@@ -116,6 +125,7 @@ public abstract class AbstractTableTest<C extends @Nullable Character>
     assertSize(5);
   }
 
+  @Test
   public void testRemove() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     if (supportsRemove()) {
@@ -137,6 +147,7 @@ public abstract class AbstractTableTest<C extends @Nullable Character>
     }
   }
 
+  @Test
   public void testColumnValuesRemove() {
     if (supportsRemove()) {
       table = create("dog", 2, 'a', "foo", 1, 'a', "bar", 1, 'a', "cat", 1, 'b', "foo", 2, 'a');
@@ -172,6 +183,7 @@ public abstract class AbstractTableTest<C extends @Nullable Character>
     }
   }
 
+  @Test
   public void testRowClearAndPut() {
     if (supportsRemove()) {
       table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');

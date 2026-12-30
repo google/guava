@@ -19,31 +19,23 @@ package com.google.common.collect;
 import static com.google.common.collect.Lists.newArrayList;
 import static com.google.common.truth.Truth.assertThat;
 import static java.util.Collections.singleton;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
-import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.collect.ImmutableSet.Builder;
-import com.google.common.collect.testing.ListTestSuiteBuilder;
-import com.google.common.collect.testing.SetTestSuiteBuilder;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.google.SetGenerators.DegeneratedImmutableSetGenerator;
-import com.google.common.collect.testing.google.SetGenerators.ImmutableSetAsListGenerator;
-import com.google.common.collect.testing.google.SetGenerators.ImmutableSetCopyOfGenerator;
-import com.google.common.collect.testing.google.SetGenerators.ImmutableSetSizedBuilderGenerator;
-import com.google.common.collect.testing.google.SetGenerators.ImmutableSetTooBigBuilderGenerator;
-import com.google.common.collect.testing.google.SetGenerators.ImmutableSetTooSmallBuilderGenerator;
-import com.google.common.collect.testing.google.SetGenerators.ImmutableSetUnsizedBuilderGenerator;
-import com.google.common.collect.testing.google.SetGenerators.ImmutableSetWithBadHashesGenerator;
 import com.google.common.testing.EqualsTester;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.Set;
-import junit.framework.Test;
-import junit.framework.TestSuite;
+import org.junit.Test;
 
 /**
  * Unit test for {@link ImmutableSet}.
@@ -54,95 +46,6 @@ import junit.framework.TestSuite;
  */
 @GwtCompatible
 public class ImmutableSetTest extends AbstractImmutableSetTest {
-
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(new ImmutableSetCopyOfGenerator())
-            .named(ImmutableSetTest.class.getName())
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(new ImmutableSetUnsizedBuilderGenerator())
-            .named(ImmutableSetTest.class.getName() + ", with unsized builder")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(new ImmutableSetSizedBuilderGenerator())
-            .named(ImmutableSetTest.class.getName() + ", with exactly sized builder")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(new ImmutableSetTooBigBuilderGenerator())
-            .named(ImmutableSetTest.class.getName() + ", with oversized builder")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(new ImmutableSetTooSmallBuilderGenerator())
-            .named(ImmutableSetTest.class.getName() + ", with undersized builder")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(new ImmutableSetWithBadHashesGenerator())
-            .named(ImmutableSetTest.class.getName() + ", with bad hashes")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(new DegeneratedImmutableSetGenerator())
-            .named(ImmutableSetTest.class.getName() + ", degenerate")
-            .withFeatures(
-                CollectionSize.ONE,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTest(
-        ListTestSuiteBuilder.using(new ImmutableSetAsListGenerator())
-            .named("ImmutableSet.asList")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.REJECTS_DUPLICATES_AT_CREATION,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTestSuite(ImmutableSetTest.class);
-
-    return suite;
-  }
 
   @Override
   <E extends Comparable<? super E>> Set<E> of() {
@@ -199,12 +102,14 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
     return ImmutableSet.copyOf(elements);
   }
 
+  @Test
   public void testCreation_allDuplicates() {
     ImmutableSet<String> set = ImmutableSet.copyOf(newArrayList("a", "a"));
     assertThat(set).isInstanceOf(SingletonImmutableSet.class);
     assertEquals(newArrayList("a"), new ArrayList<>(set));
   }
 
+  @Test
   public void testCreation_oneDuplicate() {
     // now we'll get the varargs overload
     @SuppressWarnings("DistinctVarargsChecker") // deliberately testing deduplication
@@ -215,6 +120,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
         new ArrayList<>(set));
   }
 
+  @Test
   public void testCreation_manyDuplicates() {
     // now we'll get the varargs overload
     @SuppressWarnings("DistinctVarargsChecker") // deliberately testing deduplication
@@ -224,6 +130,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @SuppressWarnings("UndefinedEquals") // intentional test of handling of arrays as elements
+  @Test
   public void testCreation_arrayOfArray() {
     String[] array = {"a"};
     ImmutableSet<String[]> set = ImmutableSet.of(array);
@@ -231,6 +138,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // Builder impl
+  @Test
   public void testBuilderForceCopy() {
     ImmutableSet.Builder<Integer> builder = ImmutableSet.builder();
     builder.add(-1);
@@ -244,6 +152,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // Builder impl
+  @Test
   public void testPresizedBuilderDedups() {
     ImmutableSet.Builder<String> builder = ImmutableSet.builderWithExpectedSize(4);
     builder.add("a");
@@ -258,6 +167,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // Builder impl
+  @Test
   public void testPresizedBuilderForceCopy() {
     for (int expectedSize = 1; expectedSize < 4; expectedSize++) {
       ImmutableSet.Builder<Integer> builder = ImmutableSet.builderWithExpectedSize(expectedSize);
@@ -274,6 +184,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // ImmutableSet.chooseTableSize
+  @Test
   public void testChooseTableSize() {
     assertEquals(8, ImmutableSet.chooseTableSize(3));
     assertEquals(8, ImmutableSet.chooseTableSize(4));
@@ -290,6 +201,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // RegularImmutableSet.table not in emulation
+  @Test
   public void testResizeTable() {
     verifyTableSize(100, 2, 4);
     verifyTableSize(100, 5, 8);
@@ -318,6 +230,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
         ((RegularImmutableSet<Integer>) set).table.length);
   }
 
+  @Test
   public void testCopyOf_copiesImmutableSortedSet() {
     ImmutableSortedSet<String> sortedSet = ImmutableSortedSet.of("a");
     ImmutableSet<String> copy = ImmutableSet.copyOf(sortedSet);
@@ -325,6 +238,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   // TODO(b/172823566): Use mainline testToImmutableSet once CollectorTester is usable to java7.
+  @Test
   public void testToImmutableSet_java7() {
     ImmutableSet.Builder<String> zis = ImmutableSet.<String>builder().add("a", "b", "a");
     ImmutableSet.Builder<String> zat = ImmutableSet.<String>builder().add("c", "b", "d", "c");
@@ -343,6 +257,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @SuppressWarnings("DistinctVarargsChecker") // deliberately testing deduplication
+  @Test
   public void testEquals() {
     new EqualsTester()
         .addEqualityGroup(ImmutableSet.of(), ImmutableSet.of())
@@ -352,6 +267,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // internals
+  @Test
   public void testControlsArraySize() {
     ImmutableSet.Builder<String> builder = new ImmutableSet.Builder<String>();
     for (int i = 0; i < 10; i++) {
@@ -363,6 +279,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // internals
+  @Test
   public void testReusedBuilder() {
     ImmutableSet.Builder<String> builder = new ImmutableSet.Builder<String>();
     for (int i = 0; i < 10; i++) {
@@ -374,6 +291,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
     assertTrue(set.elements != builder.contents);
   }
 
+  @Test
   public void testReuseBuilderReducingHashTableSizeWithPowerOfTwoTotalElements() {
     ImmutableSet.Builder<Object> builder = ImmutableSet.builderWithExpectedSize(6);
     builder.add(0);

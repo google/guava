@@ -18,6 +18,7 @@ package com.google.common.collect;
 
 import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.collect.Tables.transformValues;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 
 import com.google.common.annotations.GwtCompatible;
@@ -25,6 +26,7 @@ import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.base.Function;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Test cases for {@link Tables#transformValues}.
@@ -57,16 +59,19 @@ public class TablesTransformValuesTest extends AbstractTableTest<Character> {
   @J2ktIncompatible
   @GwtIncompatible // NullPointerTester
   @Override
+  @Test
   public void testNullPointerInstance() {}
 
   // put() and putAll() aren't supported.
   @Override
+  @Test
   public void testPut() {
     assertThrows(UnsupportedOperationException.class, () -> table.put("foo", 1, 'a'));
     assertSize(0);
   }
 
   @Override
+  @Test
   public void testPutAllTable() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     Table<String, Integer, Character> other = HashBasedTable.create();
@@ -81,11 +86,14 @@ public class TablesTransformValuesTest extends AbstractTableTest<Character> {
   }
 
   @Override
+  @Test
   public void testPutNull() {}
 
   @Override
+  @Test
   public void testPutNullReplace() {}
 
   @Override
+  @Test
   public void testRowClearAndPut() {}
 }

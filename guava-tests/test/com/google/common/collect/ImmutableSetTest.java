@@ -22,6 +22,9 @@ import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
 import static java.util.Collections.singleton;
 import static java.util.Objects.requireNonNull;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 
 import com.google.common.annotations.GwtCompatible;
@@ -29,19 +32,6 @@ import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.base.Equivalence;
 import com.google.common.collect.ImmutableSet.Builder;
-import com.google.common.collect.testing.ListTestSuiteBuilder;
-import com.google.common.collect.testing.SetTestSuiteBuilder;
-import com.google.common.collect.testing.TestStringSetGenerator;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.google.SetGenerators.DegeneratedImmutableSetGenerator;
-import com.google.common.collect.testing.google.SetGenerators.ImmutableSetAsListGenerator;
-import com.google.common.collect.testing.google.SetGenerators.ImmutableSetCopyOfGenerator;
-import com.google.common.collect.testing.google.SetGenerators.ImmutableSetSizedBuilderGenerator;
-import com.google.common.collect.testing.google.SetGenerators.ImmutableSetTooBigBuilderGenerator;
-import com.google.common.collect.testing.google.SetGenerators.ImmutableSetTooSmallBuilderGenerator;
-import com.google.common.collect.testing.google.SetGenerators.ImmutableSetUnsizedBuilderGenerator;
-import com.google.common.collect.testing.google.SetGenerators.ImmutableSetWithBadHashesGenerator;
 import com.google.common.testing.CollectorTester;
 import com.google.common.testing.EqualsTester;
 import java.util.ArrayList;
@@ -51,9 +41,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.BiPredicate;
 import java.util.stream.Collector;
-import junit.framework.Test;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Unit test for {@link ImmutableSet}.
@@ -64,114 +53,6 @@ import org.jspecify.annotations.Nullable;
  */
 @GwtCompatible
 public class ImmutableSetTest extends AbstractImmutableSetTest {
-
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(new ImmutableSetCopyOfGenerator())
-            .named(ImmutableSetTest.class.getName())
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(new ImmutableSetUnsizedBuilderGenerator())
-            .named(ImmutableSetTest.class.getName() + ", with unsized builder")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    ImmutableSet.Builder<String> builder = ImmutableSet.builder();
-                    builder.forceJdk();
-                    builder.add(elements);
-                    return builder.build();
-                  }
-                })
-            .named(ImmutableSetTest.class.getName() + ", with JDK builder")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(new ImmutableSetSizedBuilderGenerator())
-            .named(ImmutableSetTest.class.getName() + ", with exactly sized builder")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(new ImmutableSetTooBigBuilderGenerator())
-            .named(ImmutableSetTest.class.getName() + ", with oversized builder")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(new ImmutableSetTooSmallBuilderGenerator())
-            .named(ImmutableSetTest.class.getName() + ", with undersized builder")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(new ImmutableSetWithBadHashesGenerator())
-            .named(ImmutableSetTest.class.getName() + ", with bad hashes")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(new DegeneratedImmutableSetGenerator())
-            .named(ImmutableSetTest.class.getName() + ", degenerate")
-            .withFeatures(
-                CollectionSize.ONE,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTest(
-        ListTestSuiteBuilder.using(new ImmutableSetAsListGenerator())
-            .named("ImmutableSet.asList")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.REJECTS_DUPLICATES_AT_CREATION,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTestSuite(ImmutableSetTest.class);
-
-    return suite;
-  }
 
   @Override
   <E extends Comparable<? super E>> Set<E> of() {
@@ -228,12 +109,14 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
     return ImmutableSet.copyOf(elements);
   }
 
+  @Test
   public void testCreation_allDuplicates() {
     ImmutableSet<String> set = ImmutableSet.copyOf(newArrayList("a", "a"));
     assertThat(set).isInstanceOf(SingletonImmutableSet.class);
     assertEquals(newArrayList("a"), new ArrayList<>(set));
   }
 
+  @Test
   public void testCreation_oneDuplicate() {
     // now we'll get the varargs overload
     @SuppressWarnings("DistinctVarargsChecker") // deliberately testing deduplication
@@ -244,6 +127,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
         new ArrayList<>(set));
   }
 
+  @Test
   public void testCreation_manyDuplicates() {
     // now we'll get the varargs overload
     @SuppressWarnings("DistinctVarargsChecker") // deliberately testing deduplication
@@ -253,6 +137,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @SuppressWarnings("UndefinedEquals") // intentional test of handling of arrays as elements
+  @Test
   public void testCreation_arrayOfArray() {
     String[] array = {"a"};
     ImmutableSet<String[]> set = ImmutableSet.of(array);
@@ -260,6 +145,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // RegularImmutableSet.table not in emulation
+  @Test
   public void testResizeTable() {
     // Up to 8 distinct elements stay inline with table == null.
     verifyTableLength(100, 2, -1);
@@ -297,6 +183,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
     }
   }
 
+  @Test
   public void testEmptyContainsDoesNotInvokeHashCode() {
     Object badHash =
         new Object() {
@@ -328,6 +215,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // RegularImmutableSet / SwarTables internals not in emulation
+  @Test
   public void testInlineContains_emptyLaneNeverMatches() {
     Object nonMatching = new Object();
     Object emptyLaneTrap =
@@ -382,6 +270,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // RegularImmutableSet / SwarTables internals not in emulation
+  @Test
   public void testInlineContains_occupiedLaneAlwaysMatches() {
     Object nonMatching = new Object();
     Object[] probesByH2 = probesByH2();
@@ -422,6 +311,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // RegularImmutableSet.table not in emulation
+  @Test
   public void testInlineContains_tagMismatchSkipsEquals() {
     Object[] probesByH2 = probesByH2();
     boolean[] trap = {false};
@@ -452,6 +342,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // RegularImmutableSet.table not in emulation
+  @Test
   public void testInlineContains_hitSkipsEqualsOnMismatchedLanes() {
     Object[] probesByH2 = probesByH2();
     boolean[] trap = {false};
@@ -515,6 +406,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // RegularImmutableSet.table not in emulation
+  @Test
   public void testTierBoundaries_empty() {
     ImmutableSet<Integer> emptyUnsized = buildUnsizedIntSet(0);
     ImmutableSet<Integer> emptyExact = buildExactIntSet(0);
@@ -526,6 +418,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // SingletonImmutableSet not in emulation
+  @Test
   public void testTierBoundaries_singleton() {
     ImmutableSet<Integer> singleUnsized = buildUnsizedIntSet(1);
     ImmutableSet<Integer> singleExact = buildExactIntSet(1);
@@ -535,6 +428,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // RegularImmutableSet.table not in emulation
+  @Test
   public void testTierBoundaries_inlineMode() {
     for (int n : new int[] {2, 7, 8}) {
       ImmutableSet<Integer> s1 = buildUnsizedIntSet(n);
@@ -548,6 +442,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // RegularImmutableSet.table not in emulation
+  @Test
   public void testTierBoundaries_tier1ByteTable() {
     int[] sizes = {9, 16, 17, 32, 33, 128, 129, 255};
     int[] expectedLengths = {32, 32, 64, 64, 128, 256, 512, 512};
@@ -570,6 +465,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // RegularImmutableSet.table not in emulation
+  @Test
   public void testTierBoundaries_tier2Swar16Table() {
     int[] sizes = {256, 257, 409, 410, 65_535, 65_536};
     int[] expectedLengths = {141, 141, 225, 225, 35_748, 35_748};
@@ -593,6 +489,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // RegularImmutableSet.table not in emulation
+  @Test
   public void testTierBoundaries_tier3Swar24Table() {
     int n = 65_537;
     int expectedLength = 43_692; // 10_923 groups * STRIDE_24 (<= 6/8 load)
@@ -611,6 +508,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // RegularImmutableSet.table not in emulation
+  @Test
   public void testTier3DeduplicatesIndexAtOrAbove65536() {
     int fillerCount = 65_536;
     int totalSize = fillerCount + 8;
@@ -666,6 +564,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // RegularImmutableSet.table not in emulation
+  @Test
   public void testShrinkingFromTier2ToTier1() {
     ImmutableSet.Builder<Integer> oversizedToTier1 = ImmutableSet.builderWithExpectedSize(300);
     for (int i = 0; i < 255; i++) {
@@ -679,6 +578,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // RegularImmutableSet.table not in emulation
+  @Test
   public void testShrinkingFromLargeBuilderToSmallTier1() {
     // Oversized builder with 15 elements shrinks to byte[32].
     ImmutableSet.Builder<Integer> oversizedToSmall = ImmutableSet.builderWithExpectedSize(500);
@@ -693,6 +593,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // RegularImmutableSet.table not in emulation
+  @Test
   public void testShrinkingOversizedBuilderToInline() {
     // Oversized builder with <= 8 elements never allocates a table.
     ImmutableSet.Builder<Integer> oversizedToInline = ImmutableSet.builderWithExpectedSize(500);
@@ -705,6 +606,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // RegularImmutableSet.table not in emulation
+  @Test
   public void testShrinkingFromTier3ToTier2Stride() {
     ImmutableSet.Builder<Integer> builder = ImmutableSet.builderWithExpectedSize(66_000);
     for (int i = 0; i < 65_536; i++) {
@@ -722,6 +624,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // RegularImmutableSet.table not in emulation
+  @Test
   public void testShrinkingFromTier2ToTier1AndRepromoting() {
     ImmutableSet.Builder<Integer> builder = ImmutableSet.builderWithExpectedSize(300);
     for (int i = 0; i < 255; i++) {
@@ -740,6 +643,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
     assertThat(s256).contains(255);
   }
 
+  @Test
   public void testBuilderReuseAcrossInlinePromoteAndTierBoundary() {
     ImmutableSet.Builder<Integer> builder = ImmutableSet.builderWithExpectedSize(300);
     ImmutableSet<Integer> s0 = builder.build();
@@ -774,6 +678,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // RegularImmutableSet.table not in emulation
+  @Test
   public void testContains_byteTableWrapsAroundEnd() {
     int tableSize = 32;
     int mask = tableSize - 1;
@@ -807,6 +712,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // RegularImmutableSet.table not in emulation
+  @Test
   public void testContains_byteTableCollisionWithNegativeSignedSlotByte() {
     // 130 elements use byte[512]; element index 129 encodes to stored slot byte (byte) 130 == -126.
     // Place element 0 at slot 0, 128 fillers outside slots 0..2, and element 129 at slot 0 so it
@@ -843,6 +749,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // RegularImmutableSet.table not in emulation
+  @Test
   public void testContains_swarTableWrapsAroundEnd() {
     int numGroups = SwarTables.chooseNumGroups(257);
     int lastGroup = numGroups - 1;
@@ -880,27 +787,32 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
 
   @J2ktIncompatible // null arguments in @NullMarked code
   @SuppressWarnings("nullness")
+  @Test
   public void testForEach_emptyNullActionThrows() {
     assertThrows(NullPointerException.class, () -> ImmutableSet.of().forEach(null));
   }
 
   @J2ktIncompatible // null arguments in @NullMarked code
   @SuppressWarnings("nullness")
+  @Test
   public void testForEach_inlineNullActionThrows() {
     assertThrows(NullPointerException.class, () -> ImmutableSet.of("a", "b").forEach(null));
   }
 
   @J2ktIncompatible // null arguments in @NullMarked code
   @SuppressWarnings("nullness")
+  @Test
   public void testForEach_tableBackedNullActionThrows() {
     ImmutableSet<Integer> tier1 = ImmutableSet.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9);
     assertThrows(NullPointerException.class, () -> tier1.forEach(null));
   }
 
+  @Test
   public void testHashCode_emptySet() {
     assertThat(ImmutableSet.of().hashCode()).isEqualTo(0);
   }
 
+  @Test
   public void testHashCode_inlineModeMatchesElementSum() {
     ImmutableSet<Integer> set = ImmutableSet.of(Integer.MAX_VALUE, 10, -5, Integer.MIN_VALUE, 42);
     int expected = Integer.MAX_VALUE + 10 - 5 + Integer.MIN_VALUE + 42;
@@ -908,6 +820,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // ImmutableSet.isHashCodeFast not in GWT emulation
+  @Test
   public void testIsHashCodeFast_trueForRegularImmutableSet() {
     assertThat(ImmutableSet.of().isHashCodeFast()).isTrue();
     assertThat(ImmutableSet.of(0, 1, 2, 3, 4, 5, 6, 7).isHashCodeFast()).isTrue();
@@ -915,6 +828,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // RegularImmutableSet caches hashCode on JVM/Android
+  @Test
   public void testHashCode_inlineCachesHashCode() {
     int[] hashCalls = {0};
     ImmutableSet.Builder<Object> builder = ImmutableSet.builderWithExpectedSize(4);
@@ -944,6 +858,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
     assertThat(hashCalls[0]).isEqualTo(callsDuringBuild);
   }
 
+  @Test
   public void testHashCode_tableBackedZeroHashCodeDoesNotBreakContains() {
     ImmutableSet<Integer> zeroHashSet = ImmutableSet.of(0, 1, -1, 2, -2, 3, -3, 4, -4);
     assertThat(zeroHashSet).hasSize(9);
@@ -954,6 +869,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
     assertThat(zeroHashSet).doesNotContain(5);
   }
 
+  @Test
   public void testHashCode_tableBackedPreservesNegativeAndBoundaryHashCodes() {
     int[] targetHashes = {-1, -42, Integer.MIN_VALUE, Integer.MAX_VALUE};
     for (int targetHash : targetHashes) {
@@ -968,6 +884,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // RegularImmutableSet caches hashCode on JVM/Android
+  @Test
   public void testHashCode_tableBackedCachesHashCode() {
     int[] hashCalls = {0};
     ImmutableSet.Builder<Object> builder = ImmutableSet.builderWithExpectedSize(9);
@@ -997,6 +914,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
     assertThat(hashCalls[0]).isEqualTo(callsDuringBuild);
   }
 
+  @Test
   public void testEquals_inlineSetsWithDifferentElements() {
     ImmutableSet<String> first = ImmutableSet.of("a", "b", "c");
     ImmutableSet<String> second = ImmutableSet.of("a", "b", "d");
@@ -1042,6 +960,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
 
   @J2ktIncompatible
   @GwtIncompatible // tests post-build SWAR flooding detector directly via package internals
+  @Test
   public void testPostBuildSwarFloodingDetectionForTriangularChains() {
     // Tier 2 (expectedSize = 300 -> 55 groups, maxProbes = 24 -> 192 chain elements + 70
     // fillers = 262 >= 256): place 8 elements into each of `maxProbes` consecutive wrap-around
@@ -1095,6 +1014,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
 
   @J2ktIncompatible
   @GwtIncompatible // tests post-build Tier-1 byte[] wrap-around contiguous run flooding detector
+  @Test
   public void testPostBuildLinearFloodingDetectionForContiguousRun() {
     // Tier 1 byte[128] (33..64 elements, maxRunLength = 34): place 35 elements directly at
     // ascending slots wrapping around 0 (115..127, 0..21) so every insert takes 0 probes online,
@@ -1126,6 +1046,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
 
   @J2ktIncompatible
   @GwtIncompatible // JdkBackedImmutableSet
+  @Test
   public void testOnlineFloodingDetection_tier1AtProbeLimitStaysRegularWithDuplicates() {
     // Tier 1 (byte[32], maxProbes = 17): 16 distinct identical-hash elements stay in
     // RegularImmutableSet and re-adding duplicates does NOT trigger fallback.
@@ -1145,6 +1066,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
 
   @J2ktIncompatible
   @GwtIncompatible // JdkBackedImmutableSet
+  @Test
   public void testOnlineFloodingDetection_tier1Byte64AtProbeLimitStaysRegular() {
     // Tier 1 (expectedSize = 17 -> byte[64], maxProbes = 21): 21 distinct identical-hash
     // elements (probing up to 21 slots) stay in RegularImmutableSet.
@@ -1160,6 +1082,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
 
   @J2ktIncompatible
   @GwtIncompatible // JdkBackedImmutableSet
+  @Test
   public void testOnlineFloodingDetection_tier1ExceedingProbeLimitFallsBackAndIsolatesPriorSet() {
     ImmutableSet.Builder<CollidingKey> builder = ImmutableSet.builderWithExpectedSize(16);
     CollidingKey sixteenth = new CollidingKey(15);
@@ -1188,6 +1111,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
 
   @J2ktIncompatible
   @GwtIncompatible // JdkBackedImmutableSet
+  @Test
   public void testOnlineFloodingDetection_reuseAfterJdkFallbackIsolatesPriorSet() {
     ImmutableSet.Builder<CollidingKey> builder = ImmutableSet.builderWithExpectedSize(16);
     for (int i = 0; i <= 21; i++) {
@@ -1208,6 +1132,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
 
   @J2ktIncompatible
   @GwtIncompatible // JdkBackedImmutableSet
+  @Test
   public void testOnlineFloodingDetection_tier2AtTagMatchLimitStaysRegularWithDuplicates() {
     // Tier 2 (expectedSize = 300 -> 55 groups, stride 3): 12 colliding elements + duplicate
     // stay in RegularImmutableSet and preserve the first colliding instance.
@@ -1229,6 +1154,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
 
   @J2ktIncompatible
   @GwtIncompatible // JdkBackedImmutableSet
+  @Test
   public void testOnlineFloodingDetection_tier2ExceedingTagMatchLimitFallsBackToJdk() {
     ImmutableSet.Builder<Object> builder = ImmutableSet.builderWithExpectedSize(300);
     for (int i = 0; i < 260; i++) {
@@ -1246,6 +1172,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
 
   @J2ktIncompatible
   @GwtIncompatible // JdkBackedImmutableSet
+  @Test
   public void testOnlineFloodingDetection_tier1DistinctHashProbeChainFallsBackToJdk() {
     // Tier 1 (expectedSize = 200 -> byte[512], maxProbes = 39): 40 distinct keys all
     // landing in slot 0 mod 512 reach maxProbes (39 occupied slots) during addSlow
@@ -1269,6 +1196,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
 
   @J2ktIncompatible
   @GwtIncompatible // JdkBackedImmutableSet
+  @Test
   public void testOversizedShrinkTier1FloodingDetection() {
     // expectedSize = 200 allocates byte[512]. Place 22 distinct keys at distinct slots mod 512
     // (0, 64, 128, ..., so online probes stay tiny) that all alias to slot 0 mod 64 when
@@ -1296,6 +1224,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
 
   @J2ktIncompatible
   @GwtIncompatible // JdkBackedImmutableSet
+  @Test
   public void testOnlineFloodingDetection_tier2DistinctHashProbeChainFallsBackToJdk() {
     // Tier 2 (expectedSize = 300 -> 55 groups, maxProbes = 24): 24 * 8 + 1 = 193 distinct
     // keys all landing in group 0 via fastRange with <= 2 keys per h2 tag exceed maxProbes during
@@ -1324,6 +1253,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
 
   @J2ktIncompatible
   @GwtIncompatible // JdkBackedImmutableSet
+  @Test
   public void testOversizedShrinkSwarFloodingDetection() {
     // expectedSize = 8_000 allocates 1,455 groups (Tier 2). Insert 193 elements across 25
     // distinct bigGroups buckets (<= 8 per group so every online insert lands in step == 0) plus
@@ -1410,6 +1340,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
 
   @J2ktIncompatible
   @GwtIncompatible // JdkBackedImmutableSet
+  @Test
   public void testOversizedShrinkSwarTagMatch_twelveCollidingStaysRegular() {
     ImmutableSet<CraftedHash> set = buildOversizedShrinkTagMatchSet(12);
     assertThat(set).isInstanceOf(RegularImmutableSet.class);
@@ -1418,18 +1349,21 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
 
   @J2ktIncompatible
   @GwtIncompatible // JdkBackedImmutableSet
+  @Test
   public void testOversizedShrinkSwarTagMatch_thirteenCollidingFallsBackToJdk() {
     ImmutableSet<CraftedHash> set = buildOversizedShrinkTagMatchSet(13);
     assertThat(set).isInstanceOf(JdkBackedImmutableSet.class);
     assertThat(set).hasSize(269);
   }
 
+  @Test
   public void testCopyOf_copiesImmutableSortedSet() {
     ImmutableSortedSet<String> sortedSet = ImmutableSortedSet.of("a");
     ImmutableSet<String> copy = ImmutableSet.copyOf(sortedSet);
     assertThat(copy).isNotSameInstanceAs(sortedSet);
   }
 
+  @Test
   public void testToImmutableSet() {
     Collector<String, ?, ImmutableSet<String>> collector = toImmutableSet();
     Equivalence<ImmutableSet<String>> equivalence =
@@ -1438,6 +1372,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
         .expectCollects(ImmutableSet.of("a", "b", "c", "d"), "a", "b", "a", "c", "b", "b", "d");
   }
 
+  @Test
   public void testToImmutableSet_duplicates() {
     class TypeWithDuplicates {
       final int a;
@@ -1495,6 +1430,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @SuppressWarnings("DistinctVarargsChecker") // deliberately testing deduplication
+  @Test
   public void testEquals() {
     new EqualsTester()
         .addEqualityGroup(ImmutableSet.of(), ImmutableSet.of())
@@ -1509,6 +1445,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
    */
   private static final double HASH_FLOODING_FPP = 0.001;
 
+  @Test
   public void testReuseBuilderReducingHashTableSizeWithPowerOfTwoTotalElements() {
     ImmutableSet.Builder<Object> builder = ImmutableSet.builderWithExpectedSize(6);
     builder.add(0);
@@ -1517,6 +1454,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
     assertFalse(subject.contains(4));
   }
 
+  @Test
   public void testBuilder_singletonDuplicatePreservesFirstInstance() {
     String first = new String("a");
     String duplicate = new String("a");
@@ -1531,6 +1469,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
     assertSame(first, stillSingleton.iterator().next());
   }
 
+  @Test
   public void testBuilder_singletonReuseToTwoElementsIsolatesPreviouslyBuiltSet() {
     String first = new String("a");
     ImmutableSet.Builder<String> builder =
@@ -1543,12 +1482,14 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
     assertThat(singleton).containsExactly("a");
   }
 
+  @Test
   public void testBuilder_combineEmptyBuilder() {
     ImmutableSet.Builder<String> target = ImmutableSet.builder();
     target.combine(ImmutableSet.builder());
     assertThat(target.build()).isEmpty();
   }
 
+  @Test
   public void testBuilder_combineEmptyAfterBuildIsolatesSubsequentAdd() {
     // Tier-1 builder with spare byte[32] capacity shares both elements[] and byte[] across build().
     // A no-op combine(empty) must keep forceCopy armed so the subsequent add() clones them.
@@ -1566,12 +1507,14 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
     assertThat(after).contains(10);
   }
 
+  @Test
   public void testBuilder_combineSingletonBuilder() {
     ImmutableSet.Builder<String> target = ImmutableSet.builder();
     target.combine(ImmutableSet.<String>builder().add("a"));
     assertThat(target.build()).containsExactly("a");
   }
 
+  @Test
   public void testBuilder_combineMultiElementBuilderAfterBuild() {
     ImmutableSet.Builder<String> target = ImmutableSet.<String>builder().add("a");
     ImmutableSet<String> before = target.build();
@@ -1582,6 +1525,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // Builder.forceJdk
+  @Test
   public void testBuilder_forceJdkAtZeroElements() {
     ImmutableSet.Builder<String> emptyJdk = ImmutableSet.builder();
     emptyJdk.forceJdk();
@@ -1591,6 +1535,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // Builder.forceJdk
+  @Test
   public void testBuilder_forceJdkAtOneElement() {
     ImmutableSet.Builder<String> singleJdk =
         ImmutableSet.<String>builderWithExpectedSize(6).add("a");
@@ -1604,6 +1549,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // Builder.forceJdk
+  @Test
   public void testBuilder_combineWithForceJdkSingletonBuilder() {
     ImmutableSet.Builder<String> singleJdk =
         ImmutableSet.<String>builderWithExpectedSize(6).add("a");
@@ -1613,6 +1559,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // Builder.forceJdk
+  @Test
   public void testBuilder_forceJdkReuseAfterBuildIsolatesPreviouslyBuiltSet() {
     ImmutableSet.Builder<String> jdk = ImmutableSet.<String>builder().add("a", "b");
     jdk.forceJdk();
@@ -1623,6 +1570,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
     assertFalse(two.contains("c"));
   }
 
+  @Test
   public void testBuilder_exactSizedInlineReuseIsolatesPreviouslyBuiltSet() {
     ImmutableSet.Builder<String> builder =
         ImmutableSet.<String>builderWithExpectedSize(2).add("a", "b");
@@ -1637,6 +1585,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
     assertThat(second).containsExactly("a", "b", "c").inOrder();
   }
 
+  @Test
   public void testBuilder_exactSizedTier1ReuseIsolatesPreviouslyBuiltSet() {
     ImmutableSet.Builder<Integer> builder = ImmutableSet.builderWithExpectedSize(10);
     for (int i = 0; i < 10; i++) {
@@ -1654,6 +1603,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
     assertThat(second.contains(10)).isTrue();
   }
 
+  @Test
   public void testBuilder_tier2ReuseWithSpareCapacityIsolatesPreviouslyBuiltSet() {
     // expectedSize = 256 allocates 47 Tier-2 groups (expandTableThreshold == 258 > 256), so
     // adding element 256 after build() writes into the existing table capacity and relies on
@@ -1673,6 +1623,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
     assertThat(second.contains(256)).isTrue();
   }
 
+  @Test
   public void testBuilder_combineInlineIntoTier1IsolatesPreviouslyBuiltSet() {
     ImmutableSet.Builder<Integer> left = ImmutableSet.builder();
     ImmutableSet.Builder<Integer> right = ImmutableSet.builder();
@@ -1691,6 +1642,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // Builder.forceJdk
+  @Test
   public void testBuilder_combineNormalWithForceJdkBuilder() {
     ImmutableSet.Builder<String> normal = ImmutableSet.<String>builder().add("a", "b");
     ImmutableSet.Builder<String> jdk = ImmutableSet.<String>builder().add("b", "c");
@@ -1700,6 +1652,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // Builder.forceJdk
+  @Test
   public void testBuilder_combineForceJdkWithNormalBuilderAfterBuild() {
     ImmutableSet.Builder<String> jdkFirst = ImmutableSet.<String>builder().add("x", "y");
     jdkFirst.forceJdk();
@@ -1709,6 +1662,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
     assertThat(jdkFirst.build()).containsExactly("x", "y", "z").inOrder();
   }
 
+  @Test
   public void testBuilder_repeatedBuildIdempotenceInline() {
     ImmutableSet.Builder<Integer> inline = ImmutableSet.<Integer>builder().add(1, 2, 3, 4);
     ImmutableSet<Integer> inline1 = inline.build();
@@ -1716,6 +1670,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
     assertThat(inline2).containsExactlyElementsIn(inline1).inOrder();
   }
 
+  @Test
   public void testBuilder_repeatedBuildIdempotenceShrunkTier1() {
     ImmutableSet.Builder<Integer> shrunkTier1 = ImmutableSet.builderWithExpectedSize(100);
     for (int i = 0; i < 10; i++) {
@@ -1726,6 +1681,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
     assertThat(tier1b).containsExactlyElementsIn(tier1a).inOrder();
   }
 
+  @Test
   public void testBuilder_repeatedBuildIdempotenceTier2() {
     ImmutableSet.Builder<Integer> tier2 = ImmutableSet.builderWithExpectedSize(300);
     for (int i = 0; i < 300; i++) {
@@ -1738,6 +1694,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // Builder.forceJdk
+  @Test
   public void testBuilder_repeatedBuildIdempotenceJdkBacked() {
     ImmutableSet.Builder<Integer> jdk = ImmutableSet.<Integer>builder().add(10, 20, 30);
     jdk.forceJdk();
@@ -1747,6 +1704,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // RegularImmutableSet.table not in emulation
+  @Test
   public void testTier1ByteTableExpandsAtFiftyPercentLoad() {
     // Tier 1 (byte[], <= 50% LF): 128 fits in byte[256]; 129 expands to byte[512].
     ImmutableSet.Builder<Integer> tier1 = ImmutableSet.builderWithExpectedSize(128);
@@ -1760,6 +1718,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // RegularImmutableSet.table not in emulation
+  @Test
   public void testTier2SwarTableExpandsAtElevenSixteenthsLoad() {
     // Tier 2 (<= 11/16 exact): 412 fits in 75 groups (225 longs); 413 expands and settles at 76
     // groups (228 longs).
@@ -1776,6 +1735,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
   }
 
   @GwtIncompatible // RegularImmutableSet.table not in emulation
+  @Test
   public void testTier2OversizedBuilderShrinksWhenOverFourThirdsTargetGroups() {
     // Oversized Tier-2 builder (expectedSize = 1000 -> 182g) receiving 409 elements shrinks to
     // 75g (225 longs) once currentGroups * 3 > targetGroups * 4.
@@ -1806,6 +1766,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
     }
   }
 
+  @Test
   public void testBuilder_secondElementWithDifferentHashCodeDoesNotCallEquals() {
     ThrowingEqualsElement first = new ThrowingEqualsElement(1);
     ThrowingEqualsElement second = new ThrowingEqualsElement(2);
@@ -1817,6 +1778,7 @@ public class ImmutableSetTest extends AbstractImmutableSetTest {
     assertThat(iterator.next()).isSameInstanceAs(second);
   }
 
+  @Test
   public void testOf_twoElementsWithDifferentHashCodesDoesNotCallEquals() {
     ThrowingEqualsElement first = new ThrowingEqualsElement(1);
     ThrowingEqualsElement second = new ThrowingEqualsElement(2);

@@ -27,7 +27,10 @@ import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
 import static java.util.Arrays.asList;
 import static java.util.Collections.singleton;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
@@ -41,8 +44,8 @@ import java.util.EnumSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
-import junit.framework.TestCase;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Base class for {@link ImmutableSet} and {@link ImmutableSortedSet} tests.
@@ -51,7 +54,7 @@ import org.jspecify.annotations.Nullable;
  * @author Jared Levy
  */
 @GwtCompatible
-public abstract class AbstractImmutableSetTest extends TestCase {
+public abstract class AbstractImmutableSetTest {
 
   abstract <E extends Comparable<? super E>> Set<E> of();
 
@@ -76,52 +79,62 @@ public abstract class AbstractImmutableSetTest extends TestCase {
 
   abstract <E extends Comparable<? super E>> Set<E> copyOf(Iterator<? extends E> elements);
 
+  @Test
   public void testCreation_noArgs() {
     Set<String> set = of();
     assertEquals(Collections.<String>emptySet(), set);
     assertThat(set).isSameInstanceAs(this.<String>of());
   }
 
+  @Test
   public void testCreation_oneElement() {
     Set<String> set = of("a");
     assertEquals(singleton("a"), set);
   }
 
+  @Test
   public void testCreation_twoElements() {
     Set<String> set = of("a", "b");
     assertEquals(newHashSet("a", "b"), set);
   }
 
+  @Test
   public void testCreation_threeElements() {
     Set<String> set = of("a", "b", "c");
     assertEquals(newHashSet("a", "b", "c"), set);
   }
 
+  @Test
   public void testCreation_fourElements() {
     Set<String> set = of("a", "b", "c", "d");
     assertEquals(newHashSet("a", "b", "c", "d"), set);
   }
 
+  @Test
   public void testCreation_fiveElements() {
     Set<String> set = of("a", "b", "c", "d", "e");
     assertEquals(newHashSet("a", "b", "c", "d", "e"), set);
   }
 
+  @Test
   public void testCreation_sixElements() {
     Set<String> set = of("a", "b", "c", "d", "e", "f");
     assertEquals(newHashSet("a", "b", "c", "d", "e", "f"), set);
   }
 
+  @Test
   public void testCreation_sevenElements() {
     Set<String> set = of("a", "b", "c", "d", "e", "f", "g");
     assertEquals(newHashSet("a", "b", "c", "d", "e", "f", "g"), set);
   }
 
+  @Test
   public void testCreation_eightElements() {
     Set<String> set = of("a", "b", "c", "d", "e", "f", "g", "h");
     assertEquals(newHashSet("a", "b", "c", "d", "e", "f", "g", "h"), set);
   }
 
+  @Test
   public void testCopyOf_emptyArray() {
     String[] array = new String[0];
     Set<String> set = copyOf(array);
@@ -129,21 +142,25 @@ public abstract class AbstractImmutableSetTest extends TestCase {
     assertThat(set).isSameInstanceAs(this.<String>of());
   }
 
+  @Test
   public void testCopyOf_arrayOfOneElement() {
     String[] array = {"a"};
     Set<String> set = copyOf(array);
     assertEquals(singleton("a"), set);
   }
 
+  @Test
   public void testCopyOf_nullArray() {
     assertThrows(NullPointerException.class, () -> copyOf((String[]) null));
   }
 
+  @Test
   public void testCopyOf_arrayContainingOnlyNull() {
     @Nullable String[] array = {null};
     assertThrows(NullPointerException.class, () -> copyOf(array));
   }
 
+  @Test
   public void testCopyOf_collection_empty() {
     Collection<String> c = MinimalCollection.of();
     Set<String> set = copyOf(c);
@@ -151,18 +168,21 @@ public abstract class AbstractImmutableSetTest extends TestCase {
     assertThat(set).isSameInstanceAs(this.<String>of());
   }
 
+  @Test
   public void testCopyOf_collection_oneElement() {
     Collection<String> c = MinimalCollection.of("a");
     Set<String> set = copyOf(c);
     assertEquals(singleton("a"), set);
   }
 
+  @Test
   public void testCopyOf_collection_oneElementRepeated() {
     Collection<String> c = MinimalCollection.of("a", "a", "a");
     Set<String> set = copyOf(c);
     assertEquals(singleton("a"), set);
   }
 
+  @Test
   public void testCopyOf_collection_general() {
     Collection<String> c = MinimalCollection.of("a", "b", "a");
     Set<String> set = copyOf(c);
@@ -171,6 +191,7 @@ public abstract class AbstractImmutableSetTest extends TestCase {
     assertTrue(set.contains("b"));
   }
 
+  @Test
   public void testCopyOf_collectionContainingNull() {
     Collection<@Nullable String> c = MinimalCollection.of("a", null, "b");
     assertThrows(NullPointerException.class, () -> copyOf(c));
@@ -183,6 +204,7 @@ public abstract class AbstractImmutableSetTest extends TestCase {
     D
   }
 
+  @Test
   public void testCopyOf_collection_enumSet() {
     Set<TestEnum> original = EnumSet.of(TestEnum.A, TestEnum.B, TestEnum.D);
     Set<TestEnum> copy = copyOf(original);
@@ -190,6 +212,7 @@ public abstract class AbstractImmutableSetTest extends TestCase {
     assertEquals(original, copy);
   }
 
+  @Test
   public void testCopyOf_iterator_empty() {
     Iterator<String> iterator = emptyIterator();
     Set<String> set = copyOf(iterator);
@@ -197,18 +220,21 @@ public abstract class AbstractImmutableSetTest extends TestCase {
     assertThat(set).isSameInstanceAs(this.<String>of());
   }
 
+  @Test
   public void testCopyOf_iterator_oneElement() {
     Iterator<String> iterator = singletonIterator("a");
     Set<String> set = copyOf(iterator);
     assertEquals(singleton("a"), set);
   }
 
+  @Test
   public void testCopyOf_iterator_oneElementRepeated() {
     Iterator<String> iterator = Iterators.forArray("a", "a", "a");
     Set<String> set = copyOf(iterator);
     assertEquals(singleton("a"), set);
   }
 
+  @Test
   public void testCopyOf_iterator_general() {
     Iterator<String> iterator = Iterators.forArray("a", "b", "a");
     Set<String> set = copyOf(iterator);
@@ -217,6 +243,7 @@ public abstract class AbstractImmutableSetTest extends TestCase {
     assertTrue(set.contains("b"));
   }
 
+  @Test
   public void testCopyOf_iteratorContainingNull() {
     Iterator<@Nullable String> c = Iterators.forArray("a", null, "b");
     assertThrows(NullPointerException.class, () -> copyOf(c));
@@ -232,6 +259,7 @@ public abstract class AbstractImmutableSetTest extends TestCase {
     }
   }
 
+  @Test
   public void testCopyOf_plainIterable() {
     CountingIterable iterable = new CountingIterable();
     Set<String> set = copyOf(iterable);
@@ -240,35 +268,41 @@ public abstract class AbstractImmutableSetTest extends TestCase {
     assertTrue(set.contains("b"));
   }
 
+  @Test
   public void testCopyOf_plainIterable_iteratesOnce() {
     CountingIterable iterable = new CountingIterable();
     Set<String> unused = copyOf(iterable);
     assertEquals(1, iterable.count);
   }
 
+  @Test
   public void testCopyOf_shortcut_empty() {
     Collection<String> c = of();
     assertEquals(Collections.<String>emptySet(), copyOf(c));
     assertThat(copyOf(c)).isSameInstanceAs(c);
   }
 
+  @Test
   public void testCopyOf_shortcut_singleton() {
     Collection<String> c = of("a");
     assertEquals(singleton("a"), copyOf(c));
     assertThat(copyOf(c)).isSameInstanceAs(c);
   }
 
+  @Test
   public void testCopyOf_shortcut_sameType() {
     Collection<String> c = of("a", "b", "c");
     assertThat(copyOf(c)).isSameInstanceAs(c);
   }
 
+  @Test
   public void testToString() {
     Set<String> set = of("a", "b", "c", "d", "e", "f", "g");
     assertThat(set.toString()).isEqualTo("[a, b, c, d, e, f, g]");
   }
 
   @GwtIncompatible // slow (~40s)
+  @Test
   public void testIterator_oneElement() {
     new IteratorTester<String>(
         5, UNMODIFIABLE, singleton("a"), IteratorTester.KnownOrder.KNOWN_ORDER) {
@@ -280,6 +314,7 @@ public abstract class AbstractImmutableSetTest extends TestCase {
   }
 
   @GwtIncompatible // slow (~30s)
+  @Test
   public void testIterator_general() {
     new IteratorTester<String>(
         5, UNMODIFIABLE, asList("a", "b", "c"), IteratorTester.KnownOrder.KNOWN_ORDER) {
@@ -290,6 +325,7 @@ public abstract class AbstractImmutableSetTest extends TestCase {
     }.test();
   }
 
+  @Test
   public void testContainsAll_sameType() {
     Collection<String> c = of("a", "b", "c");
     assertFalse(c.containsAll(of("a", "b", "c", "d")));
@@ -298,6 +334,7 @@ public abstract class AbstractImmutableSetTest extends TestCase {
     assertTrue(c.containsAll(of("a", "b", "c")));
   }
 
+  @Test
   public void testEquals_sameType() {
     new EqualsTester()
         .addEqualityGroup(of("a", "b", "c"), of("a", "b", "c"))
@@ -307,6 +344,7 @@ public abstract class AbstractImmutableSetTest extends TestCase {
 
   abstract <E extends Comparable<E>> ImmutableSet.Builder<E> builder();
 
+  @Test
   public void testBuilderWithNonDuplicateElements() {
     ImmutableSet<String> set =
         this.<String>builder()
@@ -318,6 +356,7 @@ public abstract class AbstractImmutableSetTest extends TestCase {
     assertThat(set).containsExactly("a", "b", "c", "d", "e", "f", "g", "h", "i", "j").inOrder();
   }
 
+  @Test
   public void testReuseBuilderWithNonDuplicateElements() {
     ImmutableSet.Builder<String> builder = this.<String>builder().add("a").add("b");
     assertThat(builder.build()).containsExactly("a", "b").inOrder();
@@ -325,6 +364,7 @@ public abstract class AbstractImmutableSetTest extends TestCase {
     assertThat(builder.build()).containsExactly("a", "b", "c", "d").inOrder();
   }
 
+  @Test
   public void testBuilderWithDuplicateElements() {
     ImmutableSet<String> set =
         this.<String>builder()
@@ -338,6 +378,7 @@ public abstract class AbstractImmutableSetTest extends TestCase {
     assertEquals(1, set.size());
   }
 
+  @Test
   public void testReuseBuilderWithDuplicateElements() {
     ImmutableSet.Builder<String> builder = this.<String>builder().add("a").add("a", "a").add("b");
     assertThat(builder.build()).containsExactly("a", "b").inOrder();
@@ -345,6 +386,7 @@ public abstract class AbstractImmutableSetTest extends TestCase {
     assertThat(builder.build()).containsExactly("a", "b", "c").inOrder();
   }
 
+  @Test
   public void testBuilderAddAll() {
     List<String> a = asList("a", "b", "c");
     List<String> b = asList("c", "d", "e");
@@ -354,6 +396,7 @@ public abstract class AbstractImmutableSetTest extends TestCase {
 
   static final int LAST_COLOR_ADDED = 0x00BFFF;
 
+  @Test
   public void testComplexBuilder() {
     List<Integer> colorElem = asList(0x00, 0x33, 0x66, 0x99, 0xCC, 0xFF);
     // javac won't compile this without "this.<Integer>"
@@ -385,6 +428,7 @@ public abstract class AbstractImmutableSetTest extends TestCase {
 
   abstract int getComplexBuilderSetLastElement();
 
+  @Test
   public void testBuilderAddHandlesNullsCorrectly() {
     {
       ImmutableSet.Builder<String> builder = this.builder();
@@ -417,6 +461,7 @@ public abstract class AbstractImmutableSetTest extends TestCase {
     }
   }
 
+  @Test
   public void testBuilderAddAllHandlesNullsCorrectly() {
     {
       ImmutableSet.Builder<String> builder = this.builder();
@@ -450,6 +495,7 @@ public abstract class AbstractImmutableSetTest extends TestCase {
    * single-threaded.
    */
   @GwtIncompatible // GWT is single threaded
+  @Test
   public void testCopyOf_threadSafe() {
     /*
      * The actual collections that we pass as inputs will be wrappers around these, so

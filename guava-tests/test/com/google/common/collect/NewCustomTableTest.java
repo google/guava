@@ -26,6 +26,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.TreeMap;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Test cases for {@link Tables#newCustomTable}.
@@ -50,11 +51,13 @@ public class NewCustomTableTest extends AbstractTableTest<Character> {
     return table;
   }
 
+  @Test
   public void testRowKeySetOrdering() {
     table = create("foo", 3, 'a', "bar", 1, 'b', "foo", 2, 'c');
     assertThat(table.rowKeySet()).containsExactly("foo", "bar").inOrder();
   }
 
+  @Test
   public void testRowOrdering() {
     table = create("foo", 3, 'a', "bar", 1, 'b', "foo", 2, 'c');
     assertThat(table.row("foo").keySet()).containsExactly(2, 3).inOrder();

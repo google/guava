@@ -20,25 +20,22 @@ import static com.google.common.collect.Maps.immutableEntry;
 import static com.google.common.testing.SerializableTester.reserializeAndAssert;
 import static com.google.common.truth.Truth.assertThat;
 import static java.util.Collections.singleton;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
-import com.google.common.collect.testing.SortedMapTestSuiteBuilder;
-import com.google.common.collect.testing.TestStringSortedMapGenerator;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.features.MapFeature;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
 import java.util.SortedMap;
-import junit.framework.Test;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Test cases for {@link TreeBasedTable}.
@@ -48,36 +45,7 @@ import org.jspecify.annotations.Nullable;
  */
 @GwtCompatible
 public class TreeBasedTableTest extends AbstractTableTest<Character> {
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-    suite.addTestSuite(TreeBasedTableTest.class);
-    suite.addTest(
-        SortedMapTestSuiteBuilder.using(
-                new TestStringSortedMapGenerator() {
-                  @Override
-                  protected SortedMap<String, String> create(Entry<String, String>[] entries) {
-                    TreeBasedTable<String, String, String> table = TreeBasedTable.create();
-                    table.put("a", "b", "c");
-                    table.put("c", "b", "a");
-                    table.put("a", "a", "d");
-                    for (Entry<String, String> entry : entries) {
-                      table.put("b", entry.getKey(), entry.getValue());
-                    }
-                    return table.row("b");
-                  }
-                })
-            .withFeatures(
-                MapFeature.GENERAL_PURPOSE,
-                CollectionFeature.SUPPORTS_ITERATOR_REMOVE,
-                CollectionSize.ANY)
-            .named("RowMapTestSuite")
-            .createTestSuite());
-    return suite;
-  }
-
+  @SuppressWarnings("nullness:initialization.field.uninitialized") // For J2KT
   private TreeBasedTable<String, Integer, Character> sortedTable;
 
   private TreeBasedTable<String, Integer, Character> create(
@@ -103,6 +71,7 @@ public class TreeBasedTableTest extends AbstractTableTest<Character> {
     return table;
   }
 
+  @Test
   public void testCreateExplicitComparators() {
     table = TreeBasedTable.create(Collections.reverseOrder(), Ordering.usingToString());
     table.put("foo", 3, 'a');
@@ -113,6 +82,7 @@ public class TreeBasedTableTest extends AbstractTableTest<Character> {
     assertThat(table.row("foo").keySet()).containsExactly(12, 3).inOrder();
   }
 
+  @Test
   public void testCreateCopy() {
     TreeBasedTable<String, Integer, Character> original =
         TreeBasedTable.create(Collections.reverseOrder(), Ordering.usingToString());
@@ -128,33 +98,39 @@ public class TreeBasedTableTest extends AbstractTableTest<Character> {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testSerialization() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     reserializeAndAssert(table);
   }
 
+  @Test
   public void testToString_ordered() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     assertThat(table.toString()).isEqualTo("{bar={1=b}, foo={1=a, 3=c}}");
     assertThat(table.rowMap().toString()).isEqualTo("{bar={1=b}, foo={1=a, 3=c}}");
   }
 
+  @Test
   public void testCellSetToString_ordered() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     assertThat(table.cellSet().toString()).isEqualTo("[(bar,1)=b, (foo,1)=a, (foo,3)=c]");
   }
 
+  @Test
   public void testRowKeySetToString_ordered() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     assertThat(table.rowKeySet().toString()).isEqualTo("[bar, foo]");
   }
 
+  @Test
   public void testValuesToString_ordered() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     assertThat(table.values().toString()).isEqualTo("[b, a, c]");
   }
 
   @SuppressWarnings({"deprecation", "InlineMeInliner"}) // test of a deprecated method
+  @Test
   public void testRowComparator() {
     sortedTable = TreeBasedTable.create();
     assertThat(sortedTable.rowComparator()).isEqualTo(Ordering.natural());
@@ -163,6 +139,7 @@ public class TreeBasedTableTest extends AbstractTableTest<Character> {
     assertThat(sortedTable.rowComparator()).isEqualTo(Collections.reverseOrder());
   }
 
+  @Test
   public void testColumnComparator() {
     sortedTable = TreeBasedTable.create();
     sortedTable.put("", 42, 'x');
@@ -181,6 +158,7 @@ public class TreeBasedTableTest extends AbstractTableTest<Character> {
         .isEqualTo(Ordering.usingToString());
   }
 
+  @Test
   public void testRowKeySetComparator() {
     sortedTable = TreeBasedTable.create();
     assertThat(sortedTable.rowKeySet().comparator()).isEqualTo(Ordering.natural());
@@ -189,16 +167,19 @@ public class TreeBasedTableTest extends AbstractTableTest<Character> {
     assertThat(sortedTable.rowKeySet().comparator()).isEqualTo(Collections.reverseOrder());
   }
 
+  @Test
   public void testRowKeySetFirst() {
     sortedTable = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     assertThat(sortedTable.rowKeySet().first()).isEqualTo("bar");
   }
 
+  @Test
   public void testRowKeySetLast() {
     sortedTable = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     assertThat(sortedTable.rowKeySet().last()).isEqualTo("foo");
   }
 
+  @Test
   public void testRowKeySetHeadSet() {
     sortedTable = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     Set<String> set = sortedTable.rowKeySet().headSet("cat");
@@ -208,6 +189,7 @@ public class TreeBasedTableTest extends AbstractTableTest<Character> {
     assertEquals(singleton("foo"), sortedTable.rowKeySet());
   }
 
+  @Test
   public void testRowKeySetTailSet() {
     sortedTable = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     Set<String> set = sortedTable.rowKeySet().tailSet("cat");
@@ -217,6 +199,7 @@ public class TreeBasedTableTest extends AbstractTableTest<Character> {
     assertEquals(singleton("bar"), sortedTable.rowKeySet());
   }
 
+  @Test
   public void testRowKeySetSubSet() {
     sortedTable = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c', "dog", 2, 'd');
     Set<String> set = sortedTable.rowKeySet().subSet("cat", "egg");
@@ -226,6 +209,7 @@ public class TreeBasedTableTest extends AbstractTableTest<Character> {
     assertEquals(ImmutableSet.of("bar", "foo"), sortedTable.rowKeySet());
   }
 
+  @Test
   public void testRowMapComparator() {
     sortedTable = TreeBasedTable.create();
     assertThat(sortedTable.rowMap().comparator()).isEqualTo(Ordering.natural());
@@ -234,16 +218,19 @@ public class TreeBasedTableTest extends AbstractTableTest<Character> {
     assertThat(sortedTable.rowMap().comparator()).isEqualTo(Collections.reverseOrder());
   }
 
+  @Test
   public void testRowMapFirstKey() {
     sortedTable = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     assertThat(sortedTable.rowMap().firstKey()).isEqualTo("bar");
   }
 
+  @Test
   public void testRowMapLastKey() {
     sortedTable = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     assertThat(sortedTable.rowMap().lastKey()).isEqualTo("foo");
   }
 
+  @Test
   public void testRowKeyMapHeadMap() {
     sortedTable = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     Map<String, Map<Integer, Character>> map = sortedTable.rowMap().headMap("cat");
@@ -254,6 +241,7 @@ public class TreeBasedTableTest extends AbstractTableTest<Character> {
     assertEquals(singleton("foo"), sortedTable.rowKeySet());
   }
 
+  @Test
   public void testRowKeyMapTailMap() {
     sortedTable = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     Map<String, Map<Integer, Character>> map = sortedTable.rowMap().tailMap("cat");
@@ -264,6 +252,7 @@ public class TreeBasedTableTest extends AbstractTableTest<Character> {
     assertEquals(singleton("bar"), sortedTable.rowKeySet());
   }
 
+  @Test
   public void testRowKeyMapSubMap() {
     sortedTable = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c', "dog", 2, 'd');
     Map<String, Map<Integer, Character>> map = sortedTable.rowMap().subMap("cat", "egg");
@@ -275,11 +264,13 @@ public class TreeBasedTableTest extends AbstractTableTest<Character> {
 
   // Truth can't support isInstanceOf for interface types under J2CL
   @SuppressWarnings("IsInstanceOfTruth")
+  @Test
   public void testRowMapValuesAreSorted() {
     sortedTable = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c', "dog", 2, 'd');
     assertThat(sortedTable.rowMap().get("foo") instanceof SortedMap).isTrue();
   }
 
+  @Test
   public void testColumnKeySet_isSorted() {
     table =
         create(
@@ -288,6 +279,7 @@ public class TreeBasedTableTest extends AbstractTableTest<Character> {
     assertThat(table.columnKeySet().toString()).isEqualTo("[1, 2, 3, 5, 10, 15, 20]");
   }
 
+  @Test
   public void testColumnKeySet_isSortedWithRealComparator() {
     table =
         create(
@@ -329,26 +321,31 @@ public class TreeBasedTableTest extends AbstractTableTest<Character> {
     assertThat(table.columnKeySet().toString()).isEqualTo("[20, 15, 10, 5, 3, 2, 1]");
   }
 
+  @Test
   public void testColumnKeySet_empty() {
     table = create();
     assertThat(table.columnKeySet().toString()).isEqualTo("[]");
   }
 
+  @Test
   public void testColumnKeySet_oneRow() {
     table = create("a", 2, 'X', "a", 1, 'X');
     assertThat(table.columnKeySet().toString()).isEqualTo("[1, 2]");
   }
 
+  @Test
   public void testColumnKeySet_oneColumn() {
     table = create("a", 1, 'X', "b", 1, 'X');
     assertThat(table.columnKeySet().toString()).isEqualTo("[1]");
   }
 
+  @Test
   public void testColumnKeySet_oneEntry() {
     table = create("a", 1, 'X');
     assertThat(table.columnKeySet().toString()).isEqualTo("[1]");
   }
 
+  @Test
   public void testRowEntrySetContains() {
     table =
         sortedTable =
@@ -366,6 +363,7 @@ public class TreeBasedTableTest extends AbstractTableTest<Character> {
     assertFalse(entrySet.contains(immutableEntry(15, 'X')));
   }
 
+  @Test
   public void testRowEntrySetRemove() {
     table =
         sortedTable =
@@ -383,6 +381,7 @@ public class TreeBasedTableTest extends AbstractTableTest<Character> {
     assertFalse(entrySet.remove(immutableEntry(15, 'X')));
   }
 
+  @Test
   public void testRowSize() {
     table =
         sortedTable =
@@ -394,6 +393,7 @@ public class TreeBasedTableTest extends AbstractTableTest<Character> {
     assertEquals(1, row.tailMap(15).size());
   }
 
+  @Test
   public void testSubRowClearAndPut() {
     table = create("foo", 1, 'a', "bar", 1, 'b', "foo", 3, 'c');
     SortedMap<Integer, Character> row = (SortedMap<Integer, Character>) table.row("foo");
@@ -417,6 +417,7 @@ public class TreeBasedTableTest extends AbstractTableTest<Character> {
     assertEquals(ImmutableMap.of(5, 'x'), subRow);
   }
 
+  @Test
   public void testSubRowNestedViewAtExclusiveUpperBound() {
     sortedTable = TreeBasedTable.create();
     sortedTable.put("foo", 1, 'a');

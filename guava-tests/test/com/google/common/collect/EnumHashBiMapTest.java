@@ -16,31 +16,23 @@
 
 package com.google.common.collect;
 
-import static com.google.common.collect.Maps.immutableEntry;
 import static com.google.common.collect.Sets.newIdentityHashSet;
 import static com.google.common.testing.SerializableTester.reserializeAndAssert;
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
-import com.google.common.collect.testing.SampleElements;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.features.MapFeature;
-import com.google.common.collect.testing.google.BiMapTestSuiteBuilder;
-import com.google.common.collect.testing.google.TestBiMapGenerator;
 import com.google.common.testing.NullPointerTester;
 import java.util.Collections;
-import java.util.List;
 import java.util.Map;
-import java.util.Map.Entry;
 import java.util.Set;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.NullUnmarked;
+import org.junit.Test;
 
 /**
  * Tests for {@code EnumHashBiMap}.
@@ -50,7 +42,7 @@ import org.jspecify.annotations.NullUnmarked;
 @J2ktIncompatible // EnumHashBiMap
 @GwtCompatible
 @NullUnmarked
-public class EnumHashBiMapTest extends TestCase {
+public class EnumHashBiMapTest {
   private enum Currency {
     DOLLAR,
     FRANC,
@@ -59,7 +51,7 @@ public class EnumHashBiMapTest extends TestCase {
     YEN
   }
 
-  private enum Country {
+  enum Country {
     CANADA,
     CHILE,
     JAPAN,
@@ -67,70 +59,7 @@ public class EnumHashBiMapTest extends TestCase {
     UK
   }
 
-  @AndroidIncompatible // test-suite builders
-  public static final class EnumHashBiMapGenerator implements TestBiMapGenerator<Country, String> {
-    @SuppressWarnings("unchecked")
-    @Override
-    public BiMap<Country, String> create(Object... entries) {
-      BiMap<Country, String> result = EnumHashBiMap.create(Country.class);
-      for (Object o : entries) {
-        Entry<Country, String> entry = (Entry<Country, String>) o;
-        result.put(entry.getKey(), entry.getValue());
-      }
-      return result;
-    }
-
-    @Override
-    public SampleElements<Entry<Country, String>> samples() {
-      return new SampleElements<>(
-          immutableEntry(Country.CANADA, "DOLLAR"),
-          immutableEntry(Country.CHILE, "PESO"),
-          immutableEntry(Country.UK, "POUND"),
-          immutableEntry(Country.JAPAN, "YEN"),
-          immutableEntry(Country.SWITZERLAND, "FRANC"));
-    }
-
-    @SuppressWarnings("unchecked")
-    @Override
-    public Entry<Country, String>[] createArray(int length) {
-      return (Entry<Country, String>[]) new Entry<?, ?>[length];
-    }
-
-    @Override
-    public Iterable<Entry<Country, String>> order(List<Entry<Country, String>> insertionOrder) {
-      return insertionOrder;
-    }
-
-    @Override
-    public Country[] createKeyArray(int length) {
-      return new Country[length];
-    }
-
-    @Override
-    public String[] createValueArray(int length) {
-      return new String[length];
-    }
-  }
-
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-    suite.addTest(
-        BiMapTestSuiteBuilder.using(new EnumHashBiMapGenerator())
-            .named("EnumHashBiMap")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.SUPPORTS_ITERATOR_REMOVE,
-                MapFeature.ALLOWS_NULL_VALUES,
-                MapFeature.GENERAL_PURPOSE,
-                CollectionFeature.KNOWN_ORDER)
-            .createTestSuite());
-    suite.addTestSuite(EnumHashBiMapTest.class);
-    return suite;
-  }
-
+  @Test
   public void testCreate() {
     EnumHashBiMap<Currency, String> bimap = EnumHashBiMap.create(Currency.class);
     assertTrue(bimap.isEmpty());
@@ -141,6 +70,7 @@ public class EnumHashBiMapTest extends TestCase {
     assertThat(bimap.inverse()).containsEntry("dollar", Currency.DOLLAR);
   }
 
+  @Test
   public void testCreateFromMap() {
     /* Test with non-empty Map. */
     Map<Currency, String> map =
@@ -168,6 +98,7 @@ public class EnumHashBiMapTest extends TestCase {
     assertTrue(bimap2.isEmpty());
   }
 
+  @Test
   public void testEnumHashBiMapConstructor() {
     /* Test that it copies existing entries. */
     EnumHashBiMap<Currency, String> bimap1 = EnumHashBiMap.create(Currency.class);
@@ -186,6 +117,7 @@ public class EnumHashBiMapTest extends TestCase {
     assertEquals(bimap3, emptyBimap);
   }
 
+  @Test
   public void testEnumBiMapConstructor() {
     /* Test that it copies existing entries. */
     EnumBiMap<Currency, Country> bimap1 = EnumBiMap.create(Currency.class, Country.class);
@@ -207,11 +139,13 @@ public class EnumHashBiMapTest extends TestCase {
   }
 
   @GwtIncompatible // keyType
+  @Test
   public void testKeyType() {
     EnumHashBiMap<Currency, String> bimap = EnumHashBiMap.create(Currency.class);
     assertThat(bimap.keyType()).isEqualTo(Currency.class);
   }
 
+  @Test
   public void testEntrySet() {
     // Bug 3168290
     Map<Currency, String> map =
@@ -227,11 +161,13 @@ public class EnumHashBiMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testSerializable() {
     reserializeAndAssert(EnumHashBiMap.create(Currency.class));
   }
 
   @GwtIncompatible // reflection
+  @Test
   public void testNulls() {
     new NullPointerTester().testAllPublicStaticMethods(EnumHashBiMap.class);
     new NullPointerTester().testAllPublicInstanceMethods(EnumHashBiMap.create(Currency.class));

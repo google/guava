@@ -20,16 +20,12 @@ import static com.google.common.collect.Iterables.getOnlyElement;
 import static com.google.common.collect.Maps.immutableEntry;
 import static com.google.common.truth.Truth.assertThat;
 import static java.lang.Math.max;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.base.Supplier;
-import com.google.common.collect.testing.MapTestSuiteBuilder;
-import com.google.common.collect.testing.TestStringMapGenerator;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.features.MapFeature;
 import com.google.common.testing.EqualsTester;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -45,10 +41,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.NoSuchElementException;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.NullUnmarked;
+import org.junit.Test;
 
 /**
  * Tests for {@code CompactHashMap}.
@@ -56,35 +50,8 @@ import org.jspecify.annotations.NullUnmarked;
  * @author Louis Wasserman
  */
 @NullUnmarked
-public class CompactHashMapTest extends TestCase {
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-    suite.addTest(
-        MapTestSuiteBuilder.using(
-                new TestStringMapGenerator() {
-                  @Override
-                  protected Map<String, String> create(Entry<String, String>[] entries) {
-                    Map<String, String> map = CompactHashMap.create();
-                    for (Entry<String, String> entry : entries) {
-                      map.put(entry.getKey(), entry.getValue());
-                    }
-                    return map;
-                  }
-                })
-            .named("CompactHashMap")
-            .withFeatures(
-                CollectionSize.ANY,
-                MapFeature.GENERAL_PURPOSE,
-                MapFeature.ALLOWS_NULL_KEYS,
-                MapFeature.ALLOWS_NULL_VALUES,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.SUPPORTS_ITERATOR_REMOVE)
-            .createTestSuite());
-    suite.addTestSuite(CompactHashMapTest.class);
-    return suite;
-  }
-
+public class CompactHashMapTest {
+  @Test
   public void testTrimToSize() {
     CompactHashMap<Integer, String> map = CompactHashMap.createWithExpectedSize(100);
     for (int i = 0; i < 10; i++) {
@@ -99,6 +66,7 @@ public class CompactHashMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testEntrySetValueAfterRemoved() {
     CompactHashMap<Integer, String> map = CompactHashMap.create();
     map.put(1, "1");
@@ -108,6 +76,7 @@ public class CompactHashMapTest extends TestCase {
     assertThat(map).containsEntry(1, "one");
   }
 
+  @Test
   public void testEntryReusingIterator() {
     CompactHashMap<String, Integer> map = CompactHashMap.create();
     map.put("a", 1);
@@ -168,6 +137,7 @@ public class CompactHashMapTest extends TestCase {
     assertThat(map).isEmpty();
   }
 
+  @Test
   @J2ktIncompatible // access-order LinkedHashMap
   public void testAccessOrderLinkedHashMapKeySetIteratorRemove() {
     ListMultimap<String, Integer> multimap =
@@ -189,6 +159,7 @@ public class CompactHashMapTest extends TestCase {
     assertThat(multimap).isEmpty();
   }
 
+  @Test
   public void testAllocArraysDefault() {
     CompactHashMap<Integer, String> map = CompactHashMap.create();
     assertThat(map.needsAllocArrays()).isTrue();
@@ -201,6 +172,7 @@ public class CompactHashMapTest extends TestCase {
     assertThat(map.keysAndValues).hasLength(CompactHashing.DEFAULT_SIZE * 2);
   }
 
+  @Test
   public void testAllocArraysExpectedSize() {
     for (int i = 0; i <= CompactHashing.DEFAULT_SIZE; i++) {
       CompactHashMap<Integer, String> map = CompactHashMap.createWithExpectedSize(i);
@@ -216,6 +188,7 @@ public class CompactHashMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testEquals() {
     /*
      * We get extensive testing of `equals` through the generated suite. Here, we mostly just need
@@ -244,6 +217,7 @@ public class CompactHashMapTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // java.io.ObjectInputStream
+  @Test
   public void testDeserializeWithHugeSize() throws Exception {
     CompactHashMap<Integer, String> map = CompactHashMap.create();
     map.put(1, "1");

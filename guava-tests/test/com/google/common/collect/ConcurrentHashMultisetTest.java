@@ -22,28 +22,23 @@ import static com.google.common.testing.SerializableTester.reserialize;
 import static com.google.common.testing.SerializableTester.reserializeAndAssert;
 import static com.google.common.truth.Truth.assertThat;
 import static java.util.Arrays.asList;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.isA;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.google.common.base.Equivalence;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.google.MultisetTestSuiteBuilder;
-import com.google.common.collect.testing.google.TestStringMultisetGenerator;
 import java.io.Serializable;
-import java.util.Collections;
 import java.util.Iterator;
-import java.util.List;
 import java.util.concurrent.ConcurrentMap;
-import java.util.concurrent.ConcurrentSkipListMap;
 import java.util.concurrent.atomic.AtomicInteger;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.NullUnmarked;
+import org.junit.Before;
+import org.junit.Test;
 
 /**
  * Test case for {@link ConcurrentHashMultiset}.
@@ -52,60 +47,7 @@ import org.jspecify.annotations.NullUnmarked;
  * @author mike nonemacher
  */
 @NullUnmarked
-public class ConcurrentHashMultisetTest extends TestCase {
-
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-    suite.addTest(
-        MultisetTestSuiteBuilder.using(concurrentHashMultisetGenerator())
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.GENERAL_PURPOSE,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .named("ConcurrentHashMultiset")
-            .createTestSuite());
-    suite.addTest(
-        MultisetTestSuiteBuilder.using(concurrentSkipListMultisetGenerator())
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.GENERAL_PURPOSE,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .named("ConcurrentSkipListMultiset")
-            .createTestSuite());
-    suite.addTestSuite(ConcurrentHashMultisetTest.class);
-    return suite;
-  }
-
-  @AndroidIncompatible // test-suite builders
-  private static TestStringMultisetGenerator concurrentHashMultisetGenerator() {
-    return new TestStringMultisetGenerator() {
-      @Override
-      protected Multiset<String> create(String[] elements) {
-        return ConcurrentHashMultiset.create(asList(elements));
-      }
-    };
-  }
-
-  @AndroidIncompatible // test-suite builders
-  private static TestStringMultisetGenerator concurrentSkipListMultisetGenerator() {
-    return new TestStringMultisetGenerator() {
-      @Override
-      protected Multiset<String> create(String[] elements) {
-        Multiset<String> multiset = ConcurrentHashMultiset.create(new ConcurrentSkipListMap<>());
-        Collections.addAll(multiset, elements);
-        return multiset;
-      }
-
-      @Override
-      public List<String> order(List<String> insertionOrder) {
-        return Ordering.natural().sortedCopy(insertionOrder);
-      }
-    };
-  }
+public class ConcurrentHashMultisetTest {
 
   private static final String KEY = "puppies";
 
@@ -113,14 +55,15 @@ public class ConcurrentHashMultisetTest extends TestCase {
   ConcurrentHashMultiset<String> multiset;
 
   @SuppressWarnings("unchecked")
-  @Override
-  protected void setUp() {
+  @Before
+  public void setUp() {
     backingMap = mock(ConcurrentMap.class);
     when(backingMap.isEmpty()).thenReturn(true);
 
     multiset = ConcurrentHashMultiset.create(backingMap);
   }
 
+  @Test
   public void testCount_elementPresent() {
     int COUNT = 12;
     when(backingMap.get(KEY)).thenReturn(new AtomicInteger(COUNT));
@@ -128,12 +71,14 @@ public class ConcurrentHashMultisetTest extends TestCase {
     assertEquals(COUNT, multiset.count(KEY));
   }
 
+  @Test
   public void testCount_elementAbsent() {
     when(backingMap.get(KEY)).thenReturn(null);
 
     assertEquals(0, multiset.count(KEY));
   }
 
+  @Test
   public void testAdd_zero() {
     int INITIAL_COUNT = 32;
 
@@ -141,6 +86,7 @@ public class ConcurrentHashMultisetTest extends TestCase {
     assertEquals(INITIAL_COUNT, multiset.add(KEY, 0));
   }
 
+  @Test
   public void testAdd_firstFewWithSuccess() {
     int COUNT = 400;
 
@@ -150,6 +96,7 @@ public class ConcurrentHashMultisetTest extends TestCase {
     assertEquals(0, multiset.add(KEY, COUNT));
   }
 
+  @Test
   public void testAdd_laterFewWithSuccess() {
     int INITIAL_COUNT = 32;
     int COUNT_TO_ADD = 400;
@@ -161,6 +108,7 @@ public class ConcurrentHashMultisetTest extends TestCase {
     assertEquals(INITIAL_COUNT + COUNT_TO_ADD, initial.get());
   }
 
+  @Test
   public void testAdd_laterFewWithOverflow() {
     int INITIAL_COUNT = 92384930;
     int COUNT_TO_ADD = Integer.MAX_VALUE - INITIAL_COUNT + 1;
@@ -176,6 +124,7 @@ public class ConcurrentHashMultisetTest extends TestCase {
    * the putIfAbsent returns a non-null value, and the case where the replace() of an observed zero
    * fails.
    */
+  @Test
   public void testAdd_withFailures() {
     AtomicInteger existing = new AtomicInteger(12);
     AtomicInteger existingZero = new AtomicInteger(0);
@@ -203,6 +152,7 @@ public class ConcurrentHashMultisetTest extends TestCase {
     assertEquals(15, existing.get());
   }
 
+  @Test
   public void testRemove_zeroFromSome() {
     int INITIAL_COUNT = 14;
     when(backingMap.get(KEY)).thenReturn(new AtomicInteger(INITIAL_COUNT));
@@ -210,18 +160,21 @@ public class ConcurrentHashMultisetTest extends TestCase {
     assertEquals(INITIAL_COUNT, multiset.remove(KEY, 0));
   }
 
+  @Test
   public void testRemove_zeroFromNone() {
     when(backingMap.get(KEY)).thenReturn(null);
 
     assertEquals(0, multiset.remove(KEY, 0));
   }
 
+  @Test
   public void testRemove_nonePresent() {
     when(backingMap.get(KEY)).thenReturn(null);
 
     assertEquals(0, multiset.remove(KEY, 400));
   }
 
+  @Test
   public void testRemove_someRemaining() {
     int countToRemove = 30;
     int countRemaining = 1;
@@ -233,6 +186,7 @@ public class ConcurrentHashMultisetTest extends TestCase {
     assertEquals(countRemaining, current.get());
   }
 
+  @Test
   public void testRemove_noneRemaining() {
     int countToRemove = 30;
     AtomicInteger current = new AtomicInteger(countToRemove);
@@ -245,6 +199,7 @@ public class ConcurrentHashMultisetTest extends TestCase {
     assertEquals(0, current.get());
   }
 
+  @Test
   public void testRemoveExactly() {
     ConcurrentHashMultiset<String> cms = ConcurrentHashMultiset.create();
     cms.add("a", 2);
@@ -265,6 +220,7 @@ public class ConcurrentHashMultisetTest extends TestCase {
     assertEquals(1, cms.count("b"));
   }
 
+  @Test
   public void testIteratorRemove_actualMap() {
     // Override to avoid using mocks.
     multiset = ConcurrentHashMultiset.create();
@@ -283,6 +239,7 @@ public class ConcurrentHashMultisetTest extends TestCase {
     assertEquals(3, mutations);
   }
 
+  @Test
   public void testSetCount_basic() {
     int initialCount = 20;
     int countToSet = 40;
@@ -294,6 +251,7 @@ public class ConcurrentHashMultisetTest extends TestCase {
     assertEquals(countToSet, current.get());
   }
 
+  @Test
   public void testSetCount_asRemove() {
     int countToRemove = 40;
     AtomicInteger current = new AtomicInteger(countToRemove);
@@ -305,12 +263,14 @@ public class ConcurrentHashMultisetTest extends TestCase {
     assertEquals(0, current.get());
   }
 
+  @Test
   public void testSetCount_0_nonePresent() {
     when(backingMap.get(KEY)).thenReturn(null);
 
     assertEquals(0, multiset.setCount(KEY, 0));
   }
 
+  @Test
   public void testSerialCycle() {
     ConcurrentHashMultiset<ContainsMultiset> multiset = ConcurrentHashMultiset.create();
     ContainsMultiset containsMultiset = new ContainsMultiset(multiset);
@@ -359,12 +319,14 @@ public class ConcurrentHashMultisetTest extends TestCase {
     }
   }
 
+  @Test
   public void testCreate() {
     ConcurrentHashMultiset<Integer> multiset = ConcurrentHashMultiset.create();
     assertTrue(multiset.isEmpty());
     reserializeAndAssert(multiset);
   }
 
+  @Test
   public void testCreateFromIterable() {
     Iterable<Integer> iterable = asList(1, 2, 2, 3, 4);
     ConcurrentHashMultiset<Integer> multiset = ConcurrentHashMultiset.create(iterable);
@@ -372,10 +334,12 @@ public class ConcurrentHashMultisetTest extends TestCase {
     reserializeAndAssert(multiset);
   }
 
+  @Test
   public void testIdentityKeyEquality_strongKeys() {
     testIdentityKeyEquality(STRONG);
   }
 
+  @Test
   public void testIdentityKeyEquality_weakKeys() {
     testIdentityKeyEquality(WEAK);
   }
@@ -408,10 +372,12 @@ public class ConcurrentHashMultisetTest extends TestCase {
     assertEquals(3, multiset.count(s2));
   }
 
+  @Test
   public void testLogicalKeyEquality_strongKeys() {
     testLogicalKeyEquality(STRONG);
   }
 
+  @Test
   public void testLogicalKeyEquality_weakKeys() {
     testLogicalKeyEquality(WEAK);
   }
@@ -442,12 +408,14 @@ public class ConcurrentHashMultisetTest extends TestCase {
     assertEquals(3, multiset.count(s2));
   }
 
+  @Test
   public void testSerializationWithMapMaker1() {
     ConcurrentMap<String, AtomicInteger> map = new MapMaker().makeMap();
     multiset = ConcurrentHashMultiset.create(map);
     reserializeAndAssert(multiset);
   }
 
+  @Test
   public void testSerializationWithMapMaker2() {
     ConcurrentMap<String, AtomicInteger> map = new MapMaker().makeMap();
     multiset = ConcurrentHashMultiset.create(map);
@@ -455,6 +423,7 @@ public class ConcurrentHashMultisetTest extends TestCase {
     reserializeAndAssert(multiset);
   }
 
+  @Test
   public void testSerializationWithMapMaker3() {
     ConcurrentMap<String, AtomicInteger> map = new MapMaker().makeMap();
     multiset = ConcurrentHashMultiset.create(map);
@@ -462,6 +431,7 @@ public class ConcurrentHashMultisetTest extends TestCase {
     reserializeAndAssert(multiset);
   }
 
+  @Test
   public void testSerializationWithMapMaker_preservesIdentityKeyEquivalence() {
     ConcurrentMap<String, AtomicInteger> map =
         new MapMaker().keyEquivalence(Equivalence.identity()).makeMap();
