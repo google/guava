@@ -41,6 +41,7 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Spliterator;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.function.ObjIntConsumer;
 import org.jspecify.annotations.Nullable;
 
@@ -811,6 +812,12 @@ public abstract class ImmutableMultimap<K, V> extends BaseImmutableMultimap<K, V
     @Override
     public UnmodifiableIterator<V> iterator() {
       return multimap.valueIterator();
+    }
+
+    @Override
+    public void forEach(Consumer<? super V> action) {
+      checkNotNull(action);
+      multimap.map.forEach((key, valueCollection) -> valueCollection.forEach(action));
     }
 
     @GwtIncompatible // not present in emulated superclass

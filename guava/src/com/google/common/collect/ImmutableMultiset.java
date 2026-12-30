@@ -35,6 +35,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
 import java.util.stream.Collector;
@@ -252,6 +253,16 @@ public abstract class ImmutableMultiset<E> extends ImmutableCollection<E> implem
         return requireNonNull(element);
       }
     };
+  }
+
+  @Override
+  public final void forEach(Consumer<? super E> action) {
+    checkNotNull(action);
+    forEachEntry((element, count) -> {
+      for (int i = 0; i < count; i++) {
+        action.accept(element);
+      }
+    });
   }
 
   @LazyInit private transient @Nullable ImmutableList<E> asList;

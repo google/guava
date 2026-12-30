@@ -22,6 +22,7 @@ import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.base.Preconditions;
+import java.util.function.Consumer;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -55,6 +56,11 @@ final class SingletonImmutableSet<E> extends ImmutableSet<E> {
   @Override
   public UnmodifiableIterator<E> iterator() {
     return singletonIterator(element);
+  }
+
+  @Override
+  public void forEach(Consumer<? super E> action) {
+    action.accept(element);
   }
 
   @Override
