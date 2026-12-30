@@ -16,25 +16,15 @@
 
 package com.google.common.collect;
 
-import static java.util.Arrays.asList;
-
 import com.google.common.base.Function;
 import com.google.common.collect.ForwardingSet.SimpleForwardingSet;
-import com.google.common.collect.testing.MinimalSet;
-import com.google.common.collect.testing.SetTestSuiteBuilder;
-import com.google.common.collect.testing.TestStringSetGenerator;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.testing.EqualsTester;
 import com.google.common.testing.ForwardingWrapperTester;
 import java.util.Collection;
-import java.util.LinkedHashSet;
 import java.util.Set;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.NullUnmarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tests for {@code ForwardingSet}.
@@ -43,7 +33,7 @@ import org.jspecify.annotations.Nullable;
  * @author Louis Wasserman
  */
 @NullUnmarked
-public class ForwardingSetTest extends TestCase {
+public class ForwardingSetTest {
   static class StandardImplForwardingSet<T> extends SimpleForwardingSet<T> {
     StandardImplForwardingSet(Set<T> backingSet) {
       super(backingSet);
@@ -110,41 +100,8 @@ public class ForwardingSetTest extends TestCase {
     }
   }
 
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-
-    suite.addTestSuite(ForwardingSetTest.class);
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    return new StandardImplForwardingSet<>(new LinkedHashSet<>(asList(elements)));
-                  }
-                })
-            .named("ForwardingSet[LinkedHashSet] with standard implementations")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.ALLOWS_NULL_VALUES,
-                CollectionFeature.GENERAL_PURPOSE)
-            .createTestSuite());
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    return new StandardImplForwardingSet<>(MinimalSet.of(elements));
-                  }
-                })
-            .named("ForwardingSet[MinimalSet] with standard implementations")
-            .withFeatures(CollectionSize.ANY, CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    return suite;
-  }
-
   @SuppressWarnings({"rawtypes", "unchecked"})
+  @Test
   public void testForwarding() {
     new ForwardingWrapperTester()
         .testForwarding(
@@ -157,6 +114,7 @@ public class ForwardingSetTest extends TestCase {
             });
   }
 
+  @Test
   public void testEquals() {
     Set<String> set1 = ImmutableSet.of("one");
     Set<String> set2 = ImmutableSet.of("two");

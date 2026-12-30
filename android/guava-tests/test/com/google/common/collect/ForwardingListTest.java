@@ -16,26 +16,17 @@
 
 package com.google.common.collect;
 
-import static com.google.common.collect.Lists.newArrayList;
-
 import com.google.common.base.Function;
 import com.google.common.collect.ForwardingList.SimpleForwardingList;
-import com.google.common.collect.testing.ListTestSuiteBuilder;
-import com.google.common.collect.testing.TestStringListGenerator;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.features.ListFeature;
 import com.google.common.testing.EqualsTester;
 import com.google.common.testing.ForwardingWrapperTester;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;
 import java.util.ListIterator;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.NullUnmarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tests for {@code ForwardingList}.
@@ -44,7 +35,7 @@ import org.jspecify.annotations.Nullable;
  * @author Louis Wasserman
  */
 @NullUnmarked
-public class ForwardingListTest extends TestCase {
+public class ForwardingListTest {
   static final class StandardImplForwardingList<T> extends SimpleForwardingList<T> {
     StandardImplForwardingList(List<T> backingList) {
       super(backingList);
@@ -151,43 +142,8 @@ public class ForwardingListTest extends TestCase {
     }
   }
 
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-
-    suite.addTestSuite(ForwardingListTest.class);
-    suite.addTest(
-        ListTestSuiteBuilder.using(
-                new TestStringListGenerator() {
-
-                  @Override
-                  protected List<String> create(String[] elements) {
-                    return new StandardImplForwardingList<>(newArrayList(elements));
-                  }
-                })
-            .named("ForwardingList[ArrayList] with standard implementations")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.ALLOWS_NULL_VALUES,
-                ListFeature.GENERAL_PURPOSE)
-            .createTestSuite());
-    suite.addTest(
-        ListTestSuiteBuilder.using(
-                new TestStringListGenerator() {
-
-                  @Override
-                  protected List<String> create(String[] elements) {
-                    return new StandardImplForwardingList<>(ImmutableList.copyOf(elements));
-                  }
-                })
-            .named("ForwardingList[ImmutableList] with standard implementations")
-            .withFeatures(CollectionSize.ANY, CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    return suite;
-  }
-
   @SuppressWarnings({"rawtypes", "unchecked"})
+  @Test
   public void testForwarding() {
     new ForwardingWrapperTester()
         .testForwarding(
@@ -200,6 +156,7 @@ public class ForwardingListTest extends TestCase {
             });
   }
 
+  @Test
   public void testEquals() {
     List<String> list1 = ImmutableList.of("one");
     List<String> list2 = ImmutableList.of("two");

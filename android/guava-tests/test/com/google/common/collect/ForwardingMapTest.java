@@ -27,11 +27,6 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 import com.google.common.base.Function;
 import com.google.common.collect.ForwardingMap.SimpleForwardingMap;
-import com.google.common.collect.testing.MapTestSuiteBuilder;
-import com.google.common.collect.testing.TestStringMapGenerator;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.features.MapFeature;
 import com.google.common.reflect.Parameter;
 import com.google.common.reflect.TypeToken;
 import com.google.common.testing.ArbitraryInstances;
@@ -43,18 +38,15 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Iterator;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.IntFunction;
 import java.util.function.Predicate;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.NullUnmarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Unit test for {@link ForwardingMap}.
@@ -63,7 +55,7 @@ import org.jspecify.annotations.Nullable;
  * @author Louis Wasserman
  */
 @NullUnmarked
-public class ForwardingMapTest extends TestCase {
+public class ForwardingMapTest {
   static class StandardImplForwardingMap<K, V> extends SimpleForwardingMap<K, V> {
     StandardImplForwardingMap(Map<K, V> backingMap) {
       super(backingMap);
@@ -135,59 +127,8 @@ public class ForwardingMapTest extends TestCase {
     }
   }
 
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-
-    suite.addTestSuite(ForwardingMapTest.class);
-    suite.addTest(
-        MapTestSuiteBuilder.using(
-                new TestStringMapGenerator() {
-
-                  @Override
-                  protected Map<String, String> create(Entry<String, String>[] entries) {
-                    Map<String, String> map = new LinkedHashMap<>();
-                    for (Entry<String, String> entry : entries) {
-                      map.put(entry.getKey(), entry.getValue());
-                    }
-                    return new StandardImplForwardingMap<>(map);
-                  }
-                })
-            .named("ForwardingMap[LinkedHashMap] with standard implementations")
-            .withFeatures(
-                CollectionSize.ANY,
-                MapFeature.ALLOWS_NULL_VALUES,
-                MapFeature.ALLOWS_NULL_KEYS,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES,
-                MapFeature.GENERAL_PURPOSE,
-                CollectionFeature.SUPPORTS_ITERATOR_REMOVE,
-                CollectionFeature.KNOWN_ORDER)
-            .createTestSuite());
-    suite.addTest(
-        MapTestSuiteBuilder.using(
-                new TestStringMapGenerator() {
-
-                  @Override
-                  protected Map<String, String> create(Entry<String, String>[] entries) {
-                    ImmutableMap.Builder<String, String> builder = ImmutableMap.builder();
-                    for (Entry<String, String> entry : entries) {
-                      builder.put(entry.getKey(), entry.getValue());
-                    }
-                    return new StandardImplForwardingMap<>(builder.buildOrThrow());
-                  }
-                })
-            .named("ForwardingMap[ImmutableMap] with standard implementations")
-            .withFeatures(
-                CollectionSize.ANY,
-                MapFeature.REJECTS_DUPLICATES_AT_CREATION,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES,
-                CollectionFeature.KNOWN_ORDER)
-            .createTestSuite());
-
-    return suite;
-  }
-
   @SuppressWarnings({"rawtypes", "unchecked"})
+  @Test
   public void testForwarding() {
     new ForwardingWrapperTester()
         .testForwarding(
@@ -200,6 +141,7 @@ public class ForwardingMapTest extends TestCase {
             });
   }
 
+  @Test
   public void testEquals() {
     Map<Integer, String> map1 = ImmutableMap.of(1, "one");
     Map<Integer, String> map2 = ImmutableMap.of(2, "two");
@@ -209,6 +151,7 @@ public class ForwardingMapTest extends TestCase {
         .testEquals();
   }
 
+  @Test
   public void testStandardEntrySet() throws InvocationTargetException {
     @SuppressWarnings("unchecked")
     Map<String, Boolean> map = mock(Map.class);
@@ -237,6 +180,7 @@ public class ForwardingMapTest extends TestCase {
     verifyNoMoreInteractions(map);
   }
 
+  @Test
   public void testStandardKeySet() throws InvocationTargetException {
     @SuppressWarnings("unchecked")
     Map<String, Boolean> map = mock(Map.class);
@@ -260,6 +204,7 @@ public class ForwardingMapTest extends TestCase {
     verifyNoMoreInteractions(map);
   }
 
+  @Test
   public void testStandardValues() throws InvocationTargetException {
     @SuppressWarnings("unchecked")
     Map<String, Boolean> map = mock(Map.class);
@@ -282,6 +227,7 @@ public class ForwardingMapTest extends TestCase {
     verifyNoMoreInteractions(map);
   }
 
+  @Test
   public void testToStringWithNullKeys() {
     Map<String, String> hashmap = new HashMap<>();
     hashmap.put("foo", "bar");
@@ -295,6 +241,7 @@ public class ForwardingMapTest extends TestCase {
     assertThat(forwardingMap.toString()).isEqualTo(hashmap.toString());
   }
 
+  @Test
   public void testToStringWithNullValues() {
     Map<String, String> hashmap = new HashMap<>();
     hashmap.put("foo", "bar");

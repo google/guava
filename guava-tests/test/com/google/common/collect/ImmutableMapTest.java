@@ -25,7 +25,9 @@ import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
 import static java.util.Arrays.asList;
 import static java.util.Collections.singletonMap;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
@@ -33,22 +35,6 @@ import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.base.Equivalence;
 import com.google.common.collect.ImmutableMap.Builder;
 import com.google.common.collect.testing.AnEnum;
-import com.google.common.collect.testing.CollectionTestSuiteBuilder;
-import com.google.common.collect.testing.ListTestSuiteBuilder;
-import com.google.common.collect.testing.MapTestSuiteBuilder;
-import com.google.common.collect.testing.TestStringMapGenerator;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.features.MapFeature;
-import com.google.common.collect.testing.google.MapGenerators.ImmutableMapCopyOfEntriesGenerator;
-import com.google.common.collect.testing.google.MapGenerators.ImmutableMapCopyOfEnumMapGenerator;
-import com.google.common.collect.testing.google.MapGenerators.ImmutableMapCopyOfGenerator;
-import com.google.common.collect.testing.google.MapGenerators.ImmutableMapEntryListGenerator;
-import com.google.common.collect.testing.google.MapGenerators.ImmutableMapGenerator;
-import com.google.common.collect.testing.google.MapGenerators.ImmutableMapKeyListGenerator;
-import com.google.common.collect.testing.google.MapGenerators.ImmutableMapUnhashableValuesGenerator;
-import com.google.common.collect.testing.google.MapGenerators.ImmutableMapValueListGenerator;
-import com.google.common.collect.testing.google.MapGenerators.ImmutableMapValuesAsSingletonSetGenerator;
 import com.google.common.primitives.Ints;
 import com.google.common.testing.CollectorTester;
 import com.google.common.testing.EqualsTester;
@@ -78,10 +64,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collector;
 import java.util.stream.Stream;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.Nullable;
+import org.junit.Ignore;
+import org.junit.Test;
 
 /**
  * Tests for {@link ImmutableMap}.
@@ -91,139 +76,23 @@ import org.jspecify.annotations.Nullable;
  */
 @GwtCompatible
 @SuppressWarnings("AlwaysThrows")
-public class ImmutableMapTest extends TestCase {
-
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-    suite.addTestSuite(ImmutableMapTest.class);
-
-    suite.addTest(
-        MapTestSuiteBuilder.using(new ImmutableMapGenerator())
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.SERIALIZABLE_INCLUDING_VIEWS,
-                CollectionFeature.KNOWN_ORDER,
-                MapFeature.REJECTS_DUPLICATES_AT_CREATION,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .named("ImmutableMap")
-            .createTestSuite());
-
-    suite.addTest(
-        MapTestSuiteBuilder.using(
-                new TestStringMapGenerator() {
-                  @Override
-                  protected Map<String, String> create(Entry<String, String>[] entries) {
-                    ImmutableMap.Builder<String, String> builder = ImmutableMap.builder();
-                    builder.putAll(asList(entries));
-                    return builder.buildJdkBacked();
-                  }
-                })
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.SERIALIZABLE_INCLUDING_VIEWS,
-                CollectionFeature.KNOWN_ORDER,
-                MapFeature.REJECTS_DUPLICATES_AT_CREATION,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .named("ImmutableMap [JDK backed]")
-            .createTestSuite());
-
-    suite.addTest(
-        MapTestSuiteBuilder.using(new ImmutableMapCopyOfGenerator())
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.SERIALIZABLE_INCLUDING_VIEWS,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .named("ImmutableMap.copyOf[Map]")
-            .createTestSuite());
-
-    suite.addTest(
-        MapTestSuiteBuilder.using(new ImmutableMapCopyOfEntriesGenerator())
-            .withFeatures(
-                CollectionSize.ANY,
-                MapFeature.REJECTS_DUPLICATES_AT_CREATION,
-                CollectionFeature.SERIALIZABLE_INCLUDING_VIEWS,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .named("ImmutableMap.copyOf[Iterable<Entry>]")
-            .createTestSuite());
-
-    suite.addTest(
-        MapTestSuiteBuilder.using(new ImmutableMapCopyOfEnumMapGenerator())
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.SERIALIZABLE_INCLUDING_VIEWS,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .named("ImmutableMap.copyOf[EnumMap]")
-            .createTestSuite());
-
-    suite.addTest(
-        MapTestSuiteBuilder.using(new ImmutableMapValuesAsSingletonSetGenerator())
-            .withFeatures(
-                CollectionSize.ANY,
-                MapFeature.REJECTS_DUPLICATES_AT_CREATION,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .named("ImmutableMap.asMultimap.asMap")
-            .createTestSuite());
-
-    suite.addTest(
-        CollectionTestSuiteBuilder.using(new ImmutableMapUnhashableValuesGenerator())
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .named("ImmutableMap.values, unhashable")
-            .createTestSuite());
-
-    suite.addTest(
-        ListTestSuiteBuilder.using(new ImmutableMapKeyListGenerator())
-            .named("ImmutableMap.keySet.asList")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.REJECTS_DUPLICATES_AT_CREATION,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTest(
-        ListTestSuiteBuilder.using(new ImmutableMapEntryListGenerator())
-            .named("ImmutableMap.entrySet.asList")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.REJECTS_DUPLICATES_AT_CREATION,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTest(
-        ListTestSuiteBuilder.using(new ImmutableMapValueListGenerator())
-            .named("ImmutableMap.values.asList")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    return suite;
-  }
+public class ImmutableMapTest {
 
   // Creation tests
 
+  @Test
   public void testEmptyBuilder() {
     ImmutableMap<String, Integer> map = new Builder<String, Integer>().buildOrThrow();
     assertEquals(Collections.<String, Integer>emptyMap(), map);
   }
 
+  @Test
   public void testSingletonBuilder() {
     ImmutableMap<String, Integer> map = new Builder<String, Integer>().put("one", 1).buildOrThrow();
     assertMapEquals(map, "one", 1);
   }
 
+  @Test
   public void testBuilder() {
     ImmutableMap<String, Integer> map =
         new Builder<String, Integer>()
@@ -237,6 +106,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testBuilderExactlySizedReusesArray() {
     ImmutableMap.Builder<Integer, Integer> builder = ImmutableMap.builderWithExpectedSize(10);
     @Nullable Object[] builderArray = builder.alternatingKeysAndValues;
@@ -250,6 +120,7 @@ public class ImmutableMapTest extends TestCase {
     assertThat(map.alternatingKeysAndValues).isSameInstanceAs(builderArray);
   }
 
+  @Test
   public void testBuilder_orderEntriesByValue() {
     ImmutableMap<String, Integer> map =
         new Builder<String, Integer>()
@@ -263,6 +134,7 @@ public class ImmutableMapTest extends TestCase {
     assertMapEquals(map, "one", 1, "two", 2, "three", 3, "four", 4, "five", 5);
   }
 
+  @Test
   public void testBuilder_orderEntriesByValueAfterExactSizeBuild() {
     Builder<String, Integer> builder = new Builder<String, Integer>(2).put("four", 4).put("one", 1);
     ImmutableMap<String, Integer> keyOrdered = builder.buildOrThrow();
@@ -272,6 +144,7 @@ public class ImmutableMapTest extends TestCase {
     assertMapEquals(valueOrdered, "one", 1, "four", 4);
   }
 
+  @Test
   public void testBuilder_orderEntriesByValue_usedTwiceFails() {
     ImmutableMap.Builder<String, Integer> builder =
         new Builder<String, Integer>().orderEntriesByValue(Ordering.natural());
@@ -280,6 +153,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible // we haven't implemented this
+  @Test
   public void testBuilder_orderEntriesByValue_keepingLast() {
     ImmutableMap.Builder<String, Integer> builder =
         new Builder<String, Integer>()
@@ -297,6 +171,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible // we haven't implemented this
+  @Test
   public void testBuilder_orderEntriesByValueAfterExactSizeBuild_keepingLastWithoutDuplicates() {
     ImmutableMap.Builder<String, Integer> builder =
         new Builder<String, Integer>(3)
@@ -307,6 +182,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible // we haven't implemented this
+  @Test
   public void testBuilder_orderEntriesByValue_keepingLast_builderSizeFieldPreserved() {
     ImmutableMap.Builder<String, Integer> builder =
         new Builder<String, Integer>()
@@ -317,12 +193,14 @@ public class ImmutableMapTest extends TestCase {
     assertThrows(IllegalArgumentException.class, () -> builder.buildOrThrow());
   }
 
+  @Test
   public void testBuilder_withImmutableEntry() {
     ImmutableMap<String, Integer> map =
         new Builder<String, Integer>().put(immutableEntry("one", 1)).buildOrThrow();
     assertMapEquals(map, "one", 1);
   }
 
+  @Test
   public void testBuilder_withImmutableEntryAndNullContents() {
     Builder<String, Integer> builder = new Builder<>();
     assertThrows(NullPointerException.class, () -> builder.put(immutableEntry("one", null)));
@@ -333,6 +211,7 @@ public class ImmutableMapTest extends TestCase {
     @Nullable String string;
   }
 
+  @Test
   public void testBuilder_withMutableEntry() {
     ImmutableMap.Builder<String, Integer> builder = new Builder<>();
     StringHolder holder = new StringHolder();
@@ -355,12 +234,14 @@ public class ImmutableMapTest extends TestCase {
     assertMapEquals(builder.buildOrThrow(), "one", 1);
   }
 
+  @Test
   public void testBuilderPutAllWithEmptyMap() {
     ImmutableMap<String, Integer> map =
         new Builder<String, Integer>().putAll(Collections.emptyMap()).buildOrThrow();
     assertEquals(Collections.<String, Integer>emptyMap(), map);
   }
 
+  @Test
   public void testBuilderPutAll() {
     Map<String, Integer> toPut = new LinkedHashMap<>();
     toPut.put("one", 1);
@@ -375,6 +256,7 @@ public class ImmutableMapTest extends TestCase {
     assertMapEquals(map, "one", 1, "two", 2, "three", 3, "four", 4, "five", 5);
   }
 
+  @Test
   public void testBuilderReuse() {
     Builder<String, Integer> builder = new Builder<>();
     ImmutableMap<String, Integer> mapOne = builder.put("one", 1).put("two", 2).buildOrThrow();
@@ -384,6 +266,7 @@ public class ImmutableMapTest extends TestCase {
     assertMapEquals(mapTwo, "one", 1, "two", 2, "three", 3, "four", 4);
   }
 
+  @Test
   public void testBuilderPutNullKeyFailsAtomically() {
     Builder<String, Integer> builder = new Builder<>();
     assertThrows(NullPointerException.class, () -> builder.put(null, 1));
@@ -391,6 +274,7 @@ public class ImmutableMapTest extends TestCase {
     assertMapEquals(builder.buildOrThrow(), "foo", 2);
   }
 
+  @Test
   public void testBuilderPutImmutableEntryWithNullKeyFailsAtomically() {
     Builder<String, Integer> builder = new Builder<>();
     assertThrows(NullPointerException.class, () -> builder.put(immutableEntry(null, 1)));
@@ -398,6 +282,7 @@ public class ImmutableMapTest extends TestCase {
     assertMapEquals(builder.buildOrThrow(), "foo", 2);
   }
 
+  @Test
   public void testBuilderPutMutableEntryWithNullKeyFailsAtomically() {
     Builder<String, Integer> builder = new Builder<>();
     assertThrows(
@@ -406,28 +291,33 @@ public class ImmutableMapTest extends TestCase {
     assertMapEquals(builder.buildOrThrow(), "foo", 2);
   }
 
+  @Test
   public void testBuilderPutNullKey() {
     Builder<String, Integer> builder = new Builder<>();
     assertThrows(NullPointerException.class, () -> builder.put(null, 1));
   }
 
+  @Test
   public void testBuilderPutNullValue() {
     Builder<String, Integer> builder = new Builder<>();
     assertThrows(NullPointerException.class, () -> builder.put("one", null));
   }
 
+  @Test
   public void testBuilderPutNullKeyViaPutAll() {
     Builder<String, Integer> builder = new Builder<>();
     assertThrows(
         NullPointerException.class, () -> builder.putAll(Collections.singletonMap(null, 1)));
   }
 
+  @Test
   public void testBuilderPutNullValueViaPutAll() {
     Builder<String, Integer> builder = new Builder<>();
     assertThrows(
         NullPointerException.class, () -> builder.putAll(Collections.singletonMap("one", null)));
   }
 
+  @Test
   public void testPuttingTheSameKeyTwiceThrowsOnBuild() {
     Builder<String, Integer> builder =
         new Builder<String, Integer>()
@@ -437,6 +327,7 @@ public class ImmutableMapTest extends TestCase {
     assertThrows(IllegalArgumentException.class, () -> builder.buildOrThrow());
   }
 
+  @Test
   public void testBuildKeepingLast_allowsOverwrite() {
     Builder<Integer, String> builder =
         new Builder<Integer, String>()
@@ -451,6 +342,7 @@ public class ImmutableMapTest extends TestCase {
     assertMapEquals(map, 1, "one", 2, "two", 70, "seventy");
   }
 
+  @Test
   public void testBuildKeepingLast_smallTableSameHash() {
     String key1 = "QED";
     String key2 = "R&D";
@@ -468,6 +360,7 @@ public class ImmutableMapTest extends TestCase {
   // The java7 branch has different code depending on whether the entry indexes fit in a byte,
   // short, or int. The small table in testBuildKeepingLast_allowsOverwrite will test the byte
   // case. This method tests the short case.
+  @Test
   public void testBuildKeepingLast_shortTable() {
     Builder<Integer, String> builder = ImmutableMap.builder();
     Map<Integer, String> expected = new LinkedHashMap<>();
@@ -485,6 +378,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   // This method tests the int case.
+  @Test
   public void testBuildKeepingLast_bigTable() {
     Builder<Integer, String> builder = ImmutableMap.builder();
     Map<Integer, String> expected = new LinkedHashMap<>();
@@ -531,6 +425,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testBuildKeepingLast_collisions() {
     for (int size : new int[] {80, 300}) { // linear-probing and SWAR-probing flood thresholds
       Map<ClassWithTerribleHashCode, Integer> expected = new LinkedHashMap<>();
@@ -549,6 +444,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible // Pattern, Matcher
+  @Test
   public void testBuilder_keepingLast_thenOrThrow() {
     ImmutableMap.Builder<String, Integer> builder =
         new Builder<String, Integer>()
@@ -573,6 +469,7 @@ public class ImmutableMapTest extends TestCase {
     assertThat(matcher.group(1)).isNotEqualTo(matcher.group(2));
   }
 
+  @Test
   public void testOf() {
     assertMapEquals(ImmutableMap.of("one", 1), "one", 1);
     assertMapEquals(ImmutableMap.of("one", 1, "two", 2), "one", 1, "two", 2);
@@ -732,34 +629,40 @@ public class ImmutableMapTest extends TestCase {
         10);
   }
 
+  @Test
   public void testOfNullKey() {
     assertThrows(NullPointerException.class, () -> ImmutableMap.of(null, 1));
 
     assertThrows(NullPointerException.class, () -> ImmutableMap.of("one", 1, null, 2));
   }
 
+  @Test
   public void testOfNullValue() {
     assertThrows(NullPointerException.class, () -> ImmutableMap.of("one", null));
 
     assertThrows(NullPointerException.class, () -> ImmutableMap.of("one", 1, "two", null));
   }
 
+  @Test
   public void testOfWithDuplicateKey() {
     assertThrows(IllegalArgumentException.class, () -> ImmutableMap.of("one", 1, "one", 1));
   }
 
+  @Test
   public void testCopyOfEmptyMap() {
     ImmutableMap<String, Integer> copy = ImmutableMap.copyOf(Collections.emptyMap());
     assertEquals(Collections.<String, Integer>emptyMap(), copy);
     assertThat(ImmutableMap.copyOf(copy)).isSameInstanceAs(copy);
   }
 
+  @Test
   public void testCopyOfSingletonMap() {
     ImmutableMap<String, Integer> copy = ImmutableMap.copyOf(singletonMap("one", 1));
     assertMapEquals(copy, "one", 1);
     assertThat(ImmutableMap.copyOf(copy)).isSameInstanceAs(copy);
   }
 
+  @Test
   public void testCopyOf() {
     Map<String, Integer> original = new LinkedHashMap<>();
     original.put("one", 1);
@@ -771,6 +674,7 @@ public class ImmutableMapTest extends TestCase {
     assertThat(ImmutableMap.copyOf(copy)).isSameInstanceAs(copy);
   }
 
+  @Test
   public void testToImmutableMap() {
     Collector<Entry<String, Integer>, ?, ImmutableMap<String, Integer>> collector =
         toImmutableMap(Entry::getKey, Entry::getValue);
@@ -784,6 +688,7 @@ public class ImmutableMapTest extends TestCase {
             mapEntry("three", 3));
   }
 
+  @Test
   public void testToImmutableMap_exceptionOnDuplicateKey() {
     Collector<Entry<String, Integer>, ?, ImmutableMap<String, Integer>> collector =
         toImmutableMap(Entry::getKey, Entry::getValue);
@@ -792,6 +697,7 @@ public class ImmutableMapTest extends TestCase {
         () -> Stream.of(mapEntry("one", 1), mapEntry("one", 11)).collect(collector));
   }
 
+  @Test
   public void testToImmutableMapMerging() {
     Collector<Entry<String, Integer>, ?, ImmutableMap<String, Integer>> collector =
         toImmutableMap(Entry::getKey, Entry::getValue, Integer::sum);
@@ -808,11 +714,13 @@ public class ImmutableMapTest extends TestCase {
 
   // Non-creation tests
 
+  @Test
   public void testNullGet() {
     ImmutableMap<String, Integer> map = ImmutableMap.of("one", 1);
     assertThat(map.get(null)).isNull();
   }
 
+  @Test
   public void testAsMultimap() {
     ImmutableMap<String, Integer> map =
         ImmutableMap.of("one", 1, "won", 1, "two", 2, "too", 2, "three", 3);
@@ -821,6 +729,7 @@ public class ImmutableMapTest extends TestCase {
     assertEquals(expected, map.asMultimap());
   }
 
+  @Test
   public void testAsMultimapWhenEmpty() {
     ImmutableMap<String, Integer> map = ImmutableMap.of();
     ImmutableSetMultimap<String, Integer> expected = ImmutableSetMultimap.of();
@@ -829,6 +738,7 @@ public class ImmutableMapTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // NullPointerTester
+  @Test
   public void testNullPointers() {
     NullPointerTester tester = new NullPointerTester();
     tester.testAllPublicStaticMethods(ImmutableMap.class);
@@ -866,6 +776,7 @@ public class ImmutableMapTest extends TestCase {
     @GwtIncompatible @J2ktIncompatible private static final long serialVersionUID = 5;
   }
 
+  @Test
   public void testMutableValues() {
     IntHolder holderA = new IntHolder(1);
     IntHolder holderB = new IntHolder(2);
@@ -877,6 +788,7 @@ public class ImmutableMapTest extends TestCase {
     assertEquals(intMap.hashCode(), map.hashCode());
   }
 
+  @Test
   public void testCopyOfEnumMap() {
     EnumMap<AnEnum, String> map = new EnumMap<>(AnEnum.class);
     map.put(AnEnum.B, "foo");
@@ -886,6 +798,7 @@ public class ImmutableMapTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testViewSerialization() {
     Map<String, Integer> map = ImmutableMap.of("one", 1, "two", 2, "three", 3);
     LenientSerializableTester.reserializeAndAssertLenient(map.entrySet());
@@ -898,6 +811,7 @@ public class ImmutableMapTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testKeySetIsSerializable_regularImmutableMap() {
     class NonSerializableClass {}
 
@@ -913,6 +827,7 @@ public class ImmutableMapTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testKeySetIsSerializable_jdkBackedImmutableMap() {
     class NonSerializableClass {}
 
@@ -926,6 +841,7 @@ public class ImmutableMapTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testValuesCollectionIsSerializable_regularImmutableMap() {
     class NonSerializableClass {}
 
@@ -941,6 +857,7 @@ public class ImmutableMapTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testValuesCollectionIsSerializable_jdkBackedImmutableMap() {
     class NonSerializableClass {}
 
@@ -955,6 +872,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible // JdkBackedImmutableMap
+  @Test
   public void testJdkBackedCreateFromAlternating_duplicateKeepingLastPreservesFirstKeyAndOrder() {
     FixedHashEqualKey firstA = new FixedHashEqualKey(2, "a1");
     FixedHashEqualKey secondA = new FixedHashEqualKey(2, "a2");
@@ -970,6 +888,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible // JdkBackedImmutableMap
+  @Test
   public void testJdkBackedCreateFromAlternating_allDuplicateKeysCollapsesToSingleEntry() {
     FixedHashEqualKey firstA = new FixedHashEqualKey(2, "a1");
     FixedHashEqualKey secondA = new FixedHashEqualKey(2, "a2");
@@ -983,6 +902,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible // JdkBackedImmutableMap
+  @Test
   public void testJdkBackedCreateFromAlternating_duplicateKeepingLastUpdatesEqualValueInstance() {
     FixedHashEqualKey firstValue = new FixedHashEqualKey(1, "v1");
     FixedHashEqualKey secondValue = new FixedHashEqualKey(1, "v2");
@@ -996,6 +916,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible // JdkBackedImmutableMap
+  @Test
   public void testJdkBackedCreateFromAlternating_duplicateThrowsConflictException() {
     IllegalArgumentException thrown =
         assertThrows(
@@ -1011,6 +932,8 @@ public class ImmutableMapTest extends TestCase {
   }
 
   // TODO: Re-enable this test after moving to new serialization format in ImmutableMap.
+  @Ignore
+  @Test
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
   @SuppressWarnings("unchecked")
@@ -1042,6 +965,8 @@ public class ImmutableMapTest extends TestCase {
   }
 
   // TODO: Re-enable this test after moving to new serialization format in ImmutableMap.
+  @Ignore
+  @Test
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
   public void ignore_testSerializationNoDuplication_jdkBackedImmutableMap() throws Exception {
@@ -1077,6 +1002,7 @@ public class ImmutableMapTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // assumptions about splitting
+  @Test
   public void testKeySetSplittable() {
     ImmutableMap<Integer, Integer> map =
         ImmutableMap.<Integer, Integer>builder()
@@ -1090,6 +1016,7 @@ public class ImmutableMapTest extends TestCase {
     assertThat(map.keySet().spliterator().trySplit()).isNotNull();
   }
 
+  @Test
   public void testEquals() {
     new EqualsTester()
         .addEqualityGroup(
@@ -1145,6 +1072,7 @@ public class ImmutableMapTest extends TestCase {
         .testEquals();
   }
 
+  @Test
   public void testOfEntriesNull() {
     Entry<@Nullable Integer, @Nullable Integer> nullKey = entry(null, 23);
     assertThrows(NullPointerException.class, () -> ImmutableMap.ofEntries(nullKey));
@@ -1168,6 +1096,7 @@ public class ImmutableMapTest extends TestCase {
     return new SimpleImmutableEntry<>(key, value);
   }
 
+  @Test
   public void testCopyOfMutableEntryList() {
     List<Entry<String, String>> entryList =
         asList(new SimpleEntry<>("a", "1"), new SimpleEntry<>("b", "2"));
@@ -1177,6 +1106,7 @@ public class ImmutableMapTest extends TestCase {
     assertThat(map).containsExactly("a", "1", "b", "2").inOrder();
   }
 
+  @Test
   public void testBuilderPutAllEntryList() {
     List<Entry<String, String>> entryList =
         asList(new SimpleEntry<>("a", "1"), new SimpleEntry<>("b", "2"));
@@ -1187,6 +1117,7 @@ public class ImmutableMapTest extends TestCase {
     assertThat(map).containsExactly("a", "1", "b", "2").inOrder();
   }
 
+  @Test
   public void testBuilderPutAllEntryListJdkBacked() {
     List<Entry<String, String>> entryList =
         asList(new SimpleEntry<>("a", "1"), new SimpleEntry<>("b", "2"));
@@ -1198,6 +1129,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testEntrySetSpliteratorDistinct() {
     ImmutableMap<String, String> map = ImmutableMap.of("foo", "bar", "baz", "quux");
     assertThat(map.entrySet().spliterator().characteristics() & Spliterator.DISTINCT)
@@ -1205,6 +1137,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible // orderEntriesByValue + buildKeepingLast
+  @Test
   public void testBuilder_orderEntriesByValue_buildOrThrowThenAddAndBuildKeepingLast() {
     Builder<String, Integer> builder =
         new Builder<String, Integer>(20).orderEntriesByValue(Ordering.natural());
@@ -1221,6 +1154,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible // orderEntriesByValue + buildKeepingLast
+  @Test
   public void testBuilder_orderEntriesByValue_setAfterBuildKeepingLastWithDuplicates() {
     Builder<String, Integer> dupBuilder =
         new Builder<String, Integer>(3).put("b", 2).put("a", 3).put("a", 1);
@@ -1233,6 +1167,7 @@ public class ImmutableMapTest extends TestCase {
     assertMapEquals(priorKept, "b", 2, "a", 1);
   }
 
+  @Test
   public void testBuilder_orderEntriesByValue_afterSharingArray() {
     Builder<String, Integer> builder = new Builder<String, Integer>(2).put("b", 2).put("a", 1);
     ImmutableMap<String, Integer> first = builder.buildOrThrow();
@@ -1243,6 +1178,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible // orderEntriesByValue + buildKeepingLast
+  @Test
   public void testBuilder_orderEntriesByValue_buildKeepingLastDedupToSingleKey() {
     Builder<String, Integer> builder =
         new Builder<String, Integer>(2)
@@ -1262,6 +1198,7 @@ public class ImmutableMapTest extends TestCase {
    * Verifies that {@code entrySet().asList().get(index)} rejects indices whose {@code 2 * index}
    * multiplication would wrap into valid flat-array bounds.
    */
+  @Test
   public void testEntrySetAsList_outOfBoundsBitShiftWraparound() {
     ImmutableList<Entry<String, Integer>> entries =
         ImmutableMap.of("a", 1, "b", 2).entrySet().asList();
@@ -1274,6 +1211,7 @@ public class ImmutableMapTest extends TestCase {
    * Verifies that {@code keySet().asList().get(index)} rejects indices whose {@code 2 * index}
    * multiplication would wrap into valid flat-array bounds.
    */
+  @Test
   public void testKeySetAsList_outOfBoundsBitShiftWraparound() {
     ImmutableList<String> keys = ImmutableMap.of("a", 1, "b", 2).keySet().asList();
     for (int badIndex : BIT_SHIFT_WRAPAROUND_BAD_INDICES) {
@@ -1285,6 +1223,7 @@ public class ImmutableMapTest extends TestCase {
    * Verifies that {@code values().asList().get(index)} rejects indices whose {@code 2 * index}
    * multiplication would wrap into valid flat-array bounds.
    */
+  @Test
   public void testValuesAsList_outOfBoundsBitShiftWraparound() {
     ImmutableList<Integer> values = ImmutableMap.of("a", 1, "b", 2).values().asList();
     for (int badIndex : BIT_SHIFT_WRAPAROUND_BAD_INDICES) {
@@ -1292,6 +1231,7 @@ public class ImmutableMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testEquals_regularImmutableMap_identicalValuesSkipEquals() {
     EqualsCountingValue value = new EqualsCountingValue();
     ImmutableMap<String, Object> first = ImmutableMap.of("a", value, "b", "bval");
@@ -1316,17 +1256,20 @@ public class ImmutableMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testCopyOfNonCollectionIterable_empty() {
     Iterable<Entry<String, Integer>> empty = Collections::emptyIterator;
     assertThat(ImmutableMap.copyOf(empty)).isSameInstanceAs(ImmutableMap.of());
   }
 
+  @Test
   public void testCopyOfNonCollectionIterable_singleton() {
     Iterable<Entry<String, Integer>> single =
         () -> Collections.singletonList(mapEntry("one", 1)).iterator();
     assertMapEquals(ImmutableMap.copyOf(single), "one", 1);
   }
 
+  @Test
   public void testCopyOfNonCollectionIterable_multiple() {
     Iterable<Entry<String, Integer>> two =
         () -> asList(mapEntry("one", 1), mapEntry("two", 2)).iterator();
@@ -1335,6 +1278,7 @@ public class ImmutableMapTest extends TestCase {
 
   @J2ktIncompatible // null keys/values/entries in @NullMarked
   @SuppressWarnings("nullness")
+  @Test
   public void testCopyOfNonCollectionIterable_singleNullEntryThrows() {
     Iterable<Entry<String, Integer>> nullEntry =
         () -> Collections.<Entry<String, Integer>>singletonList(null).iterator();
@@ -1343,6 +1287,7 @@ public class ImmutableMapTest extends TestCase {
 
   @J2ktIncompatible // null keys/values/entries in @NullMarked
   @SuppressWarnings("nullness")
+  @Test
   public void testCopyOfNonCollectionIterable_singleNullKeyThrows() {
     Iterable<Entry<String, Integer>> nullKey =
         () -> Collections.singletonList(mapEntry((String) null, 1)).iterator();
@@ -1351,6 +1296,7 @@ public class ImmutableMapTest extends TestCase {
 
   @J2ktIncompatible // null keys/values/entries in @NullMarked
   @SuppressWarnings("nullness")
+  @Test
   public void testCopyOfNonCollectionIterable_singleNullValueThrows() {
     Iterable<Entry<String, Integer>> nullValue =
         () -> Collections.singletonList(mapEntry("one", (Integer) null)).iterator();
@@ -1359,6 +1305,7 @@ public class ImmutableMapTest extends TestCase {
 
   @J2ktIncompatible // null keys/values/entries in @NullMarked
   @SuppressWarnings("nullness")
+  @Test
   public void testCopyOfNonCollectionIterable_multiNullFirstKeyThrows() {
     Iterable<Entry<String, Integer>> multiNullFirstKey =
         () -> asList(mapEntry((String) null, 1), mapEntry("two", 2)).iterator();
@@ -1367,6 +1314,7 @@ public class ImmutableMapTest extends TestCase {
 
   @J2ktIncompatible // null keys/values/entries in @NullMarked
   @SuppressWarnings("nullness")
+  @Test
   public void testCopyOfNonCollectionIterable_multiNullLaterEntryThrows() {
     Iterable<Entry<String, Integer>> multiNullLaterEntry =
         () -> asList(mapEntry("one", 1), (Entry<String, Integer>) null).iterator();
@@ -1375,6 +1323,7 @@ public class ImmutableMapTest extends TestCase {
 
   @J2ktIncompatible // null keys/values/entries in @NullMarked
   @SuppressWarnings("nullness")
+  @Test
   public void testCopyOfNonCollectionIterable_multiNullLaterValueThrows() {
     Iterable<Entry<String, Integer>> multiNullLaterValue =
         () -> asList(mapEntry("one", 1), mapEntry("two", (Integer) null)).iterator();
@@ -1382,6 +1331,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testRegularImmutableMap_tier1ByteBoundaries() {
     for (int n : new int[] {0, 1, 2, 6, 7, 8, 16, 17, 32, 33, 64, 65, 128, 129, 254, 255}) {
       verifyRegularMapAtSize(n);
@@ -1389,6 +1339,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testRegularImmutableMap_tier2Swar16Boundaries() {
     for (int n : new int[] {256, 257, 1024, 65_535, 65_536}) {
       verifyRegularMapAtSize(n);
@@ -1396,6 +1347,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testRegularImmutableMap_tier3Swar24Boundaries() {
     for (int n : new int[] {65_537, 104_857, 104_858}) {
       verifyRegularMapAtSize(n);
@@ -1439,6 +1391,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testBuildKeepingLast_shrinksWithinByteTable() {
     // 16 entries with 6 unique keys: shrinks byte[] table size from 32 to 16.
     ImmutableMap.Builder<Integer, Integer> byteShrink = ImmutableMap.builder();
@@ -1458,6 +1411,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testBuildKeepingLast_shrinksByteTableWithHighIndexDuplicates() {
     // 220 entries with 120 unique keys (duplicates at entry indices >= 64): stays in byte[] and
     // shrinks table size from 512 to 256 under the 50% load-factor limit.
@@ -1477,6 +1431,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testBuildKeepingLast_compactsSwar16ToMaxByteTable() {
     // 256 entries with 255 unique keys: starts in SWAR-16 (>= 256), compacts into byte[] at the
     // exact max capacity (n = 255, max entry index 254).
@@ -1494,6 +1449,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testBuildKeepingLast_compactsSwar16ToSmallByteTable() {
     // 300 entries with 150 unique keys: starts in SWAR-16 (>= 256), compacts into byte[] (<= 255).
     ImmutableMap.Builder<Integer, Integer> swarToByte = ImmutableMap.builder();
@@ -1510,6 +1466,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testBuildKeepingLast_compactsSwar24ToSwar16() {
     // 66,000 entries with 65,000 unique keys: starts in SWAR-24 (> 65,536), compacts into SWAR-16.
     ImmutableMap.Builder<Integer, Integer> swar24To16 =
@@ -1547,6 +1504,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testHashFloodingTier1_contiguousAscendingRun() {
     int[] hashForSlot = findHashesForLinearSlots(512);
     ImmutableMap.Builder<Object, Integer> builder = ImmutableMap.builder();
@@ -1564,6 +1522,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testHashFloodingTier1_wrapAroundAscendingRun() {
     int[] hashForSlot = findHashesForLinearSlots(512);
     // 24 slots at [488..511] + 23 slots at [0..22] = 47 > maxRunLength(512) (46), with
@@ -1595,6 +1554,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testHashFloodingTier1_atMaxLinearProbesStaysRegular() {
     // tableSize = 64 (17 <= n <= 32), maxProbes(64) = 21: 21 identical-hash keys stay
     // RegularImmutableMap.
@@ -1611,6 +1571,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testHashFloodingTier1_exceedingMaxLinearProbesFallsBackToJdk() {
     // tableSize = 64 (17 <= n <= 32), maxProbes(64) = 21: 22 identical-hash keys fall back
     // to JdkBackedImmutableMap.
@@ -1651,6 +1612,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testDuplicateKeyException_tier1PreservesDistinctToString() {
     ImmutableMap.Builder<Object, Integer> linearBuilder =
         ImmutableMap.<Object, Integer>builder()
@@ -1666,6 +1628,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testDuplicateKeyException_tier2SwarPreservesDistinctToString() {
     ImmutableMap.Builder<Object, Integer> swarBuilder = ImmutableMap.builder();
     swarBuilder.put(new CaseInsensitiveKey("Bar"), 1);
@@ -1731,6 +1694,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testHashFloodingTier2Swar_belowMaxFullGroupChainStaysRegular() {
     int n = 300;
     Object[] belowLimitKeys = createTier2LinearChainKeys(n, /* completeChain= */ false);
@@ -1744,6 +1708,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testHashFloodingTier2Swar_fullGroupChainBuildOrThrowFallsBackToJdk() {
     int n = 300;
     Object[] keys = createTier2LinearChainKeys(n, /* completeChain= */ true);
@@ -1760,6 +1725,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testHashFloodingTier2Swar_fullGroupChainBuildKeepingLastFallsBackToJdk() {
     int n = 300;
     Object[] keys = createTier2LinearChainKeys(n, /* completeChain= */ true);
@@ -1778,6 +1744,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible // SingletonImmutableBiMap
+  @Test
   public void testRegularImmutableMapCreate_sizeOneUsesSingletonImmutableBiMap() {
     ImmutableMap<String, Integer> direct =
         RegularImmutableMap.create(
@@ -1794,6 +1761,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible // SingletonImmutableBiMap
+  @Test
   public void testBuildKeepingLast_tier1DedupToSingleKeyUsesSingletonImmutableBiMap() {
     ImmutableMap.Builder<String, Integer> builder =
         ImmutableMap.<String, Integer>builder().put("only", 1).put("only", 2).put("only", 3);
@@ -1805,6 +1773,7 @@ public class ImmutableMapTest extends TestCase {
     assertThrows(IllegalArgumentException.class, builder::buildOrThrow);
   }
 
+  @Test
   public void testBuildKeepingLast_swarDedupToSingleKey() {
     Builder<String, Integer> swarDup = ImmutableMap.builderWithExpectedSize(300);
     for (int i = 0; i < 300; i++) {
@@ -1815,6 +1784,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testCheckMaxEntryCount_acceptsValidCounts() {
     ImmutableMap.checkMaxEntryCount(0);
     ImmutableMap.checkMaxEntryCount(1);
@@ -1822,6 +1792,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testCheckMaxEntryCount_rejectsNegativeCounts() {
     assertThrows(IllegalArgumentException.class, () -> ImmutableMap.checkMaxEntryCount(-1));
     assertThrows(
@@ -1829,6 +1800,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testCheckMaxEntryCount_rejectsCountsAboveMaxEntries() {
     assertThrows(
         IllegalArgumentException.class,
@@ -1855,6 +1827,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testHashFloodingTier2Swar_atTagMatchCapStaysRegular() {
     int collidingHash = 0x12345678;
     int numGroups = SwarTables.chooseNumGroups(263);
@@ -1882,6 +1855,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testHashFloodingTier2Swar_exceedingTagMatchCapFallsBackToJdk() {
     int collidingHash = 0x12345678;
     int numGroups = SwarTables.chooseNumGroups(263);
@@ -1908,6 +1882,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible // super-web ImmutableMap.Builder.orderEntriesByValue()
+  @Test
   public void testBuilderReuse_orderEntriesByValue_buildOrThrow() {
     ImmutableMap.Builder<String, Integer> builder =
         ImmutableMap.<String, Integer>builderWithExpectedSize(2)
@@ -1926,6 +1901,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible // super-web ImmutableMap.Builder.orderEntriesByValue().buildKeepingLast()
+  @Test
   public void testBuilderReuse_orderEntriesByValue_buildKeepingLast() {
     ImmutableMap.Builder<String, Integer> keepLastBuilder =
         ImmutableMap.<String, Integer>builder().orderEntriesByValue(Ordering.natural());
@@ -1943,6 +1919,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testBuilderWithExpectedSize_rejectsOverflow() {
     assertThrows(
         IllegalArgumentException.class,
@@ -1953,6 +1930,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testBuilderPutAll_rejectsHugeCollectionOverflow() {
     Collection<Entry<String, Integer>> hugeCollection =
         new AbstractCollection<Entry<String, Integer>>() {
@@ -1972,12 +1950,14 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible // super-web ImmutableMap.copyOf(Collection) uses toArray(new Entry[size()])
+  @Test
   public void testCopyOfCollection_emptyDespiteReportedSize() {
     Collection<Entry<String, Integer>> emptyDespiteSize = sizedEntries(2, Collections.emptyList());
     assertThat(ImmutableMap.copyOf(emptyDespiteSize)).isSameInstanceAs(ImmutableMap.of());
   }
 
   @GwtIncompatible // super-web ImmutableMap.copyOf(Collection) uses toArray(new Entry[size()])
+  @Test
   public void testCopyOfCollection_singletonDespiteReportedSize() {
     Collection<Entry<String, Integer>> singletonDespiteSize =
         sizedEntries(2, Collections.singletonList(mapEntry("a", 1)));
@@ -1985,6 +1965,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible // super-web ImmutableMap.copyOf(Collection) uses toArray(new Entry[size()])
+  @Test
   public void testCopyOfCollection_concurrentGrowth() {
     Collection<Entry<String, Integer>> grown =
         sizedEntries(
@@ -1995,6 +1976,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible // super-web ImmutableMap.copyOf(Collection) uses toArray(new Entry[size()])
+  @Test
   public void testCopyOfCollection_concurrentShrink() {
     Collection<Entry<String, Integer>> shrunk =
         sizedEntries(5, asList(mapEntry("a", 1), mapEntry("b", 2)));
@@ -2002,6 +1984,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible // super-web ImmutableMap.copyOf(Collection) uses toArray(new Entry[size()])
+  @Test
   public void testCopyOfCollection_negativeReportedSizeThrows() {
     Collection<Entry<String, Integer>> negativeSize = sizedEntries(-1, Collections.emptyList());
     assertThrows(IllegalArgumentException.class, () -> ImmutableMap.copyOf(negativeSize));
@@ -2038,6 +2021,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testFlatEquals_self() {
     ImmutableMap<String, Integer> map = ImmutableMap.of("a", 1, "b", 2);
     assertThat(map).isInstanceOf(RegularImmutableMap.class);
@@ -2046,6 +2030,7 @@ public class ImmutableMapTest extends TestCase {
 
   @GwtIncompatible
   @SuppressWarnings("EqualsIncompatibleType") // intentionally verifying Map.equals returns false
+  @Test
   public void testFlatEquals_nullAndNonMap() {
     ImmutableMap<String, Integer> map = ImmutableMap.of("a", 1, "b", 2);
     assertThat(map.equals(null)).isFalse();
@@ -2053,24 +2038,28 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testFlatEquals_differentSize() {
     ImmutableMap<String, Integer> map = ImmutableMap.of("a", 1, "b", 2);
     assertThat(map.equals(ImmutableMap.of("a", 1))).isFalse();
   }
 
   @GwtIncompatible
+  @Test
   public void testFlatEquals_equalImmutableBiMap() {
     ImmutableMap<String, Integer> map = ImmutableMap.of("a", 1, "b", 2);
     assertThat(map.equals(ImmutableBiMap.of("a", 1, "b", 2))).isTrue();
   }
 
   @GwtIncompatible
+  @Test
   public void testFlatEquals_differentValue() {
     ImmutableMap<String, Integer> map = ImmutableMap.of("a", 1, "b", 2);
     assertThat(map.equals(ImmutableMap.of("a", 1, "b", 3))).isFalse();
   }
 
   @GwtIncompatible
+  @Test
   public void testFlatEquals_equalJdkBackedImmutableMap() {
     ImmutableMap<String, Integer> map = ImmutableMap.of("a", 1, "b", 2);
     assertThat(
@@ -2080,6 +2069,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testFlatEquals_nullValuedMap() {
     ImmutableMap<String, Integer> map = ImmutableMap.of("a", 1, "b", 2);
     Map<String, @Nullable Integer> nullValued = new HashMap<>();
@@ -2089,6 +2079,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testFlatEquals_emptyMap() {
     ImmutableMap<String, Integer> map = ImmutableMap.of("a", 1, "b", 2);
     assertThat(ImmutableMap.of().equals(Collections.emptyMap())).isTrue();
@@ -2097,6 +2088,7 @@ public class ImmutableMapTest extends TestCase {
 
   @GwtIncompatible
   @SuppressWarnings("EqualsIncompatibleType") // intentionally verifying Map.equals returns false
+  @Test
   public void testFlatEquals_enumMap() {
     ImmutableMap<String, Integer> map = ImmutableMap.of("a", 1, "b", 2);
     EnumMap<AnEnum, String> enumMap = new EnumMap<>(AnEnum.class);
@@ -2106,6 +2098,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testFlatEquals_mapWhoseGetThrowsNullPointerException() {
     ImmutableMap<String, Integer> map = ImmutableMap.of("a", 1, "b", 2);
     Map<Object, Object> npeMap =
@@ -2131,6 +2124,7 @@ public class ImmutableMapTest extends TestCase {
   @J2ktIncompatible // KT-58242: incompatible Comparable key types in TreeMap
   @GwtIncompatible
   @SuppressWarnings("EqualsIncompatibleType") // intentionally verifying Map.equals returns false
+  @Test
   public void testFlatEquals_incompatibleTreeMap() {
     ImmutableMap<String, Integer> map = ImmutableMap.of("a", 1, "b", 2);
     TreeMap<Integer, String> incompatibleTreeMap = new TreeMap<>(ImmutableMap.of(1, "a", 2, "b"));
@@ -2140,6 +2134,7 @@ public class ImmutableMapTest extends TestCase {
   @J2ktIncompatible // KT-58242: incompatible Comparable key types in ImmutableSortedMap
   @GwtIncompatible
   @SuppressWarnings("EqualsIncompatibleType") // intentionally verifying Map.equals returns false
+  @Test
   public void testFlatEquals_incompatibleImmutableSortedMap() {
     ImmutableMap<String, Integer> map = ImmutableMap.of("a", 1, "b", 2);
     ImmutableSortedMap<Integer, String> incompatibleSorted = ImmutableSortedMap.of(1, "a", 2, "b");
@@ -2148,6 +2143,7 @@ public class ImmutableMapTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testRegularEntrySet_serialization() {
     ImmutableMap<String, Integer> map = ImmutableMap.of("one", 1, "two", 2, "three", 3);
     reserializeAndAssert(map.entrySet());
@@ -2155,6 +2151,7 @@ public class ImmutableMapTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testRegularEntrySetAsList_serialization() {
     ImmutableMap<String, Integer> map = ImmutableMap.of("one", 1, "two", 2, "three", 3);
     reserializeAndAssert(map.entrySet().asList());
@@ -2162,6 +2159,7 @@ public class ImmutableMapTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testRegularKeySet_serialization() {
     ImmutableMap<String, Integer> map = ImmutableMap.of("one", 1, "two", 2, "three", 3);
     assertThat(reserialize(map.keySet())).containsExactly("one", "two", "three").inOrder();
@@ -2169,6 +2167,7 @@ public class ImmutableMapTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testRegularValues_serialization() {
     ImmutableMap<String, Integer> map = ImmutableMap.of("one", 1, "two", 2, "three", 3);
     assertThat(reserialize(map.values())).containsExactly(1, 2, 3).inOrder();
@@ -2176,12 +2175,14 @@ public class ImmutableMapTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testEmptyEntrySet_serialization() {
     reserializeAndAssert(ImmutableMap.of().entrySet());
   }
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testEmptyEntrySetAsList_serialization() {
     reserializeAndAssert(ImmutableMap.of().entrySet().asList());
   }
@@ -2221,6 +2222,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testBuildKeepingLast_sameSwarGroupDuplicateCollisions() {
     // n = 280 -> uniqueCount = 276 both require 51 SWAR-16 groups, exercising !needsRehash with
     // duplicates interleaved before later unique keys (shifting entries via uniqueCount < i).
@@ -2240,6 +2242,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testBuildKeepingLast_sameSwarGroupDuplicateCollisions_reusedBuilderIsolation() {
     int numGroups = SwarTables.chooseNumGroups(280);
     Object[] sameGroupKeys = findSameGroupKeys(numGroups, 4);
@@ -2261,6 +2264,7 @@ public class ImmutableMapTest extends TestCase {
    * H2 tag-match flooding.
    */
   @GwtIncompatible
+  @Test
   public void testHashFlooding_highBitGroupCollisionsFilteredByLowBitH2() {
     int numGroups = SwarTables.chooseNumGroups(300);
     Object[] sameGroupDistinctLow7 = new Object[15];
@@ -2290,6 +2294,7 @@ public class ImmutableMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testOfSmall_twoCollidingKeys() {
     Object k1 = fixedHashObject(42);
     Object k2 = fixedHashObject(42);
@@ -2301,11 +2306,13 @@ public class ImmutableMapTest extends TestCase {
     assertThat(map2.get(k3)).isNull();
   }
 
+  @Test
   public void testOfSmall_twoDuplicateKeysThrows() {
     Object k1 = fixedHashObject(42);
     assertThrows(IllegalArgumentException.class, () -> ImmutableMap.of(k1, "a", k1, "b"));
   }
 
+  @Test
   public void testOfSmall_threeCollidingKeys() {
     Object k1 = fixedHashObject(42);
     Object k2 = fixedHashObject(42);
@@ -2314,20 +2321,24 @@ public class ImmutableMapTest extends TestCase {
     assertThat(map3).containsExactly(k1, "a", k2, "b", k3, "c").inOrder();
   }
 
+  @Test
   public void testOfSmall_threeDuplicateKeysThrows() {
     Object k1 = fixedHashObject(42);
     Object k2 = fixedHashObject(42);
     assertThrows(IllegalArgumentException.class, () -> ImmutableMap.of(k1, "a", k2, "b", k1, "c"));
   }
 
+  @Test
   public void testOfEntries_empty() {
     assertThat(ImmutableMap.ofEntries()).isEmpty();
   }
 
+  @Test
   public void testOfEntries_singleton() {
     assertThat(ImmutableMap.ofEntries(immutableEntry("only", 1))).containsExactly("only", 1);
   }
 
+  @Test
   public void testOfEntries_smallUpToSixteen() {
     assertThat(ImmutableMap.ofEntries(immutableEntry("k0", 0), immutableEntry("k1", 1)))
         .containsExactly("k0", 0, "k1", 1)
@@ -2340,6 +2351,7 @@ public class ImmutableMapTest extends TestCase {
     assertThat(ImmutableMap.ofEntries(entries16)).hasSize(16);
   }
 
+  @Test
   public void testOfEntries_duplicateKeyThrows() {
     Entry<String, Integer> dupA1 = immutableEntry("a", 1);
     Entry<String, Integer> dupB2 = immutableEntry("b", 2);
@@ -2347,6 +2359,7 @@ public class ImmutableMapTest extends TestCase {
     assertThrows(IllegalArgumentException.class, () -> ImmutableMap.ofEntries(dupA1, dupB2, dupA3));
   }
 
+  @Test
   public void testOfEntries_seventeenEntries() {
     @SuppressWarnings("unchecked") // creating Entry<String, Integer>[]
     Entry<String, Integer>[] entries17 = (Entry<String, Integer>[]) new Entry<?, ?>[17];
@@ -2357,6 +2370,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible // white-box Builder.alternatingKeysAndValues
+  @Test
   public void testBuilder_zeroInitialCapacityDoublesEvenly() {
     // Zero initial capacity doubles cleanly without odd array lengths: 0 -> 2 -> 4 -> 8 -> 16.
     Builder<String, Integer> zeroCap = ImmutableMap.builderWithExpectedSize(0);
@@ -2375,6 +2389,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible // white-box Builder.alternatingKeysAndValues
+  @Test
   public void testBuilder_defaultCapacityGrowsAcrossTierBoundaries() {
     for (int targetSize : new int[] {4, 5, 8, 9, 16, 17, 64, 65, 255, 256, 257}) {
       Builder<String, Integer> builder = ImmutableMap.builder();
@@ -2389,6 +2404,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible // white-box Builder.alternatingKeysAndValues
+  @Test
   public void testBuilder_putAllAllocatesExactThenDoublesOnSubsequentPut() {
     Map<String, Integer> ten = new LinkedHashMap<>();
     for (int i = 0; i < 10; i++) {
@@ -2406,6 +2422,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible // white-box Builder.growAndPut
+  @Test
   public void testBuilder_growAndPutEnforcesMaxEntriesOverflow() {
     assertThrows(
         IllegalArgumentException.class,
@@ -2415,6 +2432,7 @@ public class ImmutableMapTest extends TestCase {
         () -> Builder.growAndPut(new @Nullable Object[0], Integer.MAX_VALUE, "k", "v"));
   }
 
+  @Test
   public void testCopyOf_linkedHashMapSmallSizesAndBoundary() {
     for (int n = 2; n <= 17; n++) {
       Map<String, Integer> linked = new LinkedHashMap<>();
@@ -2430,6 +2448,7 @@ public class ImmutableMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testCopyOf_hashMapSmallSizesAndBoundary() {
     for (int n = 2; n <= 17; n++) {
       Map<String, Integer> hash = new HashMap<>();
@@ -2444,6 +2463,7 @@ public class ImmutableMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testCopyOf_entryListSmallSizesAndBoundary() {
     for (int n = 2; n <= 17; n++) {
       Map<String, Integer> expected = new LinkedHashMap<>();
@@ -2461,6 +2481,7 @@ public class ImmutableMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testCopyOf_nonCollectionIterableSmallSizesAndBoundary() {
     for (int n = 2; n <= 17; n++) {
       Map<String, Integer> expected = new LinkedHashMap<>();
@@ -2512,6 +2533,7 @@ public class ImmutableMapTest extends TestCase {
     return keysBySlot;
   }
 
+  @Test
   public void testTwoEntrySharedTables_allSlotPairs() {
     // Construct 3 distinct keys per 2-entry hash slot (s in 0..3) so all 16 (s1, s2) table
     // configurations, wrap-around diagonal collisions, and equal-slot misses run.
@@ -2599,6 +2621,7 @@ public class ImmutableMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testTwoEntrySharedTables_duplicateKeys() {
     Object[][] keysBySlot = createTwoEntryKeysBySlot(1);
     for (int slot = 0; slot < 4; slot++) {
@@ -2620,6 +2643,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible // super-web ImmutableMap reports duplicate keys differently
+  @Test
   public void testTwoEntrySharedTables_duplicateKeyMessageOrder() {
     Object[][] keysBySlot = createTwoEntryKeysBySlot(1);
     for (int slot = 0; slot < 4; slot++) {
@@ -2650,6 +2674,7 @@ public class ImmutableMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testTwoEntrySharedTables_buildKeepingLastDuplicateCollapsesToSingleEntry() {
     Object[][] keysBySlot = createTwoEntryKeysBySlot(1);
     for (int slot = 0; slot < 4; slot++) {
@@ -2669,6 +2694,7 @@ public class ImmutableMapTest extends TestCase {
 
   // super-web buildKeepingLast() returns RegularImmutableMap for 2-put deduplicated builders.
   @GwtIncompatible
+  @Test
   public void testTwoEntrySharedTables_buildKeepingLastDuplicateUsesSingletonImmutableBiMap() {
     ImmutableMap<String, Integer> deduped =
         ImmutableMap.<String, Integer>builderWithExpectedSize(2)
@@ -2680,6 +2706,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible // package-private Builder.combine
+  @Test
   public void testBuilderCombine_emptyRightReturnsSameBuilder() {
     Builder<String, Integer> left = ImmutableMap.<String, Integer>builder().put("a", 1).put("b", 2);
     Builder<String, Integer> empty = ImmutableMap.builderWithExpectedSize(0);
@@ -2688,6 +2715,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible // package-private Builder.combine
+  @Test
   public void testBuilderCombine_emptyLeftAdoptsRightEntries() {
     Builder<String, Integer> emptyLeft = ImmutableMap.builder();
     Builder<String, Integer> right =
@@ -2695,14 +2723,17 @@ public class ImmutableMapTest extends TestCase {
     assertThat(emptyLeft.combine(right).buildOrThrow()).containsExactly("x", 10, "y", 20).inOrder();
   }
 
+  @Test
   public void testToString_empty() {
     assertThat(ImmutableMap.of().toString()).isEqualTo("{}");
   }
 
+  @Test
   public void testToString_twoEntries() {
     assertThat(ImmutableMap.of("a", 1, "b", 2).toString()).isEqualTo("{a=1, b=2}");
   }
 
+  @Test
   public void testToString_sixteenEntries() {
     ImmutableMap.Builder<String, Integer> b16 = ImmutableMap.builderWithExpectedSize(16);
     Map<String, Integer> lhm16 = new LinkedHashMap<>();
@@ -2713,6 +2744,7 @@ public class ImmutableMapTest extends TestCase {
     assertThat(b16.buildOrThrow().toString()).isEqualTo(lhm16.toString());
   }
 
+  @Test
   public void testToString_swarTable() {
     ImmutableMap.Builder<String, Integer> b300 = ImmutableMap.builderWithExpectedSize(300);
     Map<String, Integer> lhm300 = new LinkedHashMap<>();
@@ -2723,6 +2755,7 @@ public class ImmutableMapTest extends TestCase {
     assertThat(b300.buildOrThrow().toString()).isEqualTo(lhm300.toString());
   }
 
+  @Test
   public void testBuilderPutAll_regularImmutableMap_copiesAndIsolatesReuse() {
     ImmutableMap<String, Integer> regular =
         ImmutableMap.of("k0", 0, "k1", 1, "k2", 2, "k3", 3, "k4", 4);
@@ -2738,6 +2771,7 @@ public class ImmutableMapTest extends TestCase {
     assertThat(regular).containsExactly("k0", 0, "k1", 1, "k2", 2, "k3", 3, "k4", 4).inOrder();
   }
 
+  @Test
   public void testBuilderPutAll_regularImmutableMapEntrySet_copiesAndIsolatesReuse() {
     ImmutableMap<String, Integer> regular =
         ImmutableMap.of("k0", 0, "k1", 1, "k2", 2, "k3", 3, "k4", 4);
@@ -2754,6 +2788,7 @@ public class ImmutableMapTest extends TestCase {
     assertThat(regular).containsExactly("k0", 0, "k1", 1, "k2", 2, "k3", 3, "k4", 4).inOrder();
   }
 
+  @Test
   public void testBuilderPutAll_regularImmutableMap_appendsToNonEmptyBuilder() {
     ImmutableMap<String, Integer> regular =
         ImmutableMap.of("k0", 0, "k1", 1, "k2", 2, "k3", 3, "k4", 4);
@@ -2770,6 +2805,7 @@ public class ImmutableMapTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testBuilderPutAll_regularImmutableMap_orderEntriesByValueDoesNotMutateSource() {
     ImmutableMap<String, Integer> regular =
         ImmutableMap.of("k0", 0, "k1", 1, "k2", 2, "k3", 3, "k4", 4);
@@ -2782,6 +2818,7 @@ public class ImmutableMapTest extends TestCase {
     assertThat(regular).containsExactly("k0", 0, "k1", 1, "k2", 2, "k3", 3, "k4", 4).inOrder();
   }
 
+  @Test
   public void testBuilderPutAll_regularImmutableMap_subclassReceivesPutEntryCalls() {
     ImmutableMap<String, Integer> regular =
         ImmutableMap.of("k0", 0, "k1", 1, "k2", 2, "k3", 3, "k4", 4);
@@ -2805,6 +2842,7 @@ public class ImmutableMapTest extends TestCase {
    * of the key whose second-to-last occurrence comes latest, then that second-to-last occurrence.
    */
   @GwtIncompatible // super-web ImmutableMap reports duplicate keys differently
+  @Test
   public void testDuplicateKeyMessage_builderThreeOccurrences() {
     String threeOccurrences = "Multiple entries with same key: a=3 and a=2";
     for (int filler : new int[] {0, 20, 300}) { // createSmall, linear table, SWAR table
@@ -2820,6 +2858,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible // super-web ImmutableMap reports duplicate keys differently
+  @Test
   public void testDuplicateKeyMessage_builderTwoDuplicatedKeys() {
     String twoDuplicatedKeys = "Multiple entries with same key: b=4 and b=2";
     for (int filler : new int[] {0, 20, 300}) { // createSmall, linear table, SWAR table
@@ -2836,6 +2875,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible // super-web ImmutableMap reports duplicate keys differently
+  @Test
   public void testDuplicateKeyMessage_ofTwoOccurrences() {
     IllegalArgumentException thrown =
         assertThrows(IllegalArgumentException.class, () -> ImmutableMap.of("a", 1, "a", 2));
@@ -2843,6 +2883,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible // super-web ImmutableMap reports duplicate keys differently
+  @Test
   public void testDuplicateKeyMessage_ofThreeOccurrences() {
     IllegalArgumentException thrown =
         assertThrows(IllegalArgumentException.class, () -> ImmutableMap.of("a", 1, "a", 2, "a", 3));
@@ -2850,6 +2891,7 @@ public class ImmutableMapTest extends TestCase {
   }
 
   @GwtIncompatible // super-web ImmutableMap reports duplicate keys differently
+  @Test
   public void testDuplicateKeyMessage_ofTwoDuplicatedKeys() {
     IllegalArgumentException thrown =
         assertThrows(

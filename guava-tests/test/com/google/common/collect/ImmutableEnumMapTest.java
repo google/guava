@@ -21,9 +21,8 @@ import static com.google.common.collect.Maps.asMap;
 import static com.google.common.collect.Maps.immutableEnumMap;
 import static com.google.common.collect.Maps.toImmutableEnumMap;
 import static com.google.common.collect.testing.Helpers.mapEntry;
-import static com.google.common.collect.testing.features.CollectionFeature.ALLOWS_NULL_QUERIES;
-import static com.google.common.collect.testing.features.CollectionFeature.SERIALIZABLE;
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 
 import com.google.common.annotations.GwtCompatible;
@@ -32,20 +31,14 @@ import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.base.Equivalence;
 import com.google.common.base.Function;
 import com.google.common.collect.testing.AnEnum;
-import com.google.common.collect.testing.MapTestSuiteBuilder;
-import com.google.common.collect.testing.TestEnumMapGenerator;
-import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.testing.CollectorTester;
 import com.google.common.truth.Truth;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Spliterator;
 import java.util.stream.Collector;
 import java.util.stream.Stream;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
+import org.junit.Test;
 
 /**
  * Tests for {@code ImmutableEnumMap}.
@@ -53,34 +46,8 @@ import junit.framework.TestSuite;
  * @author Louis Wasserman
  */
 @GwtCompatible
-public class ImmutableEnumMapTest extends TestCase {
-  @J2ktIncompatible
-  @AndroidIncompatible // test-suite builders
-  public static class ImmutableEnumMapGenerator extends TestEnumMapGenerator {
-    @Override
-    protected Map<AnEnum, String> create(Entry<AnEnum, String>[] entries) {
-      Map<AnEnum, String> map = new HashMap<>();
-      for (Entry<AnEnum, String> entry : entries) {
-        map.put(entry.getKey(), entry.getValue());
-      }
-      return immutableEnumMap(map);
-    }
-  }
-
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-    suite.addTest(
-        MapTestSuiteBuilder.using(new ImmutableEnumMapGenerator())
-            .named("Maps.immutableEnumMap")
-            .withFeatures(CollectionSize.ANY, SERIALIZABLE, ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-    suite.addTestSuite(ImmutableEnumMapTest.class);
-    return suite;
-  }
-
+public class ImmutableEnumMapTest {
+  @Test
   public void testIteratesOnce() {
     Map<AnEnum, AnEnum> map =
         asMap(
@@ -99,11 +66,13 @@ public class ImmutableEnumMapTest extends TestCase {
     assertThat(copy.entrySet()).containsExactly(mapEntry(AnEnum.A, AnEnum.A));
   }
 
+  @Test
   public void testEmptyImmutableEnumMap() {
     ImmutableMap<AnEnum, String> map = immutableEnumMap(ImmutableMap.<AnEnum, String>of());
     assertEquals(ImmutableMap.of(), map);
   }
 
+  @Test
   public void testImmutableEnumMapOrdering() {
     ImmutableMap<AnEnum, String> map =
         immutableEnumMap(ImmutableMap.of(AnEnum.C, "c", AnEnum.A, "a", AnEnum.E, "e"));
@@ -113,6 +82,7 @@ public class ImmutableEnumMapTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testToImmutableEnumMap() {
     Collector<Entry<AnEnum, Integer>, ?, ImmutableMap<AnEnum, Integer>> collector =
         toImmutableEnumMap(Entry::getKey, Entry::getValue);
@@ -126,6 +96,7 @@ public class ImmutableEnumMapTest extends TestCase {
             mapEntry(AnEnum.E, 3));
   }
 
+  @Test
   public void testToImmutableMap_exceptionOnDuplicateKey() {
     Collector<Entry<AnEnum, Integer>, ?, ImmutableMap<AnEnum, Integer>> collector =
         toImmutableEnumMap(Entry::getKey, Entry::getValue);
@@ -134,6 +105,7 @@ public class ImmutableEnumMapTest extends TestCase {
         () -> Stream.of(mapEntry(AnEnum.A, 1), mapEntry(AnEnum.A, 11)).collect(collector));
   }
 
+  @Test
   public void testToImmutableMapMerging() {
     Collector<Entry<AnEnum, Integer>, ?, ImmutableMap<AnEnum, Integer>> collector =
         toImmutableEnumMap(Entry::getKey, Entry::getValue, Integer::sum);
@@ -150,6 +122,7 @@ public class ImmutableEnumMapTest extends TestCase {
 
   @GwtIncompatible
   @J2ktIncompatible
+  @Test
   public void testEntrySetSpliteratorCharacteristics() {
     int expectedCharacteristics =
         Spliterator.DISTINCT | Spliterator.ORDERED | Spliterator.NONNULL | Spliterator.IMMUTABLE;
@@ -162,6 +135,7 @@ public class ImmutableEnumMapTest extends TestCase {
 
   @GwtIncompatible
   @J2ktIncompatible
+  @Test
   public void testKeySetCharacteristics() {
     int expectedCharacteristics = Spliterator.ORDERED | Spliterator.NONNULL;
     assertThat(

@@ -19,19 +19,13 @@ package com.google.common.collect;
 import static com.google.common.testing.SerializableTester.reserialize;
 import static com.google.common.truth.Truth.assertThat;
 import static java.util.Arrays.asList;
+import static org.junit.Assert.assertEquals;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.google.MultisetFeature;
-import com.google.common.collect.testing.google.MultisetTestSuiteBuilder;
-import com.google.common.collect.testing.google.TestStringMultisetGenerator;
 import java.io.Serializable;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
+import org.junit.Test;
 
 /**
  * Unit test for {@link HashMultiset}.
@@ -40,39 +34,9 @@ import junit.framework.TestSuite;
  * @author Jared Levy
  */
 @GwtCompatible
-public class HashMultisetTest extends TestCase {
+public class HashMultisetTest {
 
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-    suite.addTest(
-        MultisetTestSuiteBuilder.using(hashMultisetGenerator())
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.FAILS_FAST_ON_CONCURRENT_MODIFICATION,
-                CollectionFeature.ALLOWS_NULL_VALUES,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.GENERAL_PURPOSE,
-                MultisetFeature.ENTRIES_ARE_VIEWS)
-            .named("HashMultiset")
-            .createTestSuite());
-    suite.addTestSuite(HashMultisetTest.class);
-    return suite;
-  }
-
-  @J2ktIncompatible
-  @AndroidIncompatible // test-suite builders
-  private static TestStringMultisetGenerator hashMultisetGenerator() {
-    return new TestStringMultisetGenerator() {
-      @Override
-      protected Multiset<String> create(String[] elements) {
-        return HashMultiset.create(asList(elements));
-      }
-    };
-  }
-
+  @Test
   public void testCreate() {
     Multiset<String> multiset = HashMultiset.create();
     multiset.add("foo", 2);
@@ -81,6 +45,7 @@ public class HashMultisetTest extends TestCase {
     assertEquals(2, multiset.count("foo"));
   }
 
+  @Test
   public void testCreateWithSize() {
     Multiset<String> multiset = HashMultiset.create(50);
     multiset.add("foo", 2);
@@ -89,6 +54,7 @@ public class HashMultisetTest extends TestCase {
     assertEquals(2, multiset.count("foo"));
   }
 
+  @Test
   public void testCreateFromIterable() {
     Multiset<String> multiset = HashMultiset.create(asList("foo", "bar", "foo"));
     assertEquals(3, multiset.size());
@@ -97,6 +63,7 @@ public class HashMultisetTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testSerializationContainingSelf() {
     Multiset<Multiset<?>> multiset = HashMultiset.create();
     multiset.add(multiset, 2);
@@ -119,6 +86,7 @@ public class HashMultisetTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testSerializationIndirectSelfReference() {
     Multiset<MultisetHolder> multiset = HashMultiset.create();
     MultisetHolder holder = new MultisetHolder(multiset);

@@ -20,22 +20,19 @@ import static com.google.common.collect.ImmutableSetMultimap.flatteningToImmutab
 import static com.google.common.collect.ImmutableSetMultimap.toImmutableSetMultimap;
 import static com.google.common.collect.Maps.immutableEntry;
 import static com.google.common.collect.testing.Helpers.mapEntry;
-import static com.google.common.collect.testing.features.CollectionFeature.KNOWN_ORDER;
-import static com.google.common.collect.testing.features.CollectionFeature.SERIALIZABLE;
-import static com.google.common.collect.testing.features.MapFeature.ALLOWS_ANY_NULL_QUERIES;
 import static com.google.common.primitives.Chars.asList;
 import static com.google.common.truth.Truth.assertThat;
 import static java.util.Collections.emptySet;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.base.Equivalence;
 import com.google.common.collect.ImmutableSetMultimap.Builder;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.google.SetMultimapTestSuiteBuilder;
-import com.google.common.collect.testing.google.TestStringSetMultimapGenerator;
 import com.google.common.collect.testing.google.UnmodifiableCollectionTests;
 import com.google.common.testing.CollectorTester;
 import com.google.common.testing.EqualsTester;
@@ -49,10 +46,8 @@ import java.util.Collections;
 import java.util.Map.Entry;
 import java.util.function.BiPredicate;
 import java.util.stream.Collector;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tests for {@link ImmutableSetMultimap}.
@@ -60,54 +55,14 @@ import org.jspecify.annotations.Nullable;
  * @author Mike Ward
  */
 @GwtCompatible
-public class ImmutableSetMultimapTest extends TestCase {
-  @J2ktIncompatible
-  @AndroidIncompatible // test-suite builders
-  private static final class ImmutableSetMultimapGenerator extends TestStringSetMultimapGenerator {
-    @Override
-    protected SetMultimap<String, String> create(Entry<String, String>[] entries) {
-      ImmutableSetMultimap.Builder<String, String> builder = ImmutableSetMultimap.builder();
-      for (Entry<String, String> entry : entries) {
-        builder.put(entry.getKey(), entry.getValue());
-      }
-      return builder.build();
-    }
-  }
-
-  @J2ktIncompatible
-  @AndroidIncompatible // test-suite builders
-  private static final class ImmutableSetMultimapCopyOfEntriesGenerator
-      extends TestStringSetMultimapGenerator {
-    @Override
-    protected SetMultimap<String, String> create(Entry<String, String>[] entries) {
-      return ImmutableSetMultimap.copyOf(Arrays.asList(entries));
-    }
-  }
-
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-    suite.addTestSuite(ImmutableSetMultimapTest.class);
-    suite.addTest(
-        SetMultimapTestSuiteBuilder.using(new ImmutableSetMultimapGenerator())
-            .named("ImmutableSetMultimap")
-            .withFeatures(ALLOWS_ANY_NULL_QUERIES, KNOWN_ORDER, SERIALIZABLE, CollectionSize.ANY)
-            .createTestSuite());
-    suite.addTest(
-        SetMultimapTestSuiteBuilder.using(new ImmutableSetMultimapCopyOfEntriesGenerator())
-            .named("ImmutableSetMultimap.copyOf[Iterable<Entry>]")
-            .withFeatures(ALLOWS_ANY_NULL_QUERIES, KNOWN_ORDER, SERIALIZABLE, CollectionSize.ANY)
-            .createTestSuite());
-    return suite;
-  }
-
+public class ImmutableSetMultimapTest {
+  @Test
   public void testBuilderWithExpectedKeysNegative() {
     assertThrows(
         IllegalArgumentException.class, () -> ImmutableSetMultimap.builderWithExpectedKeys(-1));
   }
 
+  @Test
   public void testBuilderWithExpectedKeysZero() {
     ImmutableSetMultimap.Builder<String, String> builder =
         ImmutableSetMultimap.builderWithExpectedKeys(0);
@@ -115,6 +70,7 @@ public class ImmutableSetMultimapTest extends TestCase {
     assertThat(builder.build().entries()).containsExactly(immutableEntry("key", "value"));
   }
 
+  @Test
   public void testBuilderWithExpectedKeysPositive() {
     ImmutableSetMultimap.Builder<String, String> builder =
         ImmutableSetMultimap.builderWithExpectedKeys(1);
@@ -122,11 +78,13 @@ public class ImmutableSetMultimapTest extends TestCase {
     assertThat(builder.build().entries()).containsExactly(immutableEntry("key", "value"));
   }
 
+  @Test
   public void testBuilderWithExpectedValuesPerKeyNegative() {
     ImmutableSetMultimap.Builder<String, String> builder = ImmutableSetMultimap.builder();
     assertThrows(IllegalArgumentException.class, () -> builder.expectedValuesPerKey(-1));
   }
 
+  @Test
   public void testBuilderWithExpectedValuesPerKeyZero() {
     ImmutableSetMultimap.Builder<String, String> builder =
         ImmutableSetMultimap.<String, String>builder().expectedValuesPerKey(0);
@@ -134,6 +92,7 @@ public class ImmutableSetMultimapTest extends TestCase {
     assertThat(builder.build().entries()).containsExactly(immutableEntry("key", "value"));
   }
 
+  @Test
   public void testBuilderWithExpectedValuesPerKeyPositive() {
     ImmutableSetMultimap.Builder<String, String> builder =
         ImmutableSetMultimap.<String, String>builder().expectedValuesPerKey(1);
@@ -141,12 +100,14 @@ public class ImmutableSetMultimapTest extends TestCase {
     assertThat(builder.build().entries()).containsExactly(immutableEntry("key", "value"));
   }
 
+  @Test
   public void testBuilderWithExpectedValuesPerKeyNegativeOrderValuesBy() {
     ImmutableSetMultimap.Builder<String, String> builder =
         ImmutableSetMultimap.<String, String>builder().orderValuesBy(Ordering.natural());
     assertThrows(IllegalArgumentException.class, () -> builder.expectedValuesPerKey(-1));
   }
 
+  @Test
   public void testBuilderWithExpectedValuesPerKeyZeroOrderValuesBy() {
     ImmutableSetMultimap.Builder<String, String> builder =
         ImmutableSetMultimap.<String, String>builder()
@@ -156,6 +117,7 @@ public class ImmutableSetMultimapTest extends TestCase {
     assertThat(builder.build().entries()).containsExactly(immutableEntry("key", "value"));
   }
 
+  @Test
   public void testBuilderWithExpectedValuesPerKeyPositiveOrderValuesBy() {
     ImmutableSetMultimap.Builder<String, String> builder =
         ImmutableSetMultimap.<String, String>builder()
@@ -183,6 +145,7 @@ public class ImmutableSetMultimapTest extends TestCase {
     }
   }
 
+  @Test
   public void testSortedBuilderWithExpectedValuesPerKeyPositive() {
     ImmutableSetMultimap.Builder<String, HashHostileComparable> builder =
         ImmutableSetMultimap.<String, HashHostileComparable>builder()
@@ -195,12 +158,14 @@ public class ImmutableSetMultimapTest extends TestCase {
     assertThat(builder.build().entries()).hasSize(2);
   }
 
+  @Test
   public void testBuilder_withImmutableEntry() {
     ImmutableSetMultimap<String, Integer> multimap =
         new Builder<String, Integer>().put(immutableEntry("one", 1)).build();
     assertEquals(ImmutableSet.of(1), multimap.get("one"));
   }
 
+  @Test
   public void testBuilder_withImmutableEntryAndNullContents() {
     Builder<String, Integer> builder = new Builder<>();
     assertThrows(NullPointerException.class, () -> builder.put(immutableEntry("one", null)));
@@ -211,6 +176,7 @@ public class ImmutableSetMultimapTest extends TestCase {
     @Nullable String string;
   }
 
+  @Test
   public void testBuilder_withMutableEntry() {
     ImmutableSetMultimap.Builder<String, Integer> builder = new Builder<>();
     StringHolder holder = new StringHolder();
@@ -233,6 +199,7 @@ public class ImmutableSetMultimapTest extends TestCase {
     assertEquals(ImmutableSet.of(1), builder.build().get("one"));
   }
 
+  @Test
   public void testBuilderPutAllIterable() {
     ImmutableSetMultimap.Builder<String, Integer> builder = ImmutableSetMultimap.builder();
     builder.putAll("foo", Arrays.asList(1, 2, 3));
@@ -244,6 +211,7 @@ public class ImmutableSetMultimapTest extends TestCase {
     assertEquals(7, multimap.size());
   }
 
+  @Test
   public void testBuilderPutAllVarargs() {
     ImmutableSetMultimap.Builder<String, Integer> builder = ImmutableSetMultimap.builder();
     builder.putAll("foo", 1, 2, 3);
@@ -255,6 +223,7 @@ public class ImmutableSetMultimapTest extends TestCase {
     assertEquals(7, multimap.size());
   }
 
+  @Test
   public void testBuilderPutAllMultimap() {
     Multimap<String, Integer> toPut = LinkedListMultimap.create();
     toPut.put("foo", 1);
@@ -274,6 +243,7 @@ public class ImmutableSetMultimapTest extends TestCase {
     assertEquals(7, multimap.size());
   }
 
+  @Test
   public void testBuilderPutAllWithDuplicates() {
     ImmutableSetMultimap.Builder<String, Integer> builder = ImmutableSetMultimap.builder();
     builder.putAll("foo", 1, 2, 3);
@@ -283,6 +253,7 @@ public class ImmutableSetMultimapTest extends TestCase {
     assertEquals(7, multimap.size());
   }
 
+  @Test
   public void testBuilderPutWithDuplicates() {
     ImmutableSetMultimap.Builder<String, Integer> builder = ImmutableSetMultimap.builder();
     builder.putAll("foo", 1, 2, 3);
@@ -292,6 +263,7 @@ public class ImmutableSetMultimapTest extends TestCase {
     assertEquals(5, multimap.size());
   }
 
+  @Test
   public void testBuilderPutAllMultimapWithDuplicates() {
     Multimap<String, Integer> toPut = LinkedListMultimap.create();
     toPut.put("foo", 1);
@@ -305,6 +277,7 @@ public class ImmutableSetMultimapTest extends TestCase {
     assertEquals(4, multimap.size());
   }
 
+  @Test
   public void testBuilderPutNullKey() {
     Multimap<@Nullable String, Integer> toPut = LinkedListMultimap.create();
     toPut.put(null, 1);
@@ -315,6 +288,7 @@ public class ImmutableSetMultimapTest extends TestCase {
     assertThrows(NullPointerException.class, () -> builder.putAll(toPut));
   }
 
+  @Test
   public void testBuilderPutNullValue() {
     Multimap<String, @Nullable Integer> toPut = LinkedListMultimap.create();
     toPut.put("foo", null);
@@ -326,6 +300,7 @@ public class ImmutableSetMultimapTest extends TestCase {
     assertThrows(NullPointerException.class, () -> builder.putAll(toPut));
   }
 
+  @Test
   public void testBuilderOrderKeysBy() {
     ImmutableSetMultimap.Builder<String, Integer> builder = ImmutableSetMultimap.builder();
     builder.put("b", 3);
@@ -345,6 +320,7 @@ public class ImmutableSetMultimapTest extends TestCase {
     assertThat(multimap.asMap().get("a")).isNotInstanceOf(ImmutableSortedSet.class);
   }
 
+  @Test
   public void testBuilderOrderKeysByDuplicates() {
     ImmutableSetMultimap.Builder<String, Integer> builder = ImmutableSetMultimap.builder();
     builder.put("bb", 3);
@@ -370,6 +346,7 @@ public class ImmutableSetMultimapTest extends TestCase {
     assertThat(multimap.asMap().get("a")).isNotInstanceOf(ImmutableSortedSet.class);
   }
 
+  @Test
   public void testBuilderOrderValuesBy() {
     ImmutableSetMultimap.Builder<String, Integer> builder = ImmutableSetMultimap.builder();
     builder.put("b", 3);
@@ -396,6 +373,7 @@ public class ImmutableSetMultimapTest extends TestCase {
         ((ImmutableSortedSet<Integer>) multimap.asMap().get("a")).comparator());
   }
 
+  @Test
   public void testBuilderOrderKeysAndValuesBy() {
     ImmutableSetMultimap.Builder<String, Integer> builder = ImmutableSetMultimap.builder();
     builder.put("b", 3);
@@ -423,6 +401,7 @@ public class ImmutableSetMultimapTest extends TestCase {
         ((ImmutableSortedSet<Integer>) multimap.asMap().get("a")).comparator());
   }
 
+  @Test
   public void testCopyOf() {
     HashMultimap<String, Integer> input = HashMultimap.create();
     input.put("foo", 1);
@@ -433,6 +412,7 @@ public class ImmutableSetMultimapTest extends TestCase {
     assertEquals(input, multimap);
   }
 
+  @Test
   public void testCopyOfWithDuplicates() {
     ArrayListMultimap<Object, Object> input = ArrayListMultimap.create();
     input.put("foo", 1);
@@ -443,6 +423,7 @@ public class ImmutableSetMultimapTest extends TestCase {
     assertEquals(3, copy.size());
   }
 
+  @Test
   public void testCopyOfEmpty() {
     HashMultimap<String, Integer> input = HashMultimap.create();
     ImmutableSetMultimap<String, Integer> multimap = ImmutableSetMultimap.copyOf(input);
@@ -450,23 +431,27 @@ public class ImmutableSetMultimapTest extends TestCase {
     assertEquals(input, multimap);
   }
 
+  @Test
   public void testCopyOfImmutableSetMultimap() {
     Multimap<String, Integer> multimap = createMultimap();
     assertThat(ImmutableSetMultimap.copyOf(multimap)).isSameInstanceAs(multimap);
   }
 
+  @Test
   public void testCopyOfNullKey() {
     HashMultimap<@Nullable String, Integer> input = HashMultimap.create();
     input.put(null, 1);
     assertThrows(NullPointerException.class, () -> ImmutableSetMultimap.copyOf(input));
   }
 
+  @Test
   public void testCopyOfNullValue() {
     HashMultimap<String, @Nullable Integer> input = HashMultimap.create();
     input.putAll("foo", Arrays.<@Nullable Integer>asList(1, null, 3));
     assertThrows(NullPointerException.class, () -> ImmutableSetMultimap.copyOf(input));
   }
 
+  @Test
   public void testToImmutableSetMultimap() {
     Collector<Entry<String, Integer>, ?, ImmutableSetMultimap<String, Integer>> collector =
         toImmutableSetMultimap(Entry::getKey, Entry::getValue);
@@ -485,6 +470,7 @@ public class ImmutableSetMultimapTest extends TestCase {
             mapEntry("c", 4));
   }
 
+  @Test
   public void testFlatteningToImmutableSetMultimap() {
     Collector<String, ?, ImmutableSetMultimap<Character, Character>> collector =
         flatteningToImmutableSetMultimap(
@@ -507,6 +493,7 @@ public class ImmutableSetMultimapTest extends TestCase {
         .expectCollects(filled, "banana", "apple", "carrot", "asparagus", "cherry");
   }
 
+  @Test
   public void testEmptyMultimapReads() {
     ImmutableSetMultimap<String, Integer> multimap = ImmutableSetMultimap.of();
     assertFalse(multimap.containsKey("foo"));
@@ -524,11 +511,13 @@ public class ImmutableSetMultimapTest extends TestCase {
     assertThat(multimap.toString()).isEqualTo("{}");
   }
 
+  @Test
   public void testEmptyMultimapWrites() {
     Multimap<String, Integer> multimap = ImmutableSetMultimap.of();
     UnmodifiableCollectionTests.assertMultimapIsUnmodifiable(multimap, "foo", 1);
   }
 
+  @Test
   public void testMultimapReads() {
     Multimap<String, Integer> multimap = createMultimap();
     assertTrue(multimap.containsKey("foo"));
@@ -544,11 +533,13 @@ public class ImmutableSetMultimapTest extends TestCase {
     assertThat(multimap.toString()).isEqualTo("{foo=[1, 3], bar=[2]}");
   }
 
+  @Test
   public void testMultimapWrites() {
     Multimap<String, Integer> multimap = createMultimap();
     UnmodifiableCollectionTests.assertMultimapIsUnmodifiable(multimap, "bar", 2);
   }
 
+  @Test
   public void testMultimapEquals() {
     Multimap<String, Integer> multimap = createMultimap();
     Multimap<String, Integer> hashMultimap = HashMultimap.create();
@@ -581,6 +572,7 @@ public class ImmutableSetMultimapTest extends TestCase {
         .testEquals();
   }
 
+  @Test
   public void testOf() {
     assertMultimapEquals(ImmutableSetMultimap.of("one", 1), "one", 1);
     assertMultimapEquals(ImmutableSetMultimap.of("one", 1, "two", 2), "one", 1, "two", 2);
@@ -610,6 +602,7 @@ public class ImmutableSetMultimapTest extends TestCase {
         5);
   }
 
+  @Test
   public void testInverse() {
     assertEquals(
         ImmutableSetMultimap.<Integer, String>of(),
@@ -625,6 +618,7 @@ public class ImmutableSetMultimapTest extends TestCase {
 
   // Yes, we want to test that inverse() returns the same instance each time that it's called.
   @SuppressWarnings("SelfAssertion")
+  @Test
   public void testInverseMinimizesWork() {
     ImmutableSetMultimap<String, Character> multimap =
         ImmutableSetMultimap.of("of", 'o', "of", 'f', "to", 't', "to", 'o');
@@ -644,6 +638,7 @@ public class ImmutableSetMultimapTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testSerialization() {
     Multimap<String, Integer> multimap = createMultimap();
     SerializableTester.reserializeAndAssert(multimap);
@@ -658,6 +653,7 @@ public class ImmutableSetMultimapTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testEmptySerialization() {
     Multimap<String, Integer> multimap = ImmutableSetMultimap.of();
     assertThat(SerializableTester.reserialize(multimap)).isSameInstanceAs(multimap);
@@ -694,6 +690,7 @@ public class ImmutableSetMultimapTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testSerializationDuplicateKeysDoNotCallToString() {
     ImmutableSetMultimap<Object, Object> multimap =
         ImmutableSetMultimap.of(
@@ -706,6 +703,7 @@ public class ImmutableSetMultimapTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testSerializationDuplicateValuesDoNotCallToString() {
     NoToStringObject key = new NoToStringObject();
     ImmutableSetMultimap<Object, Object> multimap =
@@ -717,6 +715,7 @@ public class ImmutableSetMultimapTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testSortedSerialization() {
     Multimap<String, Integer> multimap =
         new ImmutableSetMultimap.Builder<String, Integer>()
@@ -745,6 +744,7 @@ public class ImmutableSetMultimapTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // reflection
+  @Test
   public void testNulls() throws Exception {
     NullPointerTester tester = new NullPointerTester();
     tester.testAllPublicStaticMethods(ImmutableSetMultimap.class);

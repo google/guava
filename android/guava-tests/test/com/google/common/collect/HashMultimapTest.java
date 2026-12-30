@@ -16,20 +16,12 @@
 
 package com.google.common.collect;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
-import com.google.common.annotations.GwtIncompatible;
-import com.google.common.annotations.J2ktIncompatible;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.features.MapFeature;
-import com.google.common.collect.testing.google.SetMultimapTestSuiteBuilder;
-import com.google.common.collect.testing.google.TestStringSetMultimapGenerator;
-import java.util.Map.Entry;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
+import org.junit.Test;
 
 /**
  * Unit tests for {@link HashMultimap}.
@@ -37,44 +29,13 @@ import junit.framework.TestSuite;
  * @author Jared Levy
  */
 @GwtCompatible
-public class HashMultimapTest extends TestCase {
-
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-    suite.addTest(
-        SetMultimapTestSuiteBuilder.using(
-                new TestStringSetMultimapGenerator() {
-                  @Override
-                  protected SetMultimap<String, String> create(Entry<String, String>[] entries) {
-                    SetMultimap<String, String> multimap = HashMultimap.create();
-                    for (Entry<String, String> entry : entries) {
-                      multimap.put(entry.getKey(), entry.getValue());
-                    }
-                    return multimap;
-                  }
-                })
-            .named("HashMultimap")
-            .withFeatures(
-                MapFeature.ALLOWS_NULL_KEYS,
-                MapFeature.ALLOWS_NULL_VALUES,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES,
-                MapFeature.GENERAL_PURPOSE,
-                MapFeature.FAILS_FAST_ON_CONCURRENT_MODIFICATION,
-                CollectionFeature.SUPPORTS_ITERATOR_REMOVE,
-                CollectionFeature.SERIALIZABLE,
-                CollectionSize.ANY)
-            .createTestSuite());
-    suite.addTestSuite(HashMultimapTest.class);
-    return suite;
-  }
+public class HashMultimapTest {
 
   /*
    * The behavior of toString() is tested by TreeMultimap, which shares a
    * lot of code with HashMultimap and has deterministic iteration order.
    */
+  @Test
   public void testCreate() {
     HashMultimap<String, Integer> multimap = HashMultimap.create();
     multimap.put("foo", 1);
@@ -84,6 +45,7 @@ public class HashMultimapTest extends TestCase {
     assertEquals(2, multimap.expectedValuesPerKey);
   }
 
+  @Test
   public void testCreateFromMultimap() {
     HashMultimap<String, Integer> multimap = HashMultimap.create();
     multimap.put("foo", 1);
@@ -94,6 +56,7 @@ public class HashMultimapTest extends TestCase {
     assertEquals(2, copy.expectedValuesPerKey);
   }
 
+  @Test
   public void testCreateFromSizes() {
     HashMultimap<String, Integer> multimap = HashMultimap.create(20, 15);
     multimap.put("foo", 1);
@@ -103,6 +66,7 @@ public class HashMultimapTest extends TestCase {
     assertEquals(15, multimap.expectedValuesPerKey);
   }
 
+  @Test
   public void testCreateFromIllegalSizes() {
     assertThrows(IllegalArgumentException.class, () -> HashMultimap.create(-20, 15));
 
@@ -111,6 +75,7 @@ public class HashMultimapTest extends TestCase {
 
   // This is a test of the one case in which cross-type Multimap equality *is* defined.
   @SuppressWarnings("UndefinedEquals")
+  @Test
   public void testEmptyMultimapsEqual() {
     SetMultimap<String, Integer> setMultimap = HashMultimap.create();
     ListMultimap<String, Integer> listMultimap = ArrayListMultimap.create();

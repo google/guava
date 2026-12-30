@@ -18,27 +18,17 @@ package com.google.common.collect;
 
 import com.google.common.base.Function;
 import com.google.common.collect.ForwardingSortedMap.SimpleForwardingSortedMap;
-import com.google.common.collect.testing.Helpers.NullsBeforeTwo;
-import com.google.common.collect.testing.SafeTreeMap;
-import com.google.common.collect.testing.SortedMapTestSuiteBuilder;
-import com.google.common.collect.testing.TestStringSortedMapGenerator;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.features.MapFeature;
 import com.google.common.testing.EqualsTester;
 import com.google.common.testing.ForwardingWrapperTester;
 import java.util.Collection;
-import java.util.Comparator;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
 import java.util.SortedMap;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.NullUnmarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tests for {@code ForwardingSortedMap}.
@@ -46,7 +36,7 @@ import org.jspecify.annotations.Nullable;
  * @author Robert KonigsbergSortedMapFeature
  */
 @NullUnmarked
-public class ForwardingSortedMapTest extends TestCase {
+public class ForwardingSortedMapTest {
   static class StandardImplForwardingSortedMap<K, V> extends SimpleForwardingSortedMap<K, V> {
     StandardImplForwardingSortedMap(SortedMap<K, V> backingSortedMap) {
       super(backingSortedMap);
@@ -123,83 +113,8 @@ public class ForwardingSortedMapTest extends TestCase {
     }
   }
 
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-
-    suite.addTestSuite(ForwardingSortedMapTest.class);
-    suite.addTest(
-        SortedMapTestSuiteBuilder.using(
-                new TestStringSortedMapGenerator() {
-                  @Override
-                  protected SortedMap<String, String> create(Entry<String, String>[] entries) {
-                    SortedMap<String, String> map = new SafeTreeMap<>();
-                    for (Entry<String, String> entry : entries) {
-                      map.put(entry.getKey(), entry.getValue());
-                    }
-                    return new StandardImplForwardingSortedMap<>(map);
-                  }
-                })
-            .named(
-                "ForwardingSortedMap[SafeTreeMap] with no comparator and standard "
-                    + "implementations")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                MapFeature.ALLOWS_NULL_VALUES,
-                MapFeature.GENERAL_PURPOSE,
-                CollectionFeature.SUPPORTS_ITERATOR_REMOVE)
-            .createTestSuite());
-    suite.addTest(
-        SortedMapTestSuiteBuilder.using(
-                new TestStringSortedMapGenerator() {
-                  final Comparator<String> comparator = NullsBeforeTwo.INSTANCE;
-
-                  @Override
-                  protected SortedMap<String, String> create(Entry<String, String>[] entries) {
-                    SortedMap<String, String> map = new SafeTreeMap<>(comparator);
-                    for (Entry<String, String> entry : entries) {
-                      map.put(entry.getKey(), entry.getValue());
-                    }
-                    return new StandardImplForwardingSortedMap<>(map);
-                  }
-                })
-            .named(
-                "ForwardingSortedMap[SafeTreeMap] with natural comparator and "
-                    + "standard implementations")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                MapFeature.ALLOWS_NULL_VALUES,
-                MapFeature.ALLOWS_NULL_KEYS,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES,
-                MapFeature.GENERAL_PURPOSE,
-                CollectionFeature.SUPPORTS_ITERATOR_REMOVE)
-            .createTestSuite());
-    suite.addTest(
-        SortedMapTestSuiteBuilder.using(
-                new TestStringSortedMapGenerator() {
-                  @Override
-                  protected SortedMap<String, String> create(Entry<String, String>[] entries) {
-                    ImmutableSortedMap.Builder<String, String> builder =
-                        ImmutableSortedMap.naturalOrder();
-                    for (Entry<String, String> entry : entries) {
-                      builder.put(entry.getKey(), entry.getValue());
-                    }
-                    return new StandardImplForwardingSortedMap<>(builder.build());
-                  }
-                })
-            .named("ForwardingSortedMap[ImmutableSortedMap] with standard implementations")
-            .withFeatures(
-                CollectionSize.ANY,
-                MapFeature.REJECTS_DUPLICATES_AT_CREATION,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES)
-            .createTestSuite());
-
-    return suite;
-  }
-
   @SuppressWarnings({"rawtypes", "unchecked"})
+  @Test
   public void testForwarding() {
     new ForwardingWrapperTester()
         .testForwarding(
@@ -212,6 +127,7 @@ public class ForwardingSortedMapTest extends TestCase {
             });
   }
 
+  @Test
   public void testEquals() {
     SortedMap<Integer, String> map1 = ImmutableSortedMap.of(1, "one");
     SortedMap<Integer, String> map2 = ImmutableSortedMap.of(2, "two");

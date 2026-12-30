@@ -16,23 +16,14 @@
 
 package com.google.common.collect;
 
-import static java.util.Arrays.asList;
-
 import com.google.common.base.Function;
 import com.google.common.collect.ForwardingQueue.SimpleForwardingQueue;
-import com.google.common.collect.testing.QueueTestSuiteBuilder;
-import com.google.common.collect.testing.TestStringQueueGenerator;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.testing.ForwardingWrapperTester;
 import java.util.Collection;
-import java.util.LinkedList;
 import java.util.Queue;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.NullUnmarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tests for {@code ForwardingQueue}.
@@ -41,7 +32,7 @@ import org.jspecify.annotations.Nullable;
  * @author Louis Wasserman
  */
 @NullUnmarked
-public class ForwardingQueueTest extends TestCase {
+public class ForwardingQueueTest {
 
   static final class StandardImplForwardingQueue<T> extends SimpleForwardingQueue<T> {
     StandardImplForwardingQueue(Queue<T> backingQueue) {
@@ -114,31 +105,8 @@ public class ForwardingQueueTest extends TestCase {
     }
   }
 
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-
-    suite.addTestSuite(ForwardingQueueTest.class);
-    suite.addTest(
-        QueueTestSuiteBuilder.using(
-                new TestStringQueueGenerator() {
-
-                  @Override
-                  protected Queue<String> create(String[] elements) {
-                    return new StandardImplForwardingQueue<>(new LinkedList<>(asList(elements)));
-                  }
-                })
-            .named("ForwardingQueue[LinkedList] with standard implementations")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.ALLOWS_NULL_VALUES,
-                CollectionFeature.GENERAL_PURPOSE)
-            .createTestSuite());
-
-    return suite;
-  }
-
   @SuppressWarnings({"rawtypes", "unchecked"})
+  @Test
   public void testForwarding() {
     new ForwardingWrapperTester()
         .testForwarding(

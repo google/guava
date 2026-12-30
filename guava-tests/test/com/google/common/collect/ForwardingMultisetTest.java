@@ -16,27 +16,16 @@
 
 package com.google.common.collect;
 
-import static java.util.Arrays.asList;
-
 import com.google.common.base.Function;
 import com.google.common.collect.ForwardingMultiset.SimpleForwardingMultiset;
-import com.google.common.collect.Multiset.Entry;
-import com.google.common.collect.testing.SetTestSuiteBuilder;
-import com.google.common.collect.testing.TestStringSetGenerator;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.google.MultisetTestSuiteBuilder;
-import com.google.common.collect.testing.google.TestStringMultisetGenerator;
 import com.google.common.testing.EqualsTester;
 import com.google.common.testing.ForwardingWrapperTester;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.Set;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.NullUnmarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tests for {@link ForwardingMultiset}.
@@ -45,7 +34,7 @@ import org.jspecify.annotations.Nullable;
  * @author Louis Wasserman
  */
 @NullUnmarked
-public class ForwardingMultisetTest extends TestCase {
+public class ForwardingMultisetTest {
 
   static final class StandardImplForwardingMultiset<T> extends SimpleForwardingMultiset<T> {
     StandardImplForwardingMultiset(Multiset<T> backingMultiset) {
@@ -153,126 +142,8 @@ public class ForwardingMultisetTest extends TestCase {
     }
   }
 
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-
-    suite.addTestSuite(ForwardingMultisetTest.class);
-    suite.addTest(
-        MultisetTestSuiteBuilder.using(
-                new TestStringMultisetGenerator() {
-
-                  @Override
-                  protected Multiset<String> create(String[] elements) {
-                    return new StandardImplForwardingMultiset<>(
-                        LinkedHashMultiset.create(asList(elements)));
-                  }
-                })
-            .named("ForwardingMultiset[LinkedHashMultiset] with standard implementations")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.ALLOWS_NULL_VALUES,
-                CollectionFeature.GENERAL_PURPOSE)
-            .createTestSuite());
-    suite.addTest(
-        MultisetTestSuiteBuilder.using(
-                new TestStringMultisetGenerator() {
-
-                  @Override
-                  protected Multiset<String> create(String[] elements) {
-                    return new StandardImplForwardingMultiset<>(ImmutableMultiset.copyOf(elements));
-                  }
-                })
-            .named("ForwardingMultiset[ImmutableMultiset] with standard implementations")
-            .withFeatures(CollectionSize.ANY, CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-
-                  /**
-                   * Returns the {@link ForwardingMultiset.StandardElementSet} of a {@link Multiset}
-                   * that throws an exception on any attempt to use a method not specifically
-                   * authorized by the {@code StandardElementSet} docs.
-                   */
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    Multiset<String> inner = LinkedHashMultiset.create(asList(elements));
-                    return new ForwardingMultiset<String>() {
-                      @Override
-                      protected Multiset<String> delegate() {
-                        throw new UnsupportedOperationException();
-                      }
-
-                      @Override
-                      public Set<String> elementSet() {
-                        return new StandardElementSet();
-                      }
-
-                      @Override
-                      public void clear() {
-                        inner.clear();
-                      }
-
-                      @Override
-                      public boolean contains(Object object) {
-                        return inner.contains(object);
-                      }
-
-                      @Override
-                      public boolean containsAll(Collection<?> collection) {
-                        return inner.containsAll(collection);
-                      }
-
-                      @Override
-                      public int count(Object element) {
-                        return inner.count(element);
-                      }
-
-                      @Override
-                      public boolean isEmpty() {
-                        return inner.isEmpty();
-                      }
-
-                      @Override
-                      public Set<Entry<String>> entrySet() {
-                        Set<Entry<String>> backingSet = inner.entrySet();
-                        return new ForwardingSet<Entry<String>>() {
-                          @Override
-                          protected Set<Entry<String>> delegate() {
-                            throw new UnsupportedOperationException();
-                          }
-
-                          @Override
-                          public int size() {
-                            return backingSet.size();
-                          }
-
-                          @Override
-                          public Iterator<Entry<String>> iterator() {
-                            return backingSet.iterator();
-                          }
-                        };
-                      }
-
-                      @Override
-                      public int remove(Object element, int occurrences) {
-                        return inner.remove(element, occurrences);
-                      }
-                    }.elementSet();
-                  }
-                })
-            .named("standardElementSet tripwire")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.ALLOWS_NULL_VALUES,
-                CollectionFeature.REMOVE_OPERATIONS)
-            .createTestSuite());
-
-    return suite;
-  }
-
   @SuppressWarnings({"rawtypes", "unchecked"})
+  @Test
   public void testForwarding() {
     new ForwardingWrapperTester()
         .testForwarding(
@@ -285,6 +156,7 @@ public class ForwardingMultisetTest extends TestCase {
             });
   }
 
+  @Test
   public void testEquals() {
     Multiset<String> set1 = ImmutableMultiset.of("one");
     Multiset<String> set2 = ImmutableMultiset.of("two");

@@ -18,17 +18,12 @@ package com.google.common.collect;
 
 import static com.google.common.collect.Maps.immutableEntry;
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 
 import com.google.common.base.Function;
 import com.google.common.collect.ForwardingNavigableMap.SimpleForwardingNavigableMap;
-import com.google.common.collect.testing.NavigableMapTestSuiteBuilder;
 import com.google.common.collect.testing.SafeTreeMap;
-import com.google.common.collect.testing.TestStringSortedMapGenerator;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.features.MapFeature;
-import com.google.common.collect.testing.testers.MapEntrySetTester;
 import com.google.common.testing.EqualsTester;
 import com.google.common.testing.ForwardingWrapperTester;
 import java.util.Collection;
@@ -40,11 +35,9 @@ import java.util.NavigableSet;
 import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.NullUnmarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tests for {@code ForwardingNavigableMap}.
@@ -53,7 +46,7 @@ import org.jspecify.annotations.Nullable;
  * @author Louis Wasserman
  */
 @NullUnmarked
-public class ForwardingNavigableMapTest extends TestCase {
+public class ForwardingNavigableMapTest {
   static class StandardImplForwardingNavigableMap<K, V> extends SimpleForwardingNavigableMap<K, V> {
     StandardImplForwardingNavigableMap(NavigableMap<K, V> backingMap) {
       super(backingMap);
@@ -241,49 +234,7 @@ public class ForwardingNavigableMapTest extends TestCase {
     }
   }
 
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-
-    suite.addTestSuite(ForwardingNavigableMapTest.class);
-    suite.addTest(
-        NavigableMapTestSuiteBuilder.using(
-                new TestStringSortedMapGenerator() {
-                  @Override
-                  protected SortedMap<String, String> create(Entry<String, String>[] entries) {
-                    NavigableMap<String, String> map = new SafeTreeMap<>();
-                    for (Entry<String, String> entry : entries) {
-                      map.put(entry.getKey(), entry.getValue());
-                    }
-                    return new StandardImplForwardingNavigableMap<>(map);
-                  }
-                })
-            .named(
-                "ForwardingNavigableMap[SafeTreeMap] with no comparator and standard "
-                    + "implementations")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                MapFeature.ALLOWS_NULL_VALUES,
-                CollectionFeature.SUPPORTS_ITERATOR_REMOVE,
-                MapFeature.GENERAL_PURPOSE)
-            /*
-             * StandardDescendingMap uses lowerEntry(), and TreeMap.lowerEntry() deliberately
-             * produces immutable entries.
-             *
-             * TODO(cpovirk): Consider making StandardDescendingMap return a ForwardingEntry that
-             * supports setValue().
-             */
-            .suppressing(
-                MapEntrySetTester.getSetValueMethod(),
-                MapEntrySetTester.getSetValueWithNullValuesAbsentMethod(),
-                MapEntrySetTester.getSetValueWithNullValuesPresentMethod(),
-                MapEntrySetTester.getIteratorSetValueAndRemove())
-            .createTestSuite());
-    // TODO(lowasser): add forwarding-to-ImmutableSortedMap test
-    return suite;
-  }
-
+  @Test
   public void testStandardLastEntry() {
     NavigableMap<String, Integer> forwarding =
         new StandardLastEntryForwardingNavigableMap<>(new SafeTreeMap<String, Integer>());
@@ -302,6 +253,7 @@ public class ForwardingNavigableMapTest extends TestCase {
     assertThrows(UnsupportedOperationException.class, () -> entry.setValue(0));
   }
 
+  @Test
   public void testStandardPollFirstEntry_twoChildren() {
     TreeMap<Integer, String> map = new TreeMap<>();
     map.put(1, "one");
@@ -317,6 +269,7 @@ public class ForwardingNavigableMapTest extends TestCase {
     assertThat(forwarding.pollFirstEntry()).isEqualTo(immutableEntry(2, "two"));
   }
 
+  @Test
   public void testStandardPollLastEntry_twoChildren() {
     TreeMap<Integer, String> map = new TreeMap<>();
     map.put(1, "one");
@@ -335,6 +288,7 @@ public class ForwardingNavigableMapTest extends TestCase {
   }
 
   @SuppressWarnings({"rawtypes", "unchecked"})
+  @Test
   public void testForwarding() {
     new ForwardingWrapperTester()
         .testForwarding(
@@ -347,6 +301,7 @@ public class ForwardingNavigableMapTest extends TestCase {
             });
   }
 
+  @Test
   public void testEquals() {
     NavigableMap<Integer, String> map1 = ImmutableSortedMap.of(1, "one");
     NavigableMap<Integer, String> map2 = ImmutableSortedMap.of(2, "two");

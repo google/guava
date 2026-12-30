@@ -20,21 +20,14 @@ import static com.google.common.testing.SerializableTester.reserialize;
 import static com.google.common.truth.Truth.assertThat;
 import static java.util.Collections.emptyMap;
 import static java.util.Collections.singletonMap;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
-import com.google.common.collect.ClassToInstanceMapTesting.Impl;
-import com.google.common.collect.ClassToInstanceMapTesting.TestClassToInstanceMapGenerator;
-import com.google.common.collect.testing.MapTestSuiteBuilder;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.features.MapFeature;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Map.Entry;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.NullUnmarked;
+import org.junit.Test;
 
 /**
  * Unit test for {@link ImmutableClassToInstanceMap}.
@@ -42,47 +35,14 @@ import org.jspecify.annotations.NullUnmarked;
  * @author Kevin Bourrillion
  */
 @NullUnmarked
-public class ImmutableClassToInstanceMapTest extends TestCase {
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-    suite.addTestSuite(ImmutableClassToInstanceMapTest.class);
-
-    suite.addTest(
-        MapTestSuiteBuilder.using(
-                new TestClassToInstanceMapGenerator() {
-                  // Other tests will verify what real, warning-free usage looks like
-                  // but here we have to do some serious fudging
-                  @Override
-                  @SuppressWarnings({"unchecked", "rawtypes"})
-                  public Map<Class<?>, Impl> create(Object... elements) {
-                    ImmutableClassToInstanceMap.Builder<Impl> builder =
-                        ImmutableClassToInstanceMap.builder();
-                    for (Object object : elements) {
-                      Entry<?, ?> entry = (Entry<?, ?>) object;
-                      builder.put((Class) entry.getKey(), (Impl) entry.getValue());
-                    }
-                    return (Map) builder.build();
-                  }
-                })
-            .named("ImmutableClassToInstanceMap")
-            .withFeatures(
-                MapFeature.REJECTS_DUPLICATES_AT_CREATION,
-                MapFeature.RESTRICTS_KEYS,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionSize.ANY,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES,
-                CollectionFeature.SERIALIZABLE)
-            .createTestSuite());
-
-    return suite;
-  }
-
+public class ImmutableClassToInstanceMapTest {
+  @Test
   public void testSerialization_empty() {
     assertThat(reserialize(ImmutableClassToInstanceMap.of()))
         .isSameInstanceAs(ImmutableClassToInstanceMap.of());
   }
 
+  @Test
   public void testCopyOf_map_empty() {
     Map<Class<?>, Object> in = emptyMap();
     ClassToInstanceMap<Object> map = ImmutableClassToInstanceMap.copyOf(in);
@@ -91,15 +51,18 @@ public class ImmutableClassToInstanceMapTest extends TestCase {
     assertThat(ImmutableClassToInstanceMap.copyOf(map)).isSameInstanceAs(map);
   }
 
+  @Test
   public void testOf_zero() {
     assertTrue(ImmutableClassToInstanceMap.of().isEmpty());
   }
 
+  @Test
   public void testOf_one() {
     ImmutableClassToInstanceMap<Number> map = ImmutableClassToInstanceMap.of(int.class, 1);
     assertEquals(1, map.size());
   }
 
+  @Test
   public void testCopyOf_map_valid() {
     Map<Class<? extends Number>, Number> in = new HashMap<>();
     in.put(Number.class, 0);
@@ -116,6 +79,7 @@ public class ImmutableClassToInstanceMapTest extends TestCase {
     assertThat(ImmutableClassToInstanceMap.copyOf(map)).isSameInstanceAs(map);
   }
 
+  @Test
   public void testCopyOf_map_nulls() {
     Map<Class<? extends Number>, Number> nullKey = singletonMap(null, 1.0);
     assertThrows(NullPointerException.class, () -> ImmutableClassToInstanceMap.copyOf(nullKey));
@@ -124,12 +88,14 @@ public class ImmutableClassToInstanceMapTest extends TestCase {
     assertThrows(NullPointerException.class, () -> ImmutableClassToInstanceMap.copyOf(nullValue));
   }
 
+  @Test
   public void testCopyOf_imap_empty() {
     Map<Class<?>, Object> in = emptyMap();
     ClassToInstanceMap<Object> map = ImmutableClassToInstanceMap.copyOf(in);
     assertTrue(map.isEmpty());
   }
 
+  @Test
   public void testCopyOf_imap_valid() {
     ImmutableMap<Class<? extends Number>, ? extends Number> in =
         ImmutableMap.of(Number.class, 0, Double.class, Math.PI);
@@ -143,6 +109,7 @@ public class ImmutableClassToInstanceMapTest extends TestCase {
     assertThat(pi).isEqualTo(Math.PI);
   }
 
+  @Test
   public void testPrimitiveAndWrapper() {
     ImmutableClassToInstanceMap<Number> ictim =
         new ImmutableClassToInstanceMap.Builder<Number>()

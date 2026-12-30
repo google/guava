@@ -18,25 +18,19 @@ package com.google.common.collect;
 
 import static com.google.common.collect.Maps.immutableEntry;
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
-import com.google.common.annotations.GwtIncompatible;
-import com.google.common.annotations.J2ktIncompatible;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.features.MapFeature;
-import com.google.common.collect.testing.google.BiMapTestSuiteBuilder;
-import com.google.common.collect.testing.google.TestStringBiMapGenerator;
 import java.util.ConcurrentModificationException;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tests for {@link HashBiMap}.
@@ -44,67 +38,9 @@ import org.jspecify.annotations.Nullable;
  * @author Mike Bostock
  */
 @GwtCompatible
-public class HashBiMapTest extends TestCase {
+public class HashBiMapTest {
 
-  @J2ktIncompatible
-  @AndroidIncompatible // test-suite builders
-  public static final class HashBiMapGenerator extends TestStringBiMapGenerator {
-    @Override
-    protected BiMap<String, String> create(Entry<String, String>[] entries) {
-      BiMap<String, String> result = HashBiMap.create();
-      for (Entry<String, String> entry : entries) {
-        result.put(entry.getKey(), entry.getValue());
-      }
-      return result;
-    }
-  }
-
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-    suite.addTest(
-        BiMapTestSuiteBuilder.using(new HashBiMapGenerator())
-            .named("HashBiMap")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.SUPPORTS_ITERATOR_REMOVE,
-                CollectionFeature.KNOWN_ORDER,
-                MapFeature.ALLOWS_NULL_KEYS,
-                MapFeature.ALLOWS_NULL_VALUES,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES,
-                MapFeature.GENERAL_PURPOSE)
-            .createTestSuite());
-    suite.addTest(
-        BiMapTestSuiteBuilder.using(
-                new TestStringBiMapGenerator() {
-                  @Override
-                  protected BiMap<String, String> create(Entry<String, String>[] entries) {
-                    HashBiMap<String, String> result = HashBiMap.create();
-                    result.convertToHashFloodingResistantImplementation();
-                    for (Entry<String, String> entry : entries) {
-                      result.put(entry.getKey(), entry.getValue());
-                    }
-                    return result;
-                  }
-                })
-            .named("HashBiMap with flooding resistance")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.SUPPORTS_ITERATOR_REMOVE,
-                CollectionFeature.KNOWN_ORDER,
-                MapFeature.ALLOWS_NULL_KEYS,
-                MapFeature.ALLOWS_NULL_VALUES,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES,
-                MapFeature.GENERAL_PURPOSE)
-            .createTestSuite());
-    suite.addTestSuite(HashBiMapTest.class);
-    return suite;
-  }
-
+  @Test
   public void testMapConstructor() {
     /* Test with non-empty Map. */
     Map<String, String> map =
@@ -119,6 +55,7 @@ public class HashBiMapTest extends TestCase {
 
   private static final int N = 1000;
 
+  @Test
   public void testBashIt() {
     BiMap<Integer, Integer> bimap = HashBiMap.create(N);
     BiMap<Integer, Integer> inverse = bimap.inverse();
@@ -158,6 +95,7 @@ public class HashBiMapTest extends TestCase {
     return ImmutableList.of(HashBiMap.create(), flooded);
   }
 
+  @Test
   public void testBiMapEntrySetIteratorRemove() {
     for (BiMap<Integer, String> map : HashBiMapTest.<Integer, String>createBiMaps()) {
       map.put(1, "one");
@@ -172,6 +110,7 @@ public class HashBiMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testInsertionOrder() {
     for (BiMap<String, Integer> map : HashBiMapTest.<String, Integer>createBiMaps()) {
       map.put("foo", 1);
@@ -184,6 +123,7 @@ public class HashBiMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testInsertionOrderAfterRemoveFirst() {
     for (BiMap<String, Integer> map : HashBiMapTest.<String, Integer>createBiMaps()) {
       map.put("foo", 1);
@@ -197,6 +137,7 @@ public class HashBiMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testInsertionOrderAfterRemoveMiddle() {
     for (BiMap<String, Integer> map : HashBiMapTest.<String, Integer>createBiMaps()) {
       map.put("foo", 1);
@@ -210,6 +151,7 @@ public class HashBiMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testInsertionOrderAfterRemoveLast() {
     for (BiMap<String, Integer> map : HashBiMapTest.<String, Integer>createBiMaps()) {
       map.put("foo", 1);
@@ -223,6 +165,7 @@ public class HashBiMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testInsertionOrderAfterForcePut() {
     for (BiMap<String, Integer> map : HashBiMapTest.<String, Integer>createBiMaps()) {
       map.put("foo", 1);
@@ -239,6 +182,7 @@ public class HashBiMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testInsertionOrderAfterInverseForcePut() {
     for (BiMap<String, Integer> map : HashBiMapTest.<String, Integer>createBiMaps()) {
       map.put("foo", 1);
@@ -252,6 +196,7 @@ public class HashBiMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testInverseInsertionOrderAfterInverse() {
     for (BiMap<String, Integer> map : HashBiMapTest.<String, Integer>createBiMaps()) {
       map.put("bar", 2);
@@ -263,6 +208,7 @@ public class HashBiMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testInverseInsertionOrderAfterInverseForcePut() {
     for (BiMap<String, Integer> map : HashBiMapTest.<String, Integer>createBiMaps()) {
       map.put("foo", 1);
@@ -276,6 +222,7 @@ public class HashBiMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testInverseInsertionOrderAfterInverseForcePutPresentKey() {
     for (BiMap<String, Integer> map : HashBiMapTest.<String, Integer>createBiMaps()) {
       map.put("foo", 1);
@@ -295,6 +242,7 @@ public class HashBiMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testInverseEntrySetValueNewKey() {
     for (BiMap<Integer, String> map : HashBiMapTest.<Integer, String>createBiMaps()) {
       map.put(1, "a");
@@ -310,6 +258,7 @@ public class HashBiMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testInverseIterationOrderAfterUpdate() {
     for (BiMap<String, String> map : HashBiMapTest.<String, String>createBiMaps()) {
       map.put("a", "1");
@@ -329,6 +278,7 @@ public class HashBiMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testInverseReplaceAllIterationOrder() {
     for (BiMap<String, String> map : HashBiMapTest.<String, String>createBiMaps()) {
       map.put("bar", "2");
@@ -345,6 +295,7 @@ public class HashBiMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testEntrySetSetValueAfterRemove() {
     for (BiMap<Integer, String> map : HashBiMapTest.<Integer, String>createBiMaps()) {
       map.put(1, "a");
@@ -372,6 +323,7 @@ public class HashBiMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testInverseEntrySetSetValueAfterRemove() {
     for (BiMap<Integer, String> map : HashBiMapTest.<Integer, String>createBiMaps()) {
       map.put(1, "a");
@@ -399,6 +351,7 @@ public class HashBiMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testEntrySetNullKeyAfterRemoveOther() {
     for (BiMap<@Nullable Integer, String> map :
         HashBiMapTest.<@Nullable Integer, String>createBiMaps()) {
@@ -415,6 +368,7 @@ public class HashBiMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testInverseEntrySetNullKeyAfterRemoveOther() {
     for (BiMap<Integer, @Nullable String> map :
         HashBiMapTest.<Integer, @Nullable String>createBiMaps()) {
@@ -431,6 +385,7 @@ public class HashBiMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testInversePutConcurrentModificationException() {
     for (BiMap<Integer, String> map : HashBiMapTest.<Integer, String>createBiMaps()) {
       map.put(1, "a");
@@ -441,6 +396,7 @@ public class HashBiMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testInverseForcePutConcurrentModificationException() {
     for (BiMap<Integer, String> map : HashBiMapTest.<Integer, String>createBiMaps()) {
       map.put(1, "a");
@@ -451,6 +407,7 @@ public class HashBiMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testInverseForcePutPredecessorMoved() {
     for (BiMap<String, Integer> map : HashBiMapTest.<String, Integer>createBiMaps()) {
       map.put("a", 1);
@@ -467,6 +424,7 @@ public class HashBiMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testInverseForcePutPresentValueAndKeyPredecessorWasEntryAndMoved() {
     for (BiMap<String, Integer> map : HashBiMapTest.<String, Integer>createBiMaps()) {
       map.put("a", 1);
@@ -484,6 +442,7 @@ public class HashBiMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testInverseForcePutPresentValueAndKeySuccessorWasEntryAndMoved() {
     for (BiMap<String, Integer> map : HashBiMapTest.<String, Integer>createBiMaps()) {
       map.put("a", 1);
@@ -501,6 +460,7 @@ public class HashBiMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testInverseContainsValue() {
     for (BiMap<@Nullable String, @Nullable Integer> map :
         HashBiMapTest.<@Nullable String, @Nullable Integer>createBiMaps()) {
@@ -514,6 +474,7 @@ public class HashBiMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testEntrySetSetValueTriggersFlooding() {
     HashBiMap<Integer, Object> map = HashBiMap.create();
     for (int i = 0; i < 20; i++) {
@@ -545,6 +506,7 @@ public class HashBiMapTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testInverseEntrySetSetValueTriggersFlooding() {
     HashBiMap<Object, Integer> map = HashBiMap.create();
     for (int i = 0; i < 20; i++) {
@@ -577,6 +539,7 @@ public class HashBiMapTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testReplaceAllTriggersFloodingAndThrows() {
     HashBiMap<Integer, Object> map = HashBiMap.create();
     for (int i = 0; i < 20; i++) {
@@ -601,6 +564,7 @@ public class HashBiMapTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testReplaceAllTriggersFloodingAndDuplicateValue() {
     HashBiMap<Integer, Object> map = HashBiMap.create();
     for (int i = 0; i < 20; i++) {
@@ -625,6 +589,7 @@ public class HashBiMapTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testInverseReplaceAllTriggersFloodingAndThrows() {
     HashBiMap<Object, Integer> map = HashBiMap.create();
     for (int i = 0; i < 20; i++) {
@@ -650,6 +615,7 @@ public class HashBiMapTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testInverseReplaceAllTriggersFloodingAndDuplicateKey() {
     HashBiMap<Object, Integer> map = HashBiMap.create();
     for (int i = 0; i < 20; i++) {

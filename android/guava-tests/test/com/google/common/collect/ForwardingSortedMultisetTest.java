@@ -14,26 +14,17 @@
 
 package com.google.common.collect;
 
-import static java.util.Arrays.asList;
-
 import com.google.common.base.Function;
 import com.google.common.collect.ForwardingSortedMultiset.SimpleForwardingSortedMultiset;
 import com.google.common.collect.Multiset.Entry;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.google.SortedMultisetTestSuiteBuilder;
-import com.google.common.collect.testing.google.TestStringMultisetGenerator;
 import com.google.common.testing.EqualsTester;
 import com.google.common.testing.ForwardingWrapperTester;
 import java.util.Collection;
 import java.util.Iterator;
-import java.util.List;
 import java.util.NavigableSet;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.NullUnmarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tests for {@link ForwardingSortedMultiset}.
@@ -41,7 +32,7 @@ import org.jspecify.annotations.Nullable;
  * @author Louis Wasserman
  */
 @NullUnmarked
-public class ForwardingSortedMultisetTest extends TestCase {
+public class ForwardingSortedMultisetTest {
   static class StandardImplForwardingSortedMultiset<E> extends SimpleForwardingSortedMultiset<E> {
     StandardImplForwardingSortedMultiset(SortedMultiset<E> backingMultiset) {
       super(backingMultiset);
@@ -174,37 +165,8 @@ public class ForwardingSortedMultisetTest extends TestCase {
     }
   }
 
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-
-    suite.addTestSuite(ForwardingSortedMultisetTest.class);
-    suite.addTest(
-        SortedMultisetTestSuiteBuilder.using(
-                new TestStringMultisetGenerator() {
-                  @Override
-                  protected Multiset<String> create(String[] elements) {
-                    return new StandardImplForwardingSortedMultiset<>(
-                        TreeMultiset.create(asList(elements)));
-                  }
-
-                  @Override
-                  public List<String> order(List<String> insertionOrder) {
-                    return Ordering.natural().sortedCopy(insertionOrder);
-                  }
-                })
-            .named("ForwardingSortedMultiset with standard impls")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.GENERAL_PURPOSE,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    return suite;
-  }
-
   @SuppressWarnings({"rawtypes", "unchecked"})
+  @Test
   public void testForwarding() {
     new ForwardingWrapperTester()
         .testForwarding(
@@ -217,6 +179,7 @@ public class ForwardingSortedMultisetTest extends TestCase {
             });
   }
 
+  @Test
   public void testEquals() {
     SortedMultiset<String> set1 = ImmutableSortedMultiset.of("one");
     SortedMultiset<String> set2 = ImmutableSortedMultiset.of("two");

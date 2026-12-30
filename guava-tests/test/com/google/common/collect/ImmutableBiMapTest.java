@@ -22,8 +22,8 @@ import static com.google.common.collect.Sets.newHashSet;
 import static com.google.common.collect.testing.Helpers.mapEntry;
 import static com.google.common.testing.SerializableTester.reserializeAndAssert;
 import static com.google.common.truth.Truth.assertThat;
-import static java.util.Arrays.asList;
 import static java.util.Collections.singletonMap;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 
 import com.google.common.annotations.GwtCompatible;
@@ -31,15 +31,6 @@ import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.base.Equivalence;
 import com.google.common.collect.ImmutableBiMap.Builder;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.features.MapFeature;
-import com.google.common.collect.testing.google.BiMapGenerators.ImmutableBiMapCopyOfEntriesGenerator;
-import com.google.common.collect.testing.google.BiMapGenerators.ImmutableBiMapCopyOfGenerator;
-import com.google.common.collect.testing.google.BiMapGenerators.ImmutableBiMapGenerator;
-import com.google.common.collect.testing.google.BiMapInverseTester;
-import com.google.common.collect.testing.google.BiMapTestSuiteBuilder;
-import com.google.common.collect.testing.google.TestStringBiMapGenerator;
 import com.google.common.testing.CollectorTester;
 import java.util.AbstractMap;
 import java.util.Collections;
@@ -49,10 +40,8 @@ import java.util.Map.Entry;
 import java.util.Set;
 import java.util.stream.Collector;
 import java.util.stream.Stream;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tests for {@link ImmutableBiMap}.
@@ -60,78 +49,13 @@ import org.jspecify.annotations.Nullable;
  * @author Jared Levy
  */
 @GwtCompatible
-public class ImmutableBiMapTest extends TestCase {
+public class ImmutableBiMapTest {
 
   // TODO: Reduce duplication of ImmutableMapTest code
 
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-
-    suite.addTest(
-        BiMapTestSuiteBuilder.using(new ImmutableBiMapGenerator())
-            .named("ImmutableBiMap")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.KNOWN_ORDER,
-                MapFeature.REJECTS_DUPLICATES_AT_CREATION,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES)
-            .suppressing(BiMapInverseTester.getInverseSameAfterSerializingMethods())
-            .suppressing(BiMapInverseTester.getInverseSameMethod())
-            .createTestSuite());
-    suite.addTest(
-        BiMapTestSuiteBuilder.using(
-                new TestStringBiMapGenerator() {
-                  @Override
-                  protected BiMap<String, String> create(Entry<String, String>[] entries) {
-                    return ImmutableBiMap.<String, String>builder()
-                        .putAll(asList(entries))
-                        .buildJdkBacked();
-                  }
-                })
-            .named("ImmutableBiMap [JDK backed]")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.KNOWN_ORDER,
-                MapFeature.REJECTS_DUPLICATES_AT_CREATION,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES)
-            .suppressing(BiMapInverseTester.getInverseSameAfterSerializingMethods())
-            .suppressing(BiMapInverseTester.getInverseSameMethod())
-            .createTestSuite());
-    suite.addTest(
-        BiMapTestSuiteBuilder.using(new ImmutableBiMapCopyOfGenerator())
-            .named("ImmutableBiMap.copyOf[Map]")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.KNOWN_ORDER,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES)
-            .suppressing(BiMapInverseTester.getInverseSameAfterSerializingMethods())
-            .suppressing(BiMapInverseTester.getInverseSameMethod())
-            .createTestSuite());
-    suite.addTest(
-        BiMapTestSuiteBuilder.using(new ImmutableBiMapCopyOfEntriesGenerator())
-            .named("ImmutableBiMap.copyOf[Iterable<Entry>]")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.KNOWN_ORDER,
-                MapFeature.REJECTS_DUPLICATES_AT_CREATION,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES)
-            .suppressing(BiMapInverseTester.getInverseSameAfterSerializingMethods())
-            .suppressing(BiMapInverseTester.getInverseSameMethod())
-            .createTestSuite());
-    suite.addTestSuite(ImmutableBiMapTest.class);
-
-    return suite;
-  }
-
   // Creation tests
 
+  @Test
   public void testEmptyBuilder() {
     ImmutableBiMap<String, Integer> map = new Builder<String, Integer>().build();
     assertEquals(Collections.<String, Integer>emptyMap(), map);
@@ -139,18 +63,21 @@ public class ImmutableBiMapTest extends TestCase {
     assertThat(map).isSameInstanceAs(ImmutableBiMap.of());
   }
 
+  @Test
   public void testSingletonBuilder() {
     ImmutableBiMap<String, Integer> map = new Builder<String, Integer>().put("one", 1).build();
     assertMapEquals(map, "one", 1);
     assertMapEquals(map.inverse(), 1, "one");
   }
 
+  @Test
   public void testBuilder_withImmutableEntry() {
     ImmutableBiMap<String, Integer> map =
         new Builder<String, Integer>().put(immutableEntry("one", 1)).build();
     assertMapEquals(map, "one", 1);
   }
 
+  @Test
   public void testBuilder() {
     ImmutableBiMap<String, Integer> map =
         ImmutableBiMap.<String, Integer>builder()
@@ -164,6 +91,7 @@ public class ImmutableBiMapTest extends TestCase {
     assertMapEquals(map.inverse(), 1, "one", 2, "two", 3, "three", 4, "four", 5, "five");
   }
 
+  @Test
   public void testBuilderWithExpectedSize() {
     Builder<String, Integer> builder = ImmutableBiMap.builderWithExpectedSize(5);
     ImmutableBiMap<String, Integer> map =
@@ -180,6 +108,7 @@ public class ImmutableBiMapTest extends TestCase {
   }
 
   @GwtIncompatible
+  @Test
   public void testBuilderExactlySizedReusesArray() {
     ImmutableBiMap.Builder<Integer, Integer> builder = ImmutableBiMap.builderWithExpectedSize(10);
     @Nullable Object[] builderArray = builder.alternatingKeysAndValues;
@@ -196,6 +125,7 @@ public class ImmutableBiMapTest extends TestCase {
     assertThat(builder.alternatingKeysAndValues).isSameInstanceAs(builderArray);
   }
 
+  @Test
   public void testBuilder_orderEntriesByValue() {
     ImmutableBiMap<String, Integer> map =
         ImmutableBiMap.<String, Integer>builder()
@@ -210,6 +140,7 @@ public class ImmutableBiMapTest extends TestCase {
     assertMapEquals(map.inverse(), 1, "one", 2, "two", 3, "three", 4, "four", 5, "five");
   }
 
+  @Test
   public void testBuilder_orderEntriesByValueAfterExactSizeBuild() {
     ImmutableBiMap.Builder<String, Integer> builder =
         new ImmutableBiMap.Builder<String, Integer>(2).put("four", 4).put("one", 1);
@@ -220,6 +151,7 @@ public class ImmutableBiMapTest extends TestCase {
     assertMapEquals(valueOrdered, "one", 1, "four", 4);
   }
 
+  @Test
   public void testBuilder_orderEntriesByValue_usedTwiceFails() {
     ImmutableBiMap.Builder<String, Integer> builder =
         new Builder<String, Integer>().orderEntriesByValue(Ordering.natural());
@@ -227,12 +159,14 @@ public class ImmutableBiMapTest extends TestCase {
         IllegalStateException.class, () -> builder.orderEntriesByValue(Ordering.natural()));
   }
 
+  @Test
   public void testBuilderPutAllWithEmptyMap() {
     ImmutableBiMap<String, Integer> map =
         new Builder<String, Integer>().putAll(Collections.emptyMap()).build();
     assertEquals(Collections.<String, Integer>emptyMap(), map);
   }
 
+  @Test
   public void testBuilderPutAll() {
     Map<String, Integer> toPut = new LinkedHashMap<>();
     toPut.put("one", 1);
@@ -248,6 +182,7 @@ public class ImmutableBiMapTest extends TestCase {
     assertMapEquals(map.inverse(), 1, "one", 2, "two", 3, "three", 4, "four", 5, "five");
   }
 
+  @Test
   public void testBuilderReuse() {
     Builder<String, Integer> builder = new Builder<>();
     ImmutableBiMap<String, Integer> mapOne = builder.put("one", 1).put("two", 2).build();
@@ -259,22 +194,26 @@ public class ImmutableBiMapTest extends TestCase {
     assertMapEquals(mapTwo.inverse(), 1, "one", 2, "two", 3, "three", 4, "four");
   }
 
+  @Test
   public void testBuilderPutNullKey() {
     Builder<String, Integer> builder = new Builder<>();
     assertThrows(NullPointerException.class, () -> builder.put(null, 1));
   }
 
+  @Test
   public void testBuilderPutNullValue() {
     Builder<String, Integer> builder = new Builder<>();
     assertThrows(NullPointerException.class, () -> builder.put("one", null));
   }
 
+  @Test
   public void testBuilderPutNullKeyViaPutAll() {
     Builder<String, Integer> builder = new Builder<>();
     assertThrows(
         NullPointerException.class, () -> builder.putAll(Collections.singletonMap(null, 1)));
   }
 
+  @Test
   public void testBuilderPutNullValueViaPutAll() {
     Builder<String, Integer> builder = new Builder<>();
     assertThrows(
@@ -282,6 +221,7 @@ public class ImmutableBiMapTest extends TestCase {
   }
 
   @SuppressWarnings("AlwaysThrows")
+  @Test
   public void testPuttingTheSameKeyTwiceThrowsOnBuild() {
     Builder<String, Integer> builder =
         new Builder<String, Integer>()
@@ -293,6 +233,7 @@ public class ImmutableBiMapTest extends TestCase {
     assertThat(expected).hasMessageThat().contains("one");
   }
 
+  @Test
   public void testOf() {
     assertMapEquals(ImmutableBiMap.of("one", 1), "one", 1);
     assertMapEquals(ImmutableBiMap.of("one", 1).inverse(), 1, "one");
@@ -484,12 +425,14 @@ public class ImmutableBiMapTest extends TestCase {
         10);
   }
 
+  @Test
   public void testOfNullKey() {
     assertThrows(NullPointerException.class, () -> ImmutableBiMap.of(null, 1));
 
     assertThrows(NullPointerException.class, () -> ImmutableBiMap.of("one", 1, null, 2));
   }
 
+  @Test
   public void testOfNullValue() {
     assertThrows(NullPointerException.class, () -> ImmutableBiMap.of("one", null));
 
@@ -497,16 +440,19 @@ public class ImmutableBiMapTest extends TestCase {
   }
 
   @SuppressWarnings({"AlwaysThrows", "DistinctVarargsChecker"})
+  @Test
   public void testOfWithDuplicateKey() {
     IllegalArgumentException expected =
         assertThrows(IllegalArgumentException.class, () -> ImmutableBiMap.of("one", 1, "one", 1));
     assertThat(expected).hasMessageThat().contains("one");
   }
 
+  @Test
   public void testOfEntries() {
     assertMapEquals(ImmutableBiMap.ofEntries(entry("one", 1), entry("two", 2)), "one", 1, "two", 2);
   }
 
+  @Test
   public void testOfEntriesNull() {
     Entry<@Nullable Integer, Integer> nullKey = entry(null, 23);
     assertThrows(NullPointerException.class, () -> ImmutableBiMap.ofEntries(nullKey));
@@ -519,6 +465,7 @@ public class ImmutableBiMapTest extends TestCase {
     return new AbstractMap.SimpleImmutableEntry<>(key, value);
   }
 
+  @Test
   public void testCopyOfEmptyMap() {
     ImmutableBiMap<String, Integer> copy = ImmutableBiMap.copyOf(Collections.emptyMap());
     assertEquals(Collections.<String, Integer>emptyMap(), copy);
@@ -526,12 +473,14 @@ public class ImmutableBiMapTest extends TestCase {
     assertThat(copy).isSameInstanceAs(ImmutableBiMap.of());
   }
 
+  @Test
   public void testCopyOfSingletonMap() {
     ImmutableBiMap<String, Integer> copy = ImmutableBiMap.copyOf(singletonMap("one", 1));
     assertMapEquals(copy, "one", 1);
     assertThat(ImmutableBiMap.copyOf(copy)).isSameInstanceAs(copy);
   }
 
+  @Test
   public void testCopyOf() {
     Map<String, Integer> original = new LinkedHashMap<>();
     original.put("one", 1);
@@ -543,12 +492,14 @@ public class ImmutableBiMapTest extends TestCase {
     assertThat(ImmutableBiMap.copyOf(copy)).isSameInstanceAs(copy);
   }
 
+  @Test
   public void testEmpty() {
     ImmutableBiMap<String, Integer> bimap = ImmutableBiMap.of();
     assertEquals(Collections.<String, Integer>emptyMap(), bimap);
     assertEquals(Collections.<Integer, String>emptyMap(), bimap.inverse());
   }
 
+  @Test
   public void testFromHashMap() {
     Map<String, Integer> hashMap = new LinkedHashMap<>();
     hashMap.put("one", 1);
@@ -558,6 +509,7 @@ public class ImmutableBiMapTest extends TestCase {
     assertMapEquals(bimap.inverse(), 1, "one", 2, "two");
   }
 
+  @Test
   public void testFromImmutableMap() {
     ImmutableBiMap<String, Integer> bimap =
         ImmutableBiMap.copyOf(
@@ -572,6 +524,7 @@ public class ImmutableBiMapTest extends TestCase {
     assertMapEquals(bimap.inverse(), 1, "one", 2, "two", 3, "three", 4, "four", 5, "five");
   }
 
+  @Test
   public void testDuplicateValues() {
     ImmutableMap<String, Integer> map =
         new ImmutableMap.Builder<String, Integer>()
@@ -586,6 +539,7 @@ public class ImmutableBiMapTest extends TestCase {
     assertThat(expected).hasMessageThat().containsMatch("1|2");
   }
 
+  @Test
   public void testToImmutableBiMap() {
     Collector<Entry<String, Integer>, ?, ImmutableBiMap<String, Integer>> collector =
         toImmutableBiMap(Entry::getKey, Entry::getValue);
@@ -601,6 +555,7 @@ public class ImmutableBiMapTest extends TestCase {
             mapEntry("three", 3));
   }
 
+  @Test
   public void testToImmutableBiMap_exceptionOnDuplicateKey() {
     Collector<Entry<String, Integer>, ?, ImmutableBiMap<String, Integer>> collector =
         toImmutableBiMap(Entry::getKey, Entry::getValue);
@@ -612,11 +567,13 @@ public class ImmutableBiMapTest extends TestCase {
   // BiMap-specific tests
 
   @SuppressWarnings("DoNotCall")
+  @Test
   public void testForcePut() {
     BiMap<String, Integer> bimap = ImmutableBiMap.copyOf(ImmutableMap.of("one", 1, "two", 2));
     assertThrows(UnsupportedOperationException.class, () -> bimap.forcePut("three", 3));
   }
 
+  @Test
   public void testKeySet() {
     ImmutableBiMap<String, Integer> bimap =
         ImmutableBiMap.copyOf(ImmutableMap.of("one", 1, "two", 2, "three", 3, "four", 4));
@@ -625,6 +582,7 @@ public class ImmutableBiMapTest extends TestCase {
     assertThat(keys).containsExactly("one", "two", "three", "four").inOrder();
   }
 
+  @Test
   public void testValues() {
     ImmutableBiMap<String, Integer> bimap =
         ImmutableBiMap.copyOf(ImmutableMap.of("one", 1, "two", 2, "three", 3, "four", 4));
@@ -633,12 +591,14 @@ public class ImmutableBiMapTest extends TestCase {
     assertThat(values).containsExactly(1, 2, 3, 4).inOrder();
   }
 
+  @Test
   public void testDoubleInverse() {
     ImmutableBiMap<String, Integer> bimap =
         ImmutableBiMap.copyOf(ImmutableMap.of("one", 1, "two", 2));
     assertThat(bimap.inverse().inverse()).isSameInstanceAs(bimap);
   }
 
+  @Test
   public void testContainsValueAvoidsLinearScan() {
     int[] equalsCalls = {0};
     final class CountingKey {
@@ -689,6 +649,7 @@ public class ImmutableBiMapTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testEmptySerialization() {
     ImmutableBiMap<String, Integer> bimap = ImmutableBiMap.of();
     assertThat(reserializeAndAssert(bimap)).isSameInstanceAs(bimap);
@@ -696,6 +657,7 @@ public class ImmutableBiMapTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testSerialization() {
     ImmutableBiMap<String, Integer> bimap =
         ImmutableBiMap.copyOf(ImmutableMap.of("one", 1, "two", 2));
@@ -707,6 +669,7 @@ public class ImmutableBiMapTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testInverseSerialization() {
     ImmutableBiMap<String, Integer> bimap =
         ImmutableBiMap.copyOf(ImmutableMap.of(1, "one", 2, "two")).inverse();
@@ -725,5 +688,6 @@ public class ImmutableBiMapTest extends TestCase {
   }
 
   /** No-op test so that the class has at least one method, making Maven's test runner happy. */
+  @Test
   public void testNoop() {}
 }

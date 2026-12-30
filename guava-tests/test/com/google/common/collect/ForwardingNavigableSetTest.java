@@ -16,30 +16,16 @@
 
 package com.google.common.collect;
 
-import static com.google.common.collect.Sets.newTreeSet;
-import static java.util.Arrays.asList;
-
 import com.google.common.base.Function;
 import com.google.common.collect.ForwardingNavigableSet.SimpleForwardingNavigableSet;
-import com.google.common.collect.testing.SafeTreeSet;
-import com.google.common.collect.testing.SetTestSuiteBuilder;
-import com.google.common.collect.testing.TestStringSetGenerator;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.testing.EqualsTester;
 import com.google.common.testing.ForwardingWrapperTester;
-import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
-import java.util.List;
 import java.util.NavigableSet;
-import java.util.Set;
 import java.util.SortedSet;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.NullUnmarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tests for {@code ForwardingNavigableSet}.
@@ -47,7 +33,7 @@ import org.jspecify.annotations.Nullable;
  * @author Louis Wasserman
  */
 @NullUnmarked
-public class ForwardingNavigableSetTest extends TestCase {
+public class ForwardingNavigableSetTest {
   static class StandardImplForwardingNavigableSet<T> extends SimpleForwardingNavigableSet<T> {
     StandardImplForwardingNavigableSet(NavigableSet<T> backingSet) {
       super(backingSet);
@@ -159,60 +145,8 @@ public class ForwardingNavigableSetTest extends TestCase {
     }
   }
 
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-
-    suite.addTestSuite(ForwardingNavigableSetTest.class);
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    return new StandardImplForwardingNavigableSet<>(
-                        new SafeTreeSet<String>(asList(elements)));
-                  }
-
-                  @Override
-                  public List<String> order(List<String> insertionOrder) {
-                    return new ArrayList<>(newTreeSet(insertionOrder));
-                  }
-                })
-            .named("ForwardingNavigableSet[SafeTreeSet] with standard implementations")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.GENERAL_PURPOSE)
-            .createTestSuite());
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    SafeTreeSet<String> set = new SafeTreeSet<>(Ordering.natural().nullsFirst());
-                    Collections.addAll(set, elements);
-                    return new StandardImplForwardingNavigableSet<>(set);
-                  }
-
-                  @Override
-                  public List<String> order(List<String> insertionOrder) {
-                    return new ArrayList<>(newTreeSet(insertionOrder));
-                  }
-                })
-            .named(
-                "ForwardingNavigableSet[SafeTreeSet[Ordering.natural.nullsFirst]]"
-                    + " with standard implementations")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.GENERAL_PURPOSE,
-                CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    return suite;
-  }
-
   @SuppressWarnings({"rawtypes", "unchecked"})
+  @Test
   public void testForwarding() {
     new ForwardingWrapperTester()
         .testForwarding(
@@ -225,6 +159,7 @@ public class ForwardingNavigableSetTest extends TestCase {
             });
   }
 
+  @Test
   public void testEquals() {
     NavigableSet<String> set1 = ImmutableSortedSet.of("one");
     NavigableSet<String> set2 = ImmutableSortedSet.of("two");

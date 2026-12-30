@@ -16,27 +16,15 @@
 
 package com.google.common.collect;
 
-import static com.google.common.collect.Sets.newTreeSet;
-import static java.util.Arrays.asList;
-
 import com.google.common.base.Function;
 import com.google.common.collect.ForwardingSortedSet.SimpleForwardingSortedSet;
-import com.google.common.collect.testing.SafeTreeSet;
-import com.google.common.collect.testing.SortedSetTestSuiteBuilder;
-import com.google.common.collect.testing.TestStringSortedSetGenerator;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.testing.EqualsTester;
 import com.google.common.testing.ForwardingWrapperTester;
-import java.util.ArrayList;
 import java.util.Collection;
-import java.util.List;
 import java.util.SortedSet;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.NullUnmarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tests for {@code ForwardingSortedSet}.
@@ -44,7 +32,7 @@ import org.jspecify.annotations.Nullable;
  * @author Louis Wasserman
  */
 @NullUnmarked
-public class ForwardingSortedSetTest extends TestCase {
+public class ForwardingSortedSetTest {
   static class StandardImplForwardingSortedSet<T> extends SimpleForwardingSortedSet<T> {
     StandardImplForwardingSortedSet(SortedSet<T> backingSortedSet) {
       super(backingSortedSet);
@@ -116,36 +104,8 @@ public class ForwardingSortedSetTest extends TestCase {
     }
   }
 
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-
-    suite.addTestSuite(ForwardingSortedSetTest.class);
-    suite.addTest(
-        SortedSetTestSuiteBuilder.using(
-                new TestStringSortedSetGenerator() {
-                  @Override
-                  protected SortedSet<String> create(String[] elements) {
-                    return new StandardImplForwardingSortedSet<>(
-                        new SafeTreeSet<String>(asList(elements)));
-                  }
-
-                  @Override
-                  public List<String> order(List<String> insertionOrder) {
-                    return new ArrayList<>(newTreeSet(insertionOrder));
-                  }
-                })
-            .named("ForwardingSortedSet[SafeTreeSet] with standard implementations")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.GENERAL_PURPOSE)
-            .createTestSuite());
-
-    return suite;
-  }
-
   @SuppressWarnings({"rawtypes", "unchecked"})
+  @Test
   public void testForwarding() {
     new ForwardingWrapperTester()
         .testForwarding(
@@ -158,6 +118,7 @@ public class ForwardingSortedSetTest extends TestCase {
             });
   }
 
+  @Test
   public void testEquals() {
     SortedSet<String> set1 = ImmutableSortedSet.of("one");
     SortedSet<String> set2 = ImmutableSortedSet.of("two");
