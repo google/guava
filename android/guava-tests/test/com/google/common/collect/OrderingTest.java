@@ -30,7 +30,10 @@ import static java.util.Collections.emptyList;
 import static java.util.Collections.singleton;
 import static java.util.Collections.sort;
 import static java.util.Collections.unmodifiableList;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
@@ -50,9 +53,9 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
 import java.util.RandomAccess;
-import junit.framework.TestCase;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Unit tests for {@code Ordering}.
@@ -62,11 +65,12 @@ import org.jspecify.annotations.Nullable;
 @GwtCompatible
 // Truth can't support isInstanceOf for interface types under J2CL
 @SuppressWarnings("IsInstanceOfTruth")
-public class OrderingTest extends TestCase {
+public class OrderingTest {
   // TODO(cpovirk): some of these are inexplicably slow (20-30s) under GWT
 
   private final Ordering<Number> numberOrdering = new NumberOrdering();
 
+  @Test
   public void testAllEqual() {
     Ordering<@Nullable Object> comparator = Ordering.allEqual();
     assertThat(comparator.reverse()).isSameInstanceAs(comparator);
@@ -83,6 +87,7 @@ public class OrderingTest extends TestCase {
   }
 
   // From https://github.com/google/guava/issues/1342
+  @Test
   public void testComplicatedOrderingExample() {
     Integer nullInt = null;
     Ordering<@Nullable Iterable<@Nullable Integer>> example =
@@ -119,6 +124,7 @@ public class OrderingTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testNatural() {
     Ordering<Integer> comparator = Ordering.natural();
     testComparator(comparator, Integer.MIN_VALUE, -1, 0, 1, Integer.MAX_VALUE);
@@ -129,6 +135,7 @@ public class OrderingTest extends TestCase {
     assertThat(comparator.toString()).isEqualTo("Ordering.natural()");
   }
 
+  @Test
   public void testFrom() {
     Ordering<String> caseInsensitiveOrdering = Ordering.from(String.CASE_INSENSITIVE_ORDER);
     assertEquals(0, caseInsensitiveOrdering.compare("A", "a"));
@@ -143,6 +150,7 @@ public class OrderingTest extends TestCase {
         .testEquals();
   }
 
+  @Test
   public void testExplicit_none() {
     Comparator<Integer> c = Ordering.explicit(Collections.emptyList());
     IncomparableValueException expected =
@@ -151,6 +159,7 @@ public class OrderingTest extends TestCase {
     reserializeAndAssert(c);
   }
 
+  @Test
   public void testExplicit_one() {
     Comparator<Integer> c = Ordering.explicit(0);
     assertEquals(0, c.compare(0, 0));
@@ -161,6 +170,7 @@ public class OrderingTest extends TestCase {
     assertThat(c.toString()).isEqualTo("Ordering.explicit([0])");
   }
 
+  @Test
   public void testExplicitMax_b297601553() {
     Ordering<Integer> c = Ordering.explicit(1, 2, 3);
 
@@ -171,6 +181,7 @@ public class OrderingTest extends TestCase {
     assertEquals(0, expected.value);
   }
 
+  @Test
   public void testExplicit_two() {
     Comparator<Integer> c = Ordering.explicit(42, 5);
     assertEquals(0, c.compare(5, 5));
@@ -187,6 +198,7 @@ public class OrderingTest extends TestCase {
     reserializeAndAssert(c);
   }
 
+  @Test
   public void testExplicit_sortingExample() {
     Comparator<Integer> c = Ordering.explicit(2, 8, 6, 1, 7, 5, 3, 4, 0, 9);
     List<Integer> list = asList(0, 3, 5, 6, 7, 8, 9);
@@ -196,6 +208,7 @@ public class OrderingTest extends TestCase {
   }
 
   @SuppressWarnings("DistinctVarargsChecker") // test of buggy call
+  @Test
   public void testExplicit_withDuplicates() {
     assertThrows(IllegalArgumentException.class, () -> Ordering.explicit(1, 2, 3, 4, 2));
   }
@@ -203,6 +216,7 @@ public class OrderingTest extends TestCase {
   // A more limited test than the one that follows, but this one uses the
   // actual public API.
   @J2ktIncompatible // Ordering.arbitrary
+  @Test
   public void testArbitrary_withoutCollisions() {
     List<Object> list = new ArrayList<>();
     for (int i = 0; i < 50; i++) {
@@ -220,6 +234,7 @@ public class OrderingTest extends TestCase {
   }
 
   @J2ktIncompatible // ArbitraryOrdering
+  @Test
   public void testArbitrary_withCollisions() {
     List<MyInteger> list = new ArrayList<>();
     for (int i = 0; i < 50; i++) {
@@ -244,6 +259,7 @@ public class OrderingTest extends TestCase {
     testComparator(arbitrary, list);
   }
 
+  @Test
   public void testUsingToString() {
     Ordering<Object> ordering = Ordering.usingToString();
     testComparator(ordering, 1, 12, 124, 2);
@@ -277,6 +293,7 @@ public class OrderingTest extends TestCase {
     return Ordering.<Character>natural().onResultOf(CharAtFunction.values()[index]);
   }
 
+  @Test
   public void testCompound_static() {
     Comparator<String> comparator =
         Ordering.compound(
@@ -296,6 +313,7 @@ public class OrderingTest extends TestCase {
     reserializeAndAssert(comparator);
   }
 
+  @Test
   public void testCompound_instance() {
     Comparator<String> comparator = byCharAt(1).compound(byCharAt(0));
     testComparator(
@@ -303,6 +321,7 @@ public class OrderingTest extends TestCase {
         ImmutableList.of("red", "yellow", "violet", "blue", "indigo", "green", "orange"));
   }
 
+  @Test
   public void testCompound_instance_generics() {
     Ordering<Object> objects = Ordering.explicit(1);
     Ordering<Number> numbers = Ordering.explicit(1);
@@ -342,6 +361,7 @@ public class OrderingTest extends TestCase {
     // Ordering<Object> unusedN = objects.compound(numbers);
   }
 
+  @Test
   public void testReverse() {
     Ordering<Number> reverseOrder = numberOrdering.reverse();
     testComparator(reverseOrder, Integer.MAX_VALUE, 1, 0, -1, Integer.MIN_VALUE);
@@ -353,6 +373,7 @@ public class OrderingTest extends TestCase {
         .testEquals();
   }
 
+  @Test
   public void testReverseOfReverseSameAsForward() {
     // Not guaranteed by spec, but it works, and saves us from testing
     // exhaustively
@@ -370,6 +391,7 @@ public class OrderingTest extends TestCase {
 
   private static final Ordering<Integer> DECREASING_INTEGER = Ordering.<Integer>natural().reverse();
 
+  @Test
   public void testOnResultOf_natural() {
     Comparator<String> comparator =
         Ordering.<Integer>natural().onResultOf(StringLengthFunction.STRING_LENGTH);
@@ -386,6 +408,7 @@ public class OrderingTest extends TestCase {
     assertThat(comparator.toString()).isEqualTo("Ordering.natural().onResultOf(STRING_LENGTH)");
   }
 
+  @Test
   public void testOnResultOf_chained() {
     Comparator<String> comparator =
         DECREASING_INTEGER.onResultOf(StringLengthFunction.STRING_LENGTH);
@@ -404,6 +427,7 @@ public class OrderingTest extends TestCase {
         .isEqualTo("Ordering.natural().reverse().onResultOf(STRING_LENGTH)");
   }
 
+  @Test
   public void testLexicographical() {
     Ordering<String> ordering = Ordering.natural();
     Ordering<Iterable<String>> lexy = ordering.lexicographical();
@@ -423,6 +447,7 @@ public class OrderingTest extends TestCase {
         .testEquals();
   }
 
+  @Test
   public void testNullsFirst() {
     Ordering<@Nullable Integer> ordering = Ordering.<Integer>natural().nullsFirst();
     Helpers.<@Nullable Integer>testComparator(ordering, null, Integer.MIN_VALUE, 0, 1);
@@ -434,6 +459,7 @@ public class OrderingTest extends TestCase {
         .testEquals();
   }
 
+  @Test
   public void testNullsLast() {
     Ordering<@Nullable Integer> ordering = Ordering.<Integer>natural().nullsLast();
     Helpers.<@Nullable Integer>testComparator(ordering, 0, 1, Integer.MAX_VALUE, null);
@@ -446,11 +472,13 @@ public class OrderingTest extends TestCase {
   }
 
   @SuppressWarnings({"deprecation", "InlineMeInliner"}) // test of a deprecated method
+  @Test
   public void testBinarySearch() {
     List<Integer> ints = newArrayList(0, 2, 3, 5, 7, 9);
     assertEquals(4, numberOrdering.binarySearch(ints, 7));
   }
 
+  @Test
   public void testSortedCopy() {
     List<@Nullable Integer> unsortedInts =
         unmodifiableList(Arrays.<@Nullable Integer>asList(5, 0, 3, null, 0, 9));
@@ -460,6 +488,7 @@ public class OrderingTest extends TestCase {
     assertEquals(emptyList(), numberOrdering.sortedCopy(Collections.<Integer>emptyList()));
   }
 
+  @Test
   public void testImmutableSortedCopy() {
     ImmutableList<Integer> unsortedInts = ImmutableList.of(5, 3, 0, 9, 3);
     ImmutableList<Integer> sortedInts = numberOrdering.immutableSortedCopy(unsortedInts);
@@ -475,6 +504,7 @@ public class OrderingTest extends TestCase {
         () -> Ordering.<Integer>natural().nullsFirst().immutableSortedCopy(listWithNull));
   }
 
+  @Test
   public void testIsOrdered() {
     assertFalse(numberOrdering.isOrdered(asList(5, 3, 0, 9)));
     assertFalse(numberOrdering.isOrdered(asList(0, 5, 3, 9)));
@@ -485,6 +515,7 @@ public class OrderingTest extends TestCase {
     assertTrue(numberOrdering.isOrdered(Collections.<Integer>emptyList()));
   }
 
+  @Test
   public void testIsStrictlyOrdered() {
     assertFalse(numberOrdering.isStrictlyOrdered(asList(5, 3, 0, 9)));
     assertFalse(numberOrdering.isStrictlyOrdered(asList(0, 5, 3, 9)));
@@ -495,6 +526,7 @@ public class OrderingTest extends TestCase {
     assertTrue(numberOrdering.isStrictlyOrdered(Collections.<Integer>emptyList()));
   }
 
+  @Test
   public void testLeastOfIterable_empty_0() {
     List<Integer> result = numberOrdering.leastOf(Arrays.asList(), 0);
     assertThat(result instanceof RandomAccess).isTrue();
@@ -502,6 +534,7 @@ public class OrderingTest extends TestCase {
     assertEquals(ImmutableList.<Integer>of(), result);
   }
 
+  @Test
   public void testLeastOfIterator_empty_0() {
     List<Integer> result = numberOrdering.leastOf(Iterators.emptyIterator(), 0);
     assertThat(result instanceof RandomAccess).isTrue();
@@ -509,6 +542,7 @@ public class OrderingTest extends TestCase {
     assertEquals(ImmutableList.<Integer>of(), result);
   }
 
+  @Test
   public void testLeastOfIterable_empty_1() {
     List<Integer> result = numberOrdering.leastOf(Arrays.asList(), 1);
     assertThat(result instanceof RandomAccess).isTrue();
@@ -516,6 +550,7 @@ public class OrderingTest extends TestCase {
     assertEquals(ImmutableList.<Integer>of(), result);
   }
 
+  @Test
   public void testLeastOfIterator_empty_1() {
     List<Integer> result = numberOrdering.leastOf(Iterators.emptyIterator(), 1);
     assertThat(result instanceof RandomAccess).isTrue();
@@ -523,17 +558,20 @@ public class OrderingTest extends TestCase {
     assertEquals(ImmutableList.<Integer>of(), result);
   }
 
+  @Test
   public void testLeastOfIterable_simple_negativeOne() {
     assertThrows(
         IllegalArgumentException.class, () -> numberOrdering.leastOf(asList(3, 4, 5, -1), -1));
   }
 
+  @Test
   public void testLeastOfIterator_simple_negativeOne() {
     assertThrows(
         IllegalArgumentException.class,
         () -> numberOrdering.leastOf(Iterators.forArray(3, 4, 5, -1), -1));
   }
 
+  @Test
   public void testLeastOfIterable_singleton_0() {
     List<Integer> result = numberOrdering.leastOf(asList(3), 0);
     assertThat(result instanceof RandomAccess).isTrue();
@@ -541,6 +579,7 @@ public class OrderingTest extends TestCase {
     assertEquals(ImmutableList.<Integer>of(), result);
   }
 
+  @Test
   public void testLeastOfIterator_singleton_0() {
     List<Integer> result = numberOrdering.leastOf(singletonIterator(3), 0);
     assertThat(result instanceof RandomAccess).isTrue();
@@ -548,6 +587,7 @@ public class OrderingTest extends TestCase {
     assertEquals(ImmutableList.<Integer>of(), result);
   }
 
+  @Test
   public void testLeastOfIterable_simple_0() {
     List<Integer> result = numberOrdering.leastOf(asList(3, 4, 5, -1), 0);
     assertThat(result instanceof RandomAccess).isTrue();
@@ -555,6 +595,7 @@ public class OrderingTest extends TestCase {
     assertEquals(ImmutableList.<Integer>of(), result);
   }
 
+  @Test
   public void testLeastOfIterator_simple_0() {
     List<Integer> result = numberOrdering.leastOf(Iterators.forArray(3, 4, 5, -1), 0);
     assertThat(result instanceof RandomAccess).isTrue();
@@ -562,6 +603,7 @@ public class OrderingTest extends TestCase {
     assertEquals(ImmutableList.<Integer>of(), result);
   }
 
+  @Test
   public void testLeastOfIterable_simple_1() {
     List<Integer> result = numberOrdering.leastOf(asList(3, 4, 5, -1), 1);
     assertThat(result instanceof RandomAccess).isTrue();
@@ -569,6 +611,7 @@ public class OrderingTest extends TestCase {
     assertEquals(ImmutableList.of(-1), result);
   }
 
+  @Test
   public void testLeastOfIterator_simple_1() {
     List<Integer> result = numberOrdering.leastOf(Iterators.forArray(3, 4, 5, -1), 1);
     assertThat(result instanceof RandomAccess).isTrue();
@@ -576,6 +619,7 @@ public class OrderingTest extends TestCase {
     assertEquals(ImmutableList.of(-1), result);
   }
 
+  @Test
   public void testLeastOfIterable_simple_nMinusOne_withNullElement() {
     List<@Nullable Integer> list = asList(3, null, 5, -1);
     List<@Nullable Integer> result =
@@ -585,6 +629,7 @@ public class OrderingTest extends TestCase {
     assertEquals(ImmutableList.of(-1, 3, 5), result);
   }
 
+  @Test
   public void testLeastOfIterator_simple_nMinusOne_withNullElement() {
     Iterator<@Nullable Integer> itr = Iterators.forArray(3, null, 5, -1);
     List<@Nullable Integer> result = Ordering.<Integer>natural().nullsLast().leastOf(itr, 3);
@@ -593,6 +638,7 @@ public class OrderingTest extends TestCase {
     assertEquals(ImmutableList.of(-1, 3, 5), result);
   }
 
+  @Test
   public void testLeastOfIterable_simple_nMinusOne() {
     List<Integer> list = asList(3, 4, 5, -1);
     List<Integer> result = numberOrdering.leastOf(list, list.size() - 1);
@@ -601,6 +647,7 @@ public class OrderingTest extends TestCase {
     assertEquals(ImmutableList.of(-1, 3, 4), result);
   }
 
+  @Test
   public void testLeastOfIterator_simple_nMinusOne() {
     List<Integer> list = asList(3, 4, 5, -1);
     List<Integer> result = numberOrdering.leastOf(list.iterator(), list.size() - 1);
@@ -609,6 +656,7 @@ public class OrderingTest extends TestCase {
     assertEquals(ImmutableList.of(-1, 3, 4), result);
   }
 
+  @Test
   public void testLeastOfIterable_simple_n() {
     List<Integer> list = asList(3, 4, 5, -1);
     List<Integer> result = numberOrdering.leastOf(list, list.size());
@@ -617,6 +665,7 @@ public class OrderingTest extends TestCase {
     assertEquals(ImmutableList.of(-1, 3, 4, 5), result);
   }
 
+  @Test
   public void testLeastOfIterator_simple_n() {
     List<Integer> list = asList(3, 4, 5, -1);
     List<Integer> result = numberOrdering.leastOf(list.iterator(), list.size());
@@ -625,6 +674,7 @@ public class OrderingTest extends TestCase {
     assertEquals(ImmutableList.of(-1, 3, 4, 5), result);
   }
 
+  @Test
   public void testLeastOfIterable_simple_n_withNullElement() {
     List<@Nullable Integer> list = asList(3, 4, 5, null, -1);
     List<@Nullable Integer> result =
@@ -634,6 +684,7 @@ public class OrderingTest extends TestCase {
     assertEquals(Arrays.<@Nullable Integer>asList(-1, 3, 4, 5, null), result);
   }
 
+  @Test
   public void testLeastOfIterator_simple_n_withNullElement() {
     List<@Nullable Integer> list = asList(3, 4, 5, null, -1);
     List<@Nullable Integer> result =
@@ -643,6 +694,7 @@ public class OrderingTest extends TestCase {
     assertEquals(Arrays.<@Nullable Integer>asList(-1, 3, 4, 5, null), result);
   }
 
+  @Test
   public void testLeastOfIterable_simple_nPlusOne() {
     List<Integer> list = asList(3, 4, 5, -1);
     List<Integer> result = numberOrdering.leastOf(list, list.size() + 1);
@@ -651,6 +703,7 @@ public class OrderingTest extends TestCase {
     assertEquals(ImmutableList.of(-1, 3, 4, 5), result);
   }
 
+  @Test
   public void testLeastOfIterator_simple_nPlusOne() {
     List<Integer> list = asList(3, 4, 5, -1);
     List<Integer> result = numberOrdering.leastOf(list.iterator(), list.size() + 1);
@@ -659,6 +712,7 @@ public class OrderingTest extends TestCase {
     assertEquals(ImmutableList.of(-1, 3, 4, 5), result);
   }
 
+  @Test
   public void testLeastOfIterable_ties() {
     MyInteger foo = new MyInteger(Integer.MAX_VALUE - 10);
     MyInteger bar = new MyInteger(Integer.MAX_VALUE - 10);
@@ -671,6 +725,7 @@ public class OrderingTest extends TestCase {
     assertEquals(ImmutableList.of(new MyInteger(-1), new MyInteger(3), foo, bar), result);
   }
 
+  @Test
   public void testLeastOfIterator_ties() {
     MyInteger foo = new MyInteger(Integer.MAX_VALUE - 10);
     MyInteger bar = new MyInteger(Integer.MAX_VALUE - 10);
@@ -684,10 +739,12 @@ public class OrderingTest extends TestCase {
   }
 
   @GwtIncompatible // slow
+  @Test
   public void testLeastOf_reconcileAgainstSortAndSublist() {
     runLeastOfComparison(1000, 300, 20);
   }
 
+  @Test
   public void testLeastOf_reconcileAgainstSortAndSublistSmall() {
     runLeastOfComparison(10, 30, 2);
   }
@@ -709,12 +766,14 @@ public class OrderingTest extends TestCase {
     }
   }
 
+  @Test
   public void testLeastOfIterableLargeK() {
     List<Integer> list = asList(4, 2, 3, 5, 1);
     assertEquals(
         asList(1, 2, 3, 4, 5), Ordering.<Integer>natural().leastOf(list, Integer.MAX_VALUE));
   }
 
+  @Test
   public void testLeastOfIteratorLargeK() {
     List<Integer> list = asList(4, 2, 3, 5, 1);
     assertEquals(
@@ -722,6 +781,7 @@ public class OrderingTest extends TestCase {
         Ordering.<Integer>natural().leastOf(list.iterator(), Integer.MAX_VALUE));
   }
 
+  @Test
   public void testGreatestOfIterable_simple() {
     /*
      * If greatestOf() promised to be implemented as reverse().leastOf(), this
@@ -732,6 +792,7 @@ public class OrderingTest extends TestCase {
     assertEquals(asList(4, 4, 3, 3), numberOrdering.greatestOf(list, 4));
   }
 
+  @Test
   public void testGreatestOfIterator_simple() {
     /*
      * If greatestOf() promised to be implemented as reverse().leastOf(), this
@@ -746,6 +807,7 @@ public class OrderingTest extends TestCase {
     assertThrows(UnsupportedOperationException.class, () -> result.set(0, 1));
   }
 
+  @Test
   public void testIteratorMinAndMax() {
     List<Integer> ints = newArrayList(5, 3, 0, 9);
     assertEquals(9, (int) numberOrdering.max(ints.iterator()));
@@ -759,6 +821,7 @@ public class OrderingTest extends TestCase {
     assertThat(numberOrdering.min(myInts.iterator())).isSameInstanceAs(a);
   }
 
+  @Test
   public void testIteratorMinExhaustsIterator() {
     List<Integer> ints = newArrayList(9, 0, 3, 5);
     Iterator<Integer> iterator = ints.iterator();
@@ -766,6 +829,7 @@ public class OrderingTest extends TestCase {
     assertFalse(iterator.hasNext());
   }
 
+  @Test
   public void testIteratorMaxExhaustsIterator() {
     List<Integer> ints = newArrayList(9, 0, 3, 5);
     Iterator<Integer> iterator = ints.iterator();
@@ -773,6 +837,7 @@ public class OrderingTest extends TestCase {
     assertFalse(iterator.hasNext());
   }
 
+  @Test
   public void testIterableMinAndMax() {
     List<Integer> ints = newArrayList(5, 3, 0, 9);
     assertEquals(9, (int) numberOrdering.max(ints));
@@ -786,6 +851,7 @@ public class OrderingTest extends TestCase {
     assertThat(numberOrdering.min(myInts)).isSameInstanceAs(a);
   }
 
+  @Test
   public void testVarargsMinAndMax() {
     // try the min and max values in all positions, since some values are proper
     // parameters and others are from the varargs array
@@ -807,6 +873,7 @@ public class OrderingTest extends TestCase {
     assertThat(numberOrdering.min(a, b, b)).isSameInstanceAs(a);
   }
 
+  @Test
   public void testParameterMinAndMax() {
     assertEquals(5, (int) numberOrdering.max(3, 5));
     assertEquals(5, (int) numberOrdering.max(5, 3));
@@ -848,27 +915,32 @@ public class OrderingTest extends TestCase {
   // should periodically try increasing this, but it makes the test run long
   private static final int RECURSE_DEPTH = 2;
 
+  @Test
   public void testCombinationsExhaustively_startingFromNatural() {
     testExhaustively(Ordering.natural(), "a", "b", "d");
   }
 
   @GwtIncompatible // too slow
+  @Test
   public void testCombinationsExhaustively_startingFromExplicit() {
     testExhaustively(Ordering.explicit("a", "b", "c", "d"), "a", "b", "d");
   }
 
   @GwtIncompatible // too slow
+  @Test
   public void testCombinationsExhaustively_startingFromUsingToString() {
     testExhaustively(Ordering.usingToString(), 1, 12, 2);
   }
 
   @GwtIncompatible // too slow
+  @Test
   public void testCombinationsExhaustively_startingFromFromComparator() {
     testExhaustively(Ordering.from(String.CASE_INSENSITIVE_ORDER), "A", "b", "C", "d");
   }
 
   @J2ktIncompatible // Ordering.arbitrary
   @GwtIncompatible // too slow
+  @Test
   public void testCombinationsExhaustively_startingFromArbitrary() {
     Ordering<Object> arbitrary = Ordering.arbitrary();
     Object[] array = {1, "foo", new Object()};
@@ -1128,6 +1200,7 @@ public class OrderingTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // NullPointerTester
+  @Test
   public void testNullPointerExceptions() {
     NullPointerTester tester = new NullPointerTester();
     tester.testAllPublicStaticMethods(Ordering.class);

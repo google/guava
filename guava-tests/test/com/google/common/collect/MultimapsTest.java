@@ -38,7 +38,10 @@ import static java.util.Arrays.asList;
 import static java.util.Collections.emptySet;
 import static java.util.Collections.singleton;
 import static java.util.Collections.singletonList;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
@@ -80,8 +83,8 @@ import java.util.TreeSet;
 import java.util.function.BiPredicate;
 import java.util.stream.Collector;
 import java.util.stream.Stream;
-import junit.framework.TestCase;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Unit test for {@code Multimaps}.
@@ -91,11 +94,12 @@ import org.jspecify.annotations.Nullable;
 @GwtCompatible
 // Truth can't support isInstanceOf for interface types under J2CL
 @SuppressWarnings({"IsInstanceOfTruth", "IsNotInstanceOfTruth"})
-public class MultimapsTest extends TestCase {
+public class MultimapsTest {
 
   private static final Comparator<Integer> INT_COMPARATOR =
       Ordering.<Integer>natural().reverse().nullsFirst();
 
+  @Test
   public void testMultimapCollectorGenerics() {
     ListMultimap<Integer, String> unused =
         Stream.of("foo", "bar", "quux")
@@ -114,6 +118,7 @@ public class MultimapsTest extends TestCase {
     return (MultimapBuilderWithKeys) builder;
   }
 
+  @Test
   public void testToMultimap() {
     Collector<Entry<String, Integer>, ?, TreeMultimap<String, Integer>> collector =
         toMultimap(Entry::getKey, Entry::getValue, TreeMultimap::create);
@@ -133,6 +138,7 @@ public class MultimapsTest extends TestCase {
             filled, mapEntry("a", 1), mapEntry("a", 2), mapEntry("b", 2), mapEntry("c", 3));
   }
 
+  @Test
   public void testFlatteningToMultimap() {
     Collector<String, ?, ListMultimap<Character, Character>> collector =
         flatteningToMultimap(
@@ -158,6 +164,7 @@ public class MultimapsTest extends TestCase {
   }
 
   @SuppressWarnings({"deprecation", "InlineMeInliner"}) // test of a deprecated method
+  @Test
   public void testUnmodifiableListMultimapShortCircuit() {
     ListMultimap<String, Integer> mod = ArrayListMultimap.create();
     ListMultimap<String, Integer> unmod = Multimaps.unmodifiableListMultimap(mod);
@@ -171,6 +178,7 @@ public class MultimapsTest extends TestCase {
   }
 
   @SuppressWarnings({"deprecation", "InlineMeInliner"}) // test of a deprecated method
+  @Test
   public void testUnmodifiableSetMultimapShortCircuit() {
     SetMultimap<String, Integer> mod = HashMultimap.create();
     SetMultimap<String, Integer> unmod = Multimaps.unmodifiableSetMultimap(mod);
@@ -184,6 +192,7 @@ public class MultimapsTest extends TestCase {
   }
 
   @SuppressWarnings({"deprecation", "InlineMeInliner"}) // test of a deprecated method
+  @Test
   public void testUnmodifiableMultimapShortCircuit() {
     Multimap<String, Integer> mod = HashMultimap.create();
     Multimap<String, Integer> unmod = Multimaps.unmodifiableMultimap(mod);
@@ -196,6 +205,7 @@ public class MultimapsTest extends TestCase {
   }
 
   @GwtIncompatible // slow (~10s)
+  @Test
   public void testUnmodifiableArrayListMultimap() {
     checkUnmodifiableMultimap(
         ArrayListMultimap.<@Nullable String, @Nullable Integer>create(), true);
@@ -203,12 +213,14 @@ public class MultimapsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testSerializingUnmodifiableArrayListMultimap() {
     Multimap<String, Integer> unmodifiable =
         prepareUnmodifiableTests(ArrayListMultimap.create(), true, null, null);
     SerializableTester.reserializeAndAssert(unmodifiable);
   }
 
+  @Test
   public void testUnmodifiableArrayListMultimapRandomAccess() {
     ListMultimap<String, Integer> delegate = ArrayListMultimap.create();
     delegate.put("foo", 1);
@@ -218,6 +230,7 @@ public class MultimapsTest extends TestCase {
     assertThat(multimap.get("bar") instanceof RandomAccess).isTrue();
   }
 
+  @Test
   public void testUnmodifiableLinkedListMultimapRandomAccess() {
     ListMultimap<String, Integer> delegate = LinkedListMultimap.create();
     delegate.put("foo", 1);
@@ -228,12 +241,14 @@ public class MultimapsTest extends TestCase {
   }
 
   @GwtIncompatible // slow (~10s)
+  @Test
   public void testUnmodifiableHashMultimap() {
     checkUnmodifiableMultimap(HashMultimap.<@Nullable String, @Nullable Integer>create(), false);
   }
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testSerializingUnmodifiableHashMultimap() {
     Multimap<String, Integer> unmodifiable =
         prepareUnmodifiableTests(HashMultimap.create(), false, null, null);
@@ -241,12 +256,14 @@ public class MultimapsTest extends TestCase {
   }
 
   @GwtIncompatible // slow (~10s)
+  @Test
   public void testUnmodifiableTreeMultimap() {
     checkUnmodifiableMultimap(TreeMultimap.create(), false, "null", 42);
   }
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testSerializingUnmodifiableTreeMultimap() {
     Multimap<String, Integer> unmodifiable =
         prepareUnmodifiableTests(TreeMultimap.create(), false, "null", 42);
@@ -255,6 +272,7 @@ public class MultimapsTest extends TestCase {
 
   @GwtIncompatible // slow (~10s)
   @J2ktIncompatible // Synchronized
+  @Test
   public void testUnmodifiableSynchronizedArrayListMultimap() {
     checkUnmodifiableMultimap(
         synchronizedListMultimap(ArrayListMultimap.<@Nullable String, @Nullable Integer>create()),
@@ -263,6 +281,7 @@ public class MultimapsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testSerializingUnmodifiableSynchronizedArrayListMultimap() {
     Multimap<String, Integer> unmodifiable =
         prepareUnmodifiableTests(
@@ -272,6 +291,7 @@ public class MultimapsTest extends TestCase {
 
   @GwtIncompatible // slow (~10s)
   @J2ktIncompatible // Synchronized
+  @Test
   public void testUnmodifiableSynchronizedHashMultimap() {
     checkUnmodifiableMultimap(
         synchronizedSetMultimap(HashMultimap.<@Nullable String, @Nullable Integer>create()), false);
@@ -279,6 +299,7 @@ public class MultimapsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testSerializingUnmodifiableSynchronizedHashMultimap() {
     Multimap<String, Integer> unmodifiable =
         prepareUnmodifiableTests(synchronizedSetMultimap(HashMultimap.create()), false, null, null);
@@ -287,6 +308,7 @@ public class MultimapsTest extends TestCase {
 
   @GwtIncompatible // slow (~10s)
   @J2ktIncompatible // Synchronized
+  @Test
   public void testUnmodifiableSynchronizedTreeMultimap() {
     TreeMultimap<String, Integer> delegate =
         TreeMultimap.create(Ordering.natural(), INT_COMPARATOR);
@@ -297,6 +319,7 @@ public class MultimapsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testSerializingUnmodifiableSynchronizedTreeMultimap() {
     TreeMultimap<String, Integer> delegate =
         TreeMultimap.create(Ordering.natural(), INT_COMPARATOR);
@@ -308,6 +331,7 @@ public class MultimapsTest extends TestCase {
 
   // Testing equality between a Multimap and its unmodifiable view.
   @SuppressWarnings("UndefinedEquals")
+  @Test
   public void testUnmodifiableMultimapIsView() {
     Multimap<String, Integer> mod = HashMultimap.create();
     Multimap<String, Integer> unmod = Multimaps.unmodifiableMultimap(mod);
@@ -318,6 +342,7 @@ public class MultimapsTest extends TestCase {
   }
 
   @SuppressWarnings("unchecked")
+  @Test
   public void testUnmodifiableMultimapEntries() {
     Multimap<String, Integer> mod = HashMultimap.create();
     Multimap<String, Integer> unmod = Multimaps.unmodifiableMultimap(mod);
@@ -427,6 +452,7 @@ public class MultimapsTest extends TestCase {
         unmodifiable.iterator(), modifiable.iterator());
   }
 
+  @Test
   public void testInvertFrom() {
     ImmutableMultimap<Integer, String> empty = ImmutableMultimap.of();
 
@@ -446,6 +472,7 @@ public class MultimapsTest extends TestCase {
     assertEquals(expected, multimap);
   }
 
+  @Test
   public void testAsMap_multimap() {
     Multimap<String, Integer> multimap =
         Multimaps.newMultimap(new HashMap<String, Collection<Integer>>(), new QueueSupplier());
@@ -453,24 +480,28 @@ public class MultimapsTest extends TestCase {
     assertThat(map).isEqualTo(multimap.asMap());
   }
 
+  @Test
   public void testAsMap_listMultimap() {
     ListMultimap<String, Integer> listMultimap = ArrayListMultimap.create();
     Map<String, List<Integer>> map = Multimaps.asMap(listMultimap);
     assertThat(map).isEqualTo(listMultimap.asMap());
   }
 
+  @Test
   public void testAsMap_setMultimap() {
     SetMultimap<String, Integer> setMultimap = LinkedHashMultimap.create();
     Map<String, Set<Integer>> map = Multimaps.asMap(setMultimap);
     assertThat(map).isEqualTo(setMultimap.asMap());
   }
 
+  @Test
   public void testAsMap_sortedSetMultimap() {
     SortedSetMultimap<String, Integer> sortedSetMultimap = TreeMultimap.create();
     Map<String, SortedSet<Integer>> map = Multimaps.asMap(sortedSetMultimap);
     assertThat(map).isEqualTo(sortedSetMultimap.asMap());
   }
 
+  @Test
   public void testForMap() {
     Map<String, Integer> map = new HashMap<>();
     map.put("foo", 1);
@@ -526,6 +557,7 @@ public class MultimapsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testForMapSerialization() {
     Map<String, Integer> map = new HashMap<>();
     map.put("foo", 1);
@@ -534,6 +566,7 @@ public class MultimapsTest extends TestCase {
     SerializableTester.reserializeAndAssert(multimapView);
   }
 
+  @Test
   public void testForMapRemoveAll() {
     Map<String, Integer> map = new HashMap<>();
     map.put("foo", 1);
@@ -549,6 +582,7 @@ public class MultimapsTest extends TestCase {
     assertFalse(multimap.containsKey("bar"));
   }
 
+  @Test
   public void testForMapAsMap() {
     Map<String, Integer> map = new HashMap<>();
     map.put("foo", 1);
@@ -574,6 +608,7 @@ public class MultimapsTest extends TestCase {
     assertFalse(map.containsKey("foo"));
   }
 
+  @Test
   public void testForMapGetIteration() {
     IteratorTester<Integer> tester =
         new IteratorTester<Integer>(
@@ -631,6 +666,7 @@ public class MultimapsTest extends TestCase {
     @GwtIncompatible @J2ktIncompatible private static final long serialVersionUID = 0;
   }
 
+  @Test
   public void testNewMultimapWithCollectionRejectingNegativeElements() {
     CountingSupplier<Set<Integer>> factory =
         new SetSupplier() {
@@ -662,6 +698,7 @@ public class MultimapsTest extends TestCase {
   }
 
   @SuppressWarnings("UndefinedEquals") // testing reflexivity of collection.equals
+  @Test
   public void testNewMultimap() {
     // The ubiquitous EnumLinkedListMultimap
     CountingSupplier<Queue<Integer>> factory = new QueueSupplier();
@@ -686,6 +723,7 @@ public class MultimapsTest extends TestCase {
     assertThat(multimap.asMap() instanceof SortedMap).isFalse();
   }
 
+  @Test
   public void testNewMultimapValueCollectionMatchesNavigableSet() {
     Supplier<TreeSet<Integer>> factory = new SortedSetSupplier();
     Map<Color, Collection<Integer>> map = new EnumMap<>(Color.class);
@@ -693,6 +731,7 @@ public class MultimapsTest extends TestCase {
     assertThat(multimap.get(Color.BLUE) instanceof NavigableSet).isTrue();
   }
 
+  @Test
   public void testNewMultimapValueCollectionMatchesList() {
     Supplier<LinkedList<Integer>> factory = new ListSupplier();
     Map<Color, Collection<Integer>> map = new EnumMap<>(Color.class);
@@ -702,6 +741,7 @@ public class MultimapsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testNewMultimapSerialization() {
     CountingSupplier<Queue<Integer>> factory = new QueueSupplier();
     Map<Color, Collection<Integer>> map = new EnumMap<>(Color.class);
@@ -720,6 +760,7 @@ public class MultimapsTest extends TestCase {
     @GwtIncompatible @J2ktIncompatible private static final long serialVersionUID = 0;
   }
 
+  @Test
   public void testNewListMultimap() {
     CountingSupplier<LinkedList<Integer>> factory = new ListSupplier();
     Map<Color, Collection<Integer>> map = newTreeMap();
@@ -738,6 +779,7 @@ public class MultimapsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testNewListMultimapSerialization() {
     CountingSupplier<LinkedList<Integer>> factory = new ListSupplier();
     Map<Color, Collection<Integer>> map = newTreeMap();
@@ -756,6 +798,7 @@ public class MultimapsTest extends TestCase {
     @GwtIncompatible @J2ktIncompatible private static final long serialVersionUID = 0;
   }
 
+  @Test
   public void testNewSetMultimap() {
     CountingSupplier<Set<Integer>> factory = new SetSupplier();
     Map<Color, Collection<Integer>> map = new HashMap<>();
@@ -770,6 +813,7 @@ public class MultimapsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testNewSetMultimapSerialization() {
     CountingSupplier<Set<Integer>> factory = new SetSupplier();
     Map<Color, Collection<Integer>> map = new HashMap<>();
@@ -788,6 +832,7 @@ public class MultimapsTest extends TestCase {
     @GwtIncompatible @J2ktIncompatible private static final long serialVersionUID = 0;
   }
 
+  @Test
   public void testNewSortedSetMultimap() {
     CountingSupplier<TreeSet<Integer>> factory = new SortedSetSupplier();
     Map<Color, Collection<Integer>> map = new EnumMap<>(Color.class);
@@ -804,6 +849,7 @@ public class MultimapsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testNewSortedSetMultimapSerialization() {
     CountingSupplier<TreeSet<Integer>> factory = new SortedSetSupplier();
     Map<Color, Collection<Integer>> map = new EnumMap<>(Color.class);
@@ -814,6 +860,7 @@ public class MultimapsTest extends TestCase {
     assertEquals(INT_COMPARATOR, multimap.valueComparator());
   }
 
+  @Test
   public void testIndex() {
     ImmutableListMultimap<String, Object> stringToObject =
         new ImmutableListMultimap.Builder<String, Object>()
@@ -829,6 +876,7 @@ public class MultimapsTest extends TestCase {
     assertEquals(stringToObject, outputMap);
   }
 
+  @Test
   public void testIndexIterator() {
     ImmutableListMultimap<String, Object> stringToObject =
         new ImmutableListMultimap.Builder<String, Object>()
@@ -844,6 +892,7 @@ public class MultimapsTest extends TestCase {
     assertEquals(stringToObject, outputMap);
   }
 
+  @Test
   public void testIndex_ordering() {
     ImmutableListMultimap<Integer, String> expectedIndex =
         new ImmutableListMultimap.Builder<Integer, String>()
@@ -868,11 +917,13 @@ public class MultimapsTest extends TestCase {
     assertEquals(expectedIndex, index);
   }
 
+  @Test
   public void testIndex_nullValue() {
     List<@Nullable Integer> values = Arrays.asList(1, null);
     assertThrows(NullPointerException.class, () -> Multimaps.index(values, Functions.identity()));
   }
 
+  @Test
   public void testIndex_nullKey() {
     List<Integer> values = Arrays.asList(1, 2);
     assertThrows(
@@ -880,6 +931,7 @@ public class MultimapsTest extends TestCase {
   }
 
   @GwtIncompatible // untested
+  @Test
   public void testTransformValues() {
     SetMultimap<String, Integer> multimap =
         ImmutableSetMultimap.of("a", 2, "b", -3, "b", 3, "a", 4, "c", 6);
@@ -902,6 +954,7 @@ public class MultimapsTest extends TestCase {
   }
 
   @GwtIncompatible // untested
+  @Test
   public void testTransformValuesIsView() {
     Multimap<String, String> multimap = LinkedListMultimap.create();
     multimap.put("a", "a");
@@ -921,6 +974,7 @@ public class MultimapsTest extends TestCase {
   }
 
   @GwtIncompatible // untested
+  @Test
   public void testTransformListValues() {
     ListMultimap<String, Integer> multimap =
         ImmutableListMultimap.of("a", 2, "b", -3, "b", 3, "a", 4, "c", 6);
@@ -943,6 +997,7 @@ public class MultimapsTest extends TestCase {
   }
 
   @GwtIncompatible // untested
+  @Test
   public void testTransformEntries() {
     SetMultimap<String, Integer> multimap = ImmutableSetMultimap.of("a", 1, "a", 4, "b", -6);
     EntryTransformer<String, Integer, String> transformer =
@@ -960,6 +1015,7 @@ public class MultimapsTest extends TestCase {
   }
 
   @GwtIncompatible // untested
+  @Test
   public void testTransformListEntries() {
     ListMultimap<String, Integer> multimap =
         ImmutableListMultimap.of("a", 1, "a", 4, "b", 6, "a", 4);
@@ -976,6 +1032,7 @@ public class MultimapsTest extends TestCase {
   }
 
   @J2ktIncompatible // Synchronized
+  @Test
   public void testSynchronizedMultimapSampleCodeCompilation() {
     // Extra indirection for J2KT, to avoid error: not enough information to infer type variable K
     MultimapsTest
@@ -999,6 +1056,7 @@ public class MultimapsTest extends TestCase {
 
   private static void foo(Object unused) {}
 
+  @Test
   public void testFilteredKeysSetMultimapReplaceValues() {
     SetMultimap<String, Integer> multimap = LinkedHashMultimap.create();
     multimap.put("foo", 1);
@@ -1014,6 +1072,7 @@ public class MultimapsTest extends TestCase {
         IllegalArgumentException.class, () -> filtered.replaceValues("baz", ImmutableSet.of(5)));
   }
 
+  @Test
   public void testFilteredKeysSetMultimapGetBadValue() {
     SetMultimap<String, Integer> multimap = LinkedHashMultimap.create();
     multimap.put("foo", 1);
@@ -1028,6 +1087,7 @@ public class MultimapsTest extends TestCase {
     assertThrows(IllegalArgumentException.class, () -> bazSet.addAll(ImmutableSet.of(6, 7)));
   }
 
+  @Test
   public void testFilteredKeysListMultimapGetBadValue() {
     ListMultimap<String, Integer> multimap = ArrayListMultimap.create();
     multimap.put("foo", 1);
@@ -1047,6 +1107,7 @@ public class MultimapsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // NullPointerTester
+  @Test
   public void testNullPointers() {
     new NullPointerTester().testAllPublicStaticMethods(Multimaps.class);
   }

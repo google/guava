@@ -23,7 +23,10 @@ import static com.google.common.collect.testing.IteratorFeature.UNMODIFIABLE;
 import static java.util.Collections.emptyList;
 import static java.util.Collections.singletonList;
 import static java.util.Collections.unmodifiableList;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
@@ -32,8 +35,8 @@ import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;
 import java.util.NoSuchElementException;
-import junit.framework.TestCase;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Unit test for {@link PeekingIterator}.
@@ -42,7 +45,7 @@ import org.jspecify.annotations.Nullable;
  */
 @SuppressWarnings("serial") // No serialization is used in this test
 @GwtCompatible
-public class PeekingIteratorTest extends TestCase {
+public class PeekingIteratorTest {
 
   /**
    * Version of {@link IteratorTester} that compares an iterator over a given collection of elements
@@ -92,25 +95,30 @@ public class PeekingIteratorTest extends TestCase {
     }.test();
   }
 
+  @Test
   public void testPeekingIteratorBehavesLikeIteratorOnEmptyIterable() {
     actsLikeIteratorHelper(emptyList());
   }
 
+  @Test
   public void testPeekingIteratorBehavesLikeIteratorOnSingletonIterable() {
     actsLikeIteratorHelper(singletonList(new Object()));
   }
 
   // TODO(cpovirk): instead of skipping, use a smaller number of steps
   @GwtIncompatible // works but takes 5 minutes to run
+  @Test
   public void testPeekingIteratorBehavesLikeIteratorOnThreeElementIterable() {
     actsLikeIteratorHelper(newArrayList("A", "B", "C"));
   }
 
   @GwtIncompatible // works but takes 5 minutes to run
+  @Test
   public void testPeekingIteratorAcceptsNullElements() {
     actsLikeIteratorHelper(Lists.<@Nullable String>newArrayList(null, "A", null));
   }
 
+  @Test
   public void testPeekOnEmptyList() {
     List<?> list = emptyList();
     Iterator<?> iterator = list.iterator();
@@ -119,6 +127,7 @@ public class PeekingIteratorTest extends TestCase {
     assertThrows(NoSuchElementException.class, () -> peekingIterator.peek());
   }
 
+  @Test
   public void testPeekDoesntChangeIteration() {
     List<?> list = newArrayList("A", "B", "C");
     Iterator<?> iterator = list.iterator();
@@ -147,6 +156,7 @@ public class PeekingIteratorTest extends TestCase {
     assertThrows(NoSuchElementException.class, () -> peekingIterator.next());
   }
 
+  @Test
   public void testCantRemoveAfterPeek() {
     List<String> list = newArrayList("A", "B", "C");
     Iterator<String> iterator = list.iterator();
@@ -203,6 +213,7 @@ public class PeekingIteratorTest extends TestCase {
     }
   }
 
+  @Test
   public void testPeekingIteratorDoesntAdvancePrematurely() {
     /*
      * This test will catch problems where the underlying iterator

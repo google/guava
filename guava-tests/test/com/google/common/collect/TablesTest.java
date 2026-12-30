@@ -24,8 +24,8 @@ import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.collect.Table.Cell;
 import com.google.common.testing.EqualsTester;
-import junit.framework.TestCase;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tests for {@link Tables}.
@@ -33,13 +33,15 @@ import org.jspecify.annotations.Nullable;
  * @author Jared Levy
  */
 @GwtCompatible
-public class TablesTest extends TestCase {
+public class TablesTest {
   @GwtIncompatible // SerializableTester
+  @Test
   public void testImmutableEntrySerialization() {
     Cell<String, Integer, Character> entry = immutableCell("foo", 1, 'a');
     reserializeAndAssert(entry);
   }
 
+  @Test
   public void testImmutableEntryToString() {
     Cell<String, Integer, Character> entry = immutableCell("foo", 1, 'a');
     assertThat(entry.toString()).isEqualTo("(foo,1)=a");
@@ -49,6 +51,7 @@ public class TablesTest extends TestCase {
     assertThat(nullEntry.toString()).isEqualTo("(null,null)=null");
   }
 
+  @Test
   public void testEntryEquals() {
     Cell<String, Integer, Character> entry = immutableCell("foo", 1, 'a');
 
@@ -63,6 +66,7 @@ public class TablesTest extends TestCase {
         .testEquals();
   }
 
+  @Test
   public void testEntryEqualsNull() {
     Cell<@Nullable String, @Nullable Integer, @Nullable Character> entry =
         immutableCell(null, null, null);

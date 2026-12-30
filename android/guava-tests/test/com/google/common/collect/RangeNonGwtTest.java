@@ -17,8 +17,8 @@
 package com.google.common.collect;
 
 import com.google.common.testing.NullPointerTester;
-import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
+import org.junit.Test;
 
 /**
  * Test cases for {@link Range} which cannot run as GWT tests.
@@ -27,8 +27,9 @@ import org.jspecify.annotations.NullUnmarked;
  * @see RangeTest
  */
 @NullUnmarked
-public class RangeNonGwtTest extends TestCase {
+public class RangeNonGwtTest {
 
+  @Test
   public void testNullPointers() {
     NullPointerTester tester = new NullPointerTester();
 

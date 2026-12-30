@@ -27,8 +27,8 @@ import com.google.common.reflect.ClassPath;
 import com.google.common.reflect.ClassPath.ClassInfo;
 import com.google.common.reflect.TypeToken;
 import java.lang.reflect.Method;
-import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
+import org.junit.Test;
 
 /**
  * Tests that all package-private {@code writeReplace} methods are overridden in any existing
@@ -38,7 +38,7 @@ import org.jspecify.annotations.NullUnmarked;
  * b/310253115.
  */
 @NullUnmarked
-public class WriteReplaceOverridesTest extends TestCase {
+public class WriteReplaceOverridesTest {
   private static final ImmutableSet<String> GUAVA_PACKAGES =
       FluentIterable.of(
               "base",
@@ -59,6 +59,7 @@ public class WriteReplaceOverridesTest extends TestCase {
           .transform("com.google.common."::concat)
           .toSet();
 
+  @Test
   public void testClassesHaveOverrides() throws Exception {
     for (ClassInfo info : ClassPath.from(getClass().getClassLoader()).getAllClasses()) {
       if (!GUAVA_PACKAGES.contains(info.getPackageName())) {

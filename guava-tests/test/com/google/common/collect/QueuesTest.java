@@ -27,7 +27,9 @@ import static java.util.concurrent.Executors.newCachedThreadPool;
 import static java.util.concurrent.TimeUnit.MILLISECONDS;
 import static java.util.concurrent.TimeUnit.NANOSECONDS;
 import static java.util.concurrent.TimeUnit.SECONDS;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.base.Stopwatch;
 import java.time.Duration;
@@ -45,9 +47,11 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.PriorityBlockingQueue;
 import java.util.concurrent.SynchronousQueue;
 import java.util.concurrent.TimeUnit;
-import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
 
 /**
  * Tests for {@link Queues}.
@@ -55,7 +59,7 @@ import org.jspecify.annotations.Nullable;
  * @author Dimitris Andreou
  */
 @NullUnmarked
-public class QueuesTest extends TestCase {
+public class QueuesTest {
   /*
    * All the following tests relate to BlockingQueue methods in Queues.
    */
@@ -77,13 +81,13 @@ public class QueuesTest extends TestCase {
    */
   private ExecutorService threadPool;
 
-  @Override
-  protected void setUp() {
+  @Before
+  public void setUp() {
     threadPool = newCachedThreadPool();
   }
 
-  @Override
-  protected void tearDown() throws InterruptedException {
+  @After
+  public void tearDown() throws InterruptedException {
     threadPool.shutdown();
     assertTrue("Some worker didn't finish in time", threadPool.awaitTermination(10, SECONDS));
   }
@@ -101,6 +105,7 @@ public class QueuesTest extends TestCase {
         : drainUninterruptibly(q, buffer, numElements, timeout, unit);
   }
 
+  @Test
   public void testMultipleProducers() throws Exception {
     for (BlockingQueue<Object> q : blockingQueues()) {
       testMultipleProducers(q);
@@ -128,6 +133,7 @@ public class QueuesTest extends TestCase {
     }
   }
 
+  @Test
   public void testDrainTimesOut() throws Exception {
     for (BlockingQueue<Object> q : blockingQueues()) {
       checkDrainTimesOut(q);
@@ -160,15 +166,18 @@ public class QueuesTest extends TestCase {
     }
   }
 
+  @Test
   public void testDrainOverflow() throws InterruptedException {
     drain(new SynchronousQueue<>(), new ArrayList<>(), /* numElements= */ 0, MAX_DURATION);
   }
 
+  @Test
   public void testDrainUninterruptiblyOverflow() {
     drainUninterruptibly(
         new SynchronousQueue<>(), new ArrayList<>(), /* numElements= */ 0, MAX_DURATION);
   }
 
+  @Test
   public void testZeroElements() throws Exception {
     for (BlockingQueue<Object> q : blockingQueues()) {
       checkZeroElements(q);
@@ -182,6 +191,7 @@ public class QueuesTest extends TestCase {
     }
   }
 
+  @Test
   public void testEmpty() {
     for (BlockingQueue<Object> q : blockingQueues()) {
       checkEmpty(q);
@@ -192,6 +202,7 @@ public class QueuesTest extends TestCase {
     assertDrained(q);
   }
 
+  @Test
   public void testNegativeMaxElements() throws Exception {
     for (BlockingQueue<Object> q : blockingQueues()) {
       checkNegativeMaxElements(q);
@@ -211,6 +222,7 @@ public class QueuesTest extends TestCase {
     q.take();
   }
 
+  @Test
   public void testDrain_throws() {
     for (BlockingQueue<Object> q : blockingQueues()) {
       checkDrainThrows(q);
@@ -225,6 +237,7 @@ public class QueuesTest extends TestCase {
         () -> drain(q, ImmutableList.of(), 100, MAX_VALUE, NANOSECONDS));
   }
 
+  @Test
   public void testDrainUninterruptibly_doesNotThrow() {
     for (BlockingQueue<Object> q : blockingQueues()) {
       testDrainUninterruptiblyDoesNotThrow(q);
@@ -254,6 +267,7 @@ public class QueuesTest extends TestCase {
   }
 
   @SuppressWarnings("UseCollectionConstructor") // We need to test our factory method.
+  @Test
   public void testNewLinkedBlockingDequeCapacity() {
     assertThrows(IllegalArgumentException.class, () -> newLinkedBlockingDeque(0));
     assertEquals(1, newLinkedBlockingDeque(1).remainingCapacity());
@@ -261,6 +275,7 @@ public class QueuesTest extends TestCase {
   }
 
   @SuppressWarnings("UseCollectionConstructor") // We need to test our factory method.
+  @Test
   public void testNewLinkedBlockingQueueCapacity() {
     assertThrows(IllegalArgumentException.class, () -> newLinkedBlockingQueue(0));
     assertEquals(1, newLinkedBlockingQueue(1).remainingCapacity());

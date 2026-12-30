@@ -21,6 +21,7 @@ import static com.google.common.collect.Sets.newHashSet;
 import static com.google.common.testing.SerializableTester.reserializeAndAssert;
 import static com.google.common.truth.Truth.assertThat;
 import static java.util.Arrays.asList;
+import static org.junit.Assert.assertEquals;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
@@ -29,8 +30,8 @@ import java.util.Comparator;
 import java.util.Iterator;
 import java.util.Map.Entry;
 import java.util.SortedSet;
-import junit.framework.TestCase;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Unit tests for {@code TreeMultimap} with explicit comparators.
@@ -38,7 +39,7 @@ import org.jspecify.annotations.Nullable;
  * @author Jared Levy
  */
 @GwtCompatible
-public class TreeMultimapExplicitTest extends TestCase {
+public class TreeMultimapExplicitTest {
 
   /**
    * Compare strings lengths, and if the lengths are equal compare the strings. A {@code null} is
@@ -86,6 +87,7 @@ public class TreeMultimapExplicitTest extends TestCase {
   }
 
   /** Test that a TreeMultimap created from another uses the natural ordering. */
+  @Test
   public void testMultimapCreateFromTreeMultimap() {
     TreeMultimap<String, Integer> tree =
         TreeMultimap.create(StringLength.COMPARATOR, DECREASING_INT_COMPARATOR);
@@ -105,6 +107,7 @@ public class TreeMultimapExplicitTest extends TestCase {
     assertEquals(Ordering.natural(), copy.get("google").comparator());
   }
 
+  @Test
   public void testToString() {
     Multimap<String, Integer> multimap = create();
     multimap.put("foo", 3);
@@ -115,12 +118,14 @@ public class TreeMultimapExplicitTest extends TestCase {
     assertThat(multimap.toString()).isEqualTo("{bar=[3, 2, 1], foo=[4, 3, 2, 1, -1]}");
   }
 
+  @Test
   public void testGetComparator() {
     TreeMultimap<@Nullable String, @Nullable Integer> multimap = createPopulate();
     assertEquals(StringLength.COMPARATOR, multimap.keyComparator());
     assertEquals(DECREASING_INT_COMPARATOR, multimap.valueComparator());
   }
 
+  @Test
   public void testOrderedGet() {
     TreeMultimap<@Nullable String, @Nullable Integer> multimap = createPopulate();
     assertThat(multimap.get(null)).containsExactly(7, 3, 1).inOrder();
@@ -128,11 +133,13 @@ public class TreeMultimapExplicitTest extends TestCase {
     assertThat(multimap.get("tree")).containsExactly(null, 0).inOrder();
   }
 
+  @Test
   public void testOrderedKeySet() {
     TreeMultimap<@Nullable String, @Nullable Integer> multimap = createPopulate();
     assertThat(multimap.keySet()).containsExactly(null, "tree", "google").inOrder();
   }
 
+  @Test
   public void testOrderedAsMapEntries() {
     TreeMultimap<@Nullable String, @Nullable Integer> multimap = createPopulate();
     Iterator<Entry<String, Collection<Integer>>> iterator = multimap.asMap().entrySet().iterator();
@@ -147,6 +154,7 @@ public class TreeMultimapExplicitTest extends TestCase {
     assertThat(entry.getValue()).containsExactly(6, 2);
   }
 
+  @Test
   public void testOrderedEntries() {
     TreeMultimap<@Nullable String, @Nullable Integer> multimap = createPopulate();
     assertThat(multimap.entries())
@@ -161,17 +169,20 @@ public class TreeMultimapExplicitTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testOrderedValues() {
     TreeMultimap<@Nullable String, @Nullable Integer> multimap = createPopulate();
     assertThat(multimap.values()).containsExactly(7, 3, 1, null, 0, 6, 2).inOrder();
   }
 
+  @Test
   public void testComparator() {
     TreeMultimap<@Nullable String, @Nullable Integer> multimap = createPopulate();
     assertEquals(DECREASING_INT_COMPARATOR, multimap.get("foo").comparator());
     assertEquals(DECREASING_INT_COMPARATOR, multimap.get("missing").comparator());
   }
 
+  @Test
   public void testMultimapComparators() {
     SetMultimap<String, Integer> multimap = create();
     multimap.put("foo", 3);
@@ -187,6 +198,7 @@ public class TreeMultimapExplicitTest extends TestCase {
     assertEquals(DECREASING_INT_COMPARATOR, copy.valueComparator());
   }
 
+  @Test
   public void testSortedKeySet() {
     TreeMultimap<@Nullable String, @Nullable Integer> multimap = createPopulate();
     SortedSet<@Nullable String> keySet = multimap.keySet();
@@ -200,6 +212,7 @@ public class TreeMultimapExplicitTest extends TestCase {
   }
 
   @GwtIncompatible // SerializableTester
+  @Test
   public void testExplicitComparatorSerialization() {
     TreeMultimap<@Nullable String, @Nullable Integer> multimap = createPopulate();
     TreeMultimap<@Nullable String, @Nullable Integer> copy = reserializeAndAssert(multimap);

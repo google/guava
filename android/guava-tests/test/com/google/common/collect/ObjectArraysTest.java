@@ -18,6 +18,7 @@ package com.google.common.collect;
 
 import static com.google.common.collect.Lists.newArrayList;
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
@@ -26,8 +27,8 @@ import com.google.common.testing.NullPointerTester;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import junit.framework.TestCase;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Unit test for {@code ObjectArrays}.
@@ -35,22 +36,25 @@ import org.jspecify.annotations.Nullable;
  * @author Kevin Bourrillion
  */
 @GwtCompatible
-public class ObjectArraysTest extends TestCase {
+public class ObjectArraysTest {
 
   @J2ktIncompatible
   @GwtIncompatible // NullPointerTester
+  @Test
   public void testNullPointerExceptions() {
     NullPointerTester tester = new NullPointerTester();
     tester.testAllPublicStaticMethods(ObjectArrays.class);
   }
 
   @GwtIncompatible // ObjectArrays.newArray(Class, int)
+  @Test
   public void testNewArray_fromClass_empty() {
     String[] array = ObjectArrays.newArray(String.class, 0);
     assertThat(array).isEmpty();
   }
 
   @GwtIncompatible // ObjectArrays.newArray(Class, int)
+  @Test
   public void testNewArray_fromClass_nonempty() {
     String[] array = ObjectArrays.newArray(String.class, 2);
     assertThat(array).hasLength(2);
@@ -59,23 +63,27 @@ public class ObjectArraysTest extends TestCase {
 
   @J2ktIncompatible // Array<String>::class literal not available in Kotlin KMP
   @GwtIncompatible // ObjectArrays.newArray(Class, int)
+  @Test
   public void testNewArray_fromClass_ofArray() {
     String[][] array = ObjectArrays.newArray(String[].class, 1);
     assertThat(array).hasLength(1);
     assertThat(array[0]).isNull();
   }
 
+  @Test
   public void testNewArray_fromArray_empty() {
     String[] array = ObjectArrays.newArray(new String[0], 0);
     assertThat(array).isEmpty();
   }
 
+  @Test
   public void testNewArray_fromArray_nonempty() {
     String[] array = ObjectArrays.newArray(new String[0], 2);
     assertThat(array).hasLength(2);
     assertThat(array[0]).isNull();
   }
 
+  @Test
   public void testNewArray_fromArray_ofArray() {
     String[][] array = ObjectArrays.newArray(new String[0][0], 1);
     assertThat(array).hasLength(1);
@@ -83,24 +91,28 @@ public class ObjectArraysTest extends TestCase {
   }
 
   @GwtIncompatible // ObjectArrays.concat(Object[], Object[], Class)
+  @Test
   public void testConcatEmptyEmpty() {
     String[] array = ObjectArrays.concat(new String[0], new String[0], String.class);
     assertThat(array).isEmpty();
   }
 
   @GwtIncompatible // ObjectArrays.concat(Object[], Object[], Class)
+  @Test
   public void testConcatEmptyNonempty() {
     String[] array = ObjectArrays.concat(new String[0], new String[] {"a", "b"}, String.class);
     assertThat(array).asList().containsExactly("a", "b").inOrder();
   }
 
   @GwtIncompatible // ObjectArrays.concat(Object[], Object[], Class)
+  @Test
   public void testConcatNonemptyEmpty() {
     String[] array = ObjectArrays.concat(new String[] {"a", "b"}, new String[0], String.class);
     assertThat(array).asList().containsExactly("a", "b").inOrder();
   }
 
   @GwtIncompatible // ObjectArrays.concat(Object[], Object[], Class)
+  @Test
   public void testConcatBasic() {
     String[] array =
         ObjectArrays.concat(new String[] {"a", "b"}, new String[] {"c", "d"}, String.class);
@@ -108,6 +120,7 @@ public class ObjectArraysTest extends TestCase {
   }
 
   @GwtIncompatible // ObjectArrays.concat(Object[], Object[], Class)
+  @Test
   public void testConcatWithMoreGeneralTypeBasic() {
     CharSequence[] array = ObjectArrays.concat(new String[0], new String[0], CharSequence.class);
     assertThat(array).isEmpty();
@@ -115,11 +128,13 @@ public class ObjectArraysTest extends TestCase {
 
   @J2ktIncompatible // String[].class is just Object[].class (b/227554485?
   @GwtIncompatible // ObjectArrays.concat(Object[], Object[], Class)
+  @Test
   public void testConcatWithMoreGeneralTypeUseMoreGeneralType() {
     CharSequence[] array = ObjectArrays.concat(new String[0], new String[0], CharSequence.class);
     assertThat(array).isNotInstanceOf(String[].class);
   }
 
+  @Test
   public void testToArrayImpl1() {
     doTestToArrayImpl1(new ArrayList<Integer>());
     doTestToArrayImpl1(newArrayList(1));
@@ -133,6 +148,7 @@ public class ObjectArraysTest extends TestCase {
     assertThat(target).isEqualTo(reference);
   }
 
+  @Test
   public void testToArrayImpl2() {
     doTestToArrayImpl2(new ArrayList<Integer>(), new Integer[0], false);
     doTestToArrayImpl2(new ArrayList<Integer>(), new Integer[1], true);
@@ -163,52 +179,63 @@ public class ObjectArraysTest extends TestCase {
     assertThat(array2).isEqualTo(expectedArray2);
   }
 
+  @Test
   public void testPrependZeroElements() {
     String[] array = ObjectArrays.concat("foo", new String[] {});
     assertThat(array).asList().contains("foo");
   }
 
+  @Test
   public void testPrependOneElement() {
     String[] array = ObjectArrays.concat("foo", new String[] {"bar"});
     assertThat(array).asList().containsExactly("foo", "bar").inOrder();
   }
 
+  @Test
   public void testPrependTwoElements() {
     String[] array = ObjectArrays.concat("foo", new String[] {"bar", "baz"});
     assertThat(array).asList().containsExactly("foo", "bar", "baz").inOrder();
   }
 
+  @Test
   public void testAppendZeroElements() {
     String[] array = ObjectArrays.concat(new String[] {}, "foo");
     assertThat(array).asList().contains("foo");
   }
 
+  @Test
   public void testAppendOneElement() {
     String[] array = ObjectArrays.concat(new String[] {"foo"}, "bar");
     assertThat(array).asList().containsExactly("foo", "bar").inOrder();
   }
 
+  @Test
   public void testAppendTwoElements() {
     String[] array = ObjectArrays.concat(new String[] {"foo", "bar"}, "baz");
     assertThat(array).asList().containsExactly("foo", "bar", "baz").inOrder();
   }
 
+  @Test
   public void testEmptyArrayToEmpty() {
     doTestNewArrayEquals(new Object[0], 0);
   }
 
+  @Test
   public void testEmptyArrayToNonEmpty() {
     checkArrayEquals(new Long[5], ObjectArrays.newArray(new Long[0], 5));
   }
 
+  @Test
   public void testNonEmptyToShorter() {
     checkArrayEquals(new String[9], ObjectArrays.newArray(new String[10], 9));
   }
 
+  @Test
   public void testNonEmptyToSameLength() {
     doTestNewArrayEquals(new String[10], 10);
   }
 
+  @Test
   public void testNonEmptyToLonger() {
     checkArrayEquals(
         new String[10], ObjectArrays.newArray(new String[] {"a", "b", "c", "d", "e"}, 10));

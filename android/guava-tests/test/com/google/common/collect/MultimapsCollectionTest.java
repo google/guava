@@ -40,11 +40,13 @@ import com.google.common.base.Ascii;
 import com.google.common.base.Function;
 import com.google.common.base.Supplier;
 import com.google.common.collect.Maps.EntryTransformer;
+import com.google.common.collect.testing.FeatureSpecificTestSuiteBuilder;
 import com.google.common.collect.testing.SampleElements;
 import com.google.common.collect.testing.SetTestSuiteBuilder;
 import com.google.common.collect.testing.TestCollectionGenerator;
 import com.google.common.collect.testing.TestListGenerator;
 import com.google.common.collect.testing.TestStringSetGenerator;
+import com.google.common.collect.testing.TestSuiteBuilderRunner;
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.collect.testing.features.Feature;
@@ -59,6 +61,7 @@ import com.google.common.collect.testing.google.TestMultimapGenerator;
 import com.google.common.collect.testing.google.TestSetMultimapGenerator;
 import com.google.common.collect.testing.google.TestStringListMultimapGenerator;
 import com.google.common.collect.testing.google.TestStringMultisetGenerator;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -66,10 +69,8 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
 import java.util.TreeSet;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.NullUnmarked;
+import org.junit.runner.RunWith;
 
 /**
  * Run collection tests on wrappers from {@link Multimaps}.
@@ -79,7 +80,8 @@ import org.jspecify.annotations.NullUnmarked;
 @GwtIncompatible // suite // TODO(cpovirk): set up collect/gwt/suites version
 @NullUnmarked
 @AndroidIncompatible // test-suite builders
-public class MultimapsCollectionTest extends TestCase {
+@RunWith(TestSuiteBuilderRunner.class)
+public class MultimapsCollectionTest {
 
   private static final Feature<?>[] FOR_MAP_FEATURES_ONE = {
     CollectionSize.ONE,
@@ -218,13 +220,13 @@ public class MultimapsCollectionTest extends TestCase {
     }
   }
 
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
+  public static List<FeatureSpecificTestSuiteBuilder<?, ?>> suite() {
+    List<FeatureSpecificTestSuiteBuilder<?, ?>> builders = new ArrayList<>();
 
-    suite.addTest(transformSuite());
-    suite.addTest(filterSuite());
+    builders.addAll(transformSuite());
+    builders.addAll(filterSuite());
 
-    suite.addTest(
+    builders.add(
         ListMultimapTestSuiteBuilder.using(
                 new TestStringListMultimapGenerator() {
                   @Override
@@ -245,10 +247,9 @@ public class MultimapsCollectionTest extends TestCase {
                 MapFeature.GENERAL_PURPOSE,
                 MapFeature.FAILS_FAST_ON_CONCURRENT_MODIFICATION,
                 CollectionFeature.SUPPORTS_ITERATOR_REMOVE,
-                CollectionSize.ANY)
-            .createTestSuite());
+                CollectionSize.ANY));
 
-    suite.addTest(
+    builders.add(
         SetTestSuiteBuilder.using(
                 new TestStringSetGenerator() {
                   @Override
@@ -260,10 +261,9 @@ public class MultimapsCollectionTest extends TestCase {
                   }
                 })
             .named("Multimaps.forMap.get")
-            .withFeatures(FOR_MAP_FEATURES_ONE)
-            .createTestSuite());
+            .withFeatures(FOR_MAP_FEATURES_ONE));
 
-    suite.addTest(
+    builders.add(
         SetTestSuiteBuilder.using(
                 new TestStringSetGenerator() {
                   @Override
@@ -275,12 +275,11 @@ public class MultimapsCollectionTest extends TestCase {
                   }
                 })
             .named("Multimaps.forMap.keySet")
-            .withFeatures(FOR_MAP_FEATURES_ANY)
-            .createTestSuite());
+            .withFeatures(FOR_MAP_FEATURES_ANY));
 
     // TODO: use collection testers on Multimaps.forMap.values
 
-    suite.addTest(
+    builders.add(
         MultisetTestSuiteBuilder.using(
                 new TestStringMultisetGenerator() {
                   @Override
@@ -297,12 +296,11 @@ public class MultimapsCollectionTest extends TestCase {
             .suppressing(getSetCountDuplicateInitializingMethods())
             .suppressing(getIteratorDuplicateInitializingMethods())
             .suppressing(getRemoveDuplicateInitializingMethods())
-            .suppressing(getElementSetDuplicateInitializingMethods())
-            .createTestSuite());
+            .suppressing(getElementSetDuplicateInitializingMethods()));
 
     // TODO: use collection testers on Multimaps.forMap.entries
 
-    return suite;
+    return builders;
   }
 
   abstract static class TransformedMultimapGenerator<M extends Multimap<String, String>>
@@ -388,9 +386,9 @@ public class MultimapsCollectionTest extends TestCase {
       extends TransformedMultimapGenerator<ListMultimap<String, String>>
       implements TestListMultimapGenerator<String, String> {}
 
-  private static Test transformSuite() {
-    TestSuite suite = new TestSuite("Multimaps.transform*");
-    suite.addTest(
+  private static List<FeatureSpecificTestSuiteBuilder<?, ?>> transformSuite() {
+    List<FeatureSpecificTestSuiteBuilder<?, ?>> builders = new ArrayList<>();
+    builders.add(
         MultimapTestSuiteBuilder.using(
                 new TransformedMultimapGenerator<Multimap<String, String>>() {
                   @Override
@@ -404,9 +402,8 @@ public class MultimapsCollectionTest extends TestCase {
                 MapFeature.SUPPORTS_REMOVE,
                 CollectionFeature.SUPPORTS_ITERATOR_REMOVE,
                 MapFeature.ALLOWS_NULL_KEYS,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES)
-            .createTestSuite());
-    suite.addTest(
+                MapFeature.ALLOWS_ANY_NULL_QUERIES));
+    builders.add(
         MultimapTestSuiteBuilder.using(
                 new TransformedMultimapGenerator<Multimap<String, String>>() {
                   @Override
@@ -420,9 +417,8 @@ public class MultimapsCollectionTest extends TestCase {
                 MapFeature.SUPPORTS_REMOVE,
                 CollectionFeature.SUPPORTS_ITERATOR_REMOVE,
                 MapFeature.ALLOWS_NULL_KEYS,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES)
-            .createTestSuite());
-    suite.addTest(
+                MapFeature.ALLOWS_ANY_NULL_QUERIES));
+    builders.add(
         ListMultimapTestSuiteBuilder.using(
                 new TransformedListMultimapGenerator() {
                   @Override
@@ -437,9 +433,8 @@ public class MultimapsCollectionTest extends TestCase {
                 MapFeature.SUPPORTS_REMOVE,
                 CollectionFeature.SUPPORTS_ITERATOR_REMOVE,
                 MapFeature.ALLOWS_NULL_KEYS,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES)
-            .createTestSuite());
-    suite.addTest(
+                MapFeature.ALLOWS_ANY_NULL_QUERIES));
+    builders.add(
         ListMultimapTestSuiteBuilder.using(
                 new TransformedListMultimapGenerator() {
                   @Override
@@ -454,12 +449,11 @@ public class MultimapsCollectionTest extends TestCase {
                 MapFeature.SUPPORTS_REMOVE,
                 CollectionFeature.SUPPORTS_ITERATOR_REMOVE,
                 MapFeature.ALLOWS_NULL_KEYS,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES)
-            .createTestSuite());
+                MapFeature.ALLOWS_ANY_NULL_QUERIES));
 
     // TODO: use collection testers on Multimaps.forMap.entries
 
-    return suite;
+    return builders;
   }
 
   abstract static class TestFilteredMultimapGenerator<M extends Multimap<String, Integer>>
@@ -553,9 +547,9 @@ public class MultimapsCollectionTest extends TestCase {
     }
   }
 
-  private static Test filterSuite() {
-    TestSuite suite = new TestSuite("Multimaps.filter*");
-    suite.addTest(
+  private static List<FeatureSpecificTestSuiteBuilder<?, ?>> filterSuite() {
+    List<FeatureSpecificTestSuiteBuilder<?, ?>> builders = new ArrayList<>();
+    builders.add(
         SetMultimapTestSuiteBuilder.using(
                 new FilteredSetMultimapGenerator() {
                   @Override
@@ -573,10 +567,9 @@ public class MultimapsCollectionTest extends TestCase {
                 MapFeature.GENERAL_PURPOSE,
                 MapFeature.ALLOWS_NULL_KEYS,
                 MapFeature.ALLOWS_NULL_VALUES,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES)
-            .createTestSuite());
+                MapFeature.ALLOWS_ANY_NULL_QUERIES));
 
-    suite.addTest(
+    builders.add(
         ListMultimapTestSuiteBuilder.using(
                 new FilteredListMultimapGenerator() {
                   @Override
@@ -594,9 +587,8 @@ public class MultimapsCollectionTest extends TestCase {
                 MapFeature.GENERAL_PURPOSE,
                 MapFeature.ALLOWS_NULL_KEYS,
                 MapFeature.ALLOWS_NULL_VALUES,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES)
-            .createTestSuite());
-    suite.addTest(
+                MapFeature.ALLOWS_ANY_NULL_QUERIES));
+    builders.add(
         ListMultimapTestSuiteBuilder.using(
                 new FilteredListMultimapGenerator() {
                   @Override
@@ -615,9 +607,8 @@ public class MultimapsCollectionTest extends TestCase {
                 MapFeature.GENERAL_PURPOSE,
                 MapFeature.ALLOWS_NULL_KEYS,
                 MapFeature.ALLOWS_NULL_VALUES,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES)
-            .createTestSuite());
-    suite.addTest(
+                MapFeature.ALLOWS_ANY_NULL_QUERIES));
+    builders.add(
         SetMultimapTestSuiteBuilder.using(
                 new FilteredSetMultimapGenerator() {
                   @Override
@@ -634,9 +625,8 @@ public class MultimapsCollectionTest extends TestCase {
                 MapFeature.GENERAL_PURPOSE,
                 MapFeature.ALLOWS_NULL_KEYS,
                 MapFeature.ALLOWS_NULL_VALUES,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES)
-            .createTestSuite());
-    suite.addTest(
+                MapFeature.ALLOWS_ANY_NULL_QUERIES));
+    builders.add(
         SetMultimapTestSuiteBuilder.using(
                 new FilteredSetMultimapGenerator() {
                   @Override
@@ -653,9 +643,8 @@ public class MultimapsCollectionTest extends TestCase {
                 MapFeature.GENERAL_PURPOSE,
                 MapFeature.ALLOWS_NULL_KEYS,
                 MapFeature.ALLOWS_NULL_VALUES,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES)
-            .createTestSuite());
-    suite.addTest(
+                MapFeature.ALLOWS_ANY_NULL_QUERIES));
+    builders.add(
         SetMultimapTestSuiteBuilder.using(
                 new FilteredSetMultimapGenerator() {
                   @Override
@@ -673,9 +662,8 @@ public class MultimapsCollectionTest extends TestCase {
                 MapFeature.GENERAL_PURPOSE,
                 MapFeature.ALLOWS_NULL_KEYS,
                 MapFeature.ALLOWS_NULL_VALUES,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES)
-            .createTestSuite());
-    suite.addTest(
+                MapFeature.ALLOWS_ANY_NULL_QUERIES));
+    builders.add(
         SetMultimapTestSuiteBuilder.using(
                 new FilteredSetMultimapGenerator() {
                   @Override
@@ -695,9 +683,8 @@ public class MultimapsCollectionTest extends TestCase {
                 MapFeature.GENERAL_PURPOSE,
                 MapFeature.ALLOWS_NULL_KEYS,
                 MapFeature.ALLOWS_NULL_VALUES,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES)
-            .createTestSuite());
-    suite.addTest(
+                MapFeature.ALLOWS_ANY_NULL_QUERIES));
+    builders.add(
         SetMultimapTestSuiteBuilder.using(
                 new FilteredSetMultimapGenerator() {
                   @Override
@@ -717,8 +704,7 @@ public class MultimapsCollectionTest extends TestCase {
                 MapFeature.GENERAL_PURPOSE,
                 MapFeature.ALLOWS_NULL_KEYS,
                 MapFeature.ALLOWS_NULL_VALUES,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES)
-            .createTestSuite());
-    return suite;
+                MapFeature.ALLOWS_ANY_NULL_QUERIES));
+    return builders;
   }
 }

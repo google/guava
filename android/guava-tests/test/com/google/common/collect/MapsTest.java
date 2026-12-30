@@ -35,7 +35,10 @@ import static java.util.Arrays.asList;
 import static java.util.Collections.emptyMap;
 import static java.util.Collections.singleton;
 import static java.util.Collections.singletonMap;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
@@ -77,8 +80,8 @@ import java.util.SortedMap;
 import java.util.SortedSet;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentMap;
-import junit.framework.TestCase;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Unit test for {@code Maps}.
@@ -89,16 +92,18 @@ import org.jspecify.annotations.Nullable;
  */
 @GwtCompatible
 @SuppressWarnings("JUnitIncompatibleType") // Many intentional violations here.
-public class MapsTest extends TestCase {
+public class MapsTest {
 
   private static final Comparator<Integer> SOME_COMPARATOR = Collections.reverseOrder();
 
+  @Test
   public void testHashMap() {
     @SuppressWarnings("UseCollectionConstructor") // test of factory method
     HashMap<Integer, Integer> map = Maps.newHashMap();
     assertEquals(emptyMap(), map);
   }
 
+  @Test
   public void testHashMapWithInitialMap() {
     Map<String, Integer> original = new TreeMap<>();
     original.put("a", 1);
@@ -109,6 +114,7 @@ public class MapsTest extends TestCase {
     assertEquals(original, map);
   }
 
+  @Test
   public void testHashMapGeneralizesTypes() {
     Map<String, Integer> original = new TreeMap<>();
     original.put("a", 1);
@@ -119,6 +125,7 @@ public class MapsTest extends TestCase {
     assertEquals(original, map);
   }
 
+  @Test
   public void testCapacityForNegativeSizeFails() {
     assertThrows(IllegalArgumentException.class, () -> Maps.capacity(-1));
   }
@@ -135,6 +142,7 @@ public class MapsTest extends TestCase {
   @J2ktIncompatible
   @GwtIncompatible // reflection
   @AndroidIncompatible // relies on assumptions about OpenJDK
+  @Test
   public void testNewHashMapWithExpectedSize_wontGrow() throws Exception {
     // before jdk7u40: creates one-bucket table
     // after  jdk7u40: creates empty table
@@ -153,6 +161,7 @@ public class MapsTest extends TestCase {
   @J2ktIncompatible
   @GwtIncompatible // reflection
   @AndroidIncompatible // relies on assumptions about OpenJDK
+  @Test
   public void testNewLinkedHashMapWithExpectedSize_wontGrow() throws Exception {
     assertThat(bucketsOf(Maps.newLinkedHashMapWithExpectedSize(0))).isAtMost(1);
 
@@ -216,6 +225,7 @@ public class MapsTest extends TestCase {
     return table == null ? 0 : table.length;
   }
 
+  @Test
   public void testCapacityForLargeSizes() {
     int[] largeExpectedSizes = {
       Integer.MAX_VALUE / 2 - 1,
@@ -232,12 +242,14 @@ public class MapsTest extends TestCase {
     }
   }
 
+  @Test
   public void testLinkedHashMap() {
     @SuppressWarnings("UseCollectionConstructor") // test of factory method
     LinkedHashMap<Integer, Integer> map = Maps.newLinkedHashMap();
     assertEquals(emptyMap(), map);
   }
 
+  @Test
   public void testLinkedHashMapWithInitialMap() {
     Map<String, String> map =
         new LinkedHashMap<String, String>(
@@ -273,6 +285,7 @@ public class MapsTest extends TestCase {
     assertFalse(iter.hasNext());
   }
 
+  @Test
   public void testLinkedHashMapGeneralizesTypes() {
     Map<String, Integer> original = new LinkedHashMap<>();
     original.put("a", 1);
@@ -287,23 +300,27 @@ public class MapsTest extends TestCase {
     "IdentityHashMapBoxing", // Intentionally using IdentityHashMap to test creation.
     "UseCollectionConstructor", // We need to test our factory method.
   })
+  @Test
   public void testIdentityHashMap() {
     IdentityHashMap<Integer, Integer> map = newIdentityHashMap();
     assertEquals(emptyMap(), map);
   }
 
   @SuppressWarnings("UseCollectionConstructor") // We need to test our factory method.
+  @Test
   public void testConcurrentMap() {
     ConcurrentMap<Integer, Integer> map = newConcurrentMap();
     assertEquals(emptyMap(), map);
   }
 
+  @Test
   public void testTreeMap() {
     TreeMap<Integer, Integer> map = Maps.newTreeMap();
     assertEquals(emptyMap(), map);
     assertThat(map.comparator()).isNull();
   }
 
+  @Test
   public void testTreeMapDerived() {
     TreeMap<Derived, Integer> map = Maps.newTreeMap();
     assertEquals(emptyMap(), map);
@@ -314,6 +331,7 @@ public class MapsTest extends TestCase {
     assertThat(map.comparator()).isNull();
   }
 
+  @Test
   public void testTreeMapNonGeneric() {
     TreeMap<LegacyComparable, Integer> map = Maps.newTreeMap();
     assertEquals(emptyMap(), map);
@@ -326,12 +344,14 @@ public class MapsTest extends TestCase {
     assertThat(map.comparator()).isNull();
   }
 
+  @Test
   public void testTreeMapWithComparator() {
     TreeMap<Integer, Integer> map = Maps.newTreeMap(SOME_COMPARATOR);
     assertEquals(emptyMap(), map);
     assertThat(map.comparator()).isEqualTo(SOME_COMPARATOR);
   }
 
+  @Test
   public void testTreeMapWithInitialMap() {
     SortedMap<Integer, Integer> map = Maps.newTreeMap();
     map.put(5, 10);
@@ -347,6 +367,7 @@ public class MapsTest extends TestCase {
   }
 
   @SuppressWarnings("UseCollectionConstructor") // We need to test our factory method.
+  @Test
   public void testEnumMap() {
     EnumMap<SomeEnum, Integer> map = newEnumMap(SomeEnum.class);
     assertEquals(emptyMap(), map);
@@ -355,11 +376,13 @@ public class MapsTest extends TestCase {
   }
 
   @SuppressWarnings("UseCollectionConstructor") // We need to test our factory method.
+  @Test
   public void testEnumMapNullClass() {
     assertThrows(NullPointerException.class, () -> newEnumMap((Class<SomeEnum>) null));
   }
 
   @SuppressWarnings("UseCollectionConstructor") // We need to test our factory method.
+  @Test
   public void testEnumMapWithInitialEnumMap() {
     EnumMap<SomeEnum, Integer> original = newEnumMap(SomeEnum.class);
     original.put(SomeEnum.SOME_INSTANCE, 0);
@@ -368,6 +391,7 @@ public class MapsTest extends TestCase {
   }
 
   @SuppressWarnings("UseCollectionConstructor") // We need to test our factory method.
+  @Test
   public void testEnumMapWithInitialEmptyEnumMap() {
     EnumMap<SomeEnum, Integer> original = newEnumMap(SomeEnum.class);
     EnumMap<SomeEnum, Integer> copy = newEnumMap(original);
@@ -376,6 +400,7 @@ public class MapsTest extends TestCase {
   }
 
   @SuppressWarnings("UseCollectionConstructor") // We need to test our factory method.
+  @Test
   public void testEnumMapWithInitialMap() {
     HashMap<SomeEnum, Integer> original = new HashMap<>();
     original.put(SomeEnum.SOME_INSTANCE, 0);
@@ -384,11 +409,13 @@ public class MapsTest extends TestCase {
   }
 
   @SuppressWarnings("UseCollectionConstructor") // We need to test our factory method.
+  @Test
   public void testEnumMapWithInitialEmptyMap() {
     Map<SomeEnum, Integer> original = new HashMap<>();
     assertThrows(IllegalArgumentException.class, () -> newEnumMap(original));
   }
 
+  @Test
   public void testToStringImplWithNullKeys() {
     Map<@Nullable String, String> hashmap = new HashMap<>();
     hashmap.put("foo", "bar");
@@ -397,6 +424,7 @@ public class MapsTest extends TestCase {
     assertThat(Maps.toStringImpl(hashmap)).isEqualTo(hashmap.toString());
   }
 
+  @Test
   public void testToStringImplWithNullValues() {
     Map<String, @Nullable String> hashmap = new HashMap<>();
     hashmap.put("foo", "bar");
@@ -407,6 +435,7 @@ public class MapsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // NullPointerTester
+  @Test
   public void testNullPointerExceptions() {
     new NullPointerTester().testAllPublicStaticMethods(Maps.class);
   }
@@ -414,6 +443,7 @@ public class MapsTest extends TestCase {
   private static final Map<Integer, Integer> EMPTY = emptyMap();
   private static final Map<Integer, Integer> SINGLETON = singletonMap(1, 2);
 
+  @Test
   public void testMapDifferenceEmptyEmpty() {
     @SuppressWarnings("DistinctVarargsChecker")
     MapDifference<Integer, Integer> diff = Maps.difference(EMPTY, EMPTY);
@@ -425,6 +455,7 @@ public class MapsTest extends TestCase {
     assertThat(diff.toString()).isEqualTo("equal");
   }
 
+  @Test
   public void testMapDifferenceEmptySingleton() {
     MapDifference<Integer, Integer> diff = Maps.difference(EMPTY, SINGLETON);
     assertFalse(diff.areEqual());
@@ -435,6 +466,7 @@ public class MapsTest extends TestCase {
     assertThat(diff.toString()).isEqualTo("not equal: only on right={1=2}");
   }
 
+  @Test
   public void testMapDifferenceSingletonEmpty() {
     MapDifference<Integer, Integer> diff = Maps.difference(SINGLETON, EMPTY);
     assertFalse(diff.areEqual());
@@ -445,6 +477,7 @@ public class MapsTest extends TestCase {
     assertThat(diff.toString()).isEqualTo("not equal: only on left={1=2}");
   }
 
+  @Test
   public void testMapDifferenceTypical() {
     Map<Integer, String> left = ImmutableMap.of(1, "a", 2, "b", 3, "c", 4, "d", 5, "e");
     Map<Integer, String> right = ImmutableMap.of(1, "a", 3, "f", 5, "g", 6, "z");
@@ -478,6 +511,7 @@ public class MapsTest extends TestCase {
                 + "value differences={3=(f, c), 5=(g, e)}");
   }
 
+  @Test
   public void testMapDifferenceEquals() {
     Map<Integer, String> left = ImmutableMap.of(1, "a", 2, "b", 3, "c", 4, "d", 5, "e");
     Map<Integer, String> right = ImmutableMap.of(1, "a", 3, "f", 5, "g", 6, "z");
@@ -494,6 +528,7 @@ public class MapsTest extends TestCase {
         .testEquals();
   }
 
+  @Test
   public void testMapDifferencePredicateTypical() {
     Map<Integer, String> left = ImmutableMap.of(1, "a", 2, "b", 3, "c", 4, "d", 5, "e");
     Map<Integer, String> right = ImmutableMap.of(1, "A", 3, "F", 5, "G", 6, "Z");
@@ -536,12 +571,14 @@ public class MapsTest extends TestCase {
 
   // Truth can't support isInstanceOf for interface types under J2CL
   @SuppressWarnings("IsInstanceOfTruth")
+  @Test
   public void testMapDifferenceOfSortedMapIsSorted() {
     Map<Integer, Integer> map = SORTED_SINGLETON;
     MapDifference<Integer, Integer> difference = Maps.difference(map, EMPTY);
     assertThat(difference instanceof SortedMapDifference).isTrue();
   }
 
+  @Test
   public void testSortedMapDifferenceEmptyEmpty() {
     @SuppressWarnings("DistinctVarargsChecker")
     SortedMapDifference<Integer, Integer> diff = Maps.difference(SORTED_EMPTY, SORTED_EMPTY);
@@ -553,6 +590,7 @@ public class MapsTest extends TestCase {
     assertThat(diff.toString()).isEqualTo("equal");
   }
 
+  @Test
   public void testSortedMapDifferenceEmptySingleton() {
     SortedMapDifference<Integer, Integer> diff = Maps.difference(SORTED_EMPTY, SORTED_SINGLETON);
     assertFalse(diff.areEqual());
@@ -563,6 +601,7 @@ public class MapsTest extends TestCase {
     assertThat(diff.toString()).isEqualTo("not equal: only on right={1=2}");
   }
 
+  @Test
   public void testSortedMapDifferenceSingletonEmpty() {
     SortedMapDifference<Integer, Integer> diff = Maps.difference(SORTED_SINGLETON, SORTED_EMPTY);
     assertFalse(diff.areEqual());
@@ -573,6 +612,7 @@ public class MapsTest extends TestCase {
     assertThat(diff.toString()).isEqualTo("not equal: only on left={1=2}");
   }
 
+  @Test
   public void testSortedMapDifferenceTypical() {
     SortedMap<Integer, String> left =
         ImmutableSortedMap.<Integer, String>reverseOrder()
@@ -620,6 +660,7 @@ public class MapsTest extends TestCase {
                 + "value differences={3=(f, c), 5=(g, e)}");
   }
 
+  @Test
   public void testSortedMapDifferenceImmutable() {
     SortedMap<Integer, String> left =
         new TreeMap<>(ImmutableSortedMap.of(1, "a", 2, "b", 3, "c", 4, "d", 5, "e"));
@@ -644,6 +685,7 @@ public class MapsTest extends TestCase {
     assertThrows(UnsupportedOperationException.class, () -> diff1.entriesOnlyOnRight().put(7, "x"));
   }
 
+  @Test
   public void testSortedMapDifferenceEquals() {
     SortedMap<Integer, String> left = ImmutableSortedMap.of(1, "a", 2, "b", 3, "c", 4, "d", 5, "e");
     SortedMap<Integer, String> right = ImmutableSortedMap.of(1, "a", 3, "f", 5, "g", 6, "z");
@@ -668,6 +710,7 @@ public class MapsTest extends TestCase {
         }
       };
 
+  @Test
   public void testAsMap() {
     Set<String> strings = ImmutableSet.of("one", "two", "three");
     Map<String, Integer> map = Maps.asMap(strings, LENGTH_FUNCTION);
@@ -679,6 +722,7 @@ public class MapsTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testAsMapReadsThrough() {
     Set<String> strings = new LinkedHashSet<>();
     Collections.addAll(strings, "one", "two", "three");
@@ -690,6 +734,7 @@ public class MapsTest extends TestCase {
     assertEquals(Integer.valueOf(4), map.get("four"));
   }
 
+  @Test
   public void testAsMapWritesThrough() {
     Set<String> strings = new LinkedHashSet<>();
     Collections.addAll(strings, "one", "two", "three");
@@ -699,6 +744,7 @@ public class MapsTest extends TestCase {
     assertThat(strings).containsExactly("one", "three").inOrder();
   }
 
+  @Test
   public void testAsMapEmpty() {
     Set<String> strings = ImmutableSet.of();
     Map<String, Integer> map = Maps.asMap(strings, LENGTH_FUNCTION);
@@ -713,6 +759,7 @@ public class MapsTest extends TestCase {
     }
   }
 
+  @Test
   public void testAsMapSorted() {
     SortedSet<String> strings = new NonNavigableSortedSet();
     Collections.addAll(strings, "one", "two", "three");
@@ -731,6 +778,7 @@ public class MapsTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testAsMapSortedReadsThrough() {
     SortedSet<String> strings = new NonNavigableSortedSet();
     Collections.addAll(strings, "one", "two", "three");
@@ -752,6 +800,7 @@ public class MapsTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testAsMapSortedWritesThrough() {
     SortedSet<String> strings = new NonNavigableSortedSet();
     Collections.addAll(strings, "one", "two", "three");
@@ -761,6 +810,7 @@ public class MapsTest extends TestCase {
     assertThat(strings).containsExactly("one", "three").inOrder();
   }
 
+  @Test
   public void testAsMapSortedSubViewKeySetsDoNotSupportAdd() {
     SortedMap<String, Integer> map = Maps.asMap(new NonNavigableSortedSet(), LENGTH_FUNCTION);
     assertThrows(UnsupportedOperationException.class, () -> map.subMap("a", "z").keySet().add("a"));
@@ -770,6 +820,7 @@ public class MapsTest extends TestCase {
         UnsupportedOperationException.class, () -> map.headMap("r").tailMap("m").keySet().add("a"));
   }
 
+  @Test
   public void testAsMapSortedEmpty() {
     SortedSet<String> strings = new NonNavigableSortedSet();
     SortedMap<String, Integer> map = Maps.asMap(strings, LENGTH_FUNCTION);
@@ -779,6 +830,7 @@ public class MapsTest extends TestCase {
   }
 
   @GwtIncompatible // NavigableMap
+  @Test
   public void testAsMapNavigable() {
     NavigableSet<String> strings = newTreeSet(asList("one", "two", "three"));
     NavigableMap<String, Integer> map = Maps.asMap(strings, LENGTH_FUNCTION);
@@ -826,6 +878,7 @@ public class MapsTest extends TestCase {
   }
 
   @GwtIncompatible // NavigableMap
+  @Test
   public void testAsMapNavigableReadsThrough() {
     NavigableSet<String> strings = newTreeSet();
     Collections.addAll(strings, "one", "two", "three");
@@ -860,6 +913,7 @@ public class MapsTest extends TestCase {
   }
 
   @GwtIncompatible // NavigableMap
+  @Test
   public void testAsMapNavigableWritesThrough() {
     NavigableSet<String> strings = newTreeSet();
     Collections.addAll(strings, "one", "two", "three");
@@ -872,6 +926,7 @@ public class MapsTest extends TestCase {
   }
 
   @GwtIncompatible // NavigableMap
+  @Test
   public void testAsMapNavigableSubViewKeySetsDoNotSupportAdd() {
     NavigableMap<String, Integer> map = Maps.asMap(Sets.newTreeSet(), LENGTH_FUNCTION);
     assertThrows(UnsupportedOperationException.class, () -> map.descendingKeySet().add("a"));
@@ -888,6 +943,7 @@ public class MapsTest extends TestCase {
   }
 
   @GwtIncompatible // NavigableMap
+  @Test
   public void testAsMapNavigableEmpty() {
     NavigableSet<String> strings = ImmutableSortedSet.of();
     NavigableMap<String, Integer> map = Maps.asMap(strings, LENGTH_FUNCTION);
@@ -896,6 +952,7 @@ public class MapsTest extends TestCase {
     assertThat(map.get("five")).isNull();
   }
 
+  @Test
   public void testToMap() {
     Iterable<String> strings = ImmutableList.of("one", "two", "three");
     ImmutableMap<String, Integer> map = toMap(strings, LENGTH_FUNCTION);
@@ -905,6 +962,7 @@ public class MapsTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testToMapIterator() {
     Iterator<String> strings = ImmutableList.of("one", "two", "three").iterator();
     ImmutableMap<String, Integer> map = toMap(strings, LENGTH_FUNCTION);
@@ -914,6 +972,7 @@ public class MapsTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testToMapWithDuplicateKeys() {
     Iterable<String> strings = ImmutableList.of("one", "two", "three", "two", "one");
     ImmutableMap<String, Integer> map = toMap(strings, LENGTH_FUNCTION);
@@ -923,11 +982,13 @@ public class MapsTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testToMapWithNullKeys() {
     Iterable<@Nullable String> strings = asList("one", null, "three");
     assertThrows(NullPointerException.class, () -> toMap(strings, Functions.constant("foo")));
   }
 
+  @Test
   public void testToMapWithNullValues() {
     Iterable<String> strings = ImmutableList.of("one", "two", "three");
     assertThrows(NullPointerException.class, () -> toMap(strings, Functions.constant(null)));
@@ -940,12 +1001,14 @@ public class MapsTest extends TestCase {
           .put(3, "three")
           .build();
 
+  @Test
   public void testUniqueIndexCollection() {
     ImmutableMap<Integer, String> outputMap =
         Maps.uniqueIndex(INT_TO_STRING_MAP.values(), Functions.forMap(INT_TO_STRING_MAP.inverse()));
     assertEquals(INT_TO_STRING_MAP, outputMap);
   }
 
+  @Test
   public void testUniqueIndexIterable() {
     ImmutableMap<Integer, String> outputMap =
         Maps.uniqueIndex(
@@ -959,6 +1022,7 @@ public class MapsTest extends TestCase {
     assertEquals(INT_TO_STRING_MAP, outputMap);
   }
 
+  @Test
   public void testUniqueIndexIterator() {
     ImmutableMap<Integer, String> outputMap =
         Maps.uniqueIndex(
@@ -967,6 +1031,7 @@ public class MapsTest extends TestCase {
   }
 
   /** Can't create the map if more than one value maps to the same key. */
+  @Test
   public void testUniqueIndexDuplicates() {
     IllegalArgumentException expected =
         assertThrows(
@@ -976,6 +1041,7 @@ public class MapsTest extends TestCase {
   }
 
   /** Null values are not allowed. */
+  @Test
   public void testUniqueIndexNullValue() {
     List<@Nullable String> listWithNull = Lists.newArrayList((String) null);
     assertThrows(
@@ -983,6 +1049,7 @@ public class MapsTest extends TestCase {
   }
 
   /** Null keys aren't allowed either. */
+  @Test
   public void testUniqueIndexNullKey() {
     List<String> oneStringList = Lists.newArrayList("foo");
     assertThrows(
@@ -992,6 +1059,7 @@ public class MapsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // Maps.fromProperties
+  @Test
   public void testFromProperties() throws IOException {
     Properties testProp = new Properties();
 
@@ -1041,6 +1109,7 @@ public class MapsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // Maps.fromProperties
+  @Test
   public void testFromPropertiesNullKey() {
     Properties properties =
         new Properties() {
@@ -1057,6 +1126,7 @@ public class MapsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // Maps.fromProperties
+  @Test
   public void testFromPropertiesNonStringKeys() {
     Properties properties =
         new Properties() {
@@ -1070,6 +1140,7 @@ public class MapsTest extends TestCase {
     assertThrows(ClassCastException.class, () -> Maps.fromProperties(properties));
   }
 
+  @Test
   public void testAsConverter_nominal() {
     ImmutableBiMap<String, Integer> biMap =
         ImmutableBiMap.of(
@@ -1081,6 +1152,7 @@ public class MapsTest extends TestCase {
     }
   }
 
+  @Test
   public void testAsConverter_inverse() {
     ImmutableBiMap<String, Integer> biMap =
         ImmutableBiMap.of(
@@ -1092,6 +1164,7 @@ public class MapsTest extends TestCase {
     }
   }
 
+  @Test
   public void testAsConverter_noMapping() {
     ImmutableBiMap<String, Integer> biMap =
         ImmutableBiMap.of(
@@ -1101,6 +1174,7 @@ public class MapsTest extends TestCase {
     assertThrows(IllegalArgumentException.class, () -> converter.convert("three"));
   }
 
+  @Test
   public void testAsConverter_nullConversions() {
     ImmutableBiMap<String, Integer> biMap =
         ImmutableBiMap.of(
@@ -1111,6 +1185,7 @@ public class MapsTest extends TestCase {
     assertThat(converter.reverse().convert(null)).isNull();
   }
 
+  @Test
   public void testAsConverter_isAView() {
     BiMap<String, Integer> biMap = HashBiMap.create();
     biMap.put("one", 1);
@@ -1128,6 +1203,7 @@ public class MapsTest extends TestCase {
     assertEquals((Integer) 3, converter.convert("three"));
   }
 
+  @Test
   public void testAsConverter_withNullMapping() {
     BiMap<String, @Nullable Integer> biMap = HashBiMap.create();
     biMap.put("one", 1);
@@ -1136,6 +1212,7 @@ public class MapsTest extends TestCase {
     assertThrows(IllegalArgumentException.class, () -> Maps.asConverter(biMap).convert("three"));
   }
 
+  @Test
   public void testAsConverter_toString() {
     ImmutableBiMap<String, Integer> biMap =
         ImmutableBiMap.of(
@@ -1145,6 +1222,7 @@ public class MapsTest extends TestCase {
     assertThat(converter.toString()).isEqualTo("Maps.asConverter({one=1, two=2})");
   }
 
+  @Test
   public void testAsConverter_serialization() {
     ImmutableBiMap<String, Integer> biMap =
         ImmutableBiMap.of(
@@ -1154,6 +1232,7 @@ public class MapsTest extends TestCase {
     reserializeAndAssert(converter);
   }
 
+  @Test
   public void testUnmodifiableBiMap() {
     BiMap<Integer, String> mod = HashBiMap.create();
     mod.put(1, "one");
@@ -1193,6 +1272,7 @@ public class MapsTest extends TestCase {
     assertThrows(UnsupportedOperationException.class, () -> entry2.setValue("four"));
   }
 
+  @Test
   public void testImmutableEntry() {
     Entry<String, Integer> e = immutableEntry("foo", 1);
     assertThat(e.getKey()).isEqualTo("foo");
@@ -1202,6 +1282,7 @@ public class MapsTest extends TestCase {
     assertEquals(101575, e.hashCode());
   }
 
+  @Test
   public void testImmutableEntryNull() {
     Entry<@Nullable String, @Nullable Integer> e = immutableEntry(null, null);
     assertThat(e.getKey()).isNull();
@@ -1213,6 +1294,7 @@ public class MapsTest extends TestCase {
 
   /** See {@link SynchronizedBiMapTest} for more tests. */
   @J2ktIncompatible // Synchronized
+  @Test
   public void testSynchronizedBiMap() {
     BiMap<String, Integer> bimap = HashBiMap.create();
     bimap.put("one", 1);
@@ -1225,6 +1307,7 @@ public class MapsTest extends TestCase {
 
   private static final Function<Integer, Double> SQRT_FUNCTION = in -> Math.sqrt(in);
 
+  @Test
   public void testTransformValues() {
     Map<String, Integer> map = ImmutableMap.of("a", 4, "b", 9);
     Map<String, Double> transformed = transformValues(map, SQRT_FUNCTION);
@@ -1232,6 +1315,7 @@ public class MapsTest extends TestCase {
     assertEquals(ImmutableMap.of("a", 2.0, "b", 3.0), transformed);
   }
 
+  @Test
   public void testTransformEntries() {
     Map<String, String> map = ImmutableMap.of("a", "4", "b", "9");
     EntryTransformer<String, String, String> concat =
@@ -1247,6 +1331,7 @@ public class MapsTest extends TestCase {
   }
 
   @SuppressWarnings("unused")
+  @Test
   public void testTransformEntriesGenerics() {
     Map<Object, Object> map1 = ImmutableMap.of(1, 2);
     Map<Object, Number> map2 = ImmutableMap.of(1, 2);
@@ -1303,6 +1388,7 @@ public class MapsTest extends TestCase {
     // transformEntries(map7, transformer);
   }
 
+  @Test
   public void testTransformEntriesExample() {
     Map<String, Boolean> options = ImmutableMap.of("verbose", true, "sort", false);
     EntryTransformer<String, Boolean, String> flagPrefixer =
@@ -1321,6 +1407,7 @@ public class MapsTest extends TestCase {
     return new SimpleForwardingSortedMap<K, V>(map) {};
   }
 
+  @Test
   public void testSortedMapTransformValues() {
     SortedMap<String, Integer> map = sortedNotNavigable(ImmutableSortedMap.of("a", 4, "b", 9));
     SortedMap<String, Double> transformed = transformValues(map, SQRT_FUNCTION);
@@ -1333,6 +1420,7 @@ public class MapsTest extends TestCase {
   }
 
   @GwtIncompatible // NavigableMap
+  @Test
   public void testNavigableMapTransformValues() {
     NavigableMap<String, Integer> map = ImmutableSortedMap.of("a", 4, "b", 9);
     NavigableMap<String, Double> transformed = transformValues(map, SQRT_FUNCTION);
@@ -1340,6 +1428,7 @@ public class MapsTest extends TestCase {
     assertEquals(ImmutableSortedMap.of("a", 2.0, "b", 3.0), transformed);
   }
 
+  @Test
   public void testSortedMapTransformEntries() {
     SortedMap<String, String> map = sortedNotNavigable(ImmutableSortedMap.of("a", "4", "b", "9"));
     EntryTransformer<String, String, String> concat =
@@ -1359,6 +1448,7 @@ public class MapsTest extends TestCase {
   }
 
   @GwtIncompatible // NavigableMap
+  @Test
   public void testNavigableMapTransformEntries() {
     NavigableMap<String, String> map = ImmutableSortedMap.of("a", "4", "b", "9");
     EntryTransformer<String, String, String> concat =
@@ -1374,6 +1464,7 @@ public class MapsTest extends TestCase {
   }
 
   @GwtIncompatible // NavigableMap
+  @Test
   public void testFilteredNavigableMapPollFirstEntry() {
     NavigableMap<Integer, String> unfiltered = new TreeMap<>();
     unfiltered.put(1, "one");
@@ -1387,6 +1478,7 @@ public class MapsTest extends TestCase {
   }
 
   @GwtIncompatible // NavigableMap
+  @Test
   public void testFilteredNavigableMapPollFirstDrainsInOrder() {
     NavigableMap<Integer, String> unfiltered = new TreeMap<>();
     for (int i = 0; i < 10; i++) {
@@ -1412,6 +1504,7 @@ public class MapsTest extends TestCase {
   }
 
   @GwtIncompatible // NavigableMap
+  @Test
   public void testFilteredNavigableMapPollLastDrainsInOrder() {
     NavigableMap<Integer, String> unfiltered = new TreeMap<>();
     for (int i = 0; i < 10; i++) {
@@ -1437,6 +1530,7 @@ public class MapsTest extends TestCase {
   }
 
   @GwtIncompatible // NavigableMap
+  @Test
   public void testFilteredNavigableMapNavigationEntriesAreSnapshots() {
     NavigableMap<Integer, String> unfiltered = new TreeMap<>();
     unfiltered.put(1, "one");
@@ -1472,6 +1566,7 @@ public class MapsTest extends TestCase {
   }
 
   @GwtIncompatible // NavigableMap
+  @Test
   public void testFilteredNavigableMapIterationEntriesAreLive() {
     NavigableMap<Integer, String> unfiltered = new TreeMap<>();
     unfiltered.put(1, "one");
@@ -1493,6 +1588,7 @@ public class MapsTest extends TestCase {
   }
 
   @GwtIncompatible // NavigableMap
+  @Test
   public void testUnmodifiableNavigableMap() {
     TreeMap<Integer, String> mod = new TreeMap<>();
     mod.put(1, "one");
@@ -1575,6 +1671,7 @@ public class MapsTest extends TestCase {
   }
 
   @GwtIncompatible // NavigableMap
+  @Test
   public void testSubMap_boundedRange() {
     ImmutableSortedMap<Integer, Integer> map = ImmutableSortedMap.of(2, 0, 4, 0, 6, 0, 8, 0, 10, 0);
     ImmutableSortedMap<Integer, Integer> empty = ImmutableSortedMap.of();
@@ -1605,6 +1702,7 @@ public class MapsTest extends TestCase {
   }
 
   @GwtIncompatible // NavigableMap
+  @Test
   public void testSubMap_halfBoundedRange() {
     ImmutableSortedMap<Integer, Integer> map = ImmutableSortedMap.of(2, 0, 4, 0, 6, 0, 8, 0, 10, 0);
     ImmutableSortedMap<Integer, Integer> empty = ImmutableSortedMap.of();
@@ -1632,6 +1730,7 @@ public class MapsTest extends TestCase {
   }
 
   @GwtIncompatible // NavigableMap
+  @Test
   public void testSubMap_unboundedRange() {
     ImmutableSortedMap<Integer, Integer> map = ImmutableSortedMap.of(2, 0, 4, 0, 6, 0, 8, 0, 10, 0);
 
@@ -1639,6 +1738,7 @@ public class MapsTest extends TestCase {
   }
 
   @GwtIncompatible // NavigableMap
+  @Test
   public void testSubMap_unnaturalOrdering() {
     ImmutableSortedMap<Integer, Integer> map =
         ImmutableSortedMap.<Integer, Integer>reverseOrder()

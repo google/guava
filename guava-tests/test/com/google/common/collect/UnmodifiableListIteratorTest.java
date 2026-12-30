@@ -18,12 +18,13 @@ package com.google.common.collect;
 
 import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import java.util.Iterator;
 import java.util.ListIterator;
 import java.util.NoSuchElementException;
-import junit.framework.TestCase;
+import org.junit.Test;
 
 /**
  * Tests for UnmodifiableListIterator.
@@ -31,8 +32,9 @@ import junit.framework.TestCase;
  * @author Louis Wasserman
  */
 @GwtCompatible
-public class UnmodifiableListIteratorTest extends TestCase {
+public class UnmodifiableListIteratorTest {
   @SuppressWarnings("DoNotCall")
+  @Test
   public void testRemove() {
     Iterator<String> iterator = create();
 
@@ -42,6 +44,7 @@ public class UnmodifiableListIteratorTest extends TestCase {
   }
 
   @SuppressWarnings("DoNotCall")
+  @Test
   public void testAdd() {
     ListIterator<String> iterator = create();
 
@@ -53,6 +56,7 @@ public class UnmodifiableListIteratorTest extends TestCase {
   }
 
   @SuppressWarnings("DoNotCall")
+  @Test
   public void testSet() {
     ListIterator<String> iterator = create();
 

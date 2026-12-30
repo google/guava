@@ -24,7 +24,10 @@ import static com.google.common.collect.testing.Helpers.testCompareToAndEquals;
 import static com.google.common.testing.SerializableTester.reserializeAndAssert;
 import static com.google.common.truth.Truth.assertThat;
 import static java.util.Arrays.asList;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
@@ -33,8 +36,8 @@ import com.google.common.testing.EqualsTester;
 import java.util.Collections;
 import java.util.List;
 import java.util.NoSuchElementException;
-import junit.framework.TestCase;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Unit test for {@link Range}.
@@ -42,7 +45,8 @@ import org.jspecify.annotations.Nullable;
  * @author Kevin Bourrillion
  */
 @GwtCompatible
-public class RangeTest extends TestCase {
+public class RangeTest {
+  @Test
   public void testOpen() {
     Range<Integer> range = Range.open(4, 8);
     checkContains(range);
@@ -57,11 +61,13 @@ public class RangeTest extends TestCase {
     reserializeAndAssert(range);
   }
 
+  @Test
   public void testOpen_invalid() {
     assertThrows(IllegalArgumentException.class, () -> Range.open(4, 3));
     assertThrows(IllegalArgumentException.class, () -> Range.open(3, 3));
   }
 
+  @Test
   public void testClosed() {
     Range<Integer> range = Range.closed(5, 7);
     checkContains(range);
@@ -76,10 +82,12 @@ public class RangeTest extends TestCase {
     reserializeAndAssert(range);
   }
 
+  @Test
   public void testClosed_invalid() {
     assertThrows(IllegalArgumentException.class, () -> Range.closed(4, 3));
   }
 
+  @Test
   public void testOpenClosed() {
     Range<Integer> range = Range.openClosed(4, 7);
     checkContains(range);
@@ -94,6 +102,7 @@ public class RangeTest extends TestCase {
     reserializeAndAssert(range);
   }
 
+  @Test
   public void testClosedOpen() {
     Range<Integer> range = Range.closedOpen(5, 8);
     checkContains(range);
@@ -108,6 +117,7 @@ public class RangeTest extends TestCase {
     reserializeAndAssert(range);
   }
 
+  @Test
   public void testIsConnected() {
     assertTrue(Range.closed(3, 5).isConnected(Range.open(5, 6)));
     assertTrue(Range.closed(3, 5).isConnected(Range.closed(5, 6)));
@@ -127,6 +137,7 @@ public class RangeTest extends TestCase {
     assertFalse(range.contains(8));
   }
 
+  @Test
   public void testSingleton() {
     Range<Integer> range = Range.closed(4, 4);
     assertFalse(range.contains(3));
@@ -143,6 +154,7 @@ public class RangeTest extends TestCase {
     reserializeAndAssert(range);
   }
 
+  @Test
   public void testEmpty1() {
     Range<Integer> range = Range.closedOpen(4, 4);
     assertFalse(range.contains(3));
@@ -159,6 +171,7 @@ public class RangeTest extends TestCase {
     reserializeAndAssert(range);
   }
 
+  @Test
   public void testEmpty2() {
     Range<Integer> range = Range.openClosed(4, 4);
     assertFalse(range.contains(3));
@@ -175,6 +188,7 @@ public class RangeTest extends TestCase {
     reserializeAndAssert(range);
   }
 
+  @Test
   public void testLessThan() {
     Range<Integer> range = Range.lessThan(5);
     assertTrue(range.contains(Integer.MIN_VALUE));
@@ -189,6 +203,7 @@ public class RangeTest extends TestCase {
     reserializeAndAssert(range);
   }
 
+  @Test
   public void testGreaterThan() {
     Range<Integer> range = Range.greaterThan(5);
     assertFalse(range.contains(5));
@@ -203,6 +218,7 @@ public class RangeTest extends TestCase {
     reserializeAndAssert(range);
   }
 
+  @Test
   public void testAtLeast() {
     Range<Integer> range = Range.atLeast(6);
     assertFalse(range.contains(5));
@@ -217,6 +233,7 @@ public class RangeTest extends TestCase {
     reserializeAndAssert(range);
   }
 
+  @Test
   public void testAtMost() {
     Range<Integer> range = Range.atMost(4);
     assertTrue(range.contains(Integer.MIN_VALUE));
@@ -231,6 +248,7 @@ public class RangeTest extends TestCase {
     reserializeAndAssert(range);
   }
 
+  @Test
   public void testAll() {
     Range<Integer> range = Range.all();
     assertTrue(range.contains(Integer.MIN_VALUE));
@@ -255,6 +273,7 @@ public class RangeTest extends TestCase {
     assertThrows(IllegalStateException.class, () -> range.upperBoundType());
   }
 
+  @Test
   public void testOrderingCuts() {
     Cut<Integer> a = Range.lessThan(0).lowerBound;
     Cut<Integer> b = Range.atLeast(0).lowerBound;
@@ -267,6 +286,7 @@ public class RangeTest extends TestCase {
   }
 
   @SuppressWarnings("DistinctVarargsChecker")
+  @Test
   public void testContainsAll() {
     Range<Integer> range = Range.closed(3, 5);
     assertTrue(range.containsAll(asList(3, 3, 4, 5)));
@@ -282,6 +302,7 @@ public class RangeTest extends TestCase {
     assertTrue(Range.openClosed(3, 3).containsAll(Collections.emptySet()));
   }
 
+  @Test
   public void testEncloses_open() {
     Range<Integer> range = Range.open(2, 5);
     assertTrue(range.encloses(range));
@@ -300,6 +321,7 @@ public class RangeTest extends TestCase {
     assertFalse(range.encloses(Range.all()));
   }
 
+  @Test
   public void testEncloses_closed() {
     Range<Integer> range = Range.closed(2, 5);
     assertTrue(range.encloses(range));
@@ -317,6 +339,7 @@ public class RangeTest extends TestCase {
     assertFalse(range.encloses(Range.all()));
   }
 
+  @Test
   public void testIntersection_empty() {
     Range<Integer> range = Range.closedOpen(3, 3);
     assertEquals(range, range.intersection(range));
@@ -329,6 +352,7 @@ public class RangeTest extends TestCase {
     assertThat(expected).hasMessageThat().contains("connected");
   }
 
+  @Test
   public void testIntersection_deFactoEmpty() {
     {
       Range<Integer> range = Range.open(3, 4);
@@ -352,6 +376,7 @@ public class RangeTest extends TestCase {
     }
   }
 
+  @Test
   public void testIntersection_singleton() {
     Range<Integer> range = Range.closed(3, 3);
     assertEquals(range, range.intersection(range));
@@ -372,6 +397,7 @@ public class RangeTest extends TestCase {
     assertThat(expected).hasMessageThat().contains("connected");
   }
 
+  @Test
   public void testIntersection_general() {
     Range<Integer> range = Range.closed(4, 8);
 
@@ -420,6 +446,7 @@ public class RangeTest extends TestCase {
     assertThat(expected).hasMessageThat().contains("connected");
   }
 
+  @Test
   public void testGap_overlapping() {
     Range<Integer> range = Range.closedOpen(3, 5);
 
@@ -428,6 +455,7 @@ public class RangeTest extends TestCase {
     assertThrows(IllegalArgumentException.class, () -> range.gap(Range.closed(2, 3)));
   }
 
+  @Test
   public void testGap_invalidRangesWithInfinity() {
     assertThrows(IllegalArgumentException.class, () -> Range.atLeast(1).gap(Range.atLeast(2)));
 
@@ -438,6 +466,7 @@ public class RangeTest extends TestCase {
     assertThrows(IllegalArgumentException.class, () -> Range.atMost(2).gap(Range.atMost(1)));
   }
 
+  @Test
   public void testGap_connectedAdjacentYieldsEmpty() {
     Range<Integer> range = Range.open(3, 4);
 
@@ -445,6 +474,7 @@ public class RangeTest extends TestCase {
     assertEquals(Range.openClosed(3, 3), range.gap(Range.atMost(3)));
   }
 
+  @Test
   public void testGap_general() {
     Range<Integer> openRange = Range.open(4, 8);
     Range<Integer> closedRange = Range.closed(4, 8);
@@ -468,6 +498,7 @@ public class RangeTest extends TestCase {
 
   // TODO(cpovirk): More extensive testing of gap().
 
+  @Test
   public void testSpan_general() {
     Range<Integer> range = Range.closed(4, 8);
 
@@ -521,6 +552,7 @@ public class RangeTest extends TestCase {
   }
 
   @SuppressWarnings({"InlineMeInliner", "deprecation"}) // intentional test of depecated method
+  @Test
   public void testPredicateMethods() {
     Range<Integer> predicate = Range.closed(2, 3);
 
@@ -530,6 +562,7 @@ public class RangeTest extends TestCase {
     assertFalse(predicate.apply(4));
   }
 
+  @Test
   public void testEquals() {
     new EqualsTester()
         .addEqualityGroup(Range.open(1, 5), Range.range(1, OPEN, 5, OPEN))
@@ -541,6 +574,7 @@ public class RangeTest extends TestCase {
 
   @GwtIncompatible // TODO(b/148207871): Restore once Eclipse compiler no longer flakes for this.
   @J2ktIncompatible // TODO(b/148207871): Likewise, or once J2KT uses javac instead of Eclipse.
+  @Test
   public void testLegacyComparable() {
     Range<LegacyComparable> unused = Range.closed(LegacyComparable.X, LegacyComparable.Y);
   }
@@ -563,6 +597,7 @@ public class RangeTest extends TestCase {
         }
       };
 
+  @Test
   public void testCanonical() {
     assertEquals(Range.closedOpen(1, 5), Range.closed(1, 4).canonical(integers()));
     assertEquals(Range.closedOpen(1, 5), Range.open(0, 5).canonical(integers()));
@@ -581,6 +616,7 @@ public class RangeTest extends TestCase {
     assertEquals(Range.atLeast(Integer.MIN_VALUE), Range.<Integer>all().canonical(integers()));
   }
 
+  @Test
   public void testCanonical_unboundedDomain() {
     assertEquals(Range.lessThan(0), Range.lessThan(0).canonical(UNBOUNDED_DOMAIN));
     assertEquals(Range.lessThan(1), Range.atMost(0).canonical(UNBOUNDED_DOMAIN));
@@ -590,16 +626,19 @@ public class RangeTest extends TestCase {
     assertEquals(Range.all(), Range.<Integer>all().canonical(UNBOUNDED_DOMAIN));
   }
 
+  @Test
   public void testEncloseAll() {
     assertEquals(Range.closed(0, 0), Range.encloseAll(asList(0)));
     assertEquals(Range.closed(-3, 5), Range.encloseAll(asList(5, -3)));
     assertEquals(Range.closed(-3, 5), Range.encloseAll(asList(1, 2, 2, 2, 5, -3, 0, -1)));
   }
 
+  @Test
   public void testEncloseAll_empty() {
     assertThrows(NoSuchElementException.class, () -> Range.encloseAll(ImmutableSet.<Integer>of()));
   }
 
+  @Test
   public void testEncloseAll_nullValue() {
     List<@Nullable Integer> nullFirst = newArrayList(null, 0);
     assertThrows(NullPointerException.class, () -> Range.encloseAll(nullFirst));
@@ -607,6 +646,7 @@ public class RangeTest extends TestCase {
     assertThrows(NullPointerException.class, () -> Range.encloseAll(nullNotFirst));
   }
 
+  @Test
   public void testEquivalentFactories() {
     new EqualsTester()
         .addEqualityGroup(Range.all())

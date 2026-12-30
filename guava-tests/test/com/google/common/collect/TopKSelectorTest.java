@@ -27,9 +27,9 @@ import com.google.common.primitives.Ints;
 import java.math.RoundingMode;
 import java.util.Comparator;
 import java.util.List;
-import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tests for {@code TopKSelector}.
@@ -38,8 +38,9 @@ import org.jspecify.annotations.Nullable;
  */
 @GwtCompatible
 @NullUnmarked
-public class TopKSelectorTest extends TestCase {
+public class TopKSelectorTest {
 
+  @Test
   public void testNegativeK() {
     assertThrows(IllegalArgumentException.class, () -> TopKSelector.<String>least(-1));
     assertThrows(IllegalArgumentException.class, () -> TopKSelector.<String>greatest(-1));
@@ -48,6 +49,7 @@ public class TopKSelectorTest extends TestCase {
         IllegalArgumentException.class, () -> TopKSelector.greatest(-1, Ordering.natural()));
   }
 
+  @Test
   public void testZeroK() {
     TopKSelector<Integer> top = TopKSelector.least(0);
     for (int i = 0; i < 10; i++) {
@@ -56,11 +58,13 @@ public class TopKSelectorTest extends TestCase {
     assertThat(top.topK()).isEmpty();
   }
 
+  @Test
   public void testNoElementsOffered() {
     TopKSelector<Integer> top = TopKSelector.least(10);
     assertThat(top.topK()).isEmpty();
   }
 
+  @Test
   public void testOfferedFewerThanK() {
     TopKSelector<Integer> top = TopKSelector.least(10);
     top.offer(3);
@@ -69,6 +73,7 @@ public class TopKSelectorTest extends TestCase {
     assertThat(top.topK()).containsExactly(2, 3, 5).inOrder();
   }
 
+  @Test
   public void testOfferedKPlusOne() {
     for (List<Integer> list : permutations(Ints.asList(1, 2, 3, 4, 5))) {
       TopKSelector<Integer> top = TopKSelector.least(4);
@@ -77,6 +82,7 @@ public class TopKSelectorTest extends TestCase {
     }
   }
 
+  @Test
   public void testOfferedThreeK() {
     for (List<Integer> list : permutations(Ints.asList(1, 2, 3, 4, 5, 6))) {
       TopKSelector<Integer> top = TopKSelector.least(2);
@@ -85,12 +91,14 @@ public class TopKSelectorTest extends TestCase {
     }
   }
 
+  @Test
   public void testDifferentComparator() {
     TopKSelector<String> top = TopKSelector.least(3, String.CASE_INSENSITIVE_ORDER);
     top.offerAll(ImmutableList.of("a", "B", "c", "D", "e", "F"));
     assertThat(top.topK()).containsExactly("a", "B", "c").inOrder();
   }
 
+  @Test
   public void testWorstCase() {
     int n = 2000000;
     int k = 200000;
@@ -112,6 +120,7 @@ public class TopKSelectorTest extends TestCase {
     assertThat(compareCalls[0]).isAtMost(10L * n * IntMath.log2(k, RoundingMode.CEILING));
   }
 
+  @Test
   public void testExceedMaxIteration() {
     /*
      * Bug #5692 occurred when TopKSelector called Arrays.sort incorrectly.
@@ -121,6 +130,7 @@ public class TopKSelectorTest extends TestCase {
     assertThat(top.topK()).isEqualTo(Ints.asList(0, 0, 0, 0, 0, 0, 0));
   }
 
+  @Test
   public void testLargeKSmallInputDoesNotOom() {
     for (int k :
         new int[] {
@@ -144,6 +154,7 @@ public class TopKSelectorTest extends TestCase {
     }
   }
 
+  @Test
   public void testOfferedMany_variousOrders() {
     int k = 50;
     int n = 500;
@@ -162,6 +173,7 @@ public class TopKSelectorTest extends TestCase {
     assertThat(permuted.topK()).containsExactlyElementsIn(expected).inOrder();
   }
 
+  @Test
   public void testOfferAfterTopK() {
     TopKSelector<Integer> top = TopKSelector.least(3);
     assertThat(top.topK()).isEmpty();
@@ -175,6 +187,7 @@ public class TopKSelectorTest extends TestCase {
     assertThat(top.topK()).containsExactly(0, 1, 2).inOrder();
   }
 
+  @Test
   public void testOfferAfterTopK_largerK() {
     int k = 20;
     TopKSelector<Integer> top = TopKSelector.least(k);
@@ -187,6 +200,7 @@ public class TopKSelectorTest extends TestCase {
     assertThat(top.topK()).containsExactlyElementsIn(ContiguousSet.closedOpen(0, 20)).inOrder();
   }
 
+  @Test
   public void testNullElements() {
     TopKSelector<@Nullable Integer> top =
         TopKSelector.<@Nullable Integer>least(3, Ordering.<Integer>natural().nullsFirst());
@@ -197,6 +211,7 @@ public class TopKSelectorTest extends TestCase {
     assertThat(top.topK()).containsExactly(null, 1, 2).inOrder();
   }
 
+  @Test
   public void testNullElementsLargeK() {
     TopKSelector<@Nullable Integer> largeK =
         TopKSelector.<@Nullable Integer>least(
@@ -207,6 +222,7 @@ public class TopKSelectorTest extends TestCase {
     assertThat(largeK.topK()).containsExactly(1, 2, null).inOrder();
   }
 
+  @Test
   public void testExpandedBufferCapacity_clampsToMaxArraySizeBeforeOverflow() {
     // Regression test: expandedCapacity(1_431_655_765, 1_431_655_766) overflows int to MAX_VALUE,
     // which must clamp to Integer.MAX_VALUE - 8 while minCapacity <= Integer.MAX_VALUE - 8.
@@ -214,6 +230,7 @@ public class TopKSelectorTest extends TestCase {
         .isEqualTo(Integer.MAX_VALUE - 8);
   }
 
+  @Test
   public void testExpandedBufferCapacity_growsPastMaxArraySizeWhenMinCapacityRequiresIt() {
     assertThat(
             TopKSelector.expandedBufferCapacity(
@@ -221,6 +238,7 @@ public class TopKSelectorTest extends TestCase {
         .isEqualTo(Integer.MAX_VALUE);
   }
 
+  @Test
   public void testExpandedBufferCapacity_capsAtMaxBufferSizePastMaxArraySize() {
     assertThat(
             TopKSelector.expandedBufferCapacity(

@@ -18,14 +18,14 @@ package com.google.common.collect;
 
 import com.google.common.collect.testing.SetTestSuiteBuilder;
 import com.google.common.collect.testing.TestStringSetGenerator;
+import com.google.common.collect.testing.TestSuiteBuilderRunner;
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
-import junit.framework.Test;
-import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
+import org.junit.runner.RunWith;
 
 /**
  * Tests for {@code Synchronized#set}.
@@ -34,11 +34,12 @@ import org.jspecify.annotations.NullUnmarked;
  */
 @NullUnmarked
 @AndroidIncompatible // test-suite builders
-public class SynchronizedSetTest extends TestCase {
+@RunWith(TestSuiteBuilderRunner.class)
+public class SynchronizedSetTest {
 
   public static final Object MUTEX = new Object[0]; // something Serializable
 
-  public static Test suite() {
+  public static SetTestSuiteBuilder<String> suite() {
     return SetTestSuiteBuilder.using(
             new TestStringSetGenerator() {
               @Override
@@ -55,7 +56,6 @@ public class SynchronizedSetTest extends TestCase {
             CollectionFeature.GENERAL_PURPOSE,
             CollectionFeature.ALLOWS_NULL_VALUES,
             CollectionSize.ANY,
-            CollectionFeature.SERIALIZABLE)
-        .createTestSuite();
+            CollectionFeature.SERIALIZABLE);
   }
 }

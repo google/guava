@@ -23,8 +23,8 @@ import static org.junit.Assert.assertThrows;
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.collect.Multiset.Entry;
 import com.google.common.testing.EqualsTester;
-import junit.framework.TestCase;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tests for {@link Multisets#immutableEntry}.
@@ -32,7 +32,7 @@ import org.jspecify.annotations.Nullable;
  * @author Mike Bostock
  */
 @GwtCompatible
-public class MultisetsImmutableEntryTest extends TestCase {
+public class MultisetsImmutableEntryTest {
   private static final @Nullable String NE = null;
 
   private static <E extends @Nullable Object> Entry<E> entry(E element, int count) {
@@ -43,16 +43,19 @@ public class MultisetsImmutableEntryTest extends TestCase {
     return HashMultiset.create(nCopies(count, element)).entrySet().iterator().next();
   }
 
+  @Test
   public void testToString() {
     assertThat(entry("foo", 1).toString()).isEqualTo("foo");
     assertThat(entry("bar", 2).toString()).isEqualTo("bar x 2");
   }
 
+  @Test
   public void testToStringNull() {
     assertThat(entry(NE, 1).toString()).isEqualTo("null");
     assertThat(entry(NE, 2).toString()).isEqualTo("null x 2");
   }
 
+  @Test
   public void testEquals() {
     new EqualsTester()
         .addEqualityGroup(control("foo", 1), entry("foo", 1))
@@ -64,6 +67,7 @@ public class MultisetsImmutableEntryTest extends TestCase {
         .testEquals();
   }
 
+  @Test
   public void testNegativeCount() {
     assertThrows(IllegalArgumentException.class, () -> entry("foo", -1));
   }

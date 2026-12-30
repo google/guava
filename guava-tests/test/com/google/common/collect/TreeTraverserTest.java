@@ -16,6 +16,7 @@ package com.google.common.collect;
 
 import static com.google.common.truth.Truth.assertThat;
 import static java.util.Arrays.asList;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
@@ -23,7 +24,7 @@ import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.base.Function;
 import com.google.common.testing.NullPointerTester;
 import java.util.List;
-import junit.framework.TestCase;
+import org.junit.Test;
 
 /**
  * Tests for {@code TreeTraverser}.
@@ -33,7 +34,7 @@ import junit.framework.TestCase;
  */
 @GwtCompatible
 @Deprecated // Use com.google.common.graph.Traverser instead.
-public class TreeTraverserTest extends TestCase {
+public class TreeTraverserTest {
   private static class Node {
     final char value;
 
@@ -97,24 +98,29 @@ public class TreeTraverserTest extends TestCase {
     return builder.toString();
   }
 
+  @Test
   public void testPreOrder() {
     assertThat(iterationOrder(ADAPTER.preOrderTraversal(h))).isEqualTo("hdabcegf");
   }
 
+  @Test
   public void testPostOrder() {
     assertThat(iterationOrder(ADAPTER.postOrderTraversal(h))).isEqualTo("abcdefgh");
   }
 
+  @Test
   public void testBreadthOrder() {
     assertThat(iterationOrder(ADAPTER.breadthFirstTraversal(h))).isEqualTo("hdegabcf");
   }
 
+  @Test
   public void testUsing() {
     assertThat(iterationOrder(ADAPTER_USING_USING.preOrderTraversal(h))).isEqualTo("hdabcegf");
   }
 
   @J2ktIncompatible
   @GwtIncompatible // NullPointerTester
+  @Test
   public void testNulls() {
     NullPointerTester tester = new NullPointerTester();
     tester.testAllPublicInstanceMethods(ADAPTER);

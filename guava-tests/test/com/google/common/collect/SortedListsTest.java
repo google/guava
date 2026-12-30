@@ -14,6 +14,8 @@
 
 package com.google.common.collect;
 
+import static org.junit.Assert.assertEquals;
+
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
@@ -21,7 +23,7 @@ import com.google.common.collect.SortedLists.KeyAbsentBehavior;
 import com.google.common.collect.SortedLists.KeyPresentBehavior;
 import com.google.common.testing.NullPointerTester;
 import java.util.List;
-import junit.framework.TestCase;
+import org.junit.Test;
 
 /**
  * Tests for SortedLists.
@@ -29,7 +31,7 @@ import junit.framework.TestCase;
  * @author Louis Wasserman
  */
 @GwtCompatible
-public class SortedListsTest extends TestCase {
+public class SortedListsTest {
   private static final ImmutableList<Integer> LIST_WITH_DUPS =
       ImmutableList.of(1, 1, 2, 4, 4, 4, 8);
 
@@ -92,6 +94,7 @@ public class SortedListsTest extends TestCase {
     throw new AssertionError();
   }
 
+  @Test
   public void testWithoutDups() {
     for (KeyPresentBehavior presentBehavior : KeyPresentBehavior.values()) {
       for (KeyAbsentBehavior absentBehavior : KeyAbsentBehavior.values()) {
@@ -107,6 +110,7 @@ public class SortedListsTest extends TestCase {
     }
   }
 
+  @Test
   public void testWithDups() {
     for (KeyPresentBehavior presentBehavior : KeyPresentBehavior.values()) {
       for (KeyAbsentBehavior absentBehavior : KeyAbsentBehavior.values()) {
@@ -124,6 +128,7 @@ public class SortedListsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // NullPointerTester
+  @Test
   public void testNulls() {
     new NullPointerTester().testAllPublicStaticMethods(SortedLists.class);
   }

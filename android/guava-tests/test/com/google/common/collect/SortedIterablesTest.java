@@ -16,9 +16,11 @@ package com.google.common.collect;
 
 import static com.google.common.collect.Maps.newTreeMap;
 import static com.google.common.collect.Sets.newTreeSet;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
-import junit.framework.TestCase;
+import org.junit.Test;
 
 /**
  * Unit tests for {@code SortedIterables}.
@@ -26,7 +28,8 @@ import junit.framework.TestCase;
  * @author Louis Wasserman
  */
 @GwtCompatible
-public class SortedIterablesTest extends TestCase {
+public class SortedIterablesTest {
+  @Test
   public void testSameComparator() {
     assertTrue(SortedIterables.hasSameComparator(Ordering.natural(), newTreeSet()));
     assertTrue(SortedIterables.hasSameComparator(Ordering.natural(), newTreeMap().keySet()));
@@ -35,6 +38,7 @@ public class SortedIterablesTest extends TestCase {
             Ordering.natural().reverse(), newTreeSet(Ordering.natural().reverse())));
   }
 
+  @Test
   public void testComparator() {
     assertEquals(Ordering.natural(), SortedIterables.comparator(newTreeSet()));
   }

@@ -21,13 +21,14 @@ import static com.google.common.truth.Truth.assertWithMessage;
 import static org.junit.Assert.assertThrows;
 
 import com.google.common.annotations.GwtIncompatible;
-import junit.framework.TestCase;
+import org.junit.Test;
 
 /** Unit tests for {@link SwarTables}. */
 @GwtIncompatible
-public class SwarTablesTest extends TestCase {
+public class SwarTablesTest {
   private static final long ALL_HIGH_BITS = 0x8080_8080_8080_8080L;
 
+  @Test
   public void testH2() {
     assertThat(SwarTables.h2(0)).isEqualTo(0x80);
     assertThat(SwarTables.h2(-1)).isEqualTo(0xFF);
@@ -46,6 +47,7 @@ public class SwarTablesTest extends TestCase {
     }
   }
 
+  @Test
   public void testBroadcastTag() {
     assertThat(SwarTables.broadcastTag(0x80)).isEqualTo(0x8080_8080_8080_8080L);
     assertThat(SwarTables.broadcastTag(0x81)).isEqualTo(0x8181_8181_8181_8181L);
@@ -57,6 +59,7 @@ public class SwarTablesTest extends TestCase {
     assertThat(SwarTables.broadcastTag(SwarTables.h2(0x40))).isEqualTo(0xC0C0_C0C0_C0C0_C0C0L);
   }
 
+  @Test
   public void testMatchTags_singleAndMultipleLanes() {
     long broadcast = SwarTables.broadcastTag(0xA5);
 
@@ -97,6 +100,7 @@ public class SwarTablesTest extends TestCase {
     assertThat(SwarTables.matchTags(broadcast, broadcast)).isEqualTo(ALL_HIGH_BITS);
   }
 
+  @Test
   public void testMatchTags_borrowSafetyOnEmptyLanes() {
     int[] tags = {0x80, 0x81, 0xA5, 0xFE, 0xFF};
     for (int tag : tags) {
@@ -139,6 +143,7 @@ public class SwarTablesTest extends TestCase {
     }
   }
 
+  @Test
   public void testMatchTags_exhaustiveBorrowSafetyAdjacentPrevByte() {
     for (int lane = 1; lane < 8; lane++) {
       long laneBit = 0x80L << (lane << 3);
@@ -163,6 +168,7 @@ public class SwarTablesTest extends TestCase {
     }
   }
 
+  @Test
   public void testEmptyLanesAndHasEmptyLane() {
     assertThat(SwarTables.emptyLanes(0L)).isEqualTo(ALL_HIGH_BITS);
     assertThat(SwarTables.hasEmptyLane(0L)).isTrue();
@@ -183,6 +189,7 @@ public class SwarTablesTest extends TestCase {
     }
   }
 
+  @Test
   public void testStrideForSize() {
     assertThat(SwarTables.strideForSize(0)).isEqualTo(SwarTables.STRIDE_16);
     assertThat(SwarTables.strideForSize(1)).isEqualTo(SwarTables.STRIDE_16);
@@ -200,6 +207,7 @@ public class SwarTablesTest extends TestCase {
     assertThat(SwarTables.strideForSize(Integer.MAX_VALUE)).isEqualTo(SwarTables.STRIDE_32);
   }
 
+  @Test
   public void testMaxItems() {
     assertThat(SwarTables.maxItems(1, SwarTables.STRIDE_16)).isEqualTo(5);
     assertThat(SwarTables.maxItems(2, SwarTables.STRIDE_16)).isEqualTo(11);
@@ -218,6 +226,7 @@ public class SwarTablesTest extends TestCase {
         .isEqualTo(SwarTables.MAX_ITEMS_75_PERCENT);
   }
 
+  @Test
   public void testMaxItems_invalidGroupCountThrows() {
     assertThrows(
         IllegalArgumentException.class, () -> SwarTables.maxItems(-1, SwarTables.STRIDE_16));
@@ -228,6 +237,7 @@ public class SwarTablesTest extends TestCase {
         () -> SwarTables.maxItems(SwarTables.MAX_NUM_GROUPS + 1, SwarTables.STRIDE_32));
   }
 
+  @Test
   public void testReachedProbeLimit() {
     assertThat(SwarTables.reachedProbeLimit(7, 100)).isFalse();
     assertThat(SwarTables.reachedProbeLimit(8, 1)).isTrue();
@@ -235,6 +245,7 @@ public class SwarTablesTest extends TestCase {
     assertThat(SwarTables.reachedProbeLimit(28, 128)).isTrue();
   }
 
+  @Test
   public void testInvalidStrideThrowsAssertionError() {
     long[] table = new long[8];
     int[] invalidStrides = {-1, 0, 1, 2, 6};
@@ -248,6 +259,7 @@ public class SwarTablesTest extends TestCase {
     }
   }
 
+  @Test
   public void testNumGroupsForStride() {
     int[] groupCounts = {1, 2, 3, 5, 16, 19, 30, 55, 64, 728, 1024, 1 << 20, 1 << 28};
     int[] strides = {SwarTables.STRIDE_16, SwarTables.STRIDE_24, SwarTables.STRIDE_32};
@@ -261,6 +273,7 @@ public class SwarTablesTest extends TestCase {
     }
   }
 
+  @Test
   public void testFastRange() {
     int[] groupCounts = {1, 2, 3, 5, 16, 19, 30, 55, 64, 728, 1024, 1 << 20, 1 << 28};
     for (int numGroups : groupCounts) {
@@ -272,6 +285,7 @@ public class SwarTablesTest extends TestCase {
     }
   }
 
+  @Test
   public void testRead8BitIndex() {
     int[] values = {0, 1, 42, 127, 128, 200, 254, 255};
     long word = 0L;
@@ -285,6 +299,7 @@ public class SwarTablesTest extends TestCase {
     }
   }
 
+  @Test
   public void testReadWrite16BitIndex() {
     int[] values = {0, 1, 0x00FF, 0x0100, 0x7FFF, 0x8000, 0xFFFE, 0xFFFF};
     int[] tags = {0x80, 0x85, 0x99, 0xAA, 0xBB, 0xCC, 0xDD, 0xFF};
@@ -320,6 +335,7 @@ public class SwarTablesTest extends TestCase {
     }
   }
 
+  @Test
   public void testReadWrite24BitIndex_allLanesAndEdgeValues() {
     int[] edgeValues = {0, 1, 0xFFFF, 0x10000, 0x7FFFFF, 0x800000, 0xABCDEF, 0xFFFFFF};
     int[] tags = {0x80, 0x81, 0x90, 0xA0, 0xB0, 0xC0, 0xFE, 0xFF};
@@ -380,6 +396,7 @@ public class SwarTablesTest extends TestCase {
     }
   }
 
+  @Test
   public void testReadWrite32BitIndex() {
     int[] values = {
       0, 1, 0xFFFF, 0x10000, 0xFFFFFF, 0x1000000, 0x7FFF_FFFE, Integer.MAX_VALUE,
@@ -417,6 +434,7 @@ public class SwarTablesTest extends TestCase {
     }
   }
 
+  @Test
   public void testHasLongFullGroupChain() {
     int numGroups = 30;
     int maxProbes = SwarTables.maxGroupProbes(numGroups);
@@ -467,6 +485,7 @@ public class SwarTablesTest extends TestCase {
     }
   }
 
+  @Test
   public void testHasLongFullGroupChain_skipsTablesOfAtMost20Groups() {
     int[] strides = {SwarTables.STRIDE_16, SwarTables.STRIDE_24, SwarTables.STRIDE_32};
     for (int stride : strides) {
@@ -516,6 +535,7 @@ public class SwarTablesTest extends TestCase {
     }
   }
 
+  @Test
   public void testChooseNumGroups() {
     // Below Tier 2 (< 256) uses <= 6/8 (75%) max load.
     assertThat(SwarTables.chooseNumGroups(0)).isEqualTo(1);
@@ -541,6 +561,7 @@ public class SwarTablesTest extends TestCase {
         IllegalArgumentException.class, () -> SwarTables.chooseNumGroups(Integer.MAX_VALUE));
   }
 
+  @Test
   public void testMaxGroupProbes() {
     assertThat(SwarTables.maxGroupProbes(1)).isEqualTo(8);
     assertThat(SwarTables.maxGroupProbes(2)).isEqualTo(8);
@@ -559,6 +580,7 @@ public class SwarTablesTest extends TestCase {
     assertThrows(IllegalArgumentException.class, () -> SwarTables.maxGroupProbes(-1));
   }
 
+  @Test
   public void testInsertAndLookupAlternating_tier2AndTier3() {
     // Tier 2 (STRIDE_16): alternatingKeysAndValues has 22 pairs (<= SWAR16_MAX_SIZE), exercising
     // lookupAlternatingLarge.
@@ -760,6 +782,7 @@ public class SwarTablesTest extends TestCase {
         .isEqualTo(7);
   }
 
+  @Test
   public void testInsertAndLookupAlternating_singleGroupAndWrapAround() {
     // numGroups = 1 with 7 entries leaves 1 empty lane for miss termination.
     Object[] smallAlternatingKeysAndValues = new Object[14];
@@ -862,6 +885,7 @@ public class SwarTablesTest extends TestCase {
         .isNull();
   }
 
+  @Test
   public void testInsertAlternating_decoupledTargetAndEntryIndex() {
     // Simulates buildKeepingLast compaction where candidate key lives at a later index in
     // alternatingKeysAndValues
@@ -910,6 +934,7 @@ public class SwarTablesTest extends TestCase {
         .isEqualTo("v2");
   }
 
+  @Test
   public void testInsertAlternating_identicalHashTagMatchCap() {
     // 12 distinct colliding entries succeed, re-inserting an existing entry on a 12-entry cluster
     // still detects the duplicate, and the 13th distinct colliding entry returns FLOODED.
@@ -966,6 +991,7 @@ public class SwarTablesTest extends TestCase {
         .isEqualTo(SwarTables.FLOODED);
   }
 
+  @Test
   public void testInsertAlternating_probeStepCap() {
     // When maxProbes = 2 and both group 0 and group 1 are full, inserting into group 0 fails with
     // FLOODED after checking 2 full groups; raising maxProbes to 3 probes linearly (0 -> 1 -> 2)

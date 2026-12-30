@@ -18,11 +18,12 @@ package com.google.common.collect;
 
 import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
-import junit.framework.TestCase;
+import org.junit.Test;
 
 /**
  * Tests for {@link UnmodifiableIterator}.
@@ -30,9 +31,10 @@ import junit.framework.TestCase;
  * @author Jared Levy
  */
 @GwtCompatible
-public class UnmodifiableIteratorTest extends TestCase {
+public class UnmodifiableIteratorTest {
 
   @SuppressWarnings("DoNotCall")
+  @Test
   public void testRemove() {
     String[] array = {"a", "b", "c"};
 

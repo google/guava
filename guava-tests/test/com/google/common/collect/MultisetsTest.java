@@ -24,6 +24,9 @@ import static com.google.common.collect.Multisets.union;
 import static com.google.common.collect.Multisets.unmodifiableMultiset;
 import static com.google.common.truth.Truth.assertThat;
 import static java.util.Arrays.asList;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
@@ -35,7 +38,7 @@ import com.google.common.testing.NullPointerTester;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.BiPredicate;
-import junit.framework.TestCase;
+import org.junit.Test;
 
 /**
  * Tests for {@link Multisets}.
@@ -45,10 +48,11 @@ import junit.framework.TestCase;
  * @author Louis Wasserman
  */
 @GwtCompatible
-public class MultisetsTest extends TestCase {
+public class MultisetsTest {
 
   /* See MultisetsImmutableEntryTest for immutableEntry() tests. */
 
+  @Test
   public void testNewTreeMultisetDerived() {
     TreeMultiset<DerivedComparable> set = TreeMultiset.create();
     assertTrue(set.isEmpty());
@@ -64,6 +68,7 @@ public class MultisetsTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testNewTreeMultisetNonGeneric() {
     TreeMultiset<LegacyComparable> set = TreeMultiset.create();
     assertTrue(set.isEmpty());
@@ -79,6 +84,7 @@ public class MultisetsTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testNewTreeMultisetComparator() {
     TreeMultiset<String> multiset = TreeMultiset.create(Collections.reverseOrder());
     multiset.add("bar", 3);
@@ -86,6 +92,7 @@ public class MultisetsTest extends TestCase {
     assertThat(multiset).containsExactly("foo", "foo", "bar", "bar", "bar").inOrder();
   }
 
+  @Test
   public void testRetainOccurrencesEmpty() {
     Multiset<String> multiset = HashMultiset.create();
     Multiset<String> toRetain = HashMultiset.create(asList("a", "b", "a"));
@@ -93,6 +100,7 @@ public class MultisetsTest extends TestCase {
     assertThat(multiset).isEmpty();
   }
 
+  @Test
   public void testRemoveOccurrencesIterableEmpty() {
     Multiset<String> multiset = HashMultiset.create();
     Iterable<String> toRemove = asList("a", "b", "a");
@@ -100,6 +108,7 @@ public class MultisetsTest extends TestCase {
     assertTrue(multiset.isEmpty());
   }
 
+  @Test
   public void testRemoveOccurrencesMultisetEmpty() {
     Multiset<String> multiset = HashMultiset.create();
     Multiset<String> toRemove = HashMultiset.create(asList("a", "b", "a"));
@@ -107,60 +116,70 @@ public class MultisetsTest extends TestCase {
     assertTrue(multiset.isEmpty());
   }
 
+  @Test
   public void testUnion() {
     Multiset<String> ms1 = HashMultiset.create(asList("a", "b", "a"));
     Multiset<String> ms2 = HashMultiset.create(asList("a", "b", "b", "c"));
     assertThat(union(ms1, ms2)).containsExactly("a", "a", "b", "b", "c");
   }
 
+  @Test
   public void testUnionEqualMultisets() {
     Multiset<String> ms1 = HashMultiset.create(asList("a", "b", "a"));
     Multiset<String> ms2 = HashMultiset.create(asList("a", "b", "a"));
     assertEquals(ms1, union(ms1, ms2));
   }
 
+  @Test
   public void testUnionEmptyNonempty() {
     Multiset<String> ms1 = HashMultiset.create();
     Multiset<String> ms2 = HashMultiset.create(asList("a", "b", "a"));
     assertEquals(ms2, union(ms1, ms2));
   }
 
+  @Test
   public void testUnionNonemptyEmpty() {
     Multiset<String> ms1 = HashMultiset.create(asList("a", "b", "a"));
     Multiset<String> ms2 = HashMultiset.create();
     assertEquals(ms1, union(ms1, ms2));
   }
 
+  @Test
   public void testIntersectEmptyNonempty() {
     Multiset<String> ms1 = HashMultiset.create();
     Multiset<String> ms2 = HashMultiset.create(asList("a", "b", "a"));
     assertThat(intersection(ms1, ms2)).isEmpty();
   }
 
+  @Test
   public void testIntersectNonemptyEmpty() {
     Multiset<String> ms1 = HashMultiset.create(asList("a", "b", "a"));
     Multiset<String> ms2 = HashMultiset.create();
     assertThat(intersection(ms1, ms2)).isEmpty();
   }
 
+  @Test
   public void testSum() {
     Multiset<String> ms1 = HashMultiset.create(asList("a", "b", "a"));
     Multiset<String> ms2 = HashMultiset.create(asList("b", "c"));
     assertThat(sum(ms1, ms2)).containsExactly("a", "a", "b", "b", "c");
   }
 
+  @Test
   public void testSumEmptyNonempty() {
     Multiset<String> ms1 = HashMultiset.create();
     Multiset<String> ms2 = HashMultiset.create(asList("a", "b", "a"));
     assertThat(sum(ms1, ms2)).containsExactly("a", "b", "a");
   }
 
+  @Test
   public void testSumNonemptyEmpty() {
     Multiset<String> ms1 = HashMultiset.create(asList("a", "b", "a"));
     Multiset<String> ms2 = HashMultiset.create();
     assertThat(sum(ms1, ms2)).containsExactly("a", "b", "a");
   }
 
+  @Test
   public void testSumEntryIteratorOverflow() {
     int count = Integer.MAX_VALUE / 2 + 1;
     Multiset<String> ms1 = HashMultiset.create();
@@ -171,6 +190,7 @@ public class MultisetsTest extends TestCase {
     assertThat(sumEntry.getCount()).isEqualTo(Integer.MAX_VALUE);
   }
 
+  @Test
   public void testSumCountOverflow() {
     int count = Integer.MAX_VALUE / 2 + 1;
     Multiset<String> ms1 = HashMultiset.create();
@@ -180,18 +200,21 @@ public class MultisetsTest extends TestCase {
     assertThat(sum(ms1, ms2).count("a")).isEqualTo(Integer.MAX_VALUE);
   }
 
+  @Test
   public void testDifferenceWithNoRemovedElements() {
     Multiset<String> ms1 = HashMultiset.create(asList("a", "b", "a"));
     Multiset<String> ms2 = HashMultiset.create(asList("a"));
     assertThat(difference(ms1, ms2)).containsExactly("a", "b");
   }
 
+  @Test
   public void testDifferenceWithRemovedElement() {
     Multiset<String> ms1 = HashMultiset.create(asList("a", "b", "a"));
     Multiset<String> ms2 = HashMultiset.create(asList("b"));
     assertThat(difference(ms1, ms2)).containsExactly("a", "a");
   }
 
+  @Test
   public void testDifferenceWithMoreElementsInSecondMultiset() {
     Multiset<String> ms1 = HashMultiset.create(asList("a", "b", "a"));
     Multiset<String> ms2 = HashMultiset.create(asList("a", "b", "b", "b"));
@@ -203,18 +226,21 @@ public class MultisetsTest extends TestCase {
     assertTrue(diff.contains("a"));
   }
 
+  @Test
   public void testDifferenceEmptyNonempty() {
     Multiset<String> ms1 = HashMultiset.create();
     Multiset<String> ms2 = HashMultiset.create(asList("a", "b", "a"));
     assertEquals(ms1, difference(ms1, ms2));
   }
 
+  @Test
   public void testDifferenceNonemptyEmpty() {
     Multiset<String> ms1 = HashMultiset.create(asList("a", "b", "a"));
     Multiset<String> ms2 = HashMultiset.create();
     assertEquals(ms1, difference(ms1, ms2));
   }
 
+  @Test
   public void testContainsOccurrencesEmpty() {
     Multiset<String> superMultiset = HashMultiset.create(asList("a", "b", "a"));
     Multiset<String> subMultiset = HashMultiset.create();
@@ -222,6 +248,7 @@ public class MultisetsTest extends TestCase {
     assertFalse(Multisets.containsOccurrences(subMultiset, superMultiset));
   }
 
+  @Test
   public void testContainsOccurrences() {
     Multiset<String> superMultiset = HashMultiset.create(asList("a", "b", "a"));
     Multiset<String> subMultiset = HashMultiset.create(asList("a", "b"));
@@ -232,6 +259,7 @@ public class MultisetsTest extends TestCase {
     assertTrue(Multisets.containsOccurrences(diffMultiset, subMultiset));
   }
 
+  @Test
   public void testRetainEmptyOccurrences() {
     Multiset<String> multiset = HashMultiset.create(asList("a", "b", "a"));
     Multiset<String> toRetain = HashMultiset.create();
@@ -239,6 +267,7 @@ public class MultisetsTest extends TestCase {
     assertTrue(multiset.isEmpty());
   }
 
+  @Test
   public void testRetainOccurrences() {
     Multiset<String> multiset = TreeMultiset.create(asList("a", "b", "a", "c"));
     Multiset<String> toRetain = HashMultiset.create(asList("a", "b", "b"));
@@ -246,6 +275,7 @@ public class MultisetsTest extends TestCase {
     assertThat(multiset).containsExactly("a", "b").inOrder();
   }
 
+  @Test
   public void testRemoveEmptyOccurrencesMultiset() {
     Multiset<String> multiset = TreeMultiset.create(asList("a", "b", "a"));
     Multiset<String> toRemove = HashMultiset.create();
@@ -253,6 +283,7 @@ public class MultisetsTest extends TestCase {
     assertThat(multiset).containsExactly("a", "a", "b").inOrder();
   }
 
+  @Test
   public void testRemoveOccurrencesMultiset() {
     Multiset<String> multiset = TreeMultiset.create(asList("a", "b", "a", "c"));
     Multiset<String> toRemove = HashMultiset.create(asList("a", "b", "b"));
@@ -260,6 +291,7 @@ public class MultisetsTest extends TestCase {
     assertThat(multiset).containsExactly("a", "c").inOrder();
   }
 
+  @Test
   public void testRemoveEmptyOccurrencesIterable() {
     Multiset<String> multiset = TreeMultiset.create(asList("a", "b", "a"));
     Iterable<String> toRemove = ImmutableList.of();
@@ -267,6 +299,7 @@ public class MultisetsTest extends TestCase {
     assertThat(multiset).containsExactly("a", "a", "b").inOrder();
   }
 
+  @Test
   public void testRemoveOccurrencesMultisetIterable() {
     Multiset<String> multiset = TreeMultiset.create(asList("a", "b", "a", "c"));
     List<String> toRemove = asList("a", "b", "b");
@@ -275,6 +308,7 @@ public class MultisetsTest extends TestCase {
   }
 
   @SuppressWarnings({"deprecation", "InlineMeInliner"}) // test of a deprecated method
+  @Test
   public void testUnmodifiableMultisetShortCircuit() {
     Multiset<String> mod = HashMultiset.create();
     Multiset<String> unmod = unmodifiableMultiset(mod);
@@ -285,6 +319,7 @@ public class MultisetsTest extends TestCase {
     assertThat(unmodifiableMultiset((Multiset<String>) immutable)).isSameInstanceAs(immutable);
   }
 
+  @Test
   public void testHighestCountFirst() {
     Multiset<String> multiset = HashMultiset.create(asList("a", "a", "a", "b", "c", "c"));
     ImmutableMultiset<String> sortedMultiset = Multisets.copyHighestCountFirst(multiset);
@@ -301,6 +336,7 @@ public class MultisetsTest extends TestCase {
     assertThat(Multisets.copyHighestCountFirst(ImmutableMultiset.of())).isEmpty();
   }
 
+  @Test
   public void testToMultisetCountFunction() {
     BiPredicate<Multiset<String>, Multiset<String>> equivalence =
         (ms1, ms2) ->
@@ -322,6 +358,7 @@ public class MultisetsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // NullPointerTester
+  @Test
   public void testNullPointers() {
     new NullPointerTester().testAllPublicStaticMethods(Multisets.class);
   }

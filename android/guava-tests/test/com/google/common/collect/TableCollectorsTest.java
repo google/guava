@@ -31,12 +31,13 @@ import java.util.function.BiPredicate;
 import java.util.function.BinaryOperator;
 import java.util.stream.Collector;
 import java.util.stream.Stream;
-import junit.framework.TestCase;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /** Unit tests for {@link TableCollectors}. */
 @GwtCompatible
-public class TableCollectorsTest extends TestCase {
+public class TableCollectorsTest {
+  @Test
   public void testToImmutableTable() {
     Collector<Cell<String, String, Integer>, ?, ImmutableTable<String, String, Integer>> collector =
         toImmutableTable(Cell::getRowKey, Cell::getColumnKey, Cell::getValue);
@@ -54,6 +55,7 @@ public class TableCollectorsTest extends TestCase {
             immutableCell("three", "tres", 3));
   }
 
+  @Test
   public void testToImmutableTableConflict() {
     Collector<Cell<String, String, Integer>, ?, ImmutableTable<String, String, Integer>> collector =
         toImmutableTable(Cell::getRowKey, Cell::getColumnKey, Cell::getValue);
@@ -66,6 +68,7 @@ public class TableCollectorsTest extends TestCase {
 
   // https://youtrack.jetbrains.com/issue/KT-58242/. Crash when rowFunction result (null) is unboxed
   @J2ktIncompatible
+  @Test
   public void testToImmutableTableNullRowKey() {
     Collector<Cell<String, String, Integer>, ?, ImmutableTable<String, String, Integer>> collector =
         toImmutableTable(t -> null, Cell::getColumnKey, Cell::getValue);
@@ -77,6 +80,7 @@ public class TableCollectorsTest extends TestCase {
   // https://youtrack.jetbrains.com/issue/KT-58242/. Crash when columnFunction result (null) is
   // unboxed
   @J2ktIncompatible
+  @Test
   public void testToImmutableTableNullColumnKey() {
     Collector<Cell<String, String, Integer>, ?, ImmutableTable<String, String, Integer>> collector =
         toImmutableTable(Cell::getRowKey, t -> null, Cell::getValue);
@@ -87,6 +91,7 @@ public class TableCollectorsTest extends TestCase {
 
   // https://youtrack.jetbrains.com/issue/KT-58242/. Crash when getValue result (null) is unboxed
   @J2ktIncompatible
+  @Test
   public void testToImmutableTableNullValue() {
     {
       Collector<Cell<String, String, Integer>, ?, ImmutableTable<String, String, Integer>>
@@ -106,6 +111,7 @@ public class TableCollectorsTest extends TestCase {
     }
   }
 
+  @Test
   public void testToImmutableTableMerging() {
     Collector<Cell<String, String, Integer>, ?, ImmutableTable<String, String, Integer>> collector =
         toImmutableTable(Cell::getRowKey, Cell::getColumnKey, Cell::getValue, Integer::sum);
@@ -126,6 +132,7 @@ public class TableCollectorsTest extends TestCase {
 
   // https://youtrack.jetbrains.com/issue/KT-58242/. Crash when rowFunction result (null) is unboxed
   @J2ktIncompatible
+  @Test
   public void testToImmutableTableMergingNullRowKey() {
     Collector<Cell<String, String, Integer>, ?, ImmutableTable<String, String, Integer>> collector =
         toImmutableTable(t -> null, Cell::getColumnKey, Cell::getValue, Integer::sum);
@@ -137,6 +144,7 @@ public class TableCollectorsTest extends TestCase {
   // https://youtrack.jetbrains.com/issue/KT-58242/. Crash when columnFunction result (null) is
   // unboxed
   @J2ktIncompatible
+  @Test
   public void testToImmutableTableMergingNullColumnKey() {
     Collector<Cell<String, String, Integer>, ?, ImmutableTable<String, String, Integer>> collector =
         toImmutableTable(Cell::getRowKey, t -> null, Cell::getValue, Integer::sum);
@@ -148,6 +156,7 @@ public class TableCollectorsTest extends TestCase {
   // https://youtrack.jetbrains.com/issue/KT-58242/. Crash when valueFunction result (null) is
   // unboxed
   @J2ktIncompatible
+  @Test
   public void testToImmutableTableMergingNullValue() {
     {
       Collector<Cell<String, String, Integer>, ?, ImmutableTable<String, String, Integer>>
@@ -176,6 +185,7 @@ public class TableCollectorsTest extends TestCase {
   // https://youtrack.jetbrains.com/issue/KT-58242/. Crash when mergeFunction result (null) is
   // unboxed
   @J2ktIncompatible
+  @Test
   public void testToImmutableTableMergingNullMerge() {
     Collector<Cell<String, String, Integer>, ?, ImmutableTable<String, String, Integer>> collector =
         toImmutableTable(Cell::getRowKey, Cell::getColumnKey, Cell::getValue, (v1, v2) -> null);
@@ -186,6 +196,7 @@ public class TableCollectorsTest extends TestCase {
                 .collect(collector));
   }
 
+  @Test
   public void testToTable() {
     Collector<Cell<String, String, Integer>, ?, Table<String, String, Integer>> collector =
         TableCollectors.toTable(
@@ -207,6 +218,7 @@ public class TableCollectorsTest extends TestCase {
   // https://youtrack.jetbrains.com/issue/KT-58242/. Crash when mergeFunction result (null) is
   // unboxed
   @J2ktIncompatible
+  @Test
   public void testToTableNullMerge() {
     // TODO github.com/google/guava/issues/6824 - the null merge feature is not compatible with the
     // current nullness annotation of the mergeFunction parameter. Work around with casts.
@@ -227,6 +239,7 @@ public class TableCollectorsTest extends TestCase {
 
   // https://youtrack.jetbrains.com/issue/KT-58242/. Crash when getValue result (null) is unboxed
   @J2ktIncompatible
+  @Test
   public void testToTableNullValues() {
     Collector<Cell<String, String, Integer>, ?, Table<String, String, Integer>> collector =
         TableCollectors.toTable(
@@ -242,6 +255,7 @@ public class TableCollectorsTest extends TestCase {
     assertThrows(NullPointerException.class, () -> Stream.of(cell).collect(collector));
   }
 
+  @Test
   public void testToTableConflict() {
     Collector<Cell<String, String, Integer>, ?, Table<String, String, Integer>> collector =
         TableCollectors.toTable(
@@ -253,6 +267,7 @@ public class TableCollectorsTest extends TestCase {
                 .collect(collector));
   }
 
+  @Test
   public void testToTableMerging() {
     Collector<Cell<String, String, Integer>, ?, Table<String, String, Integer>> collector =
         TableCollectors.toTable(

@@ -30,6 +30,7 @@ import com.google.common.base.Function;
 import com.google.common.base.Functions;
 import com.google.common.collect.Table.Cell;
 import com.google.common.collect.testing.CollectionTestSuiteBuilder;
+import com.google.common.collect.testing.FeatureSpecificTestSuiteBuilder;
 import com.google.common.collect.testing.SampleElements;
 import com.google.common.collect.testing.SetTestSuiteBuilder;
 import com.google.common.collect.testing.SortedSetTestSuiteBuilder;
@@ -37,6 +38,7 @@ import com.google.common.collect.testing.TestSetGenerator;
 import com.google.common.collect.testing.TestStringCollectionGenerator;
 import com.google.common.collect.testing.TestStringSetGenerator;
 import com.google.common.collect.testing.TestStringSortedSetGenerator;
+import com.google.common.collect.testing.TestSuiteBuilderRunner;
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.collect.testing.features.Feature;
@@ -45,9 +47,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.SortedSet;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
+import org.junit.runner.RunWith;
 
 /**
  * Collection tests for {@link Table} implementations.
@@ -58,7 +58,8 @@ import junit.framework.TestSuite;
 @AndroidIncompatible // test-suite builders
 @GwtIncompatible // suite
 @J2ktIncompatible
-public class TableCollectionTestSuite extends TestCase {
+@RunWith(TestSuiteBuilderRunner.class)
+public class TableCollectionTestSuite {
 
   private static final Feature<?>[] COLLECTION_FEATURES = {
     CollectionSize.ANY, CollectionFeature.ALLOWS_NULL_QUERIES
@@ -79,13 +80,13 @@ public class TableCollectionTestSuite extends TestCase {
     CollectionFeature.ALLOWS_NULL_QUERIES
   };
 
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
+  public static List<FeatureSpecificTestSuiteBuilder<?, ?>> suite() {
+    List<FeatureSpecificTestSuiteBuilder<?, ?>> builders = new ArrayList<>();
 
     // Not testing rowKeySet() or columnKeySet() of Table.transformValues()
     // since the transformation doesn't affect the row and column key sets.
 
-    suite.addTest(
+    builders.add(
         SetTestSuiteBuilder.using(
                 new TestStringSetGenerator() {
                   @Override
@@ -102,10 +103,9 @@ public class TableCollectionTestSuite extends TestCase {
                 CollectionSize.SEVERAL,
                 CollectionFeature.KNOWN_ORDER,
                 CollectionFeature.REJECTS_DUPLICATES_AT_CREATION,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
+                CollectionFeature.ALLOWS_NULL_QUERIES));
 
-    suite.addTest(
+    builders.add(
         SetTestSuiteBuilder.using(
                 new TestStringSetGenerator() {
                   @Override
@@ -117,10 +117,9 @@ public class TableCollectionTestSuite extends TestCase {
                 })
             .named("HashBasedTable.rowKeySet")
             .withFeatures(COLLECTION_FEATURES_REMOVE)
-            .withFeatures(CollectionFeature.SUPPORTS_ITERATOR_REMOVE)
-            .createTestSuite());
+            .withFeatures(CollectionFeature.SUPPORTS_ITERATOR_REMOVE));
 
-    suite.addTest(
+    builders.add(
         SortedSetTestSuiteBuilder.using(
                 new TestStringSortedSetGenerator() {
                   @Override
@@ -138,10 +137,9 @@ public class TableCollectionTestSuite extends TestCase {
                 })
             .named("TreeBasedTable.rowKeySet")
             .withFeatures(COLLECTION_FEATURES_REMOVE_ORDER)
-            .withFeatures(CollectionFeature.SUPPORTS_ITERATOR_REMOVE)
-            .createTestSuite());
+            .withFeatures(CollectionFeature.SUPPORTS_ITERATOR_REMOVE));
 
-    suite.addTest(
+    builders.add(
         SetTestSuiteBuilder.using(
                 new TestStringSetGenerator() {
                   @Override
@@ -152,10 +150,9 @@ public class TableCollectionTestSuite extends TestCase {
                   }
                 })
             .named("unmodifiableTable[HashBasedTable].rowKeySet")
-            .withFeatures(COLLECTION_FEATURES)
-            .createTestSuite());
+            .withFeatures(COLLECTION_FEATURES));
 
-    suite.addTest(
+    builders.add(
         SetTestSuiteBuilder.using(
                 new TestStringSetGenerator() {
                   @Override
@@ -172,10 +169,9 @@ public class TableCollectionTestSuite extends TestCase {
                   }
                 })
             .named("unmodifiableRowSortedTable[TreeBasedTable].rowKeySet")
-            .withFeatures(COLLECTION_FEATURES_ORDER)
-            .createTestSuite());
+            .withFeatures(COLLECTION_FEATURES_ORDER));
 
-    suite.addTest(
+    builders.add(
         SetTestSuiteBuilder.using(
                 new TestStringSetGenerator() {
                   @Override
@@ -192,10 +188,9 @@ public class TableCollectionTestSuite extends TestCase {
                 CollectionSize.SEVERAL,
                 CollectionFeature.KNOWN_ORDER,
                 CollectionFeature.REJECTS_DUPLICATES_AT_CREATION,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
+                CollectionFeature.ALLOWS_NULL_QUERIES));
 
-    suite.addTest(
+    builders.add(
         SetTestSuiteBuilder.using(
                 new TestStringSetGenerator() {
                   @Override
@@ -206,10 +201,9 @@ public class TableCollectionTestSuite extends TestCase {
                   }
                 })
             .named("HashBasedTable.columnKeySet")
-            .withFeatures(COLLECTION_FEATURES_REMOVE)
-            .createTestSuite());
+            .withFeatures(COLLECTION_FEATURES_REMOVE));
 
-    suite.addTest(
+    builders.add(
         SetTestSuiteBuilder.using(
                 new TestStringSetGenerator() {
                   @Override
@@ -226,10 +220,9 @@ public class TableCollectionTestSuite extends TestCase {
                   }
                 })
             .named("TreeBasedTable.columnKeySet")
-            .withFeatures(COLLECTION_FEATURES_REMOVE_ORDER)
-            .createTestSuite());
+            .withFeatures(COLLECTION_FEATURES_REMOVE_ORDER));
 
-    suite.addTest(
+    builders.add(
         SetTestSuiteBuilder.using(
                 new TestStringSetGenerator() {
                   @Override
@@ -240,10 +233,9 @@ public class TableCollectionTestSuite extends TestCase {
                   }
                 })
             .named("unmodifiableTable[HashBasedTable].columnKeySet")
-            .withFeatures(COLLECTION_FEATURES)
-            .createTestSuite());
+            .withFeatures(COLLECTION_FEATURES));
 
-    suite.addTest(
+    builders.add(
         SetTestSuiteBuilder.using(
                 new TestStringSetGenerator() {
                   @Override
@@ -260,10 +252,9 @@ public class TableCollectionTestSuite extends TestCase {
                   }
                 })
             .named("unmodifiableRowSortedTable[TreeBasedTable].columnKeySet")
-            .withFeatures(COLLECTION_FEATURES_ORDER)
-            .createTestSuite());
+            .withFeatures(COLLECTION_FEATURES_ORDER));
 
-    suite.addTest(
+    builders.add(
         CollectionTestSuiteBuilder.using(
                 new TestStringCollectionGenerator() {
                   @Override
@@ -283,10 +274,9 @@ public class TableCollectionTestSuite extends TestCase {
                 CollectionSize.ONE,
                 CollectionSize.SEVERAL,
                 CollectionFeature.ALLOWS_NULL_VALUES,
-                CollectionFeature.KNOWN_ORDER)
-            .createTestSuite());
+                CollectionFeature.KNOWN_ORDER));
 
-    suite.addTest(
+    builders.add(
         CollectionTestSuiteBuilder.using(
                 new TestStringCollectionGenerator() {
                   @Override
@@ -300,10 +290,9 @@ public class TableCollectionTestSuite extends TestCase {
                 })
             .named("HashBasedTable.values")
             .withFeatures(COLLECTION_FEATURES_REMOVE)
-            .withFeatures(CollectionFeature.SUPPORTS_ITERATOR_REMOVE)
-            .createTestSuite());
+            .withFeatures(CollectionFeature.SUPPORTS_ITERATOR_REMOVE));
 
-    suite.addTest(
+    builders.add(
         CollectionTestSuiteBuilder.using(
                 new TestStringCollectionGenerator() {
                   @Override
@@ -317,8 +306,7 @@ public class TableCollectionTestSuite extends TestCase {
                 })
             .named("TreeBasedTable.values")
             .withFeatures(COLLECTION_FEATURES_REMOVE_ORDER)
-            .withFeatures(CollectionFeature.SUPPORTS_ITERATOR_REMOVE)
-            .createTestSuite());
+            .withFeatures(CollectionFeature.SUPPORTS_ITERATOR_REMOVE));
 
     Function<String, String> removeFirstCharacter =
         new Function<String, String>() {
@@ -328,7 +316,7 @@ public class TableCollectionTestSuite extends TestCase {
           }
         };
 
-    suite.addTest(
+    builders.add(
         CollectionTestSuiteBuilder.using(
                 new TestStringCollectionGenerator() {
                   @Override
@@ -342,10 +330,9 @@ public class TableCollectionTestSuite extends TestCase {
                 })
             .named("TransformValues.values")
             .withFeatures(COLLECTION_FEATURES_REMOVE)
-            .withFeatures(CollectionFeature.SUPPORTS_ITERATOR_REMOVE)
-            .createTestSuite());
+            .withFeatures(CollectionFeature.SUPPORTS_ITERATOR_REMOVE));
 
-    suite.addTest(
+    builders.add(
         CollectionTestSuiteBuilder.using(
                 new TestStringCollectionGenerator() {
                   @Override
@@ -358,10 +345,9 @@ public class TableCollectionTestSuite extends TestCase {
                   }
                 })
             .named("unmodifiableTable[HashBasedTable].values")
-            .withFeatures(COLLECTION_FEATURES)
-            .createTestSuite());
+            .withFeatures(COLLECTION_FEATURES));
 
-    suite.addTest(
+    builders.add(
         CollectionTestSuiteBuilder.using(
                 new TestStringCollectionGenerator() {
                   @Override
@@ -374,10 +360,9 @@ public class TableCollectionTestSuite extends TestCase {
                   }
                 })
             .named("unmodifiableTable[TreeBasedTable].values")
-            .withFeatures(COLLECTION_FEATURES_ORDER)
-            .createTestSuite());
+            .withFeatures(COLLECTION_FEATURES_ORDER));
 
-    suite.addTest(
+    builders.add(
         SetTestSuiteBuilder.using(
                 new TestCellSetGenerator() {
                   @Override
@@ -421,10 +406,9 @@ public class TableCollectionTestSuite extends TestCase {
                 CollectionSize.SEVERAL,
                 CollectionFeature.KNOWN_ORDER,
                 CollectionFeature.REJECTS_DUPLICATES_AT_CREATION,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
+                CollectionFeature.ALLOWS_NULL_QUERIES));
 
-    suite.addTest(
+    builders.add(
         SetTestSuiteBuilder.using(
                 new TestCellSetGenerator() {
                   @Override
@@ -436,10 +420,9 @@ public class TableCollectionTestSuite extends TestCase {
             .withFeatures(
                 CollectionSize.ANY,
                 CollectionFeature.REMOVE_OPERATIONS,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
+                CollectionFeature.ALLOWS_NULL_QUERIES));
 
-    suite.addTest(
+    builders.add(
         SetTestSuiteBuilder.using(
                 new TestCellSetGenerator() {
                   @Override
@@ -451,10 +434,9 @@ public class TableCollectionTestSuite extends TestCase {
             .withFeatures(
                 CollectionSize.ANY,
                 CollectionFeature.REMOVE_OPERATIONS,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
+                CollectionFeature.ALLOWS_NULL_QUERIES));
 
-    suite.addTest(
+    builders.add(
         SetTestSuiteBuilder.using(
                 new TestCellSetGenerator() {
                   @Override
@@ -467,10 +449,9 @@ public class TableCollectionTestSuite extends TestCase {
             .withFeatures(
                 CollectionSize.ANY,
                 CollectionFeature.REMOVE_OPERATIONS,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
+                CollectionFeature.ALLOWS_NULL_QUERIES));
 
-    suite.addTest(
+    builders.add(
         SetTestSuiteBuilder.using(
                 new TestCellSetGenerator() {
                   @Override
@@ -494,10 +475,9 @@ public class TableCollectionTestSuite extends TestCase {
             .withFeatures(
                 CollectionSize.ANY,
                 CollectionFeature.ALLOWS_NULL_QUERIES,
-                CollectionFeature.REMOVE_OPERATIONS)
-            .createTestSuite());
+                CollectionFeature.REMOVE_OPERATIONS));
 
-    suite.addTest(
+    builders.add(
         SetTestSuiteBuilder.using(
                 new TestCellSetGenerator() {
                   @Override
@@ -518,10 +498,9 @@ public class TableCollectionTestSuite extends TestCase {
                   }
                 })
             .named("unmodifiableTable[HashBasedTable].cellSet")
-            .withFeatures(CollectionSize.ANY, CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
+            .withFeatures(CollectionSize.ANY, CollectionFeature.ALLOWS_NULL_QUERIES));
 
-    suite.addTest(
+    builders.add(
         SetTestSuiteBuilder.using(
                 new TestCellSetGenerator() {
                   @Override
@@ -542,10 +521,9 @@ public class TableCollectionTestSuite extends TestCase {
                   }
                 })
             .named("unmodifiableRowSortedTable[TreeBasedTable].cellSet")
-            .withFeatures(CollectionSize.ANY, CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
+            .withFeatures(CollectionSize.ANY, CollectionFeature.ALLOWS_NULL_QUERIES));
 
-    suite.addTest(
+    builders.add(
         SetTestSuiteBuilder.using(
                 new TestStringSetGenerator() {
                   @Override
@@ -563,10 +541,9 @@ public class TableCollectionTestSuite extends TestCase {
                 CollectionSize.ONE,
                 CollectionSize.SEVERAL,
                 CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
+                CollectionFeature.ALLOWS_NULL_QUERIES));
 
-    suite.addTest(
+    builders.add(
         SetTestSuiteBuilder.using(
                 new TestStringSetGenerator() {
                   @Override
@@ -577,10 +554,9 @@ public class TableCollectionTestSuite extends TestCase {
                   }
                 })
             .named("HashBasedTable.column.keySet")
-            .withFeatures(COLLECTION_FEATURES_REMOVE)
-            .createTestSuite());
+            .withFeatures(COLLECTION_FEATURES_REMOVE));
 
-    suite.addTest(
+    builders.add(
         SetTestSuiteBuilder.using(
                 new TestStringSetGenerator() {
                   @Override
@@ -597,10 +573,9 @@ public class TableCollectionTestSuite extends TestCase {
                   }
                 })
             .named("TreeBasedTable.column.keySet")
-            .withFeatures(COLLECTION_FEATURES_REMOVE_ORDER)
-            .createTestSuite());
+            .withFeatures(COLLECTION_FEATURES_REMOVE_ORDER));
 
-    suite.addTest(
+    builders.add(
         SetTestSuiteBuilder.using(
                 new TestStringSetGenerator() {
                   @Override
@@ -611,10 +586,9 @@ public class TableCollectionTestSuite extends TestCase {
                   }
                 })
             .named("TransformValues.column.keySet")
-            .withFeatures(COLLECTION_FEATURES_REMOVE)
-            .createTestSuite());
+            .withFeatures(COLLECTION_FEATURES_REMOVE));
 
-    suite.addTest(
+    builders.add(
         SetTestSuiteBuilder.using(
                 new TestStringSetGenerator() {
                   @Override
@@ -625,10 +599,9 @@ public class TableCollectionTestSuite extends TestCase {
                   }
                 })
             .named("unmodifiableTable[HashBasedTable].column.keySet")
-            .withFeatures(COLLECTION_FEATURES)
-            .createTestSuite());
+            .withFeatures(COLLECTION_FEATURES));
 
-    suite.addTest(
+    builders.add(
         SetTestSuiteBuilder.using(
                 new TestStringSetGenerator() {
                   @Override
@@ -645,10 +618,9 @@ public class TableCollectionTestSuite extends TestCase {
                   }
                 })
             .named("unmodifiableRowSortedTable[TreeBasedTable].column.keySet")
-            .withFeatures(COLLECTION_FEATURES_ORDER)
-            .createTestSuite());
+            .withFeatures(COLLECTION_FEATURES_ORDER));
 
-    return suite;
+    return builders;
   }
 
   private static void populateForRowKeySet(

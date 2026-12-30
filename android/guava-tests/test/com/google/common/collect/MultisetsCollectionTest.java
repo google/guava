@@ -28,6 +28,8 @@ import static java.util.Collections.sort;
 
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.base.Predicate;
+import com.google.common.collect.testing.FeatureSpecificTestSuiteBuilder;
+import com.google.common.collect.testing.TestSuiteBuilderRunner;
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.collect.testing.google.MultisetTestSuiteBuilder;
@@ -37,10 +39,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.NullUnmarked;
+import org.junit.runner.RunWith;
 
 /**
  * Collection tests on wrappers from {@link Multisets}.
@@ -50,60 +50,55 @@ import org.jspecify.annotations.NullUnmarked;
 @GwtIncompatible // suite // TODO(cpovirk): set up collect/gwt/suites version
 @NullUnmarked
 @AndroidIncompatible // test-suite builders
-public class MultisetsCollectionTest extends TestCase {
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
+@RunWith(TestSuiteBuilderRunner.class)
+public class MultisetsCollectionTest {
+  public static List<FeatureSpecificTestSuiteBuilder<?, ?>> suite() {
+    List<FeatureSpecificTestSuiteBuilder<?, ?>> builders = new ArrayList<>();
 
-    suite.addTest(
+    builders.add(
         MultisetTestSuiteBuilder.using(unmodifiableMultisetGenerator())
             .withFeatures(
                 CollectionSize.ANY,
                 CollectionFeature.KNOWN_ORDER,
                 CollectionFeature.SERIALIZABLE,
                 CollectionFeature.ALLOWS_NULL_VALUES)
-            .named("Multisets.unmodifiableMultiset[LinkedHashMultiset]")
-            .createTestSuite());
+            .named("Multisets.unmodifiableMultiset[LinkedHashMultiset]"));
 
-    suite.addTest(
+    builders.add(
         SortedMultisetTestSuiteBuilder.using(unmodifiableSortedMultisetGenerator())
             .withFeatures(
                 CollectionSize.ANY,
                 CollectionFeature.KNOWN_ORDER,
                 CollectionFeature.ALLOWS_NULL_QUERIES)
-            .named("Multisets.unmodifiableMultiset[TreeMultiset]")
-            .createTestSuite());
+            .named("Multisets.unmodifiableMultiset[TreeMultiset]"));
 
-    suite.addTest(
+    builders.add(
         MultisetTestSuiteBuilder.using(unionGenerator())
             .withFeatures(CollectionSize.ANY, CollectionFeature.ALLOWS_NULL_VALUES)
-            .named("Multisets.union")
-            .createTestSuite());
+            .named("Multisets.union"));
 
-    suite.addTest(
+    builders.add(
         MultisetTestSuiteBuilder.using(intersectionGenerator())
             .withFeatures(
                 CollectionSize.ANY,
                 CollectionFeature.ALLOWS_NULL_VALUES,
                 CollectionFeature.KNOWN_ORDER)
-            .named("Multisets.intersection")
-            .createTestSuite());
+            .named("Multisets.intersection"));
 
-    suite.addTest(
+    builders.add(
         MultisetTestSuiteBuilder.using(sumGenerator())
             .withFeatures(CollectionSize.ANY, CollectionFeature.ALLOWS_NULL_VALUES)
-            .named("Multisets.sum")
-            .createTestSuite());
+            .named("Multisets.sum"));
 
-    suite.addTest(
+    builders.add(
         MultisetTestSuiteBuilder.using(differenceGenerator())
             .withFeatures(
                 CollectionSize.ANY,
                 CollectionFeature.ALLOWS_NULL_VALUES,
                 CollectionFeature.KNOWN_ORDER)
-            .named("Multisets.difference")
-            .createTestSuite());
+            .named("Multisets.difference"));
 
-    suite.addTest(
+    builders.add(
         MultisetTestSuiteBuilder.using(filteredGenerator())
             .withFeatures(
                 CollectionSize.ANY,
@@ -111,10 +106,9 @@ public class MultisetsCollectionTest extends TestCase {
                 CollectionFeature.KNOWN_ORDER,
                 CollectionFeature.SUPPORTS_ADD,
                 CollectionFeature.SUPPORTS_REMOVE)
-            .named("Multiset.filter[Multiset, Predicate]")
-            .createTestSuite());
+            .named("Multiset.filter[Multiset, Predicate]"));
 
-    return suite;
+    return builders;
   }
 
   private static TestStringMultisetGenerator unmodifiableMultisetGenerator() {

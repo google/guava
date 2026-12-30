@@ -27,8 +27,8 @@ import com.google.common.collect.MultimapBuilder.SortedSetMultimapBuilder;
 import java.math.RoundingMode;
 import java.util.SortedMap;
 import java.util.SortedSet;
-import junit.framework.TestCase;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tests for {@link MultimapBuilder}.
@@ -36,10 +36,11 @@ import org.jspecify.annotations.Nullable;
  * @author Louis Wasserman
  */
 @GwtCompatible
-public class MultimapBuilderTest extends TestCase {
+public class MultimapBuilderTest {
 
   @J2ktIncompatible
   @GwtIncompatible // doesn't build without explicit type parameters on build() methods
+  @Test
   public void testGenerics() {
     ListMultimap<String, Integer> unusedA = MultimapBuilder.hashKeys().arrayListValues().build();
     SortedSetMultimap<String, Integer> unusedB =
@@ -48,6 +49,7 @@ public class MultimapBuilderTest extends TestCase {
         MultimapBuilder.treeKeys(String.CASE_INSENSITIVE_ORDER).hashSetValues().build();
   }
 
+  @Test
   public void testGenerics_gwtCompatible() {
     ListMultimap<String, Integer> unusedA = MultimapBuilder.hashKeys().arrayListValues().build();
     SortedSetMultimap<String, Integer> unusedB =
@@ -58,6 +60,7 @@ public class MultimapBuilderTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // doesn't build without explicit type parameters on build() methods
+  @Test
   public void testTreeKeys() {
     ListMultimap<String, Integer> multimap = MultimapBuilder.treeKeys().arrayListValues().build();
     assertThat(multimap.keySet()).isInstanceOf(SortedSet.class);
@@ -66,6 +69,7 @@ public class MultimapBuilderTest extends TestCase {
 
   // Truth can't support isInstanceOf for interface types under J2CL
   @SuppressWarnings("IsInstanceOfTruth")
+  @Test
   public void testTreeKeys_gwtCompatible() {
     ListMultimap<String, Integer> multimap =
         rawtypeToWildcard(MultimapBuilder.treeKeys()).arrayListValues().build();
@@ -91,6 +95,7 @@ public class MultimapBuilderTest extends TestCase {
 
   @GwtIncompatible
   @J2ktIncompatible
+  @Test
   public void testSerialization() {
     for (MultimapBuilderWithKeys<?> builderWithKeys :
         ImmutableList.of(

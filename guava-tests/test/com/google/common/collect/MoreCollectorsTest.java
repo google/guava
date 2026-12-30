@@ -24,8 +24,8 @@ import static org.junit.Assert.assertThrows;
 import com.google.common.annotations.GwtCompatible;
 import java.util.NoSuchElementException;
 import java.util.stream.Stream;
-import junit.framework.TestCase;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tests for {@code MoreCollectors}.
@@ -33,30 +33,36 @@ import org.jspecify.annotations.Nullable;
  * @author Louis Wasserman
  */
 @GwtCompatible
-public class MoreCollectorsTest extends TestCase {
+public class MoreCollectorsTest {
+  @Test
   public void testToOptionalEmpty() {
     assertThat(Stream.empty().collect(toOptional())).isEmpty();
   }
 
+  @Test
   public void testToOptionalSingleton() {
     assertThat(Stream.of(1).collect(toOptional())).hasValue(1);
   }
 
+  @Test
   public void testToOptionalNull() {
     Stream<@Nullable Object> stream = Stream.of((Object) null);
     assertThrows(NullPointerException.class, () -> stream.collect(toOptional()));
   }
 
+  @Test
   public void testToOptionalMultiple() {
     IllegalArgumentException expected =
         assertThrows(IllegalArgumentException.class, () -> Stream.of(1, 2).collect(toOptional()));
     assertThat(expected).hasMessageThat().contains("1, 2");
   }
 
+  @Test
   public void testToOptionalMultipleWithNull() {
     assertThrows(NullPointerException.class, () -> Stream.of(1, null).collect(toOptional()));
   }
 
+  @Test
   public void testToOptionalMany() {
     IllegalArgumentException expected =
         assertThrows(
@@ -65,24 +71,29 @@ public class MoreCollectorsTest extends TestCase {
     assertThat(expected).hasMessageThat().contains("1, 2, 3, 4, 5, ...");
   }
 
+  @Test
   public void testOnlyElement() {
     assertThrows(NoSuchElementException.class, () -> Stream.empty().collect(onlyElement()));
   }
 
+  @Test
   public void testOnlyElementSingleton() {
     assertThat(Stream.of(1).collect(onlyElement())).isEqualTo(1);
   }
 
+  @Test
   public void testOnlyElementNull() {
     assertThat(Stream.<@Nullable Object>of((Object) null).collect(onlyElement())).isNull();
   }
 
+  @Test
   public void testOnlyElementMultiple() {
     IllegalArgumentException expected =
         assertThrows(IllegalArgumentException.class, () -> Stream.of(1, 2).collect(onlyElement()));
     assertThat(expected).hasMessageThat().contains("1, 2");
   }
 
+  @Test
   public void testOnlyElementMany() {
     IllegalArgumentException expected =
         assertThrows(

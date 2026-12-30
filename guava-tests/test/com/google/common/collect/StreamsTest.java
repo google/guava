@@ -19,6 +19,7 @@ import static com.google.common.collect.Streams.stream;
 import static com.google.common.truth.Truth.assertThat;
 import static java.util.Arrays.asList;
 import static java.util.stream.Collectors.toCollection;
+import static org.junit.Assert.fail;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
@@ -39,17 +40,18 @@ import java.util.stream.DoubleStream;
 import java.util.stream.IntStream;
 import java.util.stream.LongStream;
 import java.util.stream.Stream;
-import junit.framework.TestCase;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /** Unit test for {@link Streams}. */
 @GwtCompatible
-public class StreamsTest extends TestCase {
+public class StreamsTest {
   /*
    * Full and proper black-box testing of a Stream-returning method is extremely involved, and is
    * overkill when nearly all Streams are produced using well-tested JDK calls. So, we cheat and
    * just test that the toArray() contents are as expected.
    */
+  @Test
   public void testStream_nonCollection() {
     assertThat(stream(FluentIterable.of())).isEmpty();
     assertThat(stream(FluentIterable.of("a"))).containsExactly("a");
@@ -61,18 +63,21 @@ public class StreamsTest extends TestCase {
     // We need to test that our methods really do behave like collection.stream().
     "InlineMeInliner",
   })
+  @Test
   public void testStream_collection() {
     assertThat(stream(asList())).isEmpty();
     assertThat(stream(asList("a"))).containsExactly("a");
     assertThat(stream(asList(1, 2, 3)).filter(n -> n > 1)).containsExactly(2, 3);
   }
 
+  @Test
   public void testStream_iterator() {
     assertThat(stream(asList().iterator())).isEmpty();
     assertThat(stream(asList("a").iterator())).containsExactly("a");
     assertThat(stream(asList(1, 2, 3).iterator()).filter(n -> n > 1)).containsExactly(2, 3);
   }
 
+  @Test
   public void testStream_googleOptional() {
     assertThat(stream(com.google.common.base.Optional.absent())).isEmpty();
     assertThat(stream(com.google.common.base.Optional.of("a"))).containsExactly("a");
@@ -80,11 +85,13 @@ public class StreamsTest extends TestCase {
 
   // We need to test that our methods really do behave like optional.stream().
   @SuppressWarnings("InlineMeInliner")
+  @Test
   public void testStream_javaOptional() {
     assertThat(stream(java.util.Optional.empty())).isEmpty();
     assertThat(stream(java.util.Optional.of("a"))).containsExactly("a");
   }
 
+  @Test
   public void testFindLast_refStream() {
     assertThat(findLast(Stream.empty())).isEmpty();
     assertThat(findLast(Stream.of("a", "b", "c", "d"))).hasValue("d");
@@ -99,6 +106,7 @@ public class StreamsTest extends TestCase {
     assertThat(findLast(list.stream().filter(i -> i < 0))).isEmpty();
   }
 
+  @Test
   public void testFindLast_intStream() {
     assertThat(findLast(IntStream.of())).isEqualTo(OptionalInt.empty());
     assertThat(findLast(IntStream.of(1, 2, 3, 4, 5))).isEqualTo(OptionalInt.of(5));
@@ -114,6 +122,7 @@ public class StreamsTest extends TestCase {
         .isEqualTo(OptionalInt.empty());
   }
 
+  @Test
   public void testFindLast_longStream() {
     assertThat(findLast(LongStream.of())).isEqualTo(OptionalLong.empty());
     assertThat(findLast(LongStream.of(1, 2, 3, 4, 5))).isEqualTo(OptionalLong.of(5));
@@ -129,6 +138,7 @@ public class StreamsTest extends TestCase {
         .isEqualTo(OptionalLong.empty());
   }
 
+  @Test
   public void testFindLast_doubleStream() {
     assertThat(findLast(DoubleStream.of())).isEqualTo(OptionalDouble.empty());
     assertThat(findLast(DoubleStream.of(1, 2, 3, 4, 5))).isEqualTo(OptionalDouble.of(5));
@@ -144,6 +154,7 @@ public class StreamsTest extends TestCase {
         .isEqualTo(OptionalDouble.empty());
   }
 
+  @Test
   public void testConcat_refStream() {
     assertThat(Streams.concat(Stream.of("a"), Stream.of("b"), Stream.empty(), Stream.of("c", "d")))
         .containsExactly("a", "b", "c", "d")
@@ -154,6 +165,7 @@ public class StreamsTest extends TestCase {
         .expect("a", "b", "c", "d");
   }
 
+  @Test
   public void testConcat_refStream_closeIsPropagated() {
     AtomicInteger closeCountB = new AtomicInteger(0);
     Stream<String> streamB = Stream.of("b").onClose(closeCountB::incrementAndGet);
@@ -164,6 +176,7 @@ public class StreamsTest extends TestCase {
     assertThat(closeCountB.get()).isEqualTo(1);
   }
 
+  @Test
   public void testConcat_refStream_closeIsPropagated_stream_concat() {
     // Just to demonstrate behavior of Stream::concat in the standard library
     AtomicInteger closeCountB = new AtomicInteger(0);
@@ -176,6 +189,7 @@ public class StreamsTest extends TestCase {
     assertThat(closeCountB.get()).isEqualTo(1);
   }
 
+  @Test
   public void testConcat_refStream_closeIsPropagated_stream_flatMap() {
     // Just to demonstrate behavior of Stream::flatMap in the standard library
     AtomicInteger closeCountB = new AtomicInteger(0);
@@ -189,6 +203,7 @@ public class StreamsTest extends TestCase {
     assertThat(closeCountB.get()).isEqualTo(1);
   }
 
+  @Test
   public void testConcat_refStream_closeIsPropagated_exceptionsChained() {
     RuntimeException exception1 = new IllegalArgumentException("exception from stream 1");
     RuntimeException exception2 = new IllegalStateException("exception from stream 2");
@@ -214,6 +229,7 @@ public class StreamsTest extends TestCase {
     };
   }
 
+  @Test
   public void testConcat_refStream_parallel() {
     assertThat(
             Streams.concat(Stream.of("a"), Stream.of("b"), Stream.empty(), Stream.of("c", "d"))
@@ -224,6 +240,7 @@ public class StreamsTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testConcat_intStream() {
     assertThat(
             Streams.concat(IntStream.of(1), IntStream.of(2), IntStream.empty(), IntStream.of(3, 4)))
@@ -231,6 +248,7 @@ public class StreamsTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testConcat_longStream() {
     assertThat(
             Streams.concat(
@@ -239,6 +257,7 @@ public class StreamsTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testConcat_doubleStream() {
     assertThatDoubleStream(
             Streams.concat(
@@ -252,6 +271,7 @@ public class StreamsTest extends TestCase {
 
   // We need to test that our methods really do behave like optional.stream().
   @SuppressWarnings("InlineMeInliner")
+  @Test
   public void testStream_optionalInt() {
     assertThat(stream(OptionalInt.empty())).isEmpty();
     assertThat(stream(OptionalInt.of(5))).containsExactly(5);
@@ -259,6 +279,7 @@ public class StreamsTest extends TestCase {
 
   // We need to test that our methods really do behave like optional.stream().
   @SuppressWarnings("InlineMeInliner")
+  @Test
   public void testStream_optionalLong() {
     assertThat(stream(OptionalLong.empty())).isEmpty();
     assertThat(stream(OptionalLong.of(5L))).containsExactly(5L);
@@ -266,29 +287,34 @@ public class StreamsTest extends TestCase {
 
   // We need to test that our methods really do behave like optional.stream().
   @SuppressWarnings("InlineMeInliner")
+  @Test
   public void testStream_optionalDouble() {
     assertThatDoubleStream(stream(OptionalDouble.empty())).isEmpty();
     assertThatDoubleStream(stream(OptionalDouble.of(5.0))).containsExactly(5.0);
   }
 
+  @Test
   public void testConcatInfiniteStream() {
     assertThat(Streams.concat(Stream.of(1, 2, 3), Stream.generate(() -> 5)).limit(5))
         .containsExactly(1, 2, 3, 5, 5)
         .inOrder();
   }
 
+  @Test
   public void testConcatInfiniteStream_int() {
     assertThat(Streams.concat(IntStream.of(1, 2, 3), IntStream.generate(() -> 5)).limit(5))
         .containsExactly(1, 2, 3, 5, 5)
         .inOrder();
   }
 
+  @Test
   public void testConcatInfiniteStream_long() {
     assertThat(Streams.concat(LongStream.of(1, 2, 3), LongStream.generate(() -> 5)).limit(5))
         .containsExactly(1L, 2L, 3L, 5L, 5L)
         .inOrder();
   }
 
+  @Test
   public void testConcatInfiniteStream_double() {
     assertThatDoubleStream(
             Streams.concat(DoubleStream.of(1, 2, 3), DoubleStream.generate(() -> 5)).limit(5))
@@ -311,24 +337,29 @@ public class StreamsTest extends TestCase {
         .expect("a:0", "b:1", "c:2", "d:3", "e:4");
   }
 
+  @Test
   public void testMapWithIndex_arrayListSource() {
     testMapWithIndex(elems -> new ArrayList<>(elems).stream());
   }
 
+  @Test
   public void testMapWithIndex_linkedHashSetSource() {
     testMapWithIndex(elems -> new LinkedHashSet<>(elems).stream());
   }
 
+  @Test
   public void testMapWithIndex_unsizedSource() {
     testMapWithIndex(elems ->
         Stream.<@Nullable Object>of((Object) null)
             .flatMap(unused -> ImmutableList.copyOf(elems).stream()));
   }
 
+  @Test
   public void testMapWithIndex_closeIsPropagated_sizedSource() {
     checkMapWithIndexCloseIsPropagated(Stream.of("a", "b", "c"));
   }
 
+  @Test
   public void testMapWithIndex_closeIsPropagated_unsizedSource() {
     checkMapWithIndexCloseIsPropagated(
         Stream.<@Nullable Object>of((Object) null).flatMap(unused -> Stream.of("a", "b", "c")));
@@ -344,16 +375,19 @@ public class StreamsTest extends TestCase {
     assertThat(stringsCloseCount.get()).isEqualTo(1);
   }
 
+  @Test
   public void testMapWithIndex_intStream() {
     SpliteratorTester.of(
             () -> Streams.mapWithIndex(IntStream.of(0, 1, 2), (x, i) -> x + ":" + i).spliterator())
         .expect("0:0", "1:1", "2:2");
   }
 
+  @Test
   public void testMapWithIndex_intStream_closeIsPropagated_sized() {
     checkMapWithIndexIntStreamCloseIsPropagated(IntStream.of(1, 2, 3));
   }
 
+  @Test
   public void testMapWithIndex_intStream_closeIsPropagated_unsized() {
     checkMapWithIndexIntStreamCloseIsPropagated(
         IntStream.of(0).flatMap(unused -> IntStream.of(1, 2, 3)));
@@ -369,16 +403,19 @@ public class StreamsTest extends TestCase {
     assertThat(intStreamCloseCount.get()).isEqualTo(1);
   }
 
+  @Test
   public void testMapWithIndex_longStream() {
     SpliteratorTester.of(
             () -> Streams.mapWithIndex(LongStream.of(0, 1, 2), (x, i) -> x + ":" + i).spliterator())
         .expect("0:0", "1:1", "2:2");
   }
 
+  @Test
   public void testMapWithIndex_longStream_closeIsPropagated_sized() {
     checkMapWithIndexLongStreamCloseIsPropagated(LongStream.of(1, 2, 3));
   }
 
+  @Test
   public void testMapWithIndex_longStream_closeIsPropagated_unsized() {
     checkMapWithIndexLongStreamCloseIsPropagated(
         LongStream.of(0).flatMap(unused -> LongStream.of(1, 2, 3)));
@@ -395,16 +432,19 @@ public class StreamsTest extends TestCase {
   }
 
   @GwtIncompatible // TODO(b/38490623): reenable after GWT double-to-string conversion is fixed
+  @Test
   public void testMapWithIndex_doubleStream() {
     SpliteratorTester.of(() ->
             Streams.mapWithIndex(DoubleStream.of(0, 1, 2), (x, i) -> x + ":" + i).spliterator())
         .expect("0.0:0", "1.0:1", "2.0:2");
   }
 
+  @Test
   public void testMapWithIndex_doubleStream_closeIsPropagated_sized() {
     checkMapWithIndexDoubleStreamCloseIsPropagated(DoubleStream.of(1, 2, 3));
   }
 
+  @Test
   public void testMapWithIndex_doubleStream_closeIsPropagated_unsized() {
     checkMapWithIndexDoubleStreamCloseIsPropagated(
         DoubleStream.of(0).flatMap(unused -> DoubleStream.of(1, 2, 3)));
@@ -420,12 +460,14 @@ public class StreamsTest extends TestCase {
     assertThat(doubleStreamCloseCount.get()).isEqualTo(1);
   }
 
+  @Test
   public void testZip() {
     assertThat(Streams.zip(Stream.of("a", "b", "c"), Stream.of(1, 2, 3), (a, b) -> a + ":" + b))
         .containsExactly("a:1", "b:2", "c:3")
         .inOrder();
   }
 
+  @Test
   public void testZip_closeIsPropagated() {
     AtomicInteger lettersCloseCount = new AtomicInteger();
     Stream<String> letters = Stream.of("a", "b", "c").onClose(lettersCloseCount::incrementAndGet);
@@ -440,6 +482,7 @@ public class StreamsTest extends TestCase {
     assertThat(numbersCloseCount.get()).isEqualTo(1);
   }
 
+  @Test
   public void testZipFiniteWithInfinite() {
     assertThat(
             Streams.zip(
@@ -448,6 +491,7 @@ public class StreamsTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testZipInfiniteWithInfinite() {
     // zip is doing an infinite zip, but we truncate the result so we can actually test it
     // but we want the zip itself to work
@@ -460,6 +504,7 @@ public class StreamsTest extends TestCase {
         .doesNotContain(false);
   }
 
+  @Test
   public void testZipDifferingLengths() {
     assertThat(
             Streams.zip(Stream.of("a", "b", "c", "d"), Stream.of(1, 2, 3), (a, b) -> a + ":" + b))
@@ -470,6 +515,7 @@ public class StreamsTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testForEachPair() {
     List<String> list = new ArrayList<>();
     Streams.forEachPair(
@@ -477,6 +523,7 @@ public class StreamsTest extends TestCase {
     assertThat(list).containsExactly("a:1", "b:2", "c:3");
   }
 
+  @Test
   public void testForEachPair_differingLengths1() {
     List<String> list = new ArrayList<>();
     Streams.forEachPair(
@@ -484,6 +531,7 @@ public class StreamsTest extends TestCase {
     assertThat(list).containsExactly("a:1", "b:2", "c:3");
   }
 
+  @Test
   public void testForEachPair_differingLengths2() {
     List<String> list = new ArrayList<>();
     Streams.forEachPair(
@@ -491,10 +539,12 @@ public class StreamsTest extends TestCase {
     assertThat(list).containsExactly("a:1", "b:2", "c:3");
   }
 
+  @Test
   public void testForEachPair_oneEmpty() {
     Streams.forEachPair(Stream.of("a"), Stream.empty(), (a, b) -> fail());
   }
 
+  @Test
   public void testForEachPair_finiteWithInfinite() {
     List<String> list = new ArrayList<>();
     Streams.forEachPair(
@@ -502,6 +552,7 @@ public class StreamsTest extends TestCase {
     assertThat(list).containsExactly("a:1", "b:2", "c:3");
   }
 
+  @Test
   public void testForEachPair_parallel() {
     Stream<String> streamA = IntStream.range(0, 100000).mapToObj(String::valueOf).parallel();
     Stream<Integer> streamB = IntStream.range(0, 100000).mapToObj(i -> i).parallel();

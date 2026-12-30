@@ -15,8 +15,8 @@
 package com.google.common.collect;
 
 import com.google.common.annotations.GwtCompatible;
-import junit.framework.TestCase;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tests for {@link RegularImmutableAsList}.
@@ -24,11 +24,12 @@ import org.jspecify.annotations.Nullable;
  * @author Louis Wasserman
  */
 @GwtCompatible
-public class RegularImmutableAsListTest extends TestCase {
+public class RegularImmutableAsListTest {
   /**
    * RegularImmutableAsList should assume its input is null-free without checking, because it only
    * gets invoked from other immutable collections.
    */
+  @Test
   public void testDoesntCheckForNull() {
     ImmutableSet<Integer> set = ImmutableSet.of(1, 2, 3);
     ImmutableList<Integer> unused =

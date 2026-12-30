@@ -16,14 +16,17 @@
 
 package com.google.common.collect;
 
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
 import java.util.ArrayDeque;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.Queue;
-import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tests for {@link Synchronized#queue} and {@link Queues#synchronizedQueue}.
@@ -31,7 +34,7 @@ import org.jspecify.annotations.Nullable;
  * @author Kurt Alfred Kluever
  */
 @NullUnmarked
-public class SynchronizedQueueTest extends TestCase {
+public class SynchronizedQueueTest {
 
   private Queue<String> create() {
     TestQueue<String> inner = new TestQueue<>();
@@ -157,6 +160,7 @@ public class SynchronizedQueueTest extends TestCase {
   }
 
   @SuppressWarnings({"CheckReturnValue", "UndefinedEquals"}) // testing all Queue/Object methods
+  @Test
   public void testHoldsLockOnAllOperations() {
     create().element();
     create().offer("foo");
