@@ -760,6 +760,12 @@ public final class HashBiMap<K extends @Nullable Object, V extends @Nullable Obj
     }
 
     @Override
+    public boolean containsValue(@Nullable Object value) {
+      Object obverseKey = value;
+      return obverse.containsKey(obverseKey);
+    }
+
+    @Override
     public @Nullable K get(@Nullable Object key) {
       Object obverseValue = key;
       return keyOrNull(obverse.seekByValue(obverseValue, smearedHash(obverseValue)));

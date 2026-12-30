@@ -501,6 +501,19 @@ public class HashBiMapTest extends TestCase {
     }
   }
 
+  public void testInverseContainsValue() {
+    for (BiMap<@Nullable String, @Nullable Integer> map :
+        HashBiMapTest.<@Nullable String, @Nullable Integer>createBiMaps()) {
+      map.put("a", 1);
+      map.put(null, 2);
+      assertThat(map.inverse().containsValue("a")).isTrue();
+      assertThat(map.inverse().containsValue(null)).isTrue();
+      assertThat(map.inverse().containsValue("missing")).isFalse();
+      map.remove(null);
+      assertThat(map.inverse().containsValue(null)).isFalse();
+    }
+  }
+
   public void testEntrySetSetValueTriggersFlooding() {
     HashBiMap<Integer, Object> map = HashBiMap.create();
     for (int i = 0; i < 20; i++) {

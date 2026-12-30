@@ -99,9 +99,21 @@ public class HashBiMapFloodingTest extends AbstractHashFloodingTest<BiMap<Object
                 },
                 Math::log),
             QueryOp.create(
+                "BiMap.containsValue",
+                (biMap, value) -> {
+                  boolean unused = biMap.containsValue(value);
+                },
+                Math::log),
+            QueryOp.create(
                 "BiMap.inverse.get",
                 (biMap, value) -> {
                   Object unused = biMap.inverse().get(value);
+                },
+                Math::log),
+            QueryOp.create(
+                "BiMap.inverse.containsValue",
+                (biMap, key) -> {
+                  boolean unused = biMap.inverse().containsValue(key);
                 },
                 Math::log)));
   }
