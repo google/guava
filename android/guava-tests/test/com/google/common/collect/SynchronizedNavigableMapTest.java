@@ -18,25 +18,21 @@ package com.google.common.collect;
 
 import static com.google.common.testing.SerializableTester.reserializeAndAssert;
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.collect.Synchronized.SynchronizedNavigableMap;
 import com.google.common.collect.Synchronized.SynchronizedNavigableSet;
 import com.google.common.collect.Synchronized.SynchronizedSortedMap;
-import com.google.common.collect.testing.NavigableMapTestSuiteBuilder;
 import com.google.common.collect.testing.SafeTreeMap;
-import com.google.common.collect.testing.TestStringSortedMapGenerator;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.features.MapFeature;
 import java.io.Serializable;
 import java.util.Comparator;
 import java.util.Map.Entry;
 import java.util.NavigableMap;
 import java.util.NavigableSet;
 import java.util.SortedMap;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.NullUnmarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tests for {@link Maps#synchronizedNavigableMap(NavigableMap)}.
@@ -259,50 +255,22 @@ public class SynchronizedNavigableMapTest extends SynchronizedMapTest {
     private static final long serialVersionUID = 0;
   }
 
-  @AndroidIncompatible // test-suite builders
-  public static TestSuite suite() {
-    TestSuite suite = new TestSuite();
-    suite.addTestSuite(SynchronizedNavigableMapTest.class);
-    suite.addTest(
-        NavigableMapTestSuiteBuilder.using(
-                new TestStringSortedMapGenerator() {
-                  final Object mutex = new Object[0]; // something Serializable
-
-                  @Override
-                  protected SortedMap<String, String> create(Entry<String, String>[] entries) {
-                    NavigableMap<String, String> innermost = new SafeTreeMap<>();
-                    for (Entry<String, String> entry : entries) {
-                      innermost.put(entry.getKey(), entry.getValue());
-                    }
-                    TestMap<String, String> inner = new TestMap<>(innermost, mutex);
-                    NavigableMap<String, String> outer = Synchronized.navigableMap(inner, mutex);
-                    return outer;
-                  }
-                })
-            .named("Maps.synchronizedNavigableMap[SafeTreeMap]")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                MapFeature.GENERAL_PURPOSE,
-                MapFeature.ALLOWS_NULL_VALUES,
-                CollectionFeature.SUPPORTS_ITERATOR_REMOVE)
-            .createTestSuite());
-
-    return suite;
-  }
-
+  @Test
   public void testComparator() {
     assertThat(create().comparator()).isNotNull();
   }
 
+  @Test
   public void testCeilingEntry() {
     assertThat(create().ceilingEntry("a")).isNull();
   }
 
+  @Test
   public void testCeilingKey() {
     assertThat(create().ceilingKey("a")).isNull();
   }
 
+  @Test
   public void testDescendingKeySet() {
     NavigableMap<String, Integer> map = create();
     NavigableSet<String> descendingKeySet = map.descendingKeySet();
@@ -310,6 +278,7 @@ public class SynchronizedNavigableMapTest extends SynchronizedMapTest {
     assertThat(((SynchronizedNavigableSet<String>) descendingKeySet).mutex).isSameInstanceAs(mutex);
   }
 
+  @Test
   public void testDescendingMap() {
     NavigableMap<String, Integer> map = create();
     NavigableMap<String, Integer> descendingMap = map.descendingMap();
@@ -318,24 +287,29 @@ public class SynchronizedNavigableMapTest extends SynchronizedMapTest {
         .isSameInstanceAs(mutex);
   }
 
+  @Test
   public void testFirstEntry() {
     assertThat(create().firstEntry()).isNull();
   }
 
+  @Test
   public void testFirstKey() {
     NavigableMap<String, Integer> map = create();
     map.put("a", 1);
     assertThat(map.firstKey()).isNotNull();
   }
 
+  @Test
   public void testFloorEntry() {
     assertThat(create().floorEntry("a")).isNull();
   }
 
+  @Test
   public void testFloorKey() {
     assertThat(create().floorKey("a")).isNull();
   }
 
+  @Test
   public void testHeadMap_k() {
     NavigableMap<String, Integer> map = create();
     SortedMap<String, Integer> headMap = map.headMap("a");
@@ -343,6 +317,7 @@ public class SynchronizedNavigableMapTest extends SynchronizedMapTest {
     assertThat(((SynchronizedSortedMap<String, Integer>) headMap).mutex).isSameInstanceAs(mutex);
   }
 
+  @Test
   public void testHeadMap_k_b() {
     NavigableMap<String, Integer> map = create();
     NavigableMap<String, Integer> headMap = map.headMap("a", true);
@@ -350,32 +325,39 @@ public class SynchronizedNavigableMapTest extends SynchronizedMapTest {
     assertThat(((SynchronizedNavigableMap<String, Integer>) headMap).mutex).isSameInstanceAs(mutex);
   }
 
+  @Test
   public void testHigherEntry() {
     assertThat(create().higherEntry("a")).isNull();
   }
 
+  @Test
   public void testHigherKey() {
     assertThat(create().higherKey("a")).isNull();
   }
 
+  @Test
   public void testLastEntry() {
     assertThat(create().lastEntry()).isNull();
   }
 
+  @Test
   public void testLastKey() {
     NavigableMap<String, Integer> map = create();
     map.put("a", 1);
     assertThat(map.lastKey()).isNotNull();
   }
 
+  @Test
   public void testLowerEntry() {
     assertThat(create().lowerEntry("a")).isNull();
   }
 
+  @Test
   public void testLowerKey() {
     assertThat(create().lowerKey("a")).isNull();
   }
 
+  @Test
   public void testNavigableKeySet() {
     NavigableMap<String, Integer> map = create();
     NavigableSet<String> navigableKeySet = map.navigableKeySet();
@@ -383,14 +365,17 @@ public class SynchronizedNavigableMapTest extends SynchronizedMapTest {
     assertThat(((SynchronizedNavigableSet<String>) navigableKeySet).mutex).isSameInstanceAs(mutex);
   }
 
+  @Test
   public void testPollFirstEntry() {
     create().pollFirstEntry();
   }
 
+  @Test
   public void testPollLastEntry() {
     create().pollLastEntry();
   }
 
+  @Test
   public void testSubMap_k_k() {
     NavigableMap<String, Integer> map = create();
     SortedMap<String, Integer> subMap = map.subMap("a", "b");
@@ -398,6 +383,7 @@ public class SynchronizedNavigableMapTest extends SynchronizedMapTest {
     assertThat(((SynchronizedSortedMap<String, Integer>) subMap).mutex).isSameInstanceAs(mutex);
   }
 
+  @Test
   public void testSubMap_k_b_k_b() {
     NavigableMap<String, Integer> map = create();
     NavigableMap<String, Integer> subMap = map.subMap("a", true, "b", false);
@@ -405,6 +391,7 @@ public class SynchronizedNavigableMapTest extends SynchronizedMapTest {
     assertThat(((SynchronizedNavigableMap<String, Integer>) subMap).mutex).isSameInstanceAs(mutex);
   }
 
+  @Test
   public void testTailMap_k() {
     NavigableMap<String, Integer> map = create();
     SortedMap<String, Integer> subMap = map.tailMap("a");
@@ -412,6 +399,7 @@ public class SynchronizedNavigableMapTest extends SynchronizedMapTest {
     assertThat(((SynchronizedSortedMap<String, Integer>) subMap).mutex).isSameInstanceAs(mutex);
   }
 
+  @Test
   public void testTailMap_k_b() {
     NavigableMap<String, Integer> map = create();
     NavigableMap<String, Integer> subMap = map.tailMap("a", true);
@@ -420,6 +408,7 @@ public class SynchronizedNavigableMapTest extends SynchronizedMapTest {
   }
 
   @Override
+  @Test
   public void testSerialization() {
     reserializeAndAssert(create());
   }

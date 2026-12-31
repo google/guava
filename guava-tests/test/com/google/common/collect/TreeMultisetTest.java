@@ -17,34 +17,23 @@
 package com.google.common.collect;
 
 import static com.google.common.collect.BoundType.CLOSED;
-import static com.google.common.collect.Sets.newTreeSet;
 import static com.google.common.truth.Truth.assertThat;
 import static java.util.Arrays.asList;
-import static java.util.Collections.sort;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
-import com.google.common.collect.testing.Helpers.NullsBeforeB;
-import com.google.common.collect.testing.NavigableSetTestSuiteBuilder;
-import com.google.common.collect.testing.TestStringSetGenerator;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.google.MultisetFeature;
-import com.google.common.collect.testing.google.SortedMultisetTestSuiteBuilder;
-import com.google.common.collect.testing.google.TestStringMultisetGenerator;
 import java.lang.reflect.Method;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.List;
-import java.util.Set;
 import java.util.SortedSet;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Unit test for {@link TreeMultiset}.
@@ -52,83 +41,9 @@ import org.jspecify.annotations.Nullable;
  * @author Neal Kanodia
  */
 @GwtCompatible
-public class TreeMultisetTest extends TestCase {
+public class TreeMultisetTest {
 
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-    suite.addTest(
-        SortedMultisetTestSuiteBuilder.using(
-                new TestStringMultisetGenerator() {
-                  @Override
-                  protected Multiset<String> create(String[] elements) {
-                    return TreeMultiset.create(asList(elements));
-                  }
-
-                  @Override
-                  public List<String> order(List<String> insertionOrder) {
-                    return Ordering.natural().sortedCopy(insertionOrder);
-                  }
-                })
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.GENERAL_PURPOSE,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_QUERIES,
-                MultisetFeature.ENTRIES_ARE_VIEWS)
-            .named("TreeMultiset, Ordering.natural")
-            .createTestSuite());
-    suite.addTest(
-        SortedMultisetTestSuiteBuilder.using(
-                new TestStringMultisetGenerator() {
-                  @Override
-                  protected Multiset<String> create(String[] elements) {
-                    Multiset<String> result = TreeMultiset.create(NullsBeforeB.INSTANCE);
-                    Collections.addAll(result, elements);
-                    return result;
-                  }
-
-                  @Override
-                  public List<String> order(List<String> insertionOrder) {
-                    sort(insertionOrder, NullsBeforeB.INSTANCE);
-                    return insertionOrder;
-                  }
-                })
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.GENERAL_PURPOSE,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_VALUES,
-                MultisetFeature.ENTRIES_ARE_VIEWS)
-            .named("TreeMultiset, NullsBeforeB")
-            .createTestSuite());
-    suite.addTest(
-        NavigableSetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    return TreeMultiset.create(asList(elements)).elementSet();
-                  }
-
-                  @Override
-                  public List<String> order(List<String> insertionOrder) {
-                    return new ArrayList<>(newTreeSet(insertionOrder));
-                  }
-                })
-            .named("TreeMultiset[Ordering.natural].elementSet")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.REMOVE_OPERATIONS,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-    suite.addTestSuite(TreeMultisetTest.class);
-    return suite;
-  }
-
+  @Test
   public void testCreate() {
     TreeMultiset<String> multiset = TreeMultiset.create();
     multiset.add("foo", 2);
@@ -139,6 +54,7 @@ public class TreeMultisetTest extends TestCase {
     assertThat(multiset.toString()).isEqualTo("[bar, foo x 2]");
   }
 
+  @Test
   public void testCreateWithComparator() {
     Multiset<String> multiset = TreeMultiset.create(Collections.reverseOrder());
     multiset.add("foo", 2);
@@ -148,6 +64,7 @@ public class TreeMultisetTest extends TestCase {
     assertThat(multiset.toString()).isEqualTo("[foo x 2, bar]");
   }
 
+  @Test
   public void testCreateFromIterable() {
     Multiset<String> multiset = TreeMultiset.create(asList("foo", "bar", "foo"));
     assertEquals(3, multiset.size());
@@ -155,6 +72,7 @@ public class TreeMultisetTest extends TestCase {
     assertThat(multiset.toString()).isEqualTo("[bar, foo x 2]");
   }
 
+  @Test
   public void testToString() {
     Multiset<String> ms = TreeMultiset.create();
     ms.add("a", 3);
@@ -164,6 +82,7 @@ public class TreeMultisetTest extends TestCase {
     assertThat(ms.toString()).isEqualTo("[a x 3, b x 2, c]");
   }
 
+  @Test
   public void testElementSetSortedSetMethods() {
     TreeMultiset<String> ms = TreeMultiset.create();
     ms.add("c", 1);
@@ -180,6 +99,7 @@ public class TreeMultisetTest extends TestCase {
     assertThat(elementSet.subSet("a", "c")).containsExactly("a", "b").inOrder();
   }
 
+  @Test
   public void testElementSetSubsetRemove() {
     TreeMultiset<String> ms = TreeMultiset.create();
     ms.add("a", 1);
@@ -205,6 +125,7 @@ public class TreeMultisetTest extends TestCase {
     assertEquals(10, ms.size());
   }
 
+  @Test
   public void testElementSetSubsetRemoveAll() {
     TreeMultiset<String> ms = TreeMultiset.create();
     ms.add("a", 1);
@@ -225,6 +146,7 @@ public class TreeMultisetTest extends TestCase {
     assertEquals(10, ms.size());
   }
 
+  @Test
   public void testElementSetSubsetRetainAll() {
     TreeMultiset<String> ms = TreeMultiset.create();
     ms.add("a", 1);
@@ -245,6 +167,7 @@ public class TreeMultisetTest extends TestCase {
     assertEquals(5, ms.size());
   }
 
+  @Test
   public void testElementSetSubsetClear() {
     TreeMultiset<String> ms = TreeMultiset.create();
     ms.add("a", 1);
@@ -265,6 +188,7 @@ public class TreeMultisetTest extends TestCase {
     assertEquals(3, ms.size());
   }
 
+  @Test
   public void testCustomComparator() {
     Comparator<String> comparator =
         new Comparator<String>() {
@@ -289,6 +213,7 @@ public class TreeMultisetTest extends TestCase {
     assertEquals(comparator, elementSet.comparator());
   }
 
+  @Test
   public void testNullAcceptingComparator() {
     Comparator<@Nullable String> comparator = Ordering.<String>natural().nullsFirst();
     TreeMultiset<@Nullable String> ms = TreeMultiset.create(comparator);
@@ -308,24 +233,28 @@ public class TreeMultisetTest extends TestCase {
     assertEquals(comparator, elementSet.comparator());
   }
 
+  @Test
   public void testSetCountConditional_nullEmpty_decrease() {
     Multiset<String> ms = TreeMultiset.create();
     assertThrows(NullPointerException.class, () -> ms.setCount(null, 1, 0));
     assertThat(ms).isEmpty();
   }
 
+  @Test
   public void testSetCountConditional_nullEmpty_noChange() {
     Multiset<String> ms = TreeMultiset.create();
     assertThrows(NullPointerException.class, () -> ms.setCount(null, 1, 1));
     assertThat(ms).isEmpty();
   }
 
+  @Test
   public void testSetCountConditional_nullEmpty_increase() {
     Multiset<String> ms = TreeMultiset.create();
     assertThrows(NullPointerException.class, () -> ms.setCount(null, 1, 2));
     assertThat(ms).isEmpty();
   }
 
+  @Test
   public void testSetCountConditional_nullAfterClear() {
     Multiset<String> ms = TreeMultiset.create();
     ms.add("a");
@@ -337,6 +266,7 @@ public class TreeMultisetTest extends TestCase {
     assertThat(ms).isEmpty();
   }
 
+  @Test
   public void testSetCountConditional_nullNonEmpty() {
     Multiset<String> ms = TreeMultiset.create();
     ms.add("a");
@@ -347,12 +277,14 @@ public class TreeMultisetTest extends TestCase {
     assertThat(ms).containsExactly("a");
   }
 
+  @Test
   public void testSetCountConditional_nullEmpty_zeroCounts() {
     Multiset<String> ms = TreeMultiset.create();
     assertTrue(((Multiset<@Nullable String>) ms).setCount(null, 0, 0));
     assertThat(ms).isEmpty();
   }
 
+  @Test
   public void testSetCountConditional_nullAcceptingComparator() {
     Multiset<@Nullable String> ms = TreeMultiset.create(Ordering.<String>natural().nullsFirst());
     assertFalse(ms.setCount(null, 1, 0));
@@ -366,6 +298,7 @@ public class TreeMultisetTest extends TestCase {
     assertThat(ms).isEmpty();
   }
 
+  @Test
   public void testSetCountConditional_empty_wrongCount() {
     Multiset<String> ms = TreeMultiset.create();
     assertFalse(ms.setCount("a", 1, 0));
@@ -383,6 +316,7 @@ public class TreeMultisetTest extends TestCase {
       };
 
   /** Test a TreeMultiset with a comparator that can return 0 when comparing unequal values. */
+  @Test
   public void testDegenerateComparator() {
     TreeMultiset<String> ms = TreeMultiset.create(DEGENERATE_COMPARATOR);
 
@@ -409,6 +343,7 @@ public class TreeMultisetTest extends TestCase {
     assertEquals(DEGENERATE_COMPARATOR, elementSet.comparator());
   }
 
+  @Test
   public void testSubMultisetSize() {
     TreeMultiset<String> ms = TreeMultiset.create();
     ms.add("a", Integer.MAX_VALUE);
@@ -431,6 +366,7 @@ public class TreeMultisetTest extends TestCase {
   @J2ktIncompatible
   @GwtIncompatible // reflection
   @AndroidIncompatible // Reflection bug, or actual binary compatibility problem?
+  @Test
   public void testElementSetBridgeMethods() {
     for (Method m : TreeMultiset.class.getMethods()) {
       if (m.getName().equals("elementSet") && m.getReturnType().equals(SortedSet.class)) {

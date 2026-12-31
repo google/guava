@@ -14,25 +14,20 @@
 
 package com.google.common.collect;
 
-import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.collect.Iterators.emptyIterator;
 import static com.google.common.collect.Iterators.singletonIterator;
 import static com.google.common.testing.SerializableTester.reserialize;
 import static com.google.common.testing.SerializableTester.reserializeAndAssert;
 import static com.google.common.truth.Truth.assertThat;
 import static java.util.Arrays.asList;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.google.common.collect.Multiset.Entry;
-import com.google.common.collect.testing.ListTestSuiteBuilder;
 import com.google.common.collect.testing.MinimalCollection;
-import com.google.common.collect.testing.TestStringListGenerator;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.google.SortedMultisetTestSuiteBuilder;
-import com.google.common.collect.testing.google.TestStringMultisetGenerator;
 import com.google.common.collect.testing.google.UnmodifiableCollectionTests;
 import com.google.common.testing.CollectorTester;
 import com.google.common.testing.EqualsTester;
@@ -44,12 +39,9 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Set;
 import java.util.function.BiPredicate;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.NullUnmarked;
+import org.junit.Test;
 
 /**
  * Tests for {@link ImmutableSortedMultiset}.
@@ -57,129 +49,63 @@ import org.jspecify.annotations.NullUnmarked;
  * @author Louis Wasserman
  */
 @NullUnmarked
-public class ImmutableSortedMultisetTest extends TestCase {
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-    suite.addTestSuite(ImmutableSortedMultisetTest.class);
-
-    suite.addTest(
-        SortedMultisetTestSuiteBuilder.using(
-                new TestStringMultisetGenerator() {
-                  @Override
-                  protected Multiset<String> create(String[] elements) {
-                    return ImmutableSortedMultiset.copyOf(elements);
-                  }
-
-                  @Override
-                  public List<String> order(List<String> insertionOrder) {
-                    return Ordering.natural().sortedCopy(insertionOrder);
-                  }
-                })
-            .named("ImmutableSortedMultiset")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.SERIALIZABLE_INCLUDING_VIEWS,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTest(
-        ListTestSuiteBuilder.using(
-                new TestStringListGenerator() {
-                  @Override
-                  protected List<String> create(String[] elements) {
-                    return ImmutableSortedMultiset.copyOf(elements).asList();
-                  }
-
-                  @Override
-                  public List<String> order(List<String> insertionOrder) {
-                    return Ordering.natural().sortedCopy(insertionOrder);
-                  }
-                })
-            .named("ImmutableSortedMultiset.asList")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTest(
-        ListTestSuiteBuilder.using(
-                new TestStringListGenerator() {
-                  @Override
-                  protected List<String> create(String[] elements) {
-                    Set<String> set = new HashSet<>();
-                    ImmutableSortedMultiset.Builder<String> builder =
-                        ImmutableSortedMultiset.naturalOrder();
-                    for (String s : elements) {
-                      checkArgument(set.add(s));
-                      builder.addCopies(s, 2);
-                    }
-                    return builder.build().elementSet().asList();
-                  }
-
-                  @Override
-                  public List<String> order(List<String> insertionOrder) {
-                    return Ordering.natural().sortedCopy(insertionOrder);
-                  }
-                })
-            .named("ImmutableSortedMultiset.elementSet.asList")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.REJECTS_DUPLICATES_AT_CREATION,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    return suite;
-  }
-
+public class ImmutableSortedMultisetTest {
+  @Test
   public void testCreation_noArgs() {
     Multiset<String> multiset = ImmutableSortedMultiset.of();
     assertTrue(multiset.isEmpty());
   }
 
+  @Test
   public void testCreation_oneElement() {
     Multiset<String> multiset = ImmutableSortedMultiset.of("a");
     assertEquals(HashMultiset.create(asList("a")), multiset);
   }
 
+  @Test
   public void testCreation_twoElements() {
     Multiset<String> multiset = ImmutableSortedMultiset.of("a", "b");
     assertEquals(HashMultiset.create(asList("a", "b")), multiset);
   }
 
+  @Test
   public void testCreation_threeElements() {
     Multiset<String> multiset = ImmutableSortedMultiset.of("a", "b", "c");
     assertEquals(HashMultiset.create(asList("a", "b", "c")), multiset);
   }
 
+  @Test
   public void testCreation_fourElements() {
     Multiset<String> multiset = ImmutableSortedMultiset.of("a", "b", "c", "d");
     assertEquals(HashMultiset.create(asList("a", "b", "c", "d")), multiset);
   }
 
+  @Test
   public void testCreation_fiveElements() {
     Multiset<String> multiset = ImmutableSortedMultiset.of("a", "b", "c", "d", "e");
     assertEquals(HashMultiset.create(asList("a", "b", "c", "d", "e")), multiset);
   }
 
+  @Test
   public void testCreation_sixElements() {
     Multiset<String> multiset = ImmutableSortedMultiset.of("a", "b", "c", "d", "e", "f");
     assertEquals(HashMultiset.create(asList("a", "b", "c", "d", "e", "f")), multiset);
   }
 
+  @Test
   public void testCreation_sevenElements() {
     Multiset<String> multiset = ImmutableSortedMultiset.of("a", "b", "c", "d", "e", "f", "g");
     assertEquals(HashMultiset.create(asList("a", "b", "c", "d", "e", "f", "g")), multiset);
   }
 
+  @Test
   public void testCreation_emptyArray() {
     String[] array = new String[0];
     Multiset<String> multiset = ImmutableSortedMultiset.copyOf(array);
     assertTrue(multiset.isEmpty());
   }
 
+  @Test
   public void testCreation_arrayOfOneElement() {
     String[] array = {"a"};
     Multiset<String> multiset = ImmutableSortedMultiset.copyOf(array);
@@ -187,6 +113,7 @@ public class ImmutableSortedMultisetTest extends TestCase {
   }
 
   @SuppressWarnings("ArrayAsKeyOfSetOrMap") // We use the same array instance throughout.
+  @Test
   public void testCreation_arrayOfArray() {
     Comparator<String[]> comparator =
         Ordering.natural().lexicographical().onResultOf(Arrays::asList);
@@ -197,75 +124,88 @@ public class ImmutableSortedMultisetTest extends TestCase {
     assertEquals(expected, multiset);
   }
 
+  @Test
   public void testCreation_arrayContainingOnlyNull() {
     String[] array = {null};
     assertThrows(NullPointerException.class, () -> ImmutableSortedMultiset.copyOf(array));
   }
 
+  @Test
   public void testCopyOf_collection_empty() {
     Collection<String> c = MinimalCollection.of();
     Multiset<String> multiset = ImmutableSortedMultiset.copyOf(c);
     assertTrue(multiset.isEmpty());
   }
 
+  @Test
   public void testCopyOf_collection_oneElement() {
     Collection<String> c = MinimalCollection.of("a");
     Multiset<String> multiset = ImmutableSortedMultiset.copyOf(c);
     assertEquals(HashMultiset.create(asList("a")), multiset);
   }
 
+  @Test
   public void testCopyOf_collection_general() {
     Collection<String> c = MinimalCollection.of("a", "b", "a");
     Multiset<String> multiset = ImmutableSortedMultiset.copyOf(c);
     assertEquals(HashMultiset.create(asList("a", "b", "a")), multiset);
   }
 
+  @Test
   public void testCopyOf_collectionContainingNull() {
     Collection<String> c = MinimalCollection.of("a", null, "b");
     assertThrows(NullPointerException.class, () -> ImmutableSortedMultiset.copyOf(c));
   }
 
+  @Test
   public void testCopyOf_multiset_empty() {
     Multiset<String> c = HashMultiset.create();
     Multiset<String> multiset = ImmutableSortedMultiset.copyOf(c);
     assertTrue(multiset.isEmpty());
   }
 
+  @Test
   public void testCopyOf_multiset_oneElement() {
     Multiset<String> c = HashMultiset.create(asList("a"));
     Multiset<String> multiset = ImmutableSortedMultiset.copyOf(c);
     assertEquals(HashMultiset.create(asList("a")), multiset);
   }
 
+  @Test
   public void testCopyOf_multiset_general() {
     Multiset<String> c = HashMultiset.create(asList("a", "b", "a"));
     Multiset<String> multiset = ImmutableSortedMultiset.copyOf(c);
     assertEquals(HashMultiset.create(asList("a", "b", "a")), multiset);
   }
 
+  @Test
   public void testCopyOf_multisetContainingNull() {
     Multiset<String> c = HashMultiset.create(asList("a", null, "b"));
     assertThrows(NullPointerException.class, () -> ImmutableSortedMultiset.copyOf(c));
   }
 
+  @Test
   public void testCopyOf_iterator_empty() {
     Iterator<String> iterator = emptyIterator();
     Multiset<String> multiset = ImmutableSortedMultiset.copyOf(iterator);
     assertTrue(multiset.isEmpty());
   }
 
+  @Test
   public void testCopyOf_iterator_oneElement() {
     Iterator<String> iterator = singletonIterator("a");
     Multiset<String> multiset = ImmutableSortedMultiset.copyOf(iterator);
     assertEquals(HashMultiset.create(asList("a")), multiset);
   }
 
+  @Test
   public void testCopyOf_iterator_general() {
     Iterator<String> iterator = asList("a", "b", "a").iterator();
     Multiset<String> multiset = ImmutableSortedMultiset.copyOf(iterator);
     assertEquals(HashMultiset.create(asList("a", "b", "a")), multiset);
   }
 
+  @Test
   public void testCopyOf_iteratorContainingNull() {
     Iterator<String> iterator = asList("a", null, "b").iterator();
     assertThrows(NullPointerException.class, () -> ImmutableSortedMultiset.copyOf(iterator));
@@ -281,6 +221,7 @@ public class ImmutableSortedMultisetTest extends TestCase {
     }
   }
 
+  @Test
   public void testCopyOf_plainIterable() {
     CountingIterable iterable = new CountingIterable();
     Multiset<String> multiset = ImmutableSortedMultiset.copyOf(iterable);
@@ -288,21 +229,25 @@ public class ImmutableSortedMultisetTest extends TestCase {
     assertEquals(1, iterable.count);
   }
 
+  @Test
   public void testCopyOf_shortcut_empty() {
     Collection<String> c = ImmutableSortedMultiset.of();
     assertThat(ImmutableSortedMultiset.copyOf(c)).isSameInstanceAs(c);
   }
 
+  @Test
   public void testCopyOf_shortcut_singleton() {
     Collection<String> c = ImmutableSortedMultiset.of("a");
     assertThat(ImmutableSortedMultiset.copyOf(c)).isSameInstanceAs(c);
   }
 
+  @Test
   public void testCopyOf_shortcut_immutableMultiset() {
     Collection<String> c = ImmutableSortedMultiset.of("a", "b", "c");
     assertThat(ImmutableSortedMultiset.copyOf(c)).isSameInstanceAs(c);
   }
 
+  @Test
   public void testForEachEntry() {
     ImmutableSortedMultiset<String> multiset =
         ImmutableSortedMultiset.<String>naturalOrder().add("a").add("b").add("a").add("c").build();
@@ -316,12 +261,14 @@ public class ImmutableSortedMultisetTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testBuilderAdd() {
     ImmutableSortedMultiset<String> multiset =
         ImmutableSortedMultiset.<String>naturalOrder().add("a").add("b").add("a").add("c").build();
     assertEquals(HashMultiset.create(asList("a", "b", "a", "c")), multiset);
   }
 
+  @Test
   public void testBuilderAddAll() {
     List<String> a = asList("a", "b");
     List<String> b = asList("c", "d");
@@ -330,6 +277,7 @@ public class ImmutableSortedMultisetTest extends TestCase {
     assertEquals(HashMultiset.create(asList("a", "b", "c", "d")), multiset);
   }
 
+  @Test
   public void testBuilderAddAllMultiset() {
     Multiset<String> a = HashMultiset.create(asList("a", "b", "b"));
     Multiset<String> b = HashMultiset.create(asList("c", "b"));
@@ -338,6 +286,7 @@ public class ImmutableSortedMultisetTest extends TestCase {
     assertEquals(HashMultiset.create(asList("a", "b", "b", "b", "c")), multiset);
   }
 
+  @Test
   public void testBuilderAddAllIterator() {
     Iterator<String> iterator = asList("a", "b", "a", "c").iterator();
     ImmutableSortedMultiset<String> multiset =
@@ -345,6 +294,7 @@ public class ImmutableSortedMultisetTest extends TestCase {
     assertEquals(HashMultiset.create(asList("a", "b", "a", "c")), multiset);
   }
 
+  @Test
   public void testBuilderAddCopies() {
     ImmutableSortedMultiset<String> multiset =
         ImmutableSortedMultiset.<String>naturalOrder()
@@ -355,6 +305,7 @@ public class ImmutableSortedMultisetTest extends TestCase {
     assertEquals(HashMultiset.create(asList("a", "a", "b", "b", "b")), multiset);
   }
 
+  @Test
   public void testBuilderSetCount() {
     ImmutableSortedMultiset<String> multiset =
         ImmutableSortedMultiset.<String>naturalOrder()
@@ -365,11 +316,13 @@ public class ImmutableSortedMultisetTest extends TestCase {
     assertEquals(HashMultiset.create(asList("a", "a", "b", "b", "b")), multiset);
   }
 
+  @Test
   public void testBuilderAddHandlesNullsCorrectly() {
     ImmutableSortedMultiset.Builder<String> builder = ImmutableSortedMultiset.naturalOrder();
     assertThrows(NullPointerException.class, () -> builder.add((String) null));
   }
 
+  @Test
   public void testBuilderAddAllHandlesNullsCorrectly() {
     {
       ImmutableSortedMultiset.Builder<String> builder = ImmutableSortedMultiset.naturalOrder();
@@ -389,27 +342,32 @@ public class ImmutableSortedMultisetTest extends TestCase {
     }
   }
 
+  @Test
   public void testBuilderAddCopiesHandlesNullsCorrectly() {
     ImmutableSortedMultiset.Builder<String> builder = ImmutableSortedMultiset.naturalOrder();
     assertThrows(NullPointerException.class, () -> builder.addCopies(null, 2));
   }
 
+  @Test
   public void testBuilderAddCopiesIllegal() {
     ImmutableSortedMultiset.Builder<String> builder = ImmutableSortedMultiset.naturalOrder();
     assertThrows(IllegalArgumentException.class, () -> builder.addCopies("a", -2));
   }
 
+  @Test
   public void testBuilderSetCountHandlesNullsCorrectly() {
     ImmutableSortedMultiset.Builder<String> builder =
         new ImmutableSortedMultiset.Builder<>(Ordering.natural().nullsFirst());
     assertThrows(NullPointerException.class, () -> builder.setCount(null, 2));
   }
 
+  @Test
   public void testBuilderSetCountIllegal() {
     ImmutableSortedMultiset.Builder<String> builder = ImmutableSortedMultiset.naturalOrder();
     assertThrows(IllegalArgumentException.class, () -> builder.setCount("a", -2));
   }
 
+  @Test
   public void testToImmutableSortedMultiset() {
     BiPredicate<ImmutableSortedMultiset<String>, ImmutableSortedMultiset<String>> equivalence =
         (ms1, ms2) ->
@@ -435,6 +393,7 @@ public class ImmutableSortedMultisetTest extends TestCase {
             "C");
   }
 
+  @Test
   public void testToImmutableSortedMultisetCountFunction() {
     BiPredicate<ImmutableSortedMultiset<String>, ImmutableSortedMultiset<String>> equivalence =
         (ms1, ms2) ->
@@ -460,32 +419,38 @@ public class ImmutableSortedMultisetTest extends TestCase {
             "C");
   }
 
+  @Test
   public void testNullPointers() {
     new NullPointerTester().testAllPublicStaticMethods(ImmutableSortedMultiset.class);
   }
 
+  @Test
   public void testSerialization_empty() {
     Collection<String> c = ImmutableSortedMultiset.of();
     assertThat(reserialize(c)).isSameInstanceAs(c);
   }
 
+  @Test
   public void testSerialization_multiple() {
     Collection<String> c = ImmutableSortedMultiset.of("a", "b", "a");
     Collection<String> copy = reserializeAndAssert(c);
     assertThat(copy).containsExactly("a", "a", "b").inOrder();
   }
 
+  @Test
   public void testSerialization_elementSet() {
     Multiset<String> c = ImmutableSortedMultiset.of("a", "b", "a");
     Collection<String> copy = reserializeAndAssert(c.elementSet());
     assertThat(copy).containsExactly("a", "b").inOrder();
   }
 
+  @Test
   public void testSerialization_entrySet() {
     Multiset<String> c = ImmutableSortedMultiset.of("a", "b", "c");
     reserializeAndAssert(c.entrySet());
   }
 
+  @Test
   public void testEquals_immutableMultiset() {
     new EqualsTester()
         .addEqualityGroup(
@@ -497,16 +462,19 @@ public class ImmutableSortedMultisetTest extends TestCase {
         .testEquals();
   }
 
+  @Test
   public void testIterationOrder() {
     Collection<String> c = ImmutableSortedMultiset.of("a", "b", "a");
     assertThat(c).containsExactly("a", "a", "b").inOrder();
   }
 
+  @Test
   public void testMultisetWrites() {
     Multiset<String> multiset = ImmutableSortedMultiset.of("a", "b", "a");
     UnmodifiableCollectionTests.assertMultisetIsUnmodifiable(multiset, "test");
   }
 
+  @Test
   public void testAsList() {
     ImmutableSortedMultiset<String> multiset = ImmutableSortedMultiset.of("a", "a", "b", "b", "b");
     ImmutableList<String> list = multiset.asList();
@@ -516,6 +484,7 @@ public class ImmutableSortedMultisetTest extends TestCase {
     assertEquals(4, list.lastIndexOf("b"));
   }
 
+  @Test
   public void testCopyOfDefensiveCopy() {
     // Depending on JDK version, either toArray() or toArray(T[]) may be called... use this class
     // rather than mocking to ensure that one of those methods is called.
@@ -544,6 +513,7 @@ public class ImmutableSortedMultisetTest extends TestCase {
   }
 
   @SuppressWarnings("unchecked")
+  @Test
   public void testCopyOfSortedDefensiveCopy() {
     // Depending on JDK version, either toArray() or toArray(T[]) may be called... use this class
     // rather than mocking to ensure that one of those methods is called.
@@ -591,6 +561,7 @@ public class ImmutableSortedMultisetTest extends TestCase {
     }
   }
 
+  @Test
   public void testCopyOfDuplicateInconsistentWithEquals() {
     IntegerDiv10 three = new IntegerDiv10(3);
     IntegerDiv10 eleven = new IntegerDiv10(11);

@@ -25,28 +25,18 @@ import static com.google.common.collect.Sets.newHashSet;
 import static com.google.common.collect.Sets.symmetricDifference;
 import static com.google.common.collect.Sets.union;
 import static com.google.common.truth.Truth.assertThat;
-import static java.util.Arrays.asList;
 import static java.util.Collections.emptySet;
 import static java.util.Collections.singleton;
 
 import com.google.common.annotations.GwtCompatible;
-import com.google.common.annotations.GwtIncompatible;
-import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.collect.Sets.SetView;
-import com.google.common.collect.testing.SetTestSuiteBuilder;
-import com.google.common.collect.testing.TestStringSetGenerator;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.testing.EqualsTester;
 import java.util.AbstractSet;
 import java.util.HashSet;
 import java.util.Iterator;
-import java.util.LinkedHashSet;
 import java.util.Set;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Unit tests for {@link SetView}s: {@link Sets#union}, {@link Sets#intersection}, {@link
@@ -57,407 +47,8 @@ import org.jspecify.annotations.Nullable;
 // We intentionally create degenerate views.
 @SuppressWarnings("DistinctVarargsChecker")
 @GwtCompatible
-public class SetViewTest extends TestCase {
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    return union(emptySet(), emptySet());
-                  }
-                })
-            .named("empty U empty")
-            .withFeatures(CollectionSize.ZERO, CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    return union(singleton(elements[0]), singleton(elements[0]));
-                  }
-                })
-            .named("singleton U itself")
-            .withFeatures(CollectionSize.ONE, CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    return union(emptySet(), newHashSet(elements));
-                  }
-                })
-            .named("empty U set")
-            .withFeatures(
-                CollectionSize.ONE, CollectionSize.SEVERAL, CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    return union(newHashSet(elements), emptySet());
-                  }
-                })
-            .named("set U empty")
-            .withFeatures(
-                CollectionSize.ONE, CollectionSize.SEVERAL, CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    // Put the sets in different orders for the hell of it
-                    return union(
-                        new LinkedHashSet<>(asList(elements[0], elements[1], elements[2])),
-                        new LinkedHashSet<>(asList(elements[1], elements[0], elements[2])));
-                  }
-                })
-            .named("set U itself")
-            .withFeatures(CollectionSize.SEVERAL, CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    return union(newHashSet(elements[0], elements[1]), newHashSet(elements[2]));
-                  }
-                })
-            .named("set U disjoint")
-            .withFeatures(CollectionSize.SEVERAL, CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    return union(
-                        newHashSet(elements[0], elements[1]), newHashSet(elements[1], elements[2]));
-                  }
-                })
-            .named("set U set")
-            .withFeatures(CollectionSize.SEVERAL, CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    return intersection(emptySet(), emptySet());
-                  }
-                })
-            .named("empty & empty")
-            .withFeatures(CollectionSize.ZERO, CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    return intersection(emptySet(), newHashSet(samples()));
-                  }
-                })
-            .named("empty & set")
-            .withFeatures(CollectionSize.ZERO, CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    return intersection(newHashSet(samples()), emptySet());
-                  }
-                })
-            .named("set & empty")
-            .withFeatures(CollectionSize.ZERO, CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    return intersection(
-                        newHashSet(samples().e1(), samples().e3()),
-                        newHashSet(samples().e2(), samples().e4()));
-                  }
-                })
-            .named("set & disjoint")
-            .withFeatures(CollectionSize.ZERO, CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    return intersection(newHashSet(elements), newHashSet(elements));
-                  }
-                })
-            .named("set & itself")
-            .withFeatures(
-                CollectionSize.ONE, CollectionSize.SEVERAL, CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    Set<String> set1 = newHashSet(elements);
-                    set1.add(samples().e3());
-                    Set<String> set2 = newHashSet(elements);
-                    set2.add(samples().e4());
-                    return intersection(set1, set2);
-                  }
-                })
-            .named("set & set")
-            .withFeatures(
-                CollectionSize.ONE, CollectionSize.SEVERAL, CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    return difference(emptySet(), emptySet());
-                  }
-                })
-            .named("empty - empty")
-            .withFeatures(CollectionSize.ZERO, CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    return difference(emptySet(), newHashSet(samples()));
-                  }
-                })
-            .named("empty - set")
-            .withFeatures(CollectionSize.ZERO, CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    return difference(newHashSet(samples()), newHashSet(samples()));
-                  }
-                })
-            .named("set - itself")
-            .withFeatures(CollectionSize.ZERO, CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    return difference(
-                        newHashSet(samples().e3(), samples().e4()), newHashSet(samples()));
-                  }
-                })
-            .named("set - superset")
-            .withFeatures(CollectionSize.ZERO, CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    Set<String> difference = newHashSet(elements);
-                    Set<String> set = newHashSet(samples());
-                    set.addAll(difference);
-                    Set<String> subset = newHashSet(samples());
-                    subset.removeAll(difference);
-                    return difference(set, subset);
-                  }
-                })
-            .named("set - subset")
-            .withFeatures(
-                CollectionSize.ONE, CollectionSize.SEVERAL, CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    Set<String> set = newHashSet(elements);
-                    set.add(samples().e3());
-                    return difference(set, newHashSet(samples().e3(), samples().e4()));
-                  }
-                })
-            .named("set - set")
-            .withFeatures(CollectionSize.ANY, CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    return difference(newHashSet(elements), emptySet());
-                  }
-                })
-            .named("set - empty")
-            .withFeatures(
-                CollectionSize.ONE, CollectionSize.SEVERAL, CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    return difference(
-                        newHashSet(elements), newHashSet(samples().e3(), samples().e4()));
-                  }
-                })
-            .named("set - disjoint")
-            .withFeatures(CollectionSize.ANY, CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    return symmetricDifference(emptySet(), emptySet());
-                  }
-                })
-            .named("empty ^ empty")
-            .withFeatures(CollectionSize.ZERO, CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    return symmetricDifference(newHashSet(samples()), newHashSet(samples()));
-                  }
-                })
-            .named("set ^ itself")
-            .withFeatures(CollectionSize.ZERO, CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    return symmetricDifference(emptySet(), newHashSet(elements));
-                  }
-                })
-            .named("empty ^ set")
-            .withFeatures(
-                CollectionSize.ONE, CollectionSize.SEVERAL, CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    return symmetricDifference(newHashSet(elements), emptySet());
-                  }
-                })
-            .named("set ^ empty")
-            .withFeatures(
-                CollectionSize.ONE, CollectionSize.SEVERAL, CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    Set<String> difference = newHashSet(elements);
-                    Set<String> set = newHashSet(samples());
-                    set.removeAll(difference);
-                    Set<String> superset = newHashSet(samples());
-                    superset.addAll(difference);
-                    return symmetricDifference(set, superset);
-                  }
-                })
-            .named("set ^ superset")
-            .withFeatures(
-                CollectionSize.ONE, CollectionSize.SEVERAL, CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    Set<String> difference = newHashSet(elements);
-                    Set<String> set = newHashSet(samples());
-                    set.addAll(difference);
-                    Set<String> subset = newHashSet(samples());
-                    subset.removeAll(difference);
-                    return symmetricDifference(set, subset);
-                  }
-                })
-            .named("set ^ subset")
-            .withFeatures(
-                CollectionSize.ONE, CollectionSize.SEVERAL, CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    return symmetricDifference(
-                        newHashSet(elements[0], elements[1]), newHashSet(elements[2]));
-                  }
-                })
-            .named("set ^ disjoint")
-            .withFeatures(CollectionSize.SEVERAL, CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    return symmetricDifference(
-                        newHashSet(elements[0], elements[1], samples().e3(), samples().e4()),
-                        newHashSet(elements[2], samples().e3(), samples().e4()));
-                  }
-                })
-            .named("set ^ set")
-            .withFeatures(CollectionSize.SEVERAL, CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    suite.addTestSuite(SetViewTest.class);
-    return suite;
-  }
-
+public class SetViewTest {
+  @Test
   public void testUnion_isView() {
     Set<Integer> set1 = newHashSet(1, 2);
     Set<Integer> set2 = newHashSet(2, 3);
@@ -469,6 +60,7 @@ public class SetViewTest extends TestCase {
     assertThat(union).containsExactly(0, 1, 2);
   }
 
+  @Test
   public void testIntersection_isView() {
     Set<Integer> set1 = newHashSet(1, 2);
     Set<Integer> set2 = newHashSet(2, 3);
@@ -480,6 +72,7 @@ public class SetViewTest extends TestCase {
     assertThat(intersection).containsExactly(1, 2, 3);
   }
 
+  @Test
   public void testDifference_isView() {
     Set<Integer> set1 = newHashSet(1, 2);
     Set<Integer> set2 = newHashSet(2, 3);
@@ -491,6 +84,7 @@ public class SetViewTest extends TestCase {
     assertThat(difference).containsExactly(0, 1, 2);
   }
 
+  @Test
   public void testSymmetricDifference_isView() {
     Set<Integer> set1 = newHashSet(1, 2);
     Set<Integer> set2 = newHashSet(2, 3);
@@ -502,6 +96,7 @@ public class SetViewTest extends TestCase {
     assertThat(difference).containsExactly(0, 1, 2, 3);
   }
 
+  @Test
   public void testImmutableCopy_empty() {
     assertThat(union(emptySet(), emptySet()).immutableCopy()).isEmpty();
     assertThat(intersection(newHashSet(1, 2), newHashSet(3, 4)).immutableCopy()).isEmpty();
@@ -509,6 +104,7 @@ public class SetViewTest extends TestCase {
     assertThat(symmetricDifference(newHashSet(1, 2), newHashSet(1, 2)).immutableCopy()).isEmpty();
   }
 
+  @Test
   public void testImmutableCopy() {
     assertThat(union(newHashSet(1, 2), newHashSet(2, 3)).immutableCopy()).containsExactly(1, 2, 3);
     assertThat(intersection(newHashSet(1, 2), newHashSet(2, 3)).immutableCopy()).containsExactly(2);
@@ -517,6 +113,7 @@ public class SetViewTest extends TestCase {
         .containsExactly(1, 3);
   }
 
+  @Test
   public void testCopyInto_returnsSameInstance() {
     Set<Object> set = new HashSet<>();
     assertThat(union(emptySet(), emptySet()).copyInto(set)).isSameInstanceAs(set);
@@ -525,6 +122,7 @@ public class SetViewTest extends TestCase {
     assertThat(symmetricDifference(emptySet(), emptySet()).copyInto(set)).isSameInstanceAs(set);
   }
 
+  @Test
   public void testCopyInto_emptySet() {
     assertThat(union(newHashSet(1, 2), newHashSet(2, 3)).copyInto(new HashSet<>()))
         .containsExactly(1, 2, 3);
@@ -536,6 +134,7 @@ public class SetViewTest extends TestCase {
         .containsExactly(1, 3);
   }
 
+  @Test
   public void testCopyInto_nonEmptySet() {
     assertThat(union(newHashSet(1, 2), newHashSet(2, 3)).copyInto(newHashSet(0, 1)))
         .containsExactly(0, 1, 2, 3);
@@ -547,6 +146,7 @@ public class SetViewTest extends TestCase {
         .containsExactly(0, 1, 3);
   }
 
+  @Test
   public void testUnion_minSize() {
     assertMinSize(union(emptySet(), emptySet()), 0);
     assertMinSize(union(setSize(2), setSize(3)), 3);
@@ -555,6 +155,7 @@ public class SetViewTest extends TestCase {
     assertMinSize(union(setSizeRange(11, 12), setSizeRange(10, 20)), 11);
   }
 
+  @Test
   public void testUnion_maxSize() {
     assertMaxSize(union(emptySet(), emptySet()), 0);
     assertMaxSize(union(setSize(2), setSize(3)), 5);
@@ -563,6 +164,7 @@ public class SetViewTest extends TestCase {
     assertMaxSize(union(setSizeRange(11, 12), setSizeRange(10, 20)), 32);
   }
 
+  @Test
   public void testUnion_maxSize_saturated() {
     assertThat(union(setSize(Integer.MAX_VALUE), setSize(1)).maxSize())
         .isEqualTo(Integer.MAX_VALUE);
@@ -570,6 +172,7 @@ public class SetViewTest extends TestCase {
         .isEqualTo(Integer.MAX_VALUE);
   }
 
+  @Test
   public void testIntersection_minSize() {
     assertMinSize(intersection(emptySet(), emptySet()), 0);
     assertMinSize(intersection(setSize(2), setSize(3)), 0);
@@ -578,6 +181,7 @@ public class SetViewTest extends TestCase {
     assertMinSize(intersection(setSizeRange(11, 12), setSizeRange(10, 20)), 0);
   }
 
+  @Test
   public void testIntersection_maxSize() {
     assertMaxSize(intersection(emptySet(), emptySet()), 0);
     assertMaxSize(intersection(setSize(2), setSize(3)), 2);
@@ -586,6 +190,7 @@ public class SetViewTest extends TestCase {
     assertMaxSize(intersection(setSizeRange(11, 12), setSizeRange(10, 20)), 12);
   }
 
+  @Test
   public void testDifference_minSize() {
     assertMinSize(difference(emptySet(), emptySet()), 0);
     assertMinSize(difference(setSize(2), setSize(3)), 0);
@@ -596,6 +201,7 @@ public class SetViewTest extends TestCase {
     assertMinSize(difference(setSizeRange(11, 12), setSizeRange(10, 20)), 0);
   }
 
+  @Test
   public void testDifference_maxSize() {
     assertMaxSize(difference(emptySet(), emptySet()), 0);
     assertMaxSize(difference(setSize(2), setSize(3)), 2);
@@ -606,6 +212,7 @@ public class SetViewTest extends TestCase {
     assertMaxSize(difference(setSizeRange(11, 12), setSizeRange(10, 20)), 12);
   }
 
+  @Test
   public void testSymmetricDifference_minSize() {
     assertMinSize(symmetricDifference(emptySet(), emptySet()), 0);
     assertMinSize(symmetricDifference(setSize(2), setSize(3)), 1);
@@ -616,6 +223,7 @@ public class SetViewTest extends TestCase {
     assertMinSize(symmetricDifference(setSizeRange(11, 12), setSizeRange(10, 20)), 0);
   }
 
+  @Test
   public void testSymmetricDifference_maxSize() {
     assertMaxSize(symmetricDifference(emptySet(), emptySet()), 0);
     assertMaxSize(symmetricDifference(setSize(2), setSize(3)), 5);
@@ -626,6 +234,7 @@ public class SetViewTest extends TestCase {
     assertMaxSize(symmetricDifference(setSizeRange(11, 12), setSizeRange(10, 20)), 32);
   }
 
+  @Test
   public void testSymmetricDifference_maxSize_saturated() {
     assertThat(symmetricDifference(setSize(Integer.MAX_VALUE), setSize(1)).maxSize())
         .isEqualTo(Integer.MAX_VALUE);
@@ -633,6 +242,7 @@ public class SetViewTest extends TestCase {
         .isEqualTo(Integer.MAX_VALUE);
   }
 
+  @Test
   public void testEquals() {
     new EqualsTester()
         .addEqualityGroup(
@@ -674,6 +284,7 @@ public class SetViewTest extends TestCase {
         .testEquals();
   }
 
+  @Test
   public void testEquals_otherSetContainsThrows() {
     new EqualsTester()
         .addEqualityGroup(new SetContainsThrows())

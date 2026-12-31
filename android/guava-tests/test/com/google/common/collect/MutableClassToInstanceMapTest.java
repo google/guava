@@ -17,20 +17,12 @@
 package com.google.common.collect;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 
-import com.google.common.collect.ClassToInstanceMapTesting.Impl;
-import com.google.common.collect.ClassToInstanceMapTesting.TestClassToInstanceMapGenerator;
-import com.google.common.collect.testing.MapTestSuiteBuilder;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.features.MapFeature;
-import java.util.Map;
-import java.util.Map.Entry;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.NullUnmarked;
+import org.junit.Before;
+import org.junit.Test;
 
 /**
  * Unit test of {@link MutableClassToInstanceMap}.
@@ -38,49 +30,15 @@ import org.jspecify.annotations.NullUnmarked;
  * @author Kevin Bourrillion
  */
 @NullUnmarked
-public class MutableClassToInstanceMapTest extends TestCase {
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-    suite.addTestSuite(MutableClassToInstanceMapTest.class);
-
-    suite.addTest(
-        MapTestSuiteBuilder.using(
-                new TestClassToInstanceMapGenerator() {
-                  // Other tests will verify what real, warning-free usage looks like
-                  // but here we have to do some serious fudging
-                  @Override
-                  @SuppressWarnings({"unchecked", "rawtypes"})
-                  public Map<Class<?>, Impl> create(Object... elements) {
-                    MutableClassToInstanceMap<Impl> map = MutableClassToInstanceMap.create();
-                    for (Object object : elements) {
-                      Entry<?, ?> entry = (Entry<?, ?>) object;
-                      map.putInstance((Class) entry.getKey(), (Impl) entry.getValue());
-                    }
-                    return (Map) map;
-                  }
-                })
-            .named("MutableClassToInstanceMap")
-            .withFeatures(
-                MapFeature.GENERAL_PURPOSE,
-                MapFeature.RESTRICTS_KEYS,
-                MapFeature.ALLOWS_NULL_VALUES,
-                CollectionSize.ANY,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.SUPPORTS_ITERATOR_REMOVE,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES)
-            .createTestSuite());
-
-    return suite;
-  }
-
+public class MutableClassToInstanceMapTest {
   private ClassToInstanceMap<Number> map;
 
-  @Override
-  protected void setUp() {
+  @Before
+  public void setUp() {
     map = MutableClassToInstanceMap.create();
   }
 
+  @Test
   public void testConstraint() {
     /*
      * We'll give ourselves a pass on testing all the possible ways of breaking the constraint,
@@ -92,6 +50,7 @@ public class MutableClassToInstanceMapTest extends TestCase {
     // Won't compile: map.put(String.class, "x");
   }
 
+  @Test
   public void testPutAndGetInstance() {
     assertThat(map.putInstance(Integer.class, 5)).isNull();
 
@@ -104,6 +63,7 @@ public class MutableClassToInstanceMapTest extends TestCase {
     // Won't compile: map.putInstance(Double.class, 42L);
   }
 
+  @Test
   public void testNull() {
     assertThrows(NullPointerException.class, () -> map.put(null, 1));
     map.putInstance(Integer.class, null);
@@ -115,6 +75,7 @@ public class MutableClassToInstanceMapTest extends TestCase {
     assertThat(map.getInstance(Long.class)).isNull();
   }
 
+  @Test
   public void testPrimitiveAndWrapper() {
     assertThat(map.getInstance(int.class)).isNull();
     assertThat(map.getInstance(Integer.class)).isNull();

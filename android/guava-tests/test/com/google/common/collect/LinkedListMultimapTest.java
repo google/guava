@@ -24,18 +24,15 @@ import static com.google.common.collect.testing.IteratorFeature.SUPPORTS_SET;
 import static com.google.common.truth.Truth.assertThat;
 import static java.util.Arrays.asList;
 import static java.util.Collections.emptyList;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
-import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.collect.testing.IteratorTester;
 import com.google.common.collect.testing.ListIteratorTester;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.features.MapFeature;
-import com.google.common.collect.testing.google.ListMultimapTestSuiteBuilder;
-import com.google.common.collect.testing.google.TestStringListMultimapGenerator;
 import com.google.common.testing.EqualsTester;
 import com.google.common.testing.NullPointerTester;
 import java.util.ArrayList;
@@ -49,10 +46,8 @@ import java.util.ListIterator;
 import java.util.Map.Entry;
 import java.util.RandomAccess;
 import java.util.Set;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tests for {@code LinkedListMultimap}.
@@ -62,41 +57,10 @@ import org.jspecify.annotations.Nullable;
 @GwtCompatible
 // Truth can't support isInstanceOf for interface types under J2CL
 @SuppressWarnings({"IsInstanceOfTruth", "IsNotInstanceOfTruth"})
-public class LinkedListMultimapTest extends TestCase {
-
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-    suite.addTest(
-        ListMultimapTestSuiteBuilder.using(
-                new TestStringListMultimapGenerator() {
-                  @Override
-                  protected ListMultimap<String, String> create(Entry<String, String>[] entries) {
-                    ListMultimap<String, String> multimap = LinkedListMultimap.create();
-                    for (Entry<String, String> entry : entries) {
-                      multimap.put(entry.getKey(), entry.getValue());
-                    }
-                    return multimap;
-                  }
-                })
-            .named("LinkedListMultimap")
-            .withFeatures(
-                MapFeature.ALLOWS_NULL_KEYS,
-                MapFeature.ALLOWS_NULL_VALUES,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES,
-                MapFeature.GENERAL_PURPOSE,
-                CollectionFeature.SUPPORTS_ITERATOR_REMOVE,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionSize.ANY)
-            .createTestSuite());
-    suite.addTestSuite(LinkedListMultimapTest.class);
-    return suite;
-  }
+public class LinkedListMultimapTest {
 
   /** Confirm that get() returns a List that doesn't implement RandomAccess. */
+  @Test
   public void testGetRandomAccess() {
     Multimap<String, Integer> multimap = LinkedListMultimap.create();
     multimap.put("foo", 1);
@@ -109,6 +73,7 @@ public class LinkedListMultimapTest extends TestCase {
    * Confirm that removeAll() returns a List that implements RandomAccess, even though get()
    * doesn't.
    */
+  @Test
   public void testRemoveAllRandomAccess() {
     Multimap<String, Integer> multimap = LinkedListMultimap.create();
     multimap.put("foo", 1);
@@ -121,6 +86,7 @@ public class LinkedListMultimapTest extends TestCase {
    * Confirm that replaceValues() returns a List that implements RandomAccess, even though get()
    * doesn't.
    */
+  @Test
   public void testReplaceValuesRandomAccess() {
     Multimap<String, Integer> multimap = LinkedListMultimap.create();
     multimap.put("foo", 1);
@@ -129,6 +95,7 @@ public class LinkedListMultimapTest extends TestCase {
     assertThat(multimap.replaceValues("bar", asList(2, 4)) instanceof RandomAccess).isTrue();
   }
 
+  @Test
   public void testCreateFromMultimap() {
     ListMultimap<String, Integer> multimap = LinkedListMultimap.create();
     multimap.put("foo", 1);
@@ -139,6 +106,7 @@ public class LinkedListMultimapTest extends TestCase {
     assertThat(copy.entries()).containsExactlyElementsIn(multimap.entries()).inOrder();
   }
 
+  @Test
   public void testCreateFromSize() {
     LinkedListMultimap<String, Integer> multimap = LinkedListMultimap.create(20);
     multimap.put("foo", 1);
@@ -147,10 +115,12 @@ public class LinkedListMultimapTest extends TestCase {
     assertEquals(ImmutableList.of(1, 3), multimap.get("foo"));
   }
 
+  @Test
   public void testCreateFromIllegalSize() {
     assertThrows(IllegalArgumentException.class, () -> LinkedListMultimap.create(-20));
   }
 
+  @Test
   public void testLinkedGetAdd() {
     LinkedListMultimap<String, Integer> map = LinkedListMultimap.create();
     map.put("bar", 1);
@@ -163,6 +133,7 @@ public class LinkedListMultimapTest extends TestCase {
     assertThat(map.entries().toString()).isEqualTo("[bar=1, foo=2, foo=3, bar=4, foo=5]");
   }
 
+  @Test
   public void testLinkedGetInsert() {
     ListMultimap<String, Integer> map = LinkedListMultimap.create();
     map.put("bar", 1);
@@ -175,6 +146,7 @@ public class LinkedListMultimapTest extends TestCase {
     assertThat(map.entries().toString()).isEqualTo("[bar=1, foo=3, foo=2, bar=4, foo=5]");
   }
 
+  @Test
   public void testLinkedPutInOrder() {
     Multimap<String, Integer> map = LinkedListMultimap.create();
     map.put("foo", 1);
@@ -184,6 +156,7 @@ public class LinkedListMultimapTest extends TestCase {
     assertThat(map.entries().toString()).isEqualTo("[foo=1, bar=2, bar=3]");
   }
 
+  @Test
   public void testLinkedPutOutOfOrder() {
     Multimap<String, Integer> map = LinkedListMultimap.create();
     map.put("bar", 1);
@@ -193,6 +166,7 @@ public class LinkedListMultimapTest extends TestCase {
     assertThat(map.entries().toString()).isEqualTo("[bar=1, foo=2, bar=3]");
   }
 
+  @Test
   public void testLinkedPutAllMultimap() {
     Multimap<String, Integer> src = LinkedListMultimap.create();
     src.put("bar", 1);
@@ -204,6 +178,7 @@ public class LinkedListMultimapTest extends TestCase {
     assertThat(src.entries().toString()).isEqualTo("[bar=1, foo=2, bar=3]");
   }
 
+  @Test
   public void testLinkedReplaceValues() {
     Multimap<String, Integer> map = LinkedListMultimap.create();
     map.put("bar", 1);
@@ -216,6 +191,7 @@ public class LinkedListMultimapTest extends TestCase {
     assertThat(map.toString()).isEqualTo("{bar=[1, 2], foo=[2]}");
   }
 
+  @Test
   public void testLinkedClear() {
     ListMultimap<String, Integer> map = LinkedListMultimap.create();
     map.put("foo", 1);
@@ -232,6 +208,7 @@ public class LinkedListMultimapTest extends TestCase {
     assertThat(map.toString()).isEqualTo("{}");
   }
 
+  @Test
   public void testLinkedKeySet() {
     Multimap<String, Integer> map = LinkedListMultimap.create();
     map.put("bar", 1);
@@ -243,6 +220,7 @@ public class LinkedListMultimapTest extends TestCase {
     assertThat(map.toString()).isEqualTo("{foo=[2]}");
   }
 
+  @Test
   public void testLinkedKeys() {
     Multimap<String, Integer> map = LinkedListMultimap.create();
     map.put("bar", 1);
@@ -255,6 +233,7 @@ public class LinkedListMultimapTest extends TestCase {
     assertThat(map.toString()).isEqualTo("{foo=[2], bar=[3, 4]}");
   }
 
+  @Test
   public void testLinkedValues() {
     Multimap<String, Integer> map = LinkedListMultimap.create();
     map.put("bar", 1);
@@ -266,6 +245,7 @@ public class LinkedListMultimapTest extends TestCase {
     assertThat(map.toString()).isEqualTo("{bar=[1, 3, 4]}");
   }
 
+  @Test
   public void testLinkedEntries() {
     Multimap<String, Integer> map = LinkedListMultimap.create();
     map.put("bar", 1);
@@ -287,6 +267,7 @@ public class LinkedListMultimapTest extends TestCase {
     assertThat(map.toString()).isEqualTo("{bar=[1], foo=[4]}");
   }
 
+  @Test
   public void testLinkedAsMapEntries() {
     Multimap<String, Integer> map = LinkedListMultimap.create();
     map.put("bar", 1);
@@ -305,6 +286,7 @@ public class LinkedListMultimapTest extends TestCase {
     assertThat(map.toString()).isEqualTo("{foo=[2]}");
   }
 
+  @Test
   public void testEntriesAfterMultimapUpdate() {
     ListMultimap<String, Integer> multimap = LinkedListMultimap.create();
     multimap.put("foo", 2);
@@ -330,6 +312,7 @@ public class LinkedListMultimapTest extends TestCase {
   }
 
   @GwtIncompatible // unreasonably slow
+  @Test
   public void testEntriesIteration() {
     List<Entry<String, Integer>> addItems =
         ImmutableList.of(
@@ -365,6 +348,7 @@ public class LinkedListMultimapTest extends TestCase {
   }
 
   @GwtIncompatible // unreasonably slow
+  @Test
   public void testKeysIteration() {
     new IteratorTester<String>(
         6,
@@ -390,6 +374,7 @@ public class LinkedListMultimapTest extends TestCase {
   }
 
   @GwtIncompatible // unreasonably slow
+  @Test
   public void testValuesIteration() {
     List<Integer> addItems = ImmutableList.of(99, 88, 77);
 
@@ -421,6 +406,7 @@ public class LinkedListMultimapTest extends TestCase {
   }
 
   @GwtIncompatible // unreasonably slow
+  @Test
   public void testKeySetIteration() {
     new IteratorTester<String>(
         6,
@@ -450,6 +436,7 @@ public class LinkedListMultimapTest extends TestCase {
   }
 
   @GwtIncompatible // unreasonably slow
+  @Test
   public void testAsSetIteration() {
     Set<Entry<String, Collection<Integer>>> set =
         new LinkedHashSet<>(
@@ -484,6 +471,7 @@ public class LinkedListMultimapTest extends TestCase {
     }.test();
   }
 
+  @Test
   public void testEquals() {
     new EqualsTester()
         .addEqualityGroup(
@@ -492,6 +480,7 @@ public class LinkedListMultimapTest extends TestCase {
   }
 
   @GwtIncompatible // reflection
+  @Test
   public void testNulls() throws Exception {
     NullPointerTester tester = new NullPointerTester();
     tester.testAllPublicStaticMethods(LinkedListMultimap.class);

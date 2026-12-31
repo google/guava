@@ -22,23 +22,15 @@ import static com.google.common.testing.SerializableTester.reserialize;
 import static com.google.common.testing.SerializableTester.reserializeAndAssert;
 import static com.google.common.truth.Truth.assertThat;
 import static java.util.Collections.singletonMap;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.collect.ImmutableSortedMap.Builder;
-import com.google.common.collect.testing.ListTestSuiteBuilder;
-import com.google.common.collect.testing.MapTestSuiteBuilder;
-import com.google.common.collect.testing.NavigableMapTestSuiteBuilder;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.features.MapFeature;
-import com.google.common.collect.testing.google.SortedMapGenerators.ImmutableSortedMapCopyOfEntriesGenerator;
-import com.google.common.collect.testing.google.SortedMapGenerators.ImmutableSortedMapEntryListGenerator;
-import com.google.common.collect.testing.google.SortedMapGenerators.ImmutableSortedMapGenerator;
-import com.google.common.collect.testing.google.SortedMapGenerators.ImmutableSortedMapKeyListGenerator;
-import com.google.common.collect.testing.google.SortedMapGenerators.ImmutableSortedMapValueListGenerator;
 import com.google.common.testing.NullPointerTester;
 import java.io.Serializable;
 import java.util.ArrayList;
@@ -49,10 +41,8 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.SortedMap;
 import java.util.TreeMap;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tests for {@link ImmutableSortedMap}.
@@ -63,84 +53,26 @@ import org.jspecify.annotations.Nullable;
  */
 @GwtCompatible
 @SuppressWarnings("AlwaysThrows")
-public class ImmutableSortedMapTest extends TestCase {
+public class ImmutableSortedMapTest {
   // TODO: Avoid duplicating code in ImmutableMapTest
-
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-    suite.addTestSuite(ImmutableSortedMapTest.class);
-
-    suite.addTest(
-        NavigableMapTestSuiteBuilder.using(new ImmutableSortedMapGenerator())
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.SERIALIZABLE_INCLUDING_VIEWS,
-                CollectionFeature.KNOWN_ORDER,
-                MapFeature.REJECTS_DUPLICATES_AT_CREATION,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES)
-            .named("ImmutableSortedMap")
-            .createTestSuite());
-    suite.addTest(
-        MapTestSuiteBuilder.using(new ImmutableSortedMapCopyOfEntriesGenerator())
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.SERIALIZABLE_INCLUDING_VIEWS,
-                CollectionFeature.KNOWN_ORDER,
-                MapFeature.REJECTS_DUPLICATES_AT_CREATION,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES)
-            .named("ImmutableSortedMap.copyOf[Iterable<Entry>]")
-            .createTestSuite());
-
-    suite.addTest(
-        ListTestSuiteBuilder.using(new ImmutableSortedMapEntryListGenerator())
-            .named("ImmutableSortedMap.entrySet.asList")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.REJECTS_DUPLICATES_AT_CREATION,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTest(
-        ListTestSuiteBuilder.using(new ImmutableSortedMapKeyListGenerator())
-            .named("ImmutableSortedMap.keySet.asList")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.REJECTS_DUPLICATES_AT_CREATION,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTest(
-        ListTestSuiteBuilder.using(new ImmutableSortedMapValueListGenerator())
-            .named("ImmutableSortedMap.values.asList")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.REJECTS_DUPLICATES_AT_CREATION,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    return suite;
-  }
 
   // Creation tests
 
+  @Test
   public void testEmptyBuilder() {
     ImmutableSortedMap<String, Integer> map =
         ImmutableSortedMap.<String, Integer>naturalOrder().build();
     assertEquals(Collections.<String, Integer>emptyMap(), map);
   }
 
+  @Test
   public void testSingletonBuilder() {
     ImmutableSortedMap<String, Integer> map =
         ImmutableSortedMap.<String, Integer>naturalOrder().put("one", 1).build();
     assertMapEquals(map, "one", 1);
   }
 
+  @Test
   public void testBuilder() {
     ImmutableSortedMap<String, Integer> map =
         ImmutableSortedMap.<String, Integer>naturalOrder()
@@ -154,18 +86,21 @@ public class ImmutableSortedMapTest extends TestCase {
   }
 
   @SuppressWarnings("DoNotCall")
+  @Test
   public void testBuilder_orderEntriesByValueFails() {
     ImmutableSortedMap.Builder<String, Integer> builder = ImmutableSortedMap.naturalOrder();
     assertThrows(
         UnsupportedOperationException.class, () -> builder.orderEntriesByValue(Ordering.natural()));
   }
 
+  @Test
   public void testBuilder_withImmutableEntry() {
     ImmutableSortedMap<String, Integer> map =
         ImmutableSortedMap.<String, Integer>naturalOrder().put(immutableEntry("one", 1)).build();
     assertMapEquals(map, "one", 1);
   }
 
+  @Test
   public void testBuilder_withImmutableEntryAndNullContents() {
     Builder<String, Integer> builder = ImmutableSortedMap.naturalOrder();
     assertThrows(NullPointerException.class, () -> builder.put(immutableEntry("one", null)));
@@ -176,6 +111,7 @@ public class ImmutableSortedMapTest extends TestCase {
     @Nullable String string;
   }
 
+  @Test
   public void testBuilder_withMutableEntry() {
     ImmutableSortedMap.Builder<String, Integer> builder = ImmutableSortedMap.naturalOrder();
     StringHolder holder = new StringHolder();
@@ -198,12 +134,14 @@ public class ImmutableSortedMapTest extends TestCase {
     assertMapEquals(builder.build(), "one", 1);
   }
 
+  @Test
   public void testBuilderPutAllWithEmptyMap() {
     ImmutableSortedMap<String, Integer> map =
         ImmutableSortedMap.<String, Integer>naturalOrder().putAll(Collections.emptyMap()).build();
     assertEquals(Collections.<String, Integer>emptyMap(), map);
   }
 
+  @Test
   public void testBuilderPutAll() {
     Map<String, Integer> toPut = new LinkedHashMap<>();
     toPut.put("one", 1);
@@ -218,6 +156,7 @@ public class ImmutableSortedMapTest extends TestCase {
     assertMapEquals(map, "five", 5, "four", 4, "one", 1, "three", 3, "two", 2);
   }
 
+  @Test
   public void testBuilderReuse() {
     Builder<String, Integer> builder = ImmutableSortedMap.naturalOrder();
     ImmutableSortedMap<String, Integer> mapOne = builder.put("one", 1).put("two", 2).build();
@@ -227,28 +166,33 @@ public class ImmutableSortedMapTest extends TestCase {
     assertMapEquals(mapTwo, "four", 4, "one", 1, "three", 3, "two", 2);
   }
 
+  @Test
   public void testBuilderPutNullKey() {
     Builder<String, Integer> builder = ImmutableSortedMap.naturalOrder();
     assertThrows(NullPointerException.class, () -> builder.put(null, 1));
   }
 
+  @Test
   public void testBuilderPutNullValue() {
     Builder<String, Integer> builder = ImmutableSortedMap.naturalOrder();
     assertThrows(NullPointerException.class, () -> builder.put("one", null));
   }
 
+  @Test
   public void testBuilderPutNullKeyViaPutAll() {
     Builder<String, Integer> builder = ImmutableSortedMap.naturalOrder();
     assertThrows(
         NullPointerException.class, () -> builder.putAll(Collections.singletonMap(null, 1)));
   }
 
+  @Test
   public void testBuilderPutNullValueViaPutAll() {
     Builder<String, Integer> builder = ImmutableSortedMap.naturalOrder();
     assertThrows(
         NullPointerException.class, () -> builder.putAll(Collections.singletonMap("one", null)));
   }
 
+  @Test
   public void testPuttingTheSameKeyTwiceThrowsOnBuild() {
     Builder<String, Integer> builder =
         ImmutableSortedMap.<String, Integer>naturalOrder()
@@ -258,6 +202,7 @@ public class ImmutableSortedMapTest extends TestCase {
     assertThrows(IllegalArgumentException.class, () -> builder.build());
   }
 
+  @Test
   public void testOf() {
     assertMapEquals(ImmutableSortedMap.of("one", 1), "one", 1);
     assertMapEquals(ImmutableSortedMap.of("one", 1, "two", 2), "one", 1, "two", 2);
@@ -417,6 +362,7 @@ public class ImmutableSortedMapTest extends TestCase {
         2);
   }
 
+  @Test
   public void testOfNullKey() {
     Integer n = null;
     assertThrows(NullPointerException.class, () -> ImmutableSortedMap.of(n, 1));
@@ -424,6 +370,7 @@ public class ImmutableSortedMapTest extends TestCase {
     assertThrows(NullPointerException.class, () -> ImmutableSortedMap.of("one", 1, null, 2));
   }
 
+  @Test
   public void testOfNullValue() {
     assertThrows(NullPointerException.class, () -> ImmutableSortedMap.of("one", null));
 
@@ -431,10 +378,12 @@ public class ImmutableSortedMapTest extends TestCase {
   }
 
   @SuppressWarnings("DistinctVarargsChecker")
+  @Test
   public void testOfWithDuplicateKey() {
     assertThrows(IllegalArgumentException.class, () -> ImmutableSortedMap.of("one", 1, "one", 1));
   }
 
+  @Test
   public void testCopyOfEmptyMap() {
     ImmutableSortedMap<String, Integer> copy = ImmutableSortedMap.copyOf(Collections.emptyMap());
     assertEquals(Collections.<String, Integer>emptyMap(), copy);
@@ -442,6 +391,7 @@ public class ImmutableSortedMapTest extends TestCase {
     assertThat(copy.comparator()).isEqualTo(Ordering.natural());
   }
 
+  @Test
   public void testCopyOfSingletonMap() {
     ImmutableSortedMap<String, Integer> copy = ImmutableSortedMap.copyOf(singletonMap("one", 1));
     assertMapEquals(copy, "one", 1);
@@ -449,6 +399,7 @@ public class ImmutableSortedMapTest extends TestCase {
     assertThat(copy.comparator()).isEqualTo(Ordering.natural());
   }
 
+  @Test
   public void testCopyOf() {
     Map<String, Integer> original = new LinkedHashMap<>();
     original.put("one", 1);
@@ -461,6 +412,7 @@ public class ImmutableSortedMapTest extends TestCase {
     assertThat(copy.comparator()).isEqualTo(Ordering.natural());
   }
 
+  @Test
   public void testCopyOfExplicitComparator() {
     Comparator<String> comparator = Ordering.<String>natural().reverse();
     Map<String, Integer> original = new LinkedHashMap<>();
@@ -474,6 +426,7 @@ public class ImmutableSortedMapTest extends TestCase {
     assertThat(copy.comparator()).isEqualTo(comparator);
   }
 
+  @Test
   public void testCopyOfImmutableSortedSetDifferentComparator() {
     Comparator<String> comparator = Ordering.<String>natural().reverse();
     Map<String, Integer> original = ImmutableSortedMap.of("one", 1, "two", 2, "three", 3);
@@ -483,6 +436,7 @@ public class ImmutableSortedMapTest extends TestCase {
     assertThat(copy.comparator()).isEqualTo(comparator);
   }
 
+  @Test
   public void testCopyOfSortedNatural() {
     SortedMap<String, Integer> original = newTreeMap();
     original.put("one", 1);
@@ -495,6 +449,7 @@ public class ImmutableSortedMapTest extends TestCase {
     assertThat(copy.comparator()).isEqualTo(Ordering.natural());
   }
 
+  @Test
   public void testCopyOfSortedExplicit() {
     Comparator<String> comparator = Ordering.<String>natural().reverse();
     SortedMap<String, Integer> original = newTreeMap(comparator);
@@ -526,6 +481,7 @@ public class ImmutableSortedMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testCopyOfDuplicateKey() {
     Map<IntegerDiv10, String> original =
         ImmutableMap.of(
@@ -538,6 +494,7 @@ public class ImmutableSortedMapTest extends TestCase {
     assertThrows(IllegalArgumentException.class, () -> ImmutableSortedMap.copyOf(original));
   }
 
+  @Test
   public void testImmutableMapCopyOfImmutableSortedMap() {
     IntegerDiv10 three = new IntegerDiv10(3);
     IntegerDiv10 eleven = new IntegerDiv10(11);
@@ -550,6 +507,7 @@ public class ImmutableSortedMapTest extends TestCase {
     assertFalse(copy.containsKey(twelve));
   }
 
+  @Test
   public void testBuilderReverseOrder() {
     ImmutableSortedMap<String, Integer> map =
         ImmutableSortedMap.<String, Integer>reverseOrder()
@@ -563,6 +521,7 @@ public class ImmutableSortedMapTest extends TestCase {
     assertEquals(Ordering.<String>natural().reverse(), map.comparator());
   }
 
+  @Test
   public void testBuilderComparator() {
     Comparator<String> comparator = Ordering.<String>natural().reverse();
     ImmutableSortedMap<String, Integer> map =
@@ -578,6 +537,7 @@ public class ImmutableSortedMapTest extends TestCase {
   }
 
   // TODO(b/172823566): Use mainline testToImmutableSortedMap once CollectorTester is usable.
+  @Test
   public void testToImmutableSortedMap_java7_combine() {
     ImmutableSortedMap.Builder<String, Integer> zis =
         ImmutableSortedMap.<String, Integer>naturalOrder().put("one", 1).put("four", 4);
@@ -588,6 +548,7 @@ public class ImmutableSortedMapTest extends TestCase {
   }
 
   // TODO(b/172823566): Use mainline testToImmutableSortedMap once CollectorTester is usable.
+  @Test
   public void testToImmutableSortedMap_exceptionOnDuplicateKey_java7_combine() {
     ImmutableSortedMap.Builder<String, Integer> zis =
         ImmutableSortedMap.<String, Integer>naturalOrder().put("one", 1).put("two", 2);
@@ -599,6 +560,7 @@ public class ImmutableSortedMapTest extends TestCase {
 
   // Other tests
 
+  @Test
   public void testNullGet() {
     ImmutableSortedMap<String, Integer> map = ImmutableSortedMap.of("one", 1);
     assertThat(map.get(null)).isNull();
@@ -606,6 +568,7 @@ public class ImmutableSortedMapTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // NullPointerTester
+  @Test
   public void testNullPointers() {
     NullPointerTester tester = new NullPointerTester();
     tester.testAllPublicStaticMethods(ImmutableSortedMap.class);
@@ -615,6 +578,7 @@ public class ImmutableSortedMapTest extends TestCase {
     tester.testAllPublicInstanceMethods(ImmutableSortedMap.of("one", 1, "two", 2, "three", 3));
   }
 
+  @Test
   public void testNullValuesInCopyOfMap() {
     for (int i = 1; i <= 10; i++) {
       for (int j = 0; j < i; j++) {
@@ -628,6 +592,7 @@ public class ImmutableSortedMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testNullValuesInCopyOfEntries() {
     for (int i = 1; i <= 10; i++) {
       for (int j = 0; j < i; j++) {
@@ -670,6 +635,7 @@ public class ImmutableSortedMapTest extends TestCase {
     @GwtIncompatible @J2ktIncompatible private static final long serialVersionUID = 5;
   }
 
+  @Test
   public void testMutableValues() {
     IntHolder holderA = new IntHolder(1);
     IntHolder holderB = new IntHolder(2);
@@ -683,6 +649,7 @@ public class ImmutableSortedMapTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testViewSerialization() {
     Map<String, Integer> map = ImmutableSortedMap.of("one", 1, "two", 2, "three", 3);
     reserializeAndAssert(map.entrySet());
@@ -690,6 +657,7 @@ public class ImmutableSortedMapTest extends TestCase {
     assertEquals(new ArrayList<>(map.values()), new ArrayList<>(reserialize(map.values())));
   }
 
+  @Test
   public void testHeadMapInclusive() {
     Map<String, Integer> map =
         ImmutableSortedMap.of("one", 1, "two", 2, "three", 3).headMap("three", true);
@@ -698,12 +666,14 @@ public class ImmutableSortedMapTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testHeadMapExclusive() {
     Map<String, Integer> map =
         ImmutableSortedMap.of("one", 1, "two", 2, "three", 3).headMap("three", false);
     assertThat(map.entrySet()).containsExactly(immutableEntry("one", 1));
   }
 
+  @Test
   public void testTailMapInclusive() {
     Map<String, Integer> map =
         ImmutableSortedMap.of("one", 1, "two", 2, "three", 3).tailMap("three", true);
@@ -712,18 +682,21 @@ public class ImmutableSortedMapTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testTailMapExclusive() {
     Map<String, Integer> map =
         ImmutableSortedMap.of("one", 1, "two", 2, "three", 3).tailMap("three", false);
     assertThat(map.entrySet()).containsExactly(immutableEntry("two", 2));
   }
 
+  @Test
   public void testSubMapExclusiveExclusive() {
     Map<String, Integer> map =
         ImmutableSortedMap.of("one", 1, "two", 2, "three", 3).subMap("one", false, "two", false);
     assertThat(map.entrySet()).containsExactly(immutableEntry("three", 3));
   }
 
+  @Test
   public void testSubMapInclusiveExclusive() {
     Map<String, Integer> map =
         ImmutableSortedMap.of("one", 1, "two", 2, "three", 3).subMap("one", true, "two", false);
@@ -732,6 +705,7 @@ public class ImmutableSortedMapTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testSubMapExclusiveInclusive() {
     Map<String, Integer> map =
         ImmutableSortedMap.of("one", 1, "two", 2, "three", 3).subMap("one", false, "two", true);
@@ -740,6 +714,7 @@ public class ImmutableSortedMapTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testSubMapInclusiveInclusive() {
     Map<String, Integer> map =
         ImmutableSortedMap.of("one", 1, "two", 2, "three", 3).subMap("one", true, "two", true);
@@ -756,6 +731,7 @@ public class ImmutableSortedMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testBuilderGenerics_selfComparable() {
     ImmutableSortedMap.Builder<SelfComparableExample, Object> unusedNatural =
         ImmutableSortedMap.naturalOrder();
@@ -766,6 +742,7 @@ public class ImmutableSortedMapTest extends TestCase {
 
   private static class SuperComparableExample extends SelfComparableExample {}
 
+  @Test
   public void testBuilderGenerics_superComparable() {
     ImmutableSortedMap.Builder<SuperComparableExample, Object> unusedNatural =
         ImmutableSortedMap.naturalOrder();
@@ -774,6 +751,7 @@ public class ImmutableSortedMapTest extends TestCase {
         ImmutableSortedMap.reverseOrder();
   }
 
+  @Test
   public void testSingletonArrayKey() {
     Comparator<Object[]> arrayComparator =
         (a, b) -> String.valueOf(a[0]).compareTo(String.valueOf(b[0]));
@@ -807,6 +785,7 @@ public class ImmutableSortedMapTest extends TestCase {
   }
 
   @GwtIncompatible // NavigableMap
+  @Test
   public void testSingletonArrayKeyDescending() {
     Comparator<Object[]> arrayComparator =
         (a, b) -> String.valueOf(a[0]).compareTo(String.valueOf(b[0]));
@@ -827,6 +806,7 @@ public class ImmutableSortedMapTest extends TestCase {
 
   @J2ktIncompatible // unchecked cast of non-Comparable to Comparable segfaults on J2KT-native
   @GwtIncompatible // super-web TreeMap returns value without checking Comparable
+  @Test
   public void testSingletonNonComparableKeyGetReturnsNull() {
     Object key = new Object();
     ImmutableSortedMap<Object, String> map = ImmutableSortedMap.copyOf(singletonMap(key, "v"));
@@ -836,6 +816,7 @@ public class ImmutableSortedMapTest extends TestCase {
     assertThat(map.values()).containsExactly("v");
   }
 
+  @Test
   public void testSingletonCaseInsensitiveComparator() {
     ImmutableSortedMap<String, Integer> map =
         ImmutableSortedMap.<String, Integer>orderedBy(String.CASE_INSENSITIVE_ORDER)
@@ -850,6 +831,7 @@ public class ImmutableSortedMapTest extends TestCase {
 
   @GwtIncompatible // NavigableMap & super-web SingletonImmutableSet entrySet uses equals instead
   // of comparator
+  @Test
   public void testSingletonCaseInsensitiveComparatorJvmAndJ2kt() {
     ImmutableSortedMap<String, Integer> map =
         ImmutableSortedMap.<String, Integer>orderedBy(String.CASE_INSENSITIVE_ORDER)
@@ -860,6 +842,7 @@ public class ImmutableSortedMapTest extends TestCase {
   }
 
   @GwtIncompatible // NavigableMap
+  @Test
   public void testChainedSubMapAndDescendingMap() {
     ImmutableSortedMap<String, Integer> base =
         ImmutableSortedMap.of("a", 1, "b", 2, "c", 3, "d", 4, "e", 5);
@@ -907,6 +890,7 @@ public class ImmutableSortedMapTest extends TestCase {
 
   @GwtIncompatible // NavigableMap & incompatible-key CCE
   @SuppressWarnings("CollectionIncompatibleType")
+  @Test
   public void testJdkNaturalOrderComparatorLookupAndDescendingRoundTrip() {
     Comparator<String> jdkNatural = Comparator.naturalOrder();
     ImmutableSortedMap<String, Integer> map =
@@ -923,6 +907,7 @@ public class ImmutableSortedMapTest extends TestCase {
   }
 
   @GwtIncompatible // NavigableMap
+  @Test
   public void testSingletonArrayValue() {
     Object[] value = {"v"};
     ImmutableSortedMap<String, Object[]> map = ImmutableSortedMap.of("k", value);
@@ -938,6 +923,7 @@ public class ImmutableSortedMapTest extends TestCase {
   }
 
   @GwtIncompatible // NavigableMap
+  @Test
   public void testSingletonDescendingComparatorRoundTrip() {
     Comparator<String> jdkNatural = Comparator.naturalOrder();
     Comparator<String> jdkReverse = Comparator.reverseOrder();
@@ -952,6 +938,7 @@ public class ImmutableSortedMapTest extends TestCase {
     assertThat(revOne.descendingMap().descendingMap().comparator()).isEqualTo(jdkReverse);
   }
 
+  @Test
   public void testSubMapToSingletonArrayKey() {
     Comparator<Object[]> arrayComparator =
         (a, b) -> String.valueOf(a[0]).compareTo(String.valueOf(b[0]));
@@ -984,6 +971,7 @@ public class ImmutableSortedMapTest extends TestCase {
   }
 
   @GwtIncompatible // fromPreSorted
+  @Test
   public void testFromPreSortedOversizedBackingArray() {
     // Default builder capacity grows 4 -> 7 in both current and java7; current trims on build(),
     // while java7 retains the length-7 backing array and exercises the KeysAndValues fallback.
@@ -1010,6 +998,7 @@ public class ImmutableSortedMapTest extends TestCase {
   }
 
   @GwtIncompatible // fromPreSorted
+  @Test
   public void testFromPreSortedSubListInputs() {
     // ImmutableList.subList returns null from internalArray() in current (exercising the null-array
     // KeysAndValues fallback) and exposes a non-null sliced internalArray() with start > 0 or end <
@@ -1065,6 +1054,7 @@ public class ImmutableSortedMapTest extends TestCase {
   }
 
   @GwtIncompatible // NavigableMap
+  @Test
   public void testDescendingKeySet_emptyMaps() {
     ImmutableSortedMap<String, Integer> emptyNatural = ImmutableSortedMap.of();
     ImmutableSortedSet<String> naturalDesc = emptyNatural.descendingKeySet();
@@ -1094,6 +1084,7 @@ public class ImmutableSortedMapTest extends TestCase {
   }
 
   @GwtIncompatible // NavigableMap
+  @Test
   public void testDescendingKeySet_nonEmptyAndSubMaps() {
     ImmutableSortedMap<String, Integer> singleton = ImmutableSortedMap.of("a", 1);
     assertThat(singleton.descendingKeySet()).containsExactly("a");
@@ -1132,6 +1123,7 @@ public class ImmutableSortedMapTest extends TestCase {
 
   @J2ktIncompatible // kotlin.comparisons.ReversedComparator does not override equals()
   @GwtIncompatible // NavigableMap
+  @Test
   public void testDescendingKeySet_comparatorMatchesCollectionsReverseOrder() {
     ImmutableSortedMap<String, Integer> emptyNatural = ImmutableSortedMap.of();
     assertThat(emptyNatural.descendingKeySet().comparator())

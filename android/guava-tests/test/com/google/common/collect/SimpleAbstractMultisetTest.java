@@ -15,26 +15,19 @@
 package com.google.common.collect;
 
 import static com.google.common.base.Preconditions.checkArgument;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
-import com.google.common.annotations.GwtIncompatible;
-import com.google.common.annotations.J2ktIncompatible;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.google.MultisetTestSuiteBuilder;
-import com.google.common.collect.testing.google.TestStringMultisetGenerator;
 import java.io.Serializable;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Unit test for {@link AbstractMultiset}.
@@ -44,33 +37,9 @@ import org.jspecify.annotations.Nullable;
  */
 @SuppressWarnings("serial") // No serialization is used in this test
 @GwtCompatible
-public class SimpleAbstractMultisetTest extends TestCase {
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-    suite.addTestSuite(SimpleAbstractMultisetTest.class);
-    suite.addTest(
-        MultisetTestSuiteBuilder.using(
-                new TestStringMultisetGenerator() {
-                  @Override
-                  protected Multiset<String> create(String[] elements) {
-                    Multiset<String> ms = new NoRemoveMultiset<>();
-                    Collections.addAll(ms, elements);
-                    return ms;
-                  }
-                })
-            .named("NoRemoveMultiset")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.ALLOWS_NULL_VALUES,
-                CollectionFeature.SUPPORTS_ADD)
-            .createTestSuite());
-    return suite;
-  }
-
+public class SimpleAbstractMultisetTest {
   @SuppressWarnings("ModifiedButNotUsed")
+  @Test
   public void testFastAddAllMultiset() {
     AtomicInteger addCalls = new AtomicInteger();
     Multiset<String> multiset =
@@ -87,6 +56,7 @@ public class SimpleAbstractMultisetTest extends TestCase {
     assertEquals(1, addCalls.get());
   }
 
+  @Test
   public void testRemoveUnsupported() {
     Multiset<String> multiset = new NoRemoveMultiset<>();
     multiset.add("a");
@@ -97,7 +67,7 @@ public class SimpleAbstractMultisetTest extends TestCase {
   // Subclasses production AbstractMultiset and overrides package-private (internal)
   // abstract methods across library boundaries, which causes a Kotlin/Native
   // fake override dispatch crash.
-  private static class NoRemoveMultiset<E extends @Nullable Object> extends AbstractMultiset<E>
+  static class NoRemoveMultiset<E extends @Nullable Object> extends AbstractMultiset<E>
       implements Serializable {
     final Map<E, Integer> backingMap = new HashMap<>();
 

@@ -16,7 +16,6 @@
 
 package com.google.common.collect;
 
-import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.collect.Iterables.elementsEqual;
 import static com.google.common.collect.Lists.cartesianProduct;
 import static com.google.common.collect.Lists.charactersOf;
@@ -31,27 +30,21 @@ import static com.google.common.collect.Lists.transform;
 import static com.google.common.collect.testing.IteratorFeature.UNMODIFIABLE;
 import static com.google.common.testing.SerializableTester.reserializeAndAssert;
 import static com.google.common.truth.Truth.assertThat;
-import static java.lang.System.arraycopy;
 import static java.util.Arrays.asList;
 import static java.util.Collections.emptyList;
 import static java.util.Collections.nCopies;
 import static java.util.Collections.singletonList;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.base.Function;
-import com.google.common.base.Functions;
 import com.google.common.collect.ForwardingList.SimpleForwardingList;
 import com.google.common.collect.testing.IteratorTester;
-import com.google.common.collect.testing.ListTestSuiteBuilder;
-import com.google.common.collect.testing.TestStringListGenerator;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.features.ListFeature;
-import com.google.common.collect.testing.google.ListGenerators.CharactersOfCharSequenceGenerator;
-import com.google.common.collect.testing.google.ListGenerators.CharactersOfStringGenerator;
 import com.google.common.testing.NullPointerTester;
 import java.io.Serializable;
 import java.util.ArrayList;
@@ -64,9 +57,7 @@ import java.util.NoSuchElementException;
 import java.util.RandomAccess;
 import java.util.Spliterator;
 import java.util.concurrent.CopyOnWriteArrayList;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
+import org.junit.Test;
 
 /**
  * Unit test for {@code Lists}.
@@ -78,13 +69,13 @@ import junit.framework.TestSuite;
 @GwtCompatible
 // Truth can't support isInstanceOf for interface types under J2CL
 @SuppressWarnings({"IsInstanceOfTruth", "IsNotInstanceOfTruth"})
-public class ListsTest extends TestCase {
+public class ListsTest {
 
   private static final Collection<Integer> SOME_COLLECTION = asList(0, 1, 1);
 
   private static final Iterable<Integer> SOME_ITERABLE = new SomeIterable();
 
-  private static final class RemoveFirstFunction implements Function<String, String>, Serializable {
+  static final class RemoveFirstFunction implements Function<String, String>, Serializable {
     @Override
     public String apply(String from) {
       return from.isEmpty() ? from : from.substring(1);
@@ -117,213 +108,7 @@ public class ListsTest extends TestCase {
     @GwtIncompatible @J2ktIncompatible private static final long serialVersionUID = 0;
   }
 
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-    suite.addTestSuite(ListsTest.class);
-
-    suite.addTest(
-        ListTestSuiteBuilder.using(
-                new TestStringListGenerator() {
-                  @Override
-                  protected List<String> create(String[] elements) {
-                    String[] rest = new String[elements.length - 1];
-                    arraycopy(elements, 1, rest, 0, elements.length - 1);
-                    return Lists.asList(elements[0], rest);
-                  }
-                })
-            .named("Lists.asList, 2 parameter")
-            .withFeatures(
-                CollectionSize.SEVERAL,
-                CollectionSize.ONE,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    suite.addTest(
-        ListTestSuiteBuilder.using(
-                new TestStringListGenerator() {
-                  @Override
-                  protected List<String> create(String[] elements) {
-                    String[] rest = new String[elements.length - 2];
-                    arraycopy(elements, 2, rest, 0, elements.length - 2);
-                    return Lists.asList(elements[0], elements[1], rest);
-                  }
-                })
-            .named("Lists.asList, 3 parameter")
-            .withFeatures(
-                CollectionSize.SEVERAL,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    Function<String, String> removeFirst = new RemoveFirstFunction();
-
-    suite.addTest(
-        ListTestSuiteBuilder.using(
-                new TestStringListGenerator() {
-                  @Override
-                  protected List<String> create(String[] elements) {
-                    List<String> fromList = new ArrayList<>();
-                    for (String element : elements) {
-                      fromList.add("q" + checkNotNull(element));
-                    }
-                    return transform(fromList, removeFirst);
-                  }
-                })
-            .named("Lists.transform, random access, no nulls")
-            .withFeatures(
-                CollectionSize.ANY,
-                ListFeature.REMOVE_OPERATIONS,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTest(
-        ListTestSuiteBuilder.using(
-                new TestStringListGenerator() {
-                  @Override
-                  protected List<String> create(String[] elements) {
-                    List<String> fromList = new LinkedList<>();
-                    for (String element : elements) {
-                      fromList.add("q" + checkNotNull(element));
-                    }
-                    return transform(fromList, removeFirst);
-                  }
-                })
-            .named("Lists.transform, sequential access, no nulls")
-            .withFeatures(
-                CollectionSize.ANY,
-                ListFeature.REMOVE_OPERATIONS,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTest(
-        ListTestSuiteBuilder.using(
-                new TestStringListGenerator() {
-                  @Override
-                  protected List<String> create(String[] elements) {
-                    List<String> fromList = newArrayList(elements);
-                    return transform(fromList, Functions.identity());
-                  }
-                })
-            .named("Lists.transform, random access, nulls")
-            .withFeatures(
-                CollectionSize.ANY,
-                ListFeature.REMOVE_OPERATIONS,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    suite.addTest(
-        ListTestSuiteBuilder.using(
-                new TestStringListGenerator() {
-                  @Override
-                  protected List<String> create(String[] elements) {
-                    List<String> fromList = new LinkedList<>(asList(elements));
-                    return transform(fromList, Functions.identity());
-                  }
-                })
-            .named("Lists.transform, sequential access, nulls")
-            .withFeatures(
-                CollectionSize.ANY,
-                ListFeature.REMOVE_OPERATIONS,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_VALUES)
-            .createTestSuite());
-
-    suite.addTest(
-        ListTestSuiteBuilder.using(
-                new TestStringListGenerator() {
-                  @Override
-                  protected List<String> create(String[] elements) {
-                    List<String> list = new ArrayList<>();
-                    for (int i = elements.length - 1; i >= 0; i--) {
-                      list.add(elements[i]);
-                    }
-                    return Lists.reverse(list);
-                  }
-                })
-            .named("Lists.reverse[ArrayList]")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.ALLOWS_NULL_VALUES,
-                ListFeature.GENERAL_PURPOSE)
-            .createTestSuite());
-
-    suite.addTest(
-        ListTestSuiteBuilder.using(
-                new TestStringListGenerator() {
-                  @Override
-                  protected List<String> create(String[] elements) {
-                    String[] reverseElements = new String[elements.length];
-                    for (int i = elements.length - 1, j = 0; i >= 0; i--, j++) {
-                      reverseElements[j] = elements[i];
-                    }
-                    return Lists.reverse(asList(reverseElements));
-                  }
-                })
-            .named("Lists.reverse[Arrays.asList]")
-            .withFeatures(
-                CollectionSize.ANY, CollectionFeature.ALLOWS_NULL_VALUES, ListFeature.SUPPORTS_SET)
-            .createTestSuite());
-
-    suite.addTest(
-        ListTestSuiteBuilder.using(
-                new TestStringListGenerator() {
-                  @Override
-                  protected List<String> create(String[] elements) {
-                    List<String> list = new LinkedList<>();
-                    for (int i = elements.length - 1; i >= 0; i--) {
-                      list.add(elements[i]);
-                    }
-                    return Lists.reverse(list);
-                  }
-                })
-            .named("Lists.reverse[LinkedList]")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.ALLOWS_NULL_VALUES,
-                ListFeature.GENERAL_PURPOSE)
-            .createTestSuite());
-
-    suite.addTest(
-        ListTestSuiteBuilder.using(
-                new TestStringListGenerator() {
-                  @Override
-                  protected List<String> create(String[] elements) {
-                    ImmutableList.Builder<String> builder = ImmutableList.builder();
-                    for (int i = elements.length - 1; i >= 0; i--) {
-                      builder.add(elements[i]);
-                    }
-                    return Lists.reverse(builder.build());
-                  }
-                })
-            .named("Lists.reverse[ImmutableList]")
-            .withFeatures(CollectionSize.ANY, CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTest(
-        ListTestSuiteBuilder.using(new CharactersOfStringGenerator())
-            .named("Lists.charactersOf[String]")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTest(
-        ListTestSuiteBuilder.using(new CharactersOfCharSequenceGenerator())
-            .named("Lists.charactersOf[CharSequence]")
-            .withFeatures(CollectionSize.ANY, CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    return suite;
-  }
-
+  @Test
   public void testCharactersOfIsView() {
     StringBuilder builder = new StringBuilder("abc");
     List<Character> chars = charactersOf(builder);
@@ -334,12 +119,14 @@ public class ListsTest extends TestCase {
     assertEquals(asList('a', 'b', 'c', 'd', 'e'), chars);
   }
 
+  @Test
   public void testNewArrayListEmpty() {
     @SuppressWarnings("UseCollectionConstructor") // test of factory method
     ArrayList<Integer> list = newArrayList();
     assertEquals(emptyList(), list);
   }
 
+  @Test
   public void testNewArrayListWithCapacity() {
     ArrayList<Integer> list = newArrayListWithCapacity(0);
     assertEquals(emptyList(), list);
@@ -348,10 +135,12 @@ public class ListsTest extends TestCase {
     assertEquals(emptyList(), bigger);
   }
 
+  @Test
   public void testNewArrayListWithCapacity_negative() {
     assertThrows(IllegalArgumentException.class, () -> newArrayListWithCapacity(-1));
   }
 
+  @Test
   public void testNewArrayListWithExpectedSize() {
     ArrayList<Integer> list = newArrayListWithExpectedSize(0);
     assertEquals(emptyList(), list);
@@ -360,15 +149,18 @@ public class ListsTest extends TestCase {
     assertEquals(emptyList(), bigger);
   }
 
+  @Test
   public void testNewArrayListWithExpectedSize_negative() {
     assertThrows(IllegalArgumentException.class, () -> newArrayListWithExpectedSize(-1));
   }
 
+  @Test
   public void testNewArrayListVarArgs() {
     ArrayList<Integer> list = newArrayList(0, 1, 1);
     assertThat(list).containsExactly(0, 1, 1).inOrder();
   }
 
+  @Test
   public void testComputeArrayListCapacity() {
     assertEquals(5, computeArrayListCapacity(0));
     assertEquals(13, computeArrayListCapacity(8));
@@ -377,34 +169,40 @@ public class ListsTest extends TestCase {
     assertEquals(Integer.MAX_VALUE, computeArrayListCapacity(Integer.MAX_VALUE - 1000));
   }
 
+  @Test
   public void testNewArrayListFromCollection() {
     @SuppressWarnings("UseCollectionConstructor") // test of factory method
     ArrayList<Integer> list = newArrayList(SOME_COLLECTION);
     assertThat(list).containsExactlyElementsIn(SOME_COLLECTION).inOrder();
   }
 
+  @Test
   public void testNewArrayListFromIterable() {
     ArrayList<Integer> list = newArrayList(SOME_ITERABLE);
     assertThat(list).containsExactlyElementsIn(SOME_COLLECTION).inOrder();
   }
 
+  @Test
   public void testNewArrayListFromIterator() {
     ArrayList<Integer> list = newArrayList(SOME_COLLECTION.iterator());
     assertThat(list).containsExactlyElementsIn(SOME_COLLECTION).inOrder();
   }
 
+  @Test
   public void testNewLinkedListEmpty() {
     @SuppressWarnings("UseCollectionConstructor") // test of factory method
     LinkedList<Integer> list = newLinkedList();
     assertEquals(emptyList(), list);
   }
 
+  @Test
   public void testNewLinkedListFromCollection() {
     @SuppressWarnings("UseCollectionConstructor") // test of factory method
     LinkedList<Integer> list = newLinkedList(SOME_COLLECTION);
     assertThat(list).containsExactlyElementsIn(SOME_COLLECTION).inOrder();
   }
 
+  @Test
   public void testNewLinkedListFromIterable() {
     LinkedList<Integer> list = newLinkedList(SOME_ITERABLE);
     assertThat(list).containsExactlyElementsIn(SOME_COLLECTION).inOrder();
@@ -414,6 +212,7 @@ public class ListsTest extends TestCase {
   @SuppressWarnings({"UseCollectionConstructor", "InlineMeInliner"})
   @J2ktIncompatible
   @GwtIncompatible // CopyOnWriteArrayList
+  @Test
   public void testNewCOWALEmpty() {
     CopyOnWriteArrayList<Integer> list = newCopyOnWriteArrayList();
     assertEquals(emptyList(), list);
@@ -421,6 +220,7 @@ public class ListsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // CopyOnWriteArrayList
+  @Test
   public void testNewCOWALFromIterable() {
     CopyOnWriteArrayList<Integer> list = newCopyOnWriteArrayList(SOME_ITERABLE);
     assertThat(list).containsExactlyElementsIn(SOME_COLLECTION).inOrder();
@@ -428,6 +228,7 @@ public class ListsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // NullPointerTester
+  @Test
   public void testNullPointerExceptions() {
     NullPointerTester tester = new NullPointerTester();
     tester.testAllPublicStaticMethods(Lists.class);
@@ -437,6 +238,7 @@ public class ListsTest extends TestCase {
    * This is just here to illustrate how {@code Arrays#asList} differs from {@code
    * Lists#newArrayList}.
    */
+  @Test
   public void testArraysAsList() {
     List<String> ourWay = newArrayList("foo", "bar", "baz");
     List<String> otherWay = asList("foo", "bar", "baz");
@@ -457,6 +259,7 @@ public class ListsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testAsList1() {
     List<String> list = Lists.asList("foo", new String[] {"bar", "baz"});
     checkFooBarBazList(list);
@@ -482,6 +285,7 @@ public class ListsTest extends TestCase {
     assertIndexIsOutOfBounds(list, 3);
   }
 
+  @Test
   public void testAsList1Small() {
     List<String> list = Lists.asList("foo", new String[0]);
     assertThat(list).contains("foo");
@@ -500,6 +304,7 @@ public class ListsTest extends TestCase {
     }.test();
   }
 
+  @Test
   public void testAsList2() {
     List<String> list = Lists.asList("foo", "bar", new String[] {"baz"});
     checkFooBarBazList(list);
@@ -516,6 +321,7 @@ public class ListsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testAsList2Small() {
     List<String> list = Lists.asList("foo", "bar", new String[0]);
     assertThat(list).containsExactly("foo", "bar").inOrder();
@@ -540,12 +346,14 @@ public class ListsTest extends TestCase {
     assertThrows(IndexOutOfBoundsException.class, () -> list.get(index));
   }
 
+  @Test
   public void testReverseViewRandomAccess() {
     List<Integer> fromList = new ArrayList<>(SOME_LIST);
     List<Integer> toList = Lists.reverse(fromList);
     assertReverseView(fromList, toList);
   }
 
+  @Test
   public void testReverseViewSequential() {
     List<Integer> fromList = new LinkedList<>(SOME_SEQUENTIAL_LIST);
     List<Integer> toList = Lists.reverse(fromList);
@@ -585,22 +393,26 @@ public class ListsTest extends TestCase {
     return ImmutableList.copyOf(elements);
   }
 
+  @Test
   public void testCartesianProduct_binary1x1() {
     assertThat(cartesianProduct(list(1), list(2))).contains(list(1, 2));
   }
 
+  @Test
   public void testCartesianProduct_binary1x2() {
     assertThat(cartesianProduct(list(1), list(2, 3)))
         .containsExactly(list(1, 2), list(1, 3))
         .inOrder();
   }
 
+  @Test
   public void testCartesianProduct_binary2x2() {
     assertThat(cartesianProduct(list(1, 2), list(3, 4)))
         .containsExactly(list(1, 3), list(1, 4), list(2, 3), list(2, 4))
         .inOrder();
   }
 
+  @Test
   public void testCartesianProduct_2x2x2() {
     assertThat(cartesianProduct(list(0, 1), list(0, 1), list(0, 1)))
         .containsExactly(
@@ -615,6 +427,7 @@ public class ListsTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testCartesianProduct_contains() {
     List<List<Integer>> actual = cartesianProduct(list(1, 2), list(3, 4));
     assertTrue(actual.contains(list(1, 3)));
@@ -624,6 +437,7 @@ public class ListsTest extends TestCase {
     assertFalse(actual.contains(list(3, 1)));
   }
 
+  @Test
   public void testCartesianProduct_indexOf() {
     List<List<Integer>> actual = cartesianProduct(list(1, 2), list(3, 4));
     assertEquals(0, actual.indexOf(list(1, 3)));
@@ -636,6 +450,7 @@ public class ListsTest extends TestCase {
     assertEquals(-1, actual.indexOf(list(1, 1, 1)));
   }
 
+  @Test
   public void testCartesianProduct_lastIndexOf() {
     List<List<Integer>> actual = cartesianProduct(list(1, 1), list(2, 3));
     assertThat(actual.lastIndexOf(list(1, 2))).isEqualTo(2);
@@ -646,6 +461,7 @@ public class ListsTest extends TestCase {
     assertThat(actual.lastIndexOf(list(1, 1, 1))).isEqualTo(-1);
   }
 
+  @Test
   public void testCartesianProduct_unrelatedTypes() {
     List<Integer> x = list(1, 2);
     List<String> y = list("3", "4");
@@ -660,28 +476,33 @@ public class ListsTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testCartesianProductTooBig() {
     List<String> list = nCopies(10000, "foo");
     assertThrows(
         IllegalArgumentException.class, () -> cartesianProduct(list, list, list, list, list));
   }
 
+  @Test
   public void testTransformHashCodeRandomAccess() {
     List<String> list = transform(SOME_LIST, SOME_FUNCTION);
     assertEquals(SOME_STRING_LIST.hashCode(), list.hashCode());
   }
 
+  @Test
   public void testTransformHashCodeSequential() {
     List<String> list = transform(SOME_SEQUENTIAL_LIST, SOME_FUNCTION);
     assertEquals(SOME_STRING_LIST.hashCode(), list.hashCode());
   }
 
+  @Test
   public void testTransformModifiableRandomAccess() {
     List<Integer> fromList = new ArrayList<>(SOME_LIST);
     List<String> list = transform(fromList, SOME_FUNCTION);
     assertTransformModifiable(list);
   }
 
+  @Test
   public void testTransformModifiableSequential() {
     List<Integer> fromList = new LinkedList<>(SOME_SEQUENTIAL_LIST);
     List<String> list = transform(fromList, SOME_FUNCTION);
@@ -699,12 +520,14 @@ public class ListsTest extends TestCase {
     assertEquals(emptyList(), list);
   }
 
+  @Test
   public void testTransformViewRandomAccess() {
     List<Integer> fromList = new ArrayList<>(SOME_LIST);
     List<String> toList = transform(fromList, SOME_FUNCTION);
     assertTransformView(fromList, toList);
   }
 
+  @Test
   public void testTransformViewSequential() {
     List<Integer> fromList = new LinkedList<>(SOME_SEQUENTIAL_LIST);
     List<String> toList = transform(fromList, SOME_FUNCTION);
@@ -731,38 +554,45 @@ public class ListsTest extends TestCase {
     assertEquals(emptyList(), fromList);
   }
 
+  @Test
   public void testTransformRandomAccess() {
     List<String> list = transform(SOME_LIST, SOME_FUNCTION);
     assertThat(list instanceof RandomAccess).isTrue();
   }
 
+  @Test
   public void testTransformSequential() {
     List<String> list = transform(SOME_SEQUENTIAL_LIST, SOME_FUNCTION);
     assertThat(list instanceof RandomAccess).isFalse();
   }
 
+  @Test
   public void testTransformRandomAccessIsNotEmpty() {
     List<String> transformedList = transform(SOME_LIST, SOME_FUNCTION);
     assertFalse(transformedList.isEmpty());
   }
 
+  @Test
   public void testTransformSequentialIsNotEmpty() {
     List<String> transformedList = transform(SOME_SEQUENTIAL_LIST, SOME_FUNCTION);
     assertFalse(transformedList.isEmpty());
   }
 
+  @Test
   public void testTransformListIteratorRandomAccess() {
     List<Integer> fromList = new ArrayList<>(SOME_LIST);
     List<String> list = transform(fromList, SOME_FUNCTION);
     assertTransformListIterator(list);
   }
 
+  @Test
   public void testTransformListIteratorSequential() {
     List<Integer> fromList = new LinkedList<>(SOME_SEQUENTIAL_LIST);
     List<String> list = transform(fromList, SOME_FUNCTION);
     assertTransformListIterator(list);
   }
 
+  @Test
   public void testTransformPreservesIOOBEsThrownByFunction() {
     assertThrows(
         IndexOutOfBoundsException.class,
@@ -812,12 +642,14 @@ public class ListsTest extends TestCase {
     }
   }
 
+  @Test
   public void testTransformIteratorRandomAccess() {
     List<Integer> fromList = new ArrayList<>(SOME_LIST);
     List<String> list = transform(fromList, SOME_FUNCTION);
     assertTransformIterator(list);
   }
 
+  @Test
   public void testTransformIteratorSequential() {
     List<Integer> fromList = new LinkedList<>(SOME_SEQUENTIAL_LIST);
     List<String> list = transform(fromList, SOME_FUNCTION);
@@ -826,6 +658,7 @@ public class ListsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // CopyOnWriteArrayList, Spliterator
+  @Test
   public void testTransformSpliteratorDoesNotThrowConcurrentModificationException() {
     // CopyOnWriteArrayList is documented to never throw ConcurrentModificationException; Lists
     // .transform() is documented to return a threadsafe list when the input list and function are
@@ -852,6 +685,7 @@ public class ListsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // CopyOnWriteArrayList, Spliterator
+  @Test
   public void testTransformSpliteratorPropagatesBackingListCharacteristics() {
     CopyOnWriteArrayList<Integer> fromList = new CopyOnWriteArrayList<>(SOME_LIST);
     List<String> transformed = transform(fromList, SOME_FUNCTION);
@@ -863,6 +697,7 @@ public class ListsTest extends TestCase {
   }
 
   @GwtIncompatible // Spliterator
+  @Test
   public void testTransformSpliteratorRandomAccess() {
     List<Integer> fromList = new ArrayList<>(SOME_LIST);
     List<String> transformed = transform(fromList, SOME_FUNCTION);
@@ -872,6 +707,7 @@ public class ListsTest extends TestCase {
     assertEquals(SOME_STRING_LIST, results);
   }
 
+  @Test
   public void testTransformForEachRandomAccess() {
     List<Integer> fromList = new ArrayList<>(SOME_LIST);
     List<String> transformed = transform(fromList, SOME_FUNCTION);
@@ -883,6 +719,7 @@ public class ListsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // CopyOnWriteArrayList, Spliterator
+  @Test
   public void testTransformSpliteratorSequentialPropagatesBackingListCharacteristics() {
     List<Integer> nonRandomAccess =
         new SimpleForwardingList<Integer>(new CopyOnWriteArrayList<>(SOME_LIST)) {
@@ -898,6 +735,7 @@ public class ListsTest extends TestCase {
   }
 
   @GwtIncompatible // Spliterator
+  @Test
   public void testTransformSpliteratorSequential() {
     List<Integer> fromList = new LinkedList<>(SOME_LIST);
     List<String> transformed = transform(fromList, SOME_FUNCTION);
@@ -907,6 +745,7 @@ public class ListsTest extends TestCase {
     assertEquals(SOME_STRING_LIST, results);
   }
 
+  @Test
   public void testTransformForEachSequential() {
     List<Integer> fromList = new LinkedList<>(SOME_LIST);
     List<String> transformed = transform(fromList, SOME_FUNCTION);
@@ -921,6 +760,7 @@ public class ListsTest extends TestCase {
    * {@code iterator()} call into a call on {@code listIterator(int)}. This is fine because the
    * behavior is clearly documented so it's not expected to change.
    */
+  @Test
   public void testTransformedSequentialIterationUsesBackingListIterationOnly() {
     List<Integer> randomAccessList = new ArrayList<>(SOME_SEQUENTIAL_LIST);
     List<Integer> listIteratorOnlyList = new ListIterationOnlyList<>(randomAccessList);
@@ -968,11 +808,13 @@ public class ListsTest extends TestCase {
     assertFalse(iterator.hasNext());
   }
 
+  @Test
   public void testPartition_badSize() {
     List<Integer> source = singletonList(1);
     assertThrows(IllegalArgumentException.class, () -> partition(source, 0));
   }
 
+  @Test
   public void testPartition_empty() {
     List<Integer> source = emptyList();
     List<List<Integer>> partitions = partition(source, 1);
@@ -980,6 +822,7 @@ public class ListsTest extends TestCase {
     assertEquals(0, partitions.size());
   }
 
+  @Test
   public void testPartition_1_1() {
     List<Integer> source = singletonList(1);
     List<List<Integer>> partitions = partition(source, 1);
@@ -987,6 +830,7 @@ public class ListsTest extends TestCase {
     assertEquals(singletonList(1), partitions.get(0));
   }
 
+  @Test
   public void testPartition_1_2() {
     List<Integer> source = singletonList(1);
     List<List<Integer>> partitions = partition(source, 2);
@@ -994,6 +838,7 @@ public class ListsTest extends TestCase {
     assertEquals(singletonList(1), partitions.get(0));
   }
 
+  @Test
   public void testPartition_2_1() {
     List<Integer> source = asList(1, 2);
     List<List<Integer>> partitions = partition(source, 1);
@@ -1002,6 +847,7 @@ public class ListsTest extends TestCase {
     assertEquals(singletonList(2), partitions.get(1));
   }
 
+  @Test
   public void testPartition_3_2() {
     List<Integer> source = asList(1, 2, 3);
     List<List<Integer>> partitions = partition(source, 2);
@@ -1011,6 +857,7 @@ public class ListsTest extends TestCase {
   }
 
   @GwtIncompatible // ArrayList.subList doesn't implement RandomAccess in GWT.
+  @Test
   public void testPartitionRandomAccessTrue() {
     List<Integer> source = asList(1, 2, 3);
     List<List<Integer>> partitions = partition(source, 2);
@@ -1028,6 +875,7 @@ public class ListsTest extends TestCase {
         partitions.get(1) instanceof RandomAccess);
   }
 
+  @Test
   public void testPartitionRandomAccessFalse() {
     List<Integer> source = new LinkedList<>(asList(1, 2, 3));
     List<List<Integer>> partitions = partition(source, 2);
@@ -1038,6 +886,7 @@ public class ListsTest extends TestCase {
 
   // TODO: use the ListTestSuiteBuilder
 
+  @Test
   public void testPartition_view() {
     List<Integer> list = asList(1, 2, 3);
     List<List<Integer>> partitions = partition(list, 3);
@@ -1062,6 +911,7 @@ public class ListsTest extends TestCase {
     assertEquals(asList(3, 6, 5), list);
   }
 
+  @Test
   public void testPartitionSize_1() {
     List<Integer> list = asList(1, 2, 3);
     assertEquals(1, partition(list, Integer.MAX_VALUE).size());
@@ -1070,6 +920,7 @@ public class ListsTest extends TestCase {
 
   @GwtIncompatible // cannot do such a big explicit copy
   @J2ktIncompatible // too slow
+  @Test
   public void testPartitionSize_2() {
     assertEquals(2, partition(nCopies(0x40000001, 1), 0x40000000).size());
   }

@@ -17,25 +17,18 @@
 package com.google.common.collect;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.collect.Synchronized.SynchronizedNavigableSet;
 import com.google.common.collect.Synchronized.SynchronizedSortedSet;
-import com.google.common.collect.testing.NavigableSetTestSuiteBuilder;
-import com.google.common.collect.testing.SafeTreeSet;
-import com.google.common.collect.testing.TestStringSortedSetGenerator;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.Iterator;
-import java.util.List;
 import java.util.NavigableSet;
 import java.util.SortedSet;
 import java.util.TreeSet;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.NullUnmarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tests for {@link Sets#synchronizedNavigableSet(NavigableSet)}.
@@ -43,8 +36,8 @@ import org.jspecify.annotations.Nullable;
  * @author Louis Wasserman
  */
 @NullUnmarked
-public class SynchronizedNavigableSetTest extends TestCase {
-  private static final Object MUTEX = new Object[0]; // something Serializable
+public class SynchronizedNavigableSetTest {
+  static final Object MUTEX = new Object[0]; // something Serializable
 
   private <E extends Comparable<E>> NavigableSet<E> create() {
     LockHeldAssertingNavigableSet<E> inner =
@@ -166,40 +159,7 @@ public class SynchronizedNavigableSetTest extends TestCase {
     private static final long serialVersionUID = 0;
   }
 
-  @AndroidIncompatible // test-suite builders
-  public static TestSuite suite() {
-    TestSuite suite = new TestSuite();
-    suite.addTestSuite(SynchronizedNavigableSetTest.class);
-    suite.addTest(
-        NavigableSetTestSuiteBuilder.using(
-                new TestStringSortedSetGenerator() {
-
-                  @Override
-                  protected NavigableSet<String> create(String[] elements) {
-                    NavigableSet<String> innermost = new SafeTreeSet<>();
-                    Collections.addAll(innermost, elements);
-                    LockHeldAssertingNavigableSet<String> inner =
-                        new LockHeldAssertingNavigableSet<>(innermost, MUTEX);
-                    NavigableSet<String> outer = Synchronized.navigableSet(inner, MUTEX);
-                    return outer;
-                  }
-
-                  @Override
-                  public List<String> order(List<String> insertionOrder) {
-                    return Ordering.natural().sortedCopy(insertionOrder);
-                  }
-                })
-            .named("Sets.synchronizedNavigableSet[SafeTreeSet]")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.GENERAL_PURPOSE,
-                CollectionFeature.SERIALIZABLE)
-            .createTestSuite());
-
-    return suite;
-  }
-
+  @Test
   public void testDescendingSet() {
     NavigableSet<String> set = create();
     NavigableSet<String> descendingSet = set.descendingSet();
@@ -207,6 +167,7 @@ public class SynchronizedNavigableSetTest extends TestCase {
     assertThat(((SynchronizedNavigableSet<String>) descendingSet).mutex).isSameInstanceAs(MUTEX);
   }
 
+  @Test
   public void testHeadSet_e() {
     NavigableSet<String> set = create();
     SortedSet<String> headSet = set.headSet("a");
@@ -214,6 +175,7 @@ public class SynchronizedNavigableSetTest extends TestCase {
     assertThat(((SynchronizedSortedSet<String>) headSet).mutex).isSameInstanceAs(MUTEX);
   }
 
+  @Test
   public void testHeadSet_e_b() {
     NavigableSet<String> set = create();
     NavigableSet<String> headSet = set.headSet("a", true);
@@ -221,6 +183,7 @@ public class SynchronizedNavigableSetTest extends TestCase {
     assertThat(((SynchronizedNavigableSet<String>) headSet).mutex).isSameInstanceAs(MUTEX);
   }
 
+  @Test
   public void testSubSet_e_e() {
     NavigableSet<String> set = create();
     SortedSet<String> subSet = set.subSet("a", "b");
@@ -228,6 +191,7 @@ public class SynchronizedNavigableSetTest extends TestCase {
     assertThat(((SynchronizedSortedSet<String>) subSet).mutex).isSameInstanceAs(MUTEX);
   }
 
+  @Test
   public void testSubSet_e_b_e_b() {
     NavigableSet<String> set = create();
     NavigableSet<String> subSet = set.subSet("a", false, "b", true);
@@ -235,6 +199,7 @@ public class SynchronizedNavigableSetTest extends TestCase {
     assertThat(((SynchronizedNavigableSet<String>) subSet).mutex).isSameInstanceAs(MUTEX);
   }
 
+  @Test
   public void testTailSet_e() {
     NavigableSet<String> set = create();
     SortedSet<String> tailSet = set.tailSet("a");
@@ -242,6 +207,7 @@ public class SynchronizedNavigableSetTest extends TestCase {
     assertThat(((SynchronizedSortedSet<String>) tailSet).mutex).isSameInstanceAs(MUTEX);
   }
 
+  @Test
   public void testTailSet_e_b() {
     NavigableSet<String> set = create();
     NavigableSet<String> tailSet = set.tailSet("a", true);

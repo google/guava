@@ -25,19 +25,18 @@ import static com.google.common.collect.Platform.reduceExponentIfGwt;
 import static com.google.common.collect.Platform.reduceIterationsIfGwt;
 import static com.google.common.collect.Sets.newHashSet;
 import static com.google.common.truth.Truth.assertThat;
-import static java.util.Arrays.asList;
 import static java.util.Collections.shuffle;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.collect.testing.IteratorFeature;
 import com.google.common.collect.testing.IteratorTester;
-import com.google.common.collect.testing.QueueTestSuiteBuilder;
-import com.google.common.collect.testing.TestStringQueueGenerator;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
 import com.google.common.testing.NullPointerTester;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -52,14 +51,11 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.PriorityQueue;
-import java.util.Queue;
 import java.util.Random;
 import java.util.SortedMap;
 import java.util.concurrent.atomic.AtomicInteger;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Unit test for {@link MinMaxPriorityQueue}.
@@ -68,31 +64,12 @@ import org.jspecify.annotations.Nullable;
  * @author Sverre Sundsdal
  */
 @GwtCompatible
-public class MinMaxPriorityQueueTest extends TestCase {
+public class MinMaxPriorityQueueTest {
   private static final Ordering<Integer> SOME_COMPARATOR = Ordering.<Integer>natural().reverse();
-
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-    suite.addTestSuite(MinMaxPriorityQueueTest.class);
-    suite.addTest(
-        QueueTestSuiteBuilder.using(
-                new TestStringQueueGenerator() {
-                  @Override
-                  protected Queue<String> create(String[] elements) {
-                    return MinMaxPriorityQueue.create(asList(elements));
-                  }
-                })
-            .named("MinMaxPriorityQueue")
-            .withFeatures(CollectionSize.ANY, CollectionFeature.GENERAL_PURPOSE)
-            .createTestSuite());
-    return suite;
-  }
 
   // Overkill alert!  Test all combinations of 0-2 options during creation.
 
+  @Test
   public void testCreation_simple() {
     MinMaxPriorityQueue<Integer> queue = MinMaxPriorityQueue.create();
     assertEquals(11, queue.capacity());
@@ -100,6 +77,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
     checkNatural(queue);
   }
 
+  @Test
   public void testCreation_comparator() {
     MinMaxPriorityQueue<Integer> queue = MinMaxPriorityQueue.orderedBy(SOME_COMPARATOR).create();
     assertEquals(11, queue.capacity());
@@ -110,6 +88,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
   // We use the rawtypeToWildcard "cast" to make the test work with J2KT in other tests. Leaving one
   // test without that cast to verify that using the raw Comparable works outside J2KT.
   @J2ktIncompatible // J2KT's translation of raw Comparable is not a supertype of Int translation
+  @Test
   public void testCreation_expectedSize() {
     MinMaxPriorityQueue<Integer> queue = MinMaxPriorityQueue.expectedSize(8).create();
     assertEquals(8, queue.capacity());
@@ -117,6 +96,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
     checkNatural(queue);
   }
 
+  @Test
   public void testCreation_expectedSize_comparator() {
     MinMaxPriorityQueue<Integer> queue =
         MinMaxPriorityQueue.orderedBy(SOME_COMPARATOR).expectedSize(8).create();
@@ -125,6 +105,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
     assertThat(queue.comparator()).isEqualTo(SOME_COMPARATOR);
   }
 
+  @Test
   public void testCreation_maximumSize() {
     MinMaxPriorityQueue<Integer> queue =
         rawtypeToWildcard(MinMaxPriorityQueue.maximumSize(42)).create();
@@ -133,6 +114,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
     checkNatural(queue);
   }
 
+  @Test
   public void testCreation_comparator_maximumSize() {
     MinMaxPriorityQueue<Integer> queue =
         MinMaxPriorityQueue.orderedBy(SOME_COMPARATOR).maximumSize(42).create();
@@ -141,6 +123,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
     assertThat(queue.comparator()).isEqualTo(SOME_COMPARATOR);
   }
 
+  @Test
   public void testCreation_expectedSize_maximumSize() {
     MinMaxPriorityQueue<Integer> queue =
         rawtypeToWildcard(MinMaxPriorityQueue.expectedSize(8)).maximumSize(42).create();
@@ -151,6 +134,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
 
   private static final ImmutableList<Integer> NUMBERS = ImmutableList.of(4, 8, 15, 16, 23, 42);
 
+  @Test
   public void testCreation_withContents() {
     MinMaxPriorityQueue<Integer> queue = MinMaxPriorityQueue.create(NUMBERS);
     assertEquals(6, queue.size());
@@ -159,6 +143,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
     checkNatural(queue);
   }
 
+  @Test
   public void testCreation_comparator_withContents() {
     MinMaxPriorityQueue<Integer> queue =
         MinMaxPriorityQueue.orderedBy(SOME_COMPARATOR).create(NUMBERS);
@@ -168,6 +153,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
     assertThat(queue.comparator()).isEqualTo(SOME_COMPARATOR);
   }
 
+  @Test
   public void testCreation_expectedSize_withContents() {
     MinMaxPriorityQueue<Integer> queue =
         rawtypeToWildcard(MinMaxPriorityQueue.expectedSize(8)).create(NUMBERS);
@@ -177,6 +163,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
     checkNatural(queue);
   }
 
+  @Test
   public void testCreation_maximumSize_withContents() {
     MinMaxPriorityQueue<Integer> queue =
         rawtypeToWildcard(MinMaxPriorityQueue.maximumSize(42)).create(NUMBERS);
@@ -188,6 +175,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
 
   // Now test everything at once
 
+  @Test
   public void testCreation_allOptions() {
     MinMaxPriorityQueue<Integer> queue =
         MinMaxPriorityQueue.orderedBy(SOME_COMPARATOR)
@@ -211,6 +199,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
     assertEquals(Integer.MAX_VALUE, queue.maximumSize);
   }
 
+  @Test
   public void testHeapIntact() {
     Random random = new Random(0);
     int heapSize = 99;
@@ -257,6 +246,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
     assertIntact(mmHeap);
   }
 
+  @Test
   public void testSmall() {
     MinMaxPriorityQueue<Integer> mmHeap = MinMaxPriorityQueue.create();
     mmHeap.add(1);
@@ -277,6 +267,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
     assertThat(mmHeap.pollLast()).isNull();
   }
 
+  @Test
   public void testSmallMinHeap() {
     MinMaxPriorityQueue<Integer> mmHeap = MinMaxPriorityQueue.create();
     mmHeap.add(1);
@@ -295,6 +286,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
     assertThat(mmHeap.poll()).isNull();
   }
 
+  @Test
   public void testRemove() {
     MinMaxPriorityQueue<Integer> mmHeap = MinMaxPriorityQueue.create();
     mmHeap.addAll(newArrayList(1, 2, 3, 4, 47, 1, 5, 3, 0));
@@ -310,6 +302,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
     assertTrue("Heap is not intact after removeAll()", mmHeap.isIntact());
   }
 
+  @Test
   public void testContains() {
     MinMaxPriorityQueue<Integer> mmHeap = MinMaxPriorityQueue.create();
     mmHeap.addAll(newArrayList(1, 1, 2));
@@ -330,6 +323,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
     assertFalse("Heap does not contain anything", mmHeap.remove(2));
   }
 
+  @Test
   public void testIteratorPastEndException() {
     MinMaxPriorityQueue<Integer> mmHeap = MinMaxPriorityQueue.create();
     mmHeap.addAll(newArrayList(1, 2));
@@ -340,6 +334,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
     assertThrows(NoSuchElementException.class, () -> it.next());
   }
 
+  @Test
   public void testIteratorConcurrentModification() {
     MinMaxPriorityQueue<Integer> mmHeap = MinMaxPriorityQueue.create();
     mmHeap.addAll(newArrayList(1, 2, 3, 4));
@@ -352,6 +347,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
   }
 
   /** Tests a failure caused by fix to childless uncle issue. */
+  @Test
   public void testIteratorRegressionChildlessUncle() {
     ArrayList<Integer> initial = newArrayList(1, 15, 13, 8, 9, 10, 11, 14);
     MinMaxPriorityQueue<Integer> q = MinMaxPriorityQueue.create(initial);
@@ -378,6 +374,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
    * break the invariants. Sometimes we need to bubble an element up instead of trickling down. See
    * implementation.
    */
+  @Test
   public void testInvalidatingRemove() {
     MinMaxPriorityQueue<Integer> mmHeap = MinMaxPriorityQueue.create();
     mmHeap.addAll(newArrayList(1, 20, 1000, 2, 3, 30, 40, 10, 11, 12, 13, 300, 400, 500, 600));
@@ -389,6 +386,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
   }
 
   /** This tests a more obscure special case, but otherwise similar to above. */
+  @Test
   public void testInvalidatingRemove2() {
     MinMaxPriorityQueue<Integer> mmHeap = MinMaxPriorityQueue.create();
     List<Integer> values =
@@ -407,6 +405,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
     assertTrue(mmHeap.containsAll(values));
   }
 
+  @Test
   public void testIteratorInvalidatingIteratorRemove() {
     MinMaxPriorityQueue<Integer> mmHeap = MinMaxPriorityQueue.create();
     mmHeap.addAll(newArrayList(1, 20, 100, 2, 3, 30, 40));
@@ -443,6 +442,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
    * min to a max level, then up one level above the index of the removed element. It also tests
    * that skipMe in the iterator plays nicely with forgetMeNot.
    */
+  @Test
   public void testIteratorInvalidatingIteratorRemove2() {
     MinMaxPriorityQueue<Integer> mmHeap = MinMaxPriorityQueue.create();
     mmHeap.addAll(newArrayList(1, 20, 1000, 2, 3, 30, 40, 10, 11, 12, 13, 200, 300, 500, 400));
@@ -474,6 +474,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
     assertEquals((Integer) 500, it.next());
   }
 
+  @Test
   public void testRemoveFromStringHeap() {
     MinMaxPriorityQueue<String> mmHeap =
         rawtypeToWildcard(MinMaxPriorityQueue.expectedSize(5)).create();
@@ -491,6 +492,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
     assertEquals(4, mmHeap.size());
   }
 
+  @Test
   public void testCreateWithOrdering() {
     MinMaxPriorityQueue<String> mmHeap =
         MinMaxPriorityQueue.orderedBy(Ordering.<String>natural().reverse()).create();
@@ -500,6 +502,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
     assertThat(mmHeap.peekLast()).isEqualTo("bar");
   }
 
+  @Test
   public void testCreateWithCapacityAndOrdering() {
     MinMaxPriorityQueue<Integer> mmHeap =
         MinMaxPriorityQueue.orderedBy(Ordering.<Integer>natural().reverse())
@@ -535,6 +538,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
     tester.test();
   }
 
+  @Test
   public void testIteratorTester() {
     Random random = new Random(0);
     List<Integer> list = new ArrayList<>();
@@ -544,10 +548,12 @@ public class MinMaxPriorityQueueTest extends TestCase {
     runIterator(list, 6);
   }
 
+  @Test
   public void testIteratorTesterLarger() {
     runIterator(newArrayList(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), 5);
   }
 
+  @Test
   public void testRemoveAt() {
     long seed = new Random().nextLong();
     Random random = new Random(seed);
@@ -566,6 +572,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
     }
   }
 
+  @Test
   public void testRemoveAt_exhaustive() {
     int size = reduceExponentIfGwt(8);
     List<Integer> expected = createOrderedList(size);
@@ -579,6 +586,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
   }
 
   /** Regression test for bug found. */
+  @Test
   public void testCorrectOrdering_regression() {
     MinMaxPriorityQueue<Integer> q = MinMaxPriorityQueue.create(ImmutableList.of(3, 5, 1, 4, 7));
     List<Integer> expected = ImmutableList.of(1, 3, 4, 5, 7);
@@ -589,6 +597,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
     assertEquals(expected, actual);
   }
 
+  @Test
   public void testCorrectOrdering_smallHeapsPollFirst() {
     for (int size = 2; size < 16; size++) {
       for (int attempts = 0; attempts < size * (size - 1); attempts++) {
@@ -604,6 +613,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
     }
   }
 
+  @Test
   public void testCorrectOrdering_smallHeapsPollLast() {
     for (int size = 2; size < 16; size++) {
       for (int attempts = 0; attempts < size * (size - 1); attempts++) {
@@ -619,6 +629,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
     }
   }
 
+  @Test
   public void testCorrectOrdering_mediumHeapsPollFirst() {
     for (int attempts = 0; attempts < reduceIterationsIfGwt(5000); attempts++) {
       int size = new Random().nextInt(256) + 16;
@@ -634,6 +645,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
   }
 
   /** Regression test for bug found in random testing. */
+  @Test
   public void testCorrectOrdering_73ElementBug() {
     int size = 73;
     long seed = 7522346378524621981L;
@@ -649,6 +661,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
     assertEqualsUsingSeed(seed, expected, elements);
   }
 
+  @Test
   public void testCorrectOrdering_mediumHeapsPollLast() {
     for (int attempts = 0; attempts < reduceIterationsIfGwt(5000); attempts++) {
       int size = new Random().nextInt(256) + 16;
@@ -663,6 +676,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
     }
   }
 
+  @Test
   public void testCorrectOrdering_randomAccess() {
     long seed = new Random().nextLong();
     Random random = new Random(seed);
@@ -689,6 +703,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
     assertTrue(q.isEmpty());
   }
 
+  @Test
   public void testExhaustive_pollAndPush() {
     int size = 5;
     List<Integer> expected = createOrderedList(size);
@@ -710,6 +725,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
   }
 
   /** Regression test for b/4124577 */
+  @Test
   public void testRegression_dataCorruption() {
     int size = 8;
     List<Integer> expected = createOrderedList(size);
@@ -741,6 +757,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
   }
 
   /** Regression test for https://github.com/google/guava/issues/2658 */
+  @Test
   public void testRemoveRegression() {
     MinMaxPriorityQueue<Long> queue =
         MinMaxPriorityQueue.create(ImmutableList.of(2L, 3L, 0L, 4L, 1L));
@@ -749,6 +766,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
     assertThat(queue).doesNotContain(1L);
   }
 
+  @Test
   public void testRandomRemoves() {
     Random random = new Random(0);
     for (int attempts = 0; attempts < reduceIterationsIfGwt(1000); attempts++) {
@@ -765,6 +783,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
     }
   }
 
+  @Test
   public void testRandomAddsAndRemoves() {
     Random random = new Random(0);
     Multiset<Integer> elements = HashMultiset.create();
@@ -801,6 +820,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
     FIVE;
   }
 
+  @Test
   public void testRandomAddsAndRemoves_duplicateElements() {
     Random random = new Random(0);
     Multiset<Element> elements = HashMultiset.create();
@@ -853,6 +873,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
     return elements;
   }
 
+  @Test
   public void testIsEvenLevel() {
     assertTrue(MinMaxPriorityQueue.isEvenLevel(0));
     assertFalse(MinMaxPriorityQueue.isEvenLevel(1));
@@ -886,6 +907,7 @@ public class MinMaxPriorityQueueTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // NullPointerTester
+  @Test
   public void testNullPointers() {
     NullPointerTester tester = new NullPointerTester();
     tester.testAllPublicConstructors(MinMaxPriorityQueue.class);

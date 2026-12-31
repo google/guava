@@ -37,23 +37,17 @@ import static java.lang.System.arraycopy;
 import static java.util.Arrays.asList;
 import static java.util.Collections.emptySet;
 import static java.util.Collections.singleton;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.base.Predicate;
-import com.google.common.collect.testing.AnEnum;
 import com.google.common.collect.testing.IteratorTester;
 import com.google.common.collect.testing.MinimalIterable;
-import com.google.common.collect.testing.NavigableSetTestSuiteBuilder;
-import com.google.common.collect.testing.SafeTreeSet;
-import com.google.common.collect.testing.SetTestSuiteBuilder;
-import com.google.common.collect.testing.TestEnumSetGenerator;
-import com.google.common.collect.testing.TestStringSetGenerator;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.features.SetFeature;
 import com.google.common.testing.EqualsTester;
 import com.google.common.testing.NullPointerTester;
 import java.io.ByteArrayInputStream;
@@ -77,15 +71,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.NavigableSet;
 import java.util.NoSuchElementException;
-import java.util.Objects;
 import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
 import java.util.concurrent.CopyOnWriteArraySet;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Unit test for {@code Sets}.
@@ -94,7 +85,7 @@ import org.jspecify.annotations.Nullable;
  * @author Jared Levy
  */
 @GwtCompatible
-public class SetsTest extends TestCase {
+public class SetsTest {
 
   private static final IteratorTester.KnownOrder KNOWN_ORDER =
       IteratorTester.KnownOrder.KNOWN_ORDER;
@@ -115,185 +106,6 @@ public class SetsTest extends TestCase {
 
   private static final Comparator<Integer> SOME_COMPARATOR = Collections.reverseOrder();
 
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-    suite.addTestSuite(SetsTest.class);
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    return Sets.newConcurrentHashSet(asList(elements));
-                  }
-                })
-            .named("Sets.newConcurrentHashSet")
-            .withFeatures(CollectionSize.ANY, SetFeature.GENERAL_PURPOSE)
-            .createTestSuite());
-
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestEnumSetGenerator() {
-                  @Override
-                  protected Set<AnEnum> create(AnEnum[] elements) {
-                    AnEnum[] otherElements = new AnEnum[elements.length - 1];
-                    arraycopy(elements, 1, otherElements, 0, otherElements.length);
-                    return immutableEnumSet(elements[0], otherElements);
-                  }
-                })
-            .named("Sets.immutableEnumSet")
-            .withFeatures(
-                CollectionSize.ONE, CollectionSize.SEVERAL, CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-
-    suite.addTest(
-        NavigableSetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    SafeTreeSet<String> set = new SafeTreeSet<>(asList(elements));
-                    return unmodifiableNavigableSet(set);
-                  }
-
-                  @Override
-                  public List<String> order(List<String> insertionOrder) {
-                    return Ordering.natural().sortedCopy(insertionOrder);
-                  }
-                })
-            .named("Sets.unmodifiableNavigableSet[TreeSet]")
-            .withFeatures(
-                CollectionSize.ANY, CollectionFeature.KNOWN_ORDER, CollectionFeature.SERIALIZABLE)
-            .createTestSuite());
-
-    suite.addTest(testsForFilter());
-    suite.addTest(testsForFilterNoNulls());
-    suite.addTest(testsForFilterFiltered());
-
-    return suite;
-  }
-
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  private static boolean notYyyZzz(@Nullable String input) {
-    return !Objects.equals(input, "yyy") && !Objects.equals(input, "zzz");
-  }
-
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  private static boolean isLength1(String input) {
-    return input.length() == 1;
-  }
-
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  private static Test testsForFilter() {
-    return SetTestSuiteBuilder.using(
-            new TestStringSetGenerator() {
-              @Override
-              protected Set<String> create(String[] elements) {
-                Set<String> unfiltered = new LinkedHashSet<>();
-                unfiltered.add("yyy");
-                Collections.addAll(unfiltered, elements);
-                unfiltered.add("zzz");
-                return Sets.filter(unfiltered, SetsTest::notYyyZzz);
-              }
-            })
-        .named("Sets.filter")
-        .withFeatures(
-            CollectionFeature.SUPPORTS_ADD,
-            CollectionFeature.SUPPORTS_REMOVE,
-            CollectionFeature.ALLOWS_NULL_VALUES,
-            CollectionFeature.KNOWN_ORDER,
-            CollectionSize.ANY)
-        .createTestSuite();
-  }
-
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  private static Test testsForFilterNoNulls() {
-    TestSuite suite = new TestSuite();
-    suite.addTest(
-        SetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected Set<String> create(String[] elements) {
-                    Set<String> unfiltered = new LinkedHashSet<>();
-                    unfiltered.add("yyy");
-                    unfiltered.addAll(ImmutableList.copyOf(elements));
-                    unfiltered.add("zzz");
-                    return Sets.filter(unfiltered, SetsTest::isLength1);
-                  }
-                })
-            .named("Sets.filter, no nulls")
-            .withFeatures(
-                CollectionFeature.SUPPORTS_ADD,
-                CollectionFeature.SUPPORTS_REMOVE,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionSize.ANY,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-    suite.addTest(
-        NavigableSetTestSuiteBuilder.using(
-                new TestStringSetGenerator() {
-                  @Override
-                  protected NavigableSet<String> create(String[] elements) {
-                    NavigableSet<String> unfiltered = newTreeSet();
-                    unfiltered.add("yyy");
-                    unfiltered.addAll(ImmutableList.copyOf(elements));
-                    unfiltered.add("zzz");
-                    return Sets.filter(unfiltered, SetsTest::isLength1);
-                  }
-
-                  @Override
-                  public List<String> order(List<String> insertionOrder) {
-                    return Ordering.natural().sortedCopy(insertionOrder);
-                  }
-                })
-            .named("Sets.filter[NavigableSet]")
-            .withFeatures(
-                CollectionFeature.SUPPORTS_ADD,
-                CollectionFeature.SUPPORTS_REMOVE,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionSize.ANY,
-                CollectionFeature.ALLOWS_NULL_QUERIES)
-            .createTestSuite());
-    return suite;
-  }
-
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  private static Test testsForFilterFiltered() {
-    return SetTestSuiteBuilder.using(
-            new TestStringSetGenerator() {
-              @Override
-              protected Set<String> create(String[] elements) {
-                Set<String> unfiltered = new LinkedHashSet<>();
-                unfiltered.add("yyy");
-                unfiltered.addAll(ImmutableList.copyOf(elements));
-                unfiltered.add("zzz");
-                unfiltered.add("abc");
-                return Sets.filter(
-                    Sets.filter(unfiltered, SetsTest::isLength1), SetsTest::notYyyZzz);
-              }
-            })
-        .named("Sets.filter, filtered input")
-        .withFeatures(
-            CollectionFeature.SUPPORTS_ADD,
-            CollectionFeature.SUPPORTS_REMOVE,
-            CollectionFeature.KNOWN_ORDER,
-            CollectionSize.ANY,
-            CollectionFeature.ALLOWS_NULL_QUERIES)
-        .createTestSuite();
-  }
-
   private enum SomeEnum {
     A,
     B,
@@ -302,6 +114,7 @@ public class SetsTest extends TestCase {
   }
 
   @SuppressWarnings("DoNotCall")
+  @Test
   public void testImmutableEnumSet() {
     Set<SomeEnum> units = immutableEnumSet(SomeEnum.D, SomeEnum.B);
 
@@ -312,6 +125,7 @@ public class SetsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testImmutableEnumSet_serialized() {
     Set<SomeEnum> units = immutableEnumSet(SomeEnum.D, SomeEnum.B);
 
@@ -321,6 +135,7 @@ public class SetsTest extends TestCase {
     assertThat(copy).isInstanceOf(ImmutableEnumSet.class);
   }
 
+  @Test
   public void testImmutableEnumSet_fromIterable() {
     ImmutableSet<SomeEnum> none = immutableEnumSet(MinimalIterable.<SomeEnum>of());
     assertThat(none).isEmpty();
@@ -334,6 +149,7 @@ public class SetsTest extends TestCase {
 
   @GwtIncompatible
   @J2ktIncompatible
+  @Test
   public void testImmutableEnumSet_deserializationMakesDefensiveCopy() throws Exception {
     ImmutableSet<SomeEnum> original = immutableEnumSet(SomeEnum.A, SomeEnum.B);
     int handleOffset = 6;
@@ -376,85 +192,101 @@ public class SetsTest extends TestCase {
     return ByteBuffer.allocate(4).putInt(h).array();
   }
 
+  @Test
   public void testNewEnumSet_empty() {
     EnumSet<SomeEnum> copy = newEnumSet(Collections.<SomeEnum>emptySet(), SomeEnum.class);
     assertEquals(EnumSet.noneOf(SomeEnum.class), copy);
   }
 
+  @Test
   public void testNewEnumSet_enumSet() {
     EnumSet<SomeEnum> set = EnumSet.of(SomeEnum.A, SomeEnum.D);
     assertEquals(set, newEnumSet(set, SomeEnum.class));
   }
 
+  @Test
   public void testNewEnumSet_collection() {
     Set<SomeEnum> set = ImmutableSet.of(SomeEnum.B, SomeEnum.C);
     assertEquals(set, newEnumSet(set, SomeEnum.class));
   }
 
+  @Test
   public void testNewEnumSet_iterable() {
     Set<SomeEnum> set = ImmutableSet.of(SomeEnum.A, SomeEnum.B, SomeEnum.C);
     assertEquals(set, newEnumSet(unmodifiableIterable(set), SomeEnum.class));
   }
 
+  @Test
   public void testNewHashSetEmpty() {
     @SuppressWarnings("UseCollectionConstructor") // test of factory method
     HashSet<Integer> set = newHashSet();
     verifySetContents(set, EMPTY_COLLECTION);
   }
 
+  @Test
   public void testNewHashSetVarArgs() {
     HashSet<Integer> set = newHashSet(0, 1, 1);
     verifySetContents(set, asList(0, 1));
   }
 
+  @Test
   public void testNewHashSetFromCollection() {
     @SuppressWarnings("UseCollectionConstructor") // test of factory method
     HashSet<Integer> set = newHashSet(SOME_COLLECTION);
     verifySetContents(set, SOME_COLLECTION);
   }
 
+  @Test
   public void testNewHashSetFromIterable() {
     HashSet<Integer> set = newHashSet(SOME_ITERABLE);
     verifySetContents(set, SOME_ITERABLE);
   }
 
+  @Test
   public void testNewHashSetWithExpectedSizeSmall() {
     HashSet<Integer> set = Sets.newHashSetWithExpectedSize(0);
     verifySetContents(set, EMPTY_COLLECTION);
   }
 
+  @Test
   public void testNewHashSetWithExpectedSizeLarge() {
     HashSet<Integer> set = Sets.newHashSetWithExpectedSize(1000);
     verifySetContents(set, EMPTY_COLLECTION);
   }
 
+  @Test
   public void testNewHashSetFromIterator() {
     HashSet<Integer> set = newHashSet(SOME_COLLECTION.iterator());
     verifySetContents(set, SOME_COLLECTION);
   }
 
+  @Test
   public void testNewConcurrentHashSetEmpty() {
     Set<Integer> set = Sets.newConcurrentHashSet();
     verifySetContents(set, EMPTY_COLLECTION);
   }
 
+  @Test
   public void testNewConcurrentHashSetFromCollection() {
     Set<Integer> set = Sets.newConcurrentHashSet(SOME_COLLECTION);
     verifySetContents(set, SOME_COLLECTION);
   }
 
+  @Test
   public void testNewLinkedHashSetEmpty() {
     @SuppressWarnings("UseCollectionConstructor") // test of factory method
     LinkedHashSet<Integer> set = newLinkedHashSet();
     verifyLinkedHashSetContents(set, EMPTY_COLLECTION);
   }
 
+  @Test
   public void testNewLinkedHashSetFromCollection() {
     @SuppressWarnings("UseCollectionConstructor") // test of factory method
     LinkedHashSet<Integer> set = newLinkedHashSet(LONGER_LIST);
     verifyLinkedHashSetContents(set, LONGER_LIST);
   }
 
+  @Test
   public void testNewLinkedHashSetFromIterable() {
     LinkedHashSet<Integer> set =
         newLinkedHashSet(
@@ -467,21 +299,25 @@ public class SetsTest extends TestCase {
     verifyLinkedHashSetContents(set, LONGER_LIST);
   }
 
+  @Test
   public void testNewLinkedHashSetWithExpectedSizeSmall() {
     LinkedHashSet<Integer> set = Sets.newLinkedHashSetWithExpectedSize(0);
     verifySetContents(set, EMPTY_COLLECTION);
   }
 
+  @Test
   public void testNewLinkedHashSetWithExpectedSizeLarge() {
     LinkedHashSet<Integer> set = Sets.newLinkedHashSetWithExpectedSize(1000);
     verifySetContents(set, EMPTY_COLLECTION);
   }
 
+  @Test
   public void testNewTreeSetEmpty() {
     TreeSet<Integer> set = newTreeSet();
     verifySortedSetContents(set, EMPTY_COLLECTION, null);
   }
 
+  @Test
   public void testNewTreeSetEmptyDerived() {
     TreeSet<Derived> set = newTreeSet();
     assertTrue(set.isEmpty());
@@ -490,6 +326,7 @@ public class SetsTest extends TestCase {
     assertThat(set).containsExactly(new Derived("bar"), new Derived("foo")).inOrder();
   }
 
+  @Test
   public void testNewTreeSetEmptyNonGeneric() {
     TreeSet<LegacyComparable> set = newTreeSet();
     assertTrue(set.isEmpty());
@@ -500,22 +337,26 @@ public class SetsTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testNewTreeSetFromCollection() {
     TreeSet<Integer> set = newTreeSet(SOME_COLLECTION);
     verifySortedSetContents(set, SOME_COLLECTION, null);
   }
 
+  @Test
   public void testNewTreeSetFromIterable() {
     TreeSet<Integer> set = newTreeSet(SOME_ITERABLE);
     verifySortedSetContents(set, SOME_ITERABLE, null);
   }
 
+  @Test
   public void testNewTreeSetFromIterableDerived() {
     Iterable<Derived> iterable = asList(new Derived("foo"), new Derived("bar"));
     TreeSet<Derived> set = newTreeSet(iterable);
     assertThat(set).containsExactly(new Derived("bar"), new Derived("foo")).inOrder();
   }
 
+  @Test
   public void testNewTreeSetFromIterableNonGeneric() {
     Iterable<LegacyComparable> iterable =
         asList(new LegacyComparable("foo"), new LegacyComparable("bar"));
@@ -525,11 +366,13 @@ public class SetsTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testNewTreeSetEmptyWithComparator() {
     TreeSet<Integer> set = newTreeSet(SOME_COMPARATOR);
     verifySortedSetContents(set, EMPTY_COLLECTION, SOME_COMPARATOR);
   }
 
+  @Test
   public void testNewIdentityHashSet() {
     Set<MyInteger> set = newIdentityHashSet();
     MyInteger value1 = new MyInteger(12357);
@@ -544,6 +387,7 @@ public class SetsTest extends TestCase {
   @SuppressWarnings("UseCollectionConstructor") // We need to test our factory method.
   @J2ktIncompatible
   @GwtIncompatible // CopyOnWriteArraySet
+  @Test
   public void testNewCOWASEmpty() {
     CopyOnWriteArraySet<Integer> set = newCopyOnWriteArraySet();
     verifySetContents(set, EMPTY_COLLECTION);
@@ -551,6 +395,7 @@ public class SetsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // CopyOnWriteArraySet
+  @Test
   public void testNewCOWASFromIterable() {
     CopyOnWriteArraySet<Integer> set = newCopyOnWriteArraySet(SOME_ITERABLE);
     verifySetContents(set, SOME_COLLECTION);
@@ -558,6 +403,7 @@ public class SetsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // complementOf
+  @Test
   public void testComplementOfEnumSet() {
     Set<SomeEnum> units = EnumSet.of(SomeEnum.B, SomeEnum.D);
     EnumSet<SomeEnum> otherUnits = Sets.complementOf(units);
@@ -566,6 +412,7 @@ public class SetsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // complementOf
+  @Test
   public void testComplementOfEnumSetWithType() {
     Set<SomeEnum> units = EnumSet.of(SomeEnum.B, SomeEnum.D);
     EnumSet<SomeEnum> otherUnits = Sets.complementOf(units, SomeEnum.class);
@@ -574,6 +421,7 @@ public class SetsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // complementOf
+  @Test
   public void testComplementOfRegularSet() {
     Set<SomeEnum> units = newHashSet(SomeEnum.B, SomeEnum.D);
     EnumSet<SomeEnum> otherUnits = Sets.complementOf(units);
@@ -582,6 +430,7 @@ public class SetsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // complementOf
+  @Test
   public void testComplementOfRegularSetWithType() {
     Set<SomeEnum> units = newHashSet(SomeEnum.B, SomeEnum.D);
     EnumSet<SomeEnum> otherUnits = Sets.complementOf(units, SomeEnum.class);
@@ -590,6 +439,7 @@ public class SetsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // complementOf
+  @Test
   public void testComplementOfEmptySet() {
     Set<SomeEnum> noUnits = emptySet();
     EnumSet<SomeEnum> allUnits = Sets.complementOf(noUnits, SomeEnum.class);
@@ -598,6 +448,7 @@ public class SetsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // complementOf
+  @Test
   public void testComplementOfFullSet() {
     Set<SomeEnum> allUnits = newHashSet(SomeEnum.values());
     EnumSet<SomeEnum> noUnits = Sets.complementOf(allUnits, SomeEnum.class);
@@ -606,6 +457,7 @@ public class SetsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // complementOf
+  @Test
   public void testComplementOfEmptyEnumSetWithoutType() {
     Set<SomeEnum> noUnits = EnumSet.noneOf(SomeEnum.class);
     EnumSet<SomeEnum> allUnits = Sets.complementOf(noUnits);
@@ -614,6 +466,7 @@ public class SetsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // complementOf
+  @Test
   public void testComplementOfEmptySetWithoutTypeDoesntWork() {
     Set<SomeEnum> set = emptySet();
     assertThrows(IllegalArgumentException.class, () -> Sets.complementOf(set));
@@ -621,6 +474,7 @@ public class SetsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // NullPointerTester
+  @Test
   public void testNullPointerExceptions() {
     new NullPointerTester()
         .setDefault(Enum.class, SomeEnum.A)
@@ -628,6 +482,7 @@ public class SetsTest extends TestCase {
         .testAllPublicStaticMethods(Sets.class);
   }
 
+  @Test
   public void testNewSetFromMap() {
     @SuppressWarnings({"deprecation", "InlineMeInliner"}) // test of a deprecated method
     Set<Integer> set = Sets.newSetFromMap(new HashMap<Integer, Boolean>());
@@ -637,6 +492,7 @@ public class SetsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SerializableTester
+  @Test
   public void testNewSetFromMapSerialization() {
     @SuppressWarnings({"deprecation", "InlineMeInliner"}) // test of a deprecated method
     Set<Integer> set = Sets.newSetFromMap(new LinkedHashMap<Integer, Boolean>());
@@ -646,6 +502,7 @@ public class SetsTest extends TestCase {
   }
 
   @SuppressWarnings({"deprecation", "InlineMeInliner"}) // test of a deprecated method
+  @Test
   public void testNewSetFromMapIllegal() {
     Map<Integer, Boolean> map = new LinkedHashMap<>();
     map.put(2, true);
@@ -653,25 +510,30 @@ public class SetsTest extends TestCase {
   }
 
   /** The 0-ary cartesian product is a single empty list. */
+  @Test
   public void testCartesianProduct_zeroary() {
     assertThat(cartesianProduct()).containsExactly(list());
   }
 
   /** A unary cartesian product is one list of size 1 for each element in the input set. */
+  @Test
   public void testCartesianProduct_unary() {
     assertThat(cartesianProduct(set(1, 2))).containsExactly(list(1), list(2));
   }
 
+  @Test
   public void testCartesianProduct_binary0x0() {
     Set<Integer> mt = emptySet();
     assertEmpty(cartesianProduct(mt, mt));
   }
 
+  @Test
   public void testCartesianProduct_binary0x1() {
     Set<Integer> mt = emptySet();
     assertEmpty(cartesianProduct(mt, set(1)));
   }
 
+  @Test
   public void testCartesianProduct_binary1x0() {
     Set<Integer> mt = emptySet();
     assertEmpty(cartesianProduct(set(1), mt));
@@ -683,22 +545,26 @@ public class SetsTest extends TestCase {
     assertFalse(set.iterator().hasNext());
   }
 
+  @Test
   public void testCartesianProduct_binary1x1() {
     assertThat(cartesianProduct(set(1), set(2))).contains(list(1, 2));
   }
 
+  @Test
   public void testCartesianProduct_binary1x2() {
     assertThat(cartesianProduct(set(1), set(2, 3)))
         .containsExactly(list(1, 2), list(1, 3))
         .inOrder();
   }
 
+  @Test
   public void testCartesianProduct_binary2x2() {
     assertThat(cartesianProduct(set(1, 2), set(3, 4)))
         .containsExactly(list(1, 3), list(1, 4), list(2, 3), list(2, 4))
         .inOrder();
   }
 
+  @Test
   public void testCartesianProduct_2x2x2() {
     assertThat(cartesianProduct(set(0, 1), set(0, 1), set(0, 1)))
         .containsExactly(
@@ -713,6 +579,7 @@ public class SetsTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testCartesianProduct_contains() {
     Set<List<Integer>> actual = cartesianProduct(set(1, 2), set(3, 4));
     assertTrue(actual.contains(list(1, 3)));
@@ -722,6 +589,7 @@ public class SetsTest extends TestCase {
     assertFalse(actual.contains(list(3, 1)));
   }
 
+  @Test
   public void testCartesianProduct_equals() {
     Set<List<Integer>> cartesian = cartesianProduct(set(1, 2), set(3, 4));
     ImmutableSet<List<Integer>> equivalent =
@@ -737,6 +605,7 @@ public class SetsTest extends TestCase {
         .testEquals();
   }
 
+  @Test
   public void testCartesianProduct_unrelatedTypes() {
     Set<Integer> x = set(1, 2);
     Set<String> y = set("3", "4");
@@ -751,11 +620,13 @@ public class SetsTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testCartesianProductTooBig() {
     Set<Integer> set = ContiguousSet.create(Range.closed(0, 10000), DiscreteDomain.integers());
     assertThrows(IllegalArgumentException.class, () -> cartesianProduct(set, set, set, set, set));
   }
 
+  @Test
   public void testCartesianProduct_hashCode() {
     // Run through the same cartesian products we tested above
 
@@ -781,6 +652,7 @@ public class SetsTest extends TestCase {
         cartesianProduct(set(1, num, num + 1), set(2), set(3, num + 2), set(4, 5, 6, 7, 8)));
   }
 
+  @Test
   public void testPowerSetEmpty() {
     ImmutableSet<Integer> elements = ImmutableSet.of();
     Set<Set<Integer>> powerSet = powerSet(elements);
@@ -789,6 +661,7 @@ public class SetsTest extends TestCase {
     assertEquals(0, powerSet.hashCode());
   }
 
+  @Test
   public void testPowerSetContents() {
     ImmutableSet<Integer> elements = ImmutableSet.of(1, 2, 3);
     Set<Set<Integer>> powerSet = powerSet(elements);
@@ -824,6 +697,7 @@ public class SetsTest extends TestCase {
     assertFalse(powerSet.contains((Object) "notASet"));
   }
 
+  @Test
   public void testPowerSetIteration_manual() {
     ImmutableSet<Integer> elements = ImmutableSet.of(1, 2, 3);
     Set<Set<Integer>> powerSet = powerSet(elements);
@@ -842,6 +716,7 @@ public class SetsTest extends TestCase {
   }
 
   @GwtIncompatible // too slow for GWT
+  @Test
   public void testPowerSetIteration_iteratorTester() {
     ImmutableSet<Integer> elements = ImmutableSet.of(1, 2);
 
@@ -860,6 +735,7 @@ public class SetsTest extends TestCase {
     }.test();
   }
 
+  @Test
   public void testPowerSetIteration_iteratorTester_fast() {
     ImmutableSet<Integer> elements = ImmutableSet.of(1, 2);
 
@@ -878,6 +754,7 @@ public class SetsTest extends TestCase {
     }.test();
   }
 
+  @Test
   public void testPowerSetSize() {
     assertPowerSetSize(1);
     assertPowerSetSize(2, 'a');
@@ -889,6 +766,7 @@ public class SetsTest extends TestCase {
         'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z', '1', '2', '3', '4');
   }
 
+  @Test
   public void testPowerSetCreationErrors() {
     assertThrows(
         IllegalArgumentException.class,
@@ -905,6 +783,7 @@ public class SetsTest extends TestCase {
     assertThrows(NullPointerException.class, () -> powerSet(singleton(null)));
   }
 
+  @Test
   public void testPowerSetEqualsAndHashCode_verifyAgainstHashSet() {
     ImmutableList<Integer> allElements =
         ImmutableList.of(
@@ -924,6 +803,7 @@ public class SetsTest extends TestCase {
     }
   }
 
+  @Test
   public void testPowerSetEquals_independentOfOrder() {
     ImmutableSet<Integer> elements = ImmutableSet.of(1, 2, 3, 4);
     Set<Set<Integer>> forward = powerSet(elements);
@@ -935,6 +815,7 @@ public class SetsTest extends TestCase {
    * Test that a hash code miscomputed by "input.hashCode() * tooFarValue / 2" is correct under our
    * {@code hashCode} implementation.
    */
+  @Test
   public void testPowerSetHashCode_inputHashCodeTimesTooFarValueIsZero() {
     Set<Object> sumToEighthMaxIntElements =
         newHashSet(objectWithHashCode(1 << 29), objectWithHashCode(0));
@@ -945,6 +826,7 @@ public class SetsTest extends TestCase {
     assertPowerSetHashCode(1 << 31, sumToQuarterMaxIntElements);
   }
 
+  @Test
   public void testPowerSetShowOff() {
     Set<Object> zero = ImmutableSet.of();
     Set<Set<Object>> one = powerSet(zero);
@@ -992,6 +874,7 @@ public class SetsTest extends TestCase {
     assertEquals(new HashSet<>(set).hashCode(), set.hashCode());
   }
 
+  @Test
   public void testCombinations() {
     ImmutableList<Set<Integer>> sampleSets =
         ImmutableList.<Set<Integer>>of(
@@ -1070,6 +953,7 @@ public class SetsTest extends TestCase {
   }
 
   @GwtIncompatible // NavigableSet
+  @Test
   public void testUnmodifiableNavigableSet() {
     TreeSet<Integer> mod = newTreeSet();
     mod.add(1);
@@ -1126,6 +1010,7 @@ public class SetsTest extends TestCase {
   }
 
   @GwtIncompatible // NavigableSet
+  @Test
   public void testSubSet_boundedRange() {
     ImmutableSortedSet<Integer> set = ImmutableSortedSet.of(2, 4, 6, 8, 10);
     ImmutableSortedSet<Integer> empty = ImmutableSortedSet.of();
@@ -1156,6 +1041,7 @@ public class SetsTest extends TestCase {
   }
 
   @GwtIncompatible // NavigableSet
+  @Test
   public void testSubSet_halfBoundedRange() {
     ImmutableSortedSet<Integer> set = ImmutableSortedSet.of(2, 4, 6, 8, 10);
     ImmutableSortedSet<Integer> empty = ImmutableSortedSet.of();
@@ -1182,6 +1068,7 @@ public class SetsTest extends TestCase {
   }
 
   @GwtIncompatible // NavigableSet
+  @Test
   public void testSubSet_unboundedRange() {
     ImmutableSortedSet<Integer> set = ImmutableSortedSet.of(2, 4, 6, 8, 10);
 
@@ -1189,6 +1076,7 @@ public class SetsTest extends TestCase {
   }
 
   @GwtIncompatible // NavigableSet
+  @Test
   public void testSubSet_unnaturalOrdering() {
     ImmutableSortedSet<Integer> set =
         ImmutableSortedSet.<Integer>reverseOrder().add(2, 4, 6, 8, 10).build();

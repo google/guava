@@ -18,20 +18,10 @@ package com.google.common.collect;
 
 import static com.google.common.truth.Truth.assertThat;
 import static java.util.Arrays.asList;
+import static org.junit.Assert.assertEquals;
 
 import com.google.common.annotations.GwtCompatible;
-import com.google.common.annotations.GwtIncompatible;
-import com.google.common.annotations.J2ktIncompatible;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.google.MultisetFeature;
-import com.google.common.collect.testing.google.MultisetTestSuiteBuilder;
-import com.google.common.collect.testing.google.TestStringMultisetGenerator;
-import java.util.ArrayList;
-import java.util.List;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
+import org.junit.Test;
 
 /**
  * Unit test for {@link LinkedHashMultiset}.
@@ -39,54 +29,9 @@ import junit.framework.TestSuite;
  * @author Kevin Bourrillion
  */
 @GwtCompatible
-public class LinkedHashMultisetTest extends TestCase {
+public class LinkedHashMultisetTest {
 
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-    suite.addTest(
-        MultisetTestSuiteBuilder.using(linkedHashMultisetGenerator())
-            .named("LinkedHashMultiset")
-            .withFeatures(
-                CollectionSize.ANY,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.FAILS_FAST_ON_CONCURRENT_MODIFICATION,
-                CollectionFeature.ALLOWS_NULL_VALUES,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.GENERAL_PURPOSE,
-                MultisetFeature.ENTRIES_ARE_VIEWS)
-            .createTestSuite());
-    suite.addTestSuite(LinkedHashMultisetTest.class);
-    return suite;
-  }
-
-  @J2ktIncompatible
-  @AndroidIncompatible // test-suite builders
-  private static TestStringMultisetGenerator linkedHashMultisetGenerator() {
-    return new TestStringMultisetGenerator() {
-      @Override
-      protected Multiset<String> create(String[] elements) {
-        return LinkedHashMultiset.create(asList(elements));
-      }
-
-      @Override
-      public List<String> order(List<String> insertionOrder) {
-        List<String> order = new ArrayList<>();
-        for (String s : insertionOrder) {
-          int index = order.indexOf(s);
-          if (index == -1) {
-            order.add(s);
-          } else {
-            order.add(index, s);
-          }
-        }
-        return order;
-      }
-    };
-  }
-
+  @Test
   public void testCreate() {
     Multiset<String> multiset = LinkedHashMultiset.create();
     multiset.add("foo", 2);
@@ -96,6 +41,7 @@ public class LinkedHashMultisetTest extends TestCase {
     assertThat(multiset.toString()).isEqualTo("[foo x 2, bar]");
   }
 
+  @Test
   public void testCreateWithSize() {
     Multiset<String> multiset = LinkedHashMultiset.create(50);
     multiset.add("foo", 2);
@@ -105,6 +51,7 @@ public class LinkedHashMultisetTest extends TestCase {
     assertThat(multiset.toString()).isEqualTo("[foo x 2, bar]");
   }
 
+  @Test
   public void testCreateFromIterable() {
     Multiset<String> multiset = LinkedHashMultiset.create(asList("foo", "bar", "foo"));
     assertEquals(3, multiset.size());
@@ -112,6 +59,7 @@ public class LinkedHashMultisetTest extends TestCase {
     assertThat(multiset.toString()).isEqualTo("[foo x 2, bar]");
   }
 
+  @Test
   public void testToString() {
     Multiset<String> ms = LinkedHashMultiset.create();
     ms.add("a", 3);
@@ -121,6 +69,7 @@ public class LinkedHashMultisetTest extends TestCase {
     assertThat(ms.toString()).isEqualTo("[a x 3, c, b x 2]");
   }
 
+  @Test
   public void testLosesPlaceInLine() {
     Multiset<String> ms = LinkedHashMultiset.create();
     ms.add("a");

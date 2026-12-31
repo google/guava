@@ -20,6 +20,7 @@ import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.testing.SerializableTester.reserializeAndAssert;
 import static com.google.common.truth.Truth.assertThat;
 import static java.util.Collections.singletonMap;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.collect.Synchronized.SynchronizedCollection;
 import com.google.common.collect.Synchronized.SynchronizedSet;
@@ -30,9 +31,9 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
-import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tests for {@code Synchronized#map}.
@@ -40,7 +41,7 @@ import org.jspecify.annotations.Nullable;
  * @author Mike Bostock
  */
 @NullUnmarked
-public class SynchronizedMapTest extends TestCase {
+public class SynchronizedMapTest {
   public final Object mutex = new Object[0]; // something Serializable
 
   <K, V> Map<K, V> create() {
@@ -164,42 +165,52 @@ public class SynchronizedMapTest extends TestCase {
    * collection views are synchronized correctly.
    */
 
+  @Test
   public void testSize() {
     int unused = create().size();
   }
 
+  @Test
   public void testIsEmpty() {
     boolean unused = create().isEmpty();
   }
 
+  @Test
   public void testRemove() {
     create().remove(null);
   }
 
+  @Test
   public void testClear() {
     create().clear();
   }
 
+  @Test
   public void testContainsKey() {
     boolean unused = create().containsKey(null);
   }
 
+  @Test
   public void testContainsValue() {
     boolean unused = create().containsValue(null);
   }
 
+  @Test
   public void testGet() {
     Object unused = create().get(null);
   }
 
+  @Test
   public void testPut() {
     create().put(null, null);
   }
 
+  @Test
   public void testPutAll() {
     create().putAll(new HashMap<String, Integer>());
   }
 
+  @Test
   public void testKeySet() {
     Map<String, Integer> map = create();
     Set<String> keySet = map.keySet();
@@ -207,6 +218,7 @@ public class SynchronizedMapTest extends TestCase {
     assertThat(((SynchronizedSet<?>) keySet).mutex).isSameInstanceAs(mutex);
   }
 
+  @Test
   public void testValues() {
     Map<String, Integer> map = create();
     Collection<Integer> values = map.values();
@@ -214,6 +226,7 @@ public class SynchronizedMapTest extends TestCase {
     assertThat(((SynchronizedCollection<?>) values).mutex).isSameInstanceAs(mutex);
   }
 
+  @Test
   public void testEntrySet() {
     Map<String, Integer> map = create();
     Set<Entry<String, Integer>> entrySet = map.entrySet();
@@ -221,6 +234,7 @@ public class SynchronizedMapTest extends TestCase {
     assertThat(((SynchronizedSet<?>) entrySet).mutex).isSameInstanceAs(mutex);
   }
 
+  @Test
   public void testEquals() {
     new EqualsTester()
         .addEqualityGroup(create(), new HashMap<>())
@@ -228,10 +242,12 @@ public class SynchronizedMapTest extends TestCase {
         .testEquals();
   }
 
+  @Test
   public void testToString() {
     String unused = create().toString();
   }
 
+  @Test
   public void testSerialization() {
     reserializeAndAssert(create());
   }

@@ -45,7 +45,10 @@ import static java.util.Collections.emptySet;
 import static java.util.Collections.singleton;
 import static java.util.Collections.singletonList;
 import static java.util.Comparator.comparing;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
@@ -53,19 +56,12 @@ import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.base.Function;
 import com.google.common.base.Predicate;
 import com.google.common.base.Predicates;
-import com.google.common.collect.ForwardingList.SimpleForwardingList;
 import com.google.common.collect.testing.IteratorFeature;
 import com.google.common.collect.testing.IteratorTester;
-import com.google.common.collect.testing.ListTestSuiteBuilder;
-import com.google.common.collect.testing.TestStringListGenerator;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.features.ListFeature;
 import com.google.common.primitives.Ints;
 import com.google.common.testing.NullPointerTester;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.ConcurrentModificationException;
@@ -79,11 +75,8 @@ import java.util.Objects;
 import java.util.RandomAccess;
 import java.util.Set;
 import java.util.Vector;
-import junit.framework.AssertionFailedError;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Unit test for {@code Iterators}.
@@ -91,19 +84,10 @@ import org.jspecify.annotations.Nullable;
  * @author Kevin Bourrillion
  */
 @GwtCompatible
-public class IteratorsTest extends TestCase {
-
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite(IteratorsTest.class.getSimpleName());
-    suite.addTest(testsForRemoveAllAndRetainAll());
-    suite.addTestSuite(IteratorsTest.class);
-    return suite;
-  }
+public class IteratorsTest {
 
   @SuppressWarnings("DoNotCall")
+  @Test
   public void testEmptyIterator() {
     Iterator<String> iterator = emptyIterator();
     assertFalse(iterator.hasNext());
@@ -112,6 +96,7 @@ public class IteratorsTest extends TestCase {
   }
 
   @SuppressWarnings("DoNotCall")
+  @Test
   public void testEmptyListIterator() {
     ListIterator<String> iterator = Iterators.emptyListIterator();
     assertFalse(iterator.hasNext());
@@ -125,6 +110,7 @@ public class IteratorsTest extends TestCase {
     assertThrows(UnsupportedOperationException.class, () -> iterator.add("a"));
   }
 
+  @Test
   public void testEmptyModifiableIterator() {
     Iterator<String> iterator = Iterators.emptyModifiableIterator();
     assertFalse(iterator.hasNext());
@@ -132,16 +118,19 @@ public class IteratorsTest extends TestCase {
     assertThrows(IllegalStateException.class, () -> iterator.remove());
   }
 
+  @Test
   public void testSize0() {
     Iterator<String> iterator = emptyIterator();
     assertEquals(0, Iterators.size(iterator));
   }
 
+  @Test
   public void testSize1() {
     Iterator<Integer> iterator = singleton(0).iterator();
     assertEquals(1, Iterators.size(iterator));
   }
 
+  @Test
   public void testSize_partiallyConsumed() {
     Iterator<Integer> iterator = asList(1, 2, 3, 4, 5).iterator();
     iterator.next();
@@ -149,36 +138,43 @@ public class IteratorsTest extends TestCase {
     assertEquals(3, Iterators.size(iterator));
   }
 
+  @Test
   public void test_contains_nonnull_yes() {
     Iterator<@Nullable String> set = Arrays.<@Nullable String>asList("a", null, "b").iterator();
     assertTrue(Iterators.contains(set, "b"));
   }
 
+  @Test
   public void test_contains_nonnull_no() {
     Iterator<String> set = asList("a", "b").iterator();
     assertFalse(Iterators.contains(set, "c"));
   }
 
+  @Test
   public void test_contains_null_yes() {
     Iterator<@Nullable String> set = Arrays.<@Nullable String>asList("a", null, "b").iterator();
     assertTrue(Iterators.contains(set, null));
   }
 
+  @Test
   public void test_contains_null_no() {
     Iterator<String> set = asList("a", "b").iterator();
     assertFalse(Iterators.contains(set, null));
   }
 
+  @Test
   public void testGetOnlyElement_noDefault_valid() {
     Iterator<String> iterator = singletonList("foo").iterator();
     assertThat(getOnlyElement(iterator)).isEqualTo("foo");
   }
 
+  @Test
   public void testGetOnlyElement_noDefault_empty() {
     Iterator<String> iterator = emptyIterator();
     assertThrows(NoSuchElementException.class, () -> getOnlyElement(iterator));
   }
 
+  @Test
   public void testGetOnlyElement_noDefault_moreThanOneLessThanFiveElements() {
     Iterator<String> iterator = asList("one", "two").iterator();
     IllegalArgumentException expected =
@@ -186,6 +182,7 @@ public class IteratorsTest extends TestCase {
     assertThat(expected).hasMessageThat().isEqualTo("expected one element but was: <one, two>");
   }
 
+  @Test
   public void testGetOnlyElement_noDefault_fiveElements() {
     Iterator<String> iterator = asList("one", "two", "three", "four", "five").iterator();
     IllegalArgumentException expected =
@@ -195,6 +192,7 @@ public class IteratorsTest extends TestCase {
         .isEqualTo("expected one element but was: <one, two, three, four, five>");
   }
 
+  @Test
   public void testGetOnlyElement_noDefault_moreThanFiveElements() {
     Iterator<String> iterator = asList("one", "two", "three", "four", "five", "six").iterator();
     IllegalArgumentException expected =
@@ -204,21 +202,25 @@ public class IteratorsTest extends TestCase {
         .isEqualTo("expected one element but was: <one, two, three, four, five, ...>");
   }
 
+  @Test
   public void testGetOnlyElement_withDefault_singleton() {
     Iterator<String> iterator = singletonList("foo").iterator();
     assertThat(getOnlyElement(iterator, "bar")).isEqualTo("foo");
   }
 
+  @Test
   public void testGetOnlyElement_withDefault_empty() {
     Iterator<String> iterator = emptyIterator();
     assertThat(getOnlyElement(iterator, "bar")).isEqualTo("bar");
   }
 
+  @Test
   public void testGetOnlyElement_withDefault_empty_null() {
     Iterator<String> iterator = emptyIterator();
     assertThat(Iterators.<@Nullable String>getOnlyElement(iterator, null)).isNull();
   }
 
+  @Test
   public void testGetOnlyElement_withDefault_two() {
     Iterator<String> iterator = asList("foo", "bar").iterator();
     IllegalArgumentException expected =
@@ -227,6 +229,7 @@ public class IteratorsTest extends TestCase {
   }
 
   @GwtIncompatible // Iterators.toArray(Iterator, Class)
+  @Test
   public void testToArrayEmpty() {
     Iterator<String> iterator = Collections.<String>emptyList().iterator();
     String[] array = Iterators.toArray(iterator, String.class);
@@ -234,6 +237,7 @@ public class IteratorsTest extends TestCase {
   }
 
   @GwtIncompatible // Iterators.toArray(Iterator, Class)
+  @Test
   public void testToArraySingleton() {
     Iterator<String> iterator = singletonList("a").iterator();
     String[] array = Iterators.toArray(iterator, String.class);
@@ -241,6 +245,7 @@ public class IteratorsTest extends TestCase {
   }
 
   @GwtIncompatible // Iterators.toArray(Iterator, Class)
+  @Test
   public void testToArray() {
     String[] sourceArray = {"a", "b", "c"};
     Iterator<String> iterator = asList(sourceArray).iterator();
@@ -248,6 +253,7 @@ public class IteratorsTest extends TestCase {
     assertThat(newArray).isEqualTo(sourceArray);
   }
 
+  @Test
   public void testFilterSimple() {
     Iterator<String> unfiltered = Lists.newArrayList("foo", "bar").iterator();
     Iterator<String> filtered = filter(unfiltered, equalTo("foo"));
@@ -256,6 +262,7 @@ public class IteratorsTest extends TestCase {
     assertEquals(expected, actual);
   }
 
+  @Test
   public void testFilterNoMatch() {
     Iterator<String> unfiltered = Lists.newArrayList("foo", "bar").iterator();
     Iterator<String> filtered = filter(unfiltered, Predicates.alwaysFalse());
@@ -264,6 +271,7 @@ public class IteratorsTest extends TestCase {
     assertEquals(expected, actual);
   }
 
+  @Test
   public void testFilterMatchAll() {
     Iterator<String> unfiltered = Lists.newArrayList("foo", "bar").iterator();
     Iterator<String> filtered = filter(unfiltered, Predicates.alwaysTrue());
@@ -272,6 +280,7 @@ public class IteratorsTest extends TestCase {
     assertEquals(expected, actual);
   }
 
+  @Test
   public void testFilterNothing() {
     Iterator<String> unfiltered = Collections.<String>emptyList().iterator();
     Iterator<String> filtered =
@@ -280,7 +289,7 @@ public class IteratorsTest extends TestCase {
             new Predicate<String>() {
               @Override
               public boolean apply(String s) {
-                throw new AssertionFailedError("Should never be evaluated");
+                throw new AssertionError("Should never be evaluated");
               }
             });
 
@@ -290,6 +299,7 @@ public class IteratorsTest extends TestCase {
   }
 
   @GwtIncompatible // unreasonably slow
+  @Test
   public void testFilterUsingIteratorTester() {
     List<Integer> list = asList(1, 2, 3, 4, 5);
     Predicate<Integer> isEven =
@@ -308,6 +318,7 @@ public class IteratorsTest extends TestCase {
     }.test();
   }
 
+  @Test
   public void testAny() {
     List<String> list = new ArrayList<>();
     Predicate<String> predicate = equalTo("pants");
@@ -319,6 +330,7 @@ public class IteratorsTest extends TestCase {
     assertTrue(any(list.iterator(), predicate));
   }
 
+  @Test
   public void testAll() {
     List<String> list = new ArrayList<>();
     Predicate<String> predicate = equalTo("cool");
@@ -330,6 +342,7 @@ public class IteratorsTest extends TestCase {
     assertFalse(all(list.iterator(), predicate));
   }
 
+  @Test
   public void testFind_firstElement() {
     Iterable<String> list = Lists.newArrayList("cool", "pants");
     Iterator<String> iterator = list.iterator();
@@ -337,6 +350,7 @@ public class IteratorsTest extends TestCase {
     assertThat(iterator.next()).isEqualTo("pants");
   }
 
+  @Test
   public void testFind_lastElement() {
     Iterable<String> list = Lists.newArrayList("cool", "pants");
     Iterator<String> iterator = list.iterator();
@@ -344,6 +358,7 @@ public class IteratorsTest extends TestCase {
     assertFalse(iterator.hasNext());
   }
 
+  @Test
   public void testFind_notPresent() {
     Iterable<String> list = Lists.newArrayList("cool", "pants");
     Iterator<String> iterator = list.iterator();
@@ -351,12 +366,14 @@ public class IteratorsTest extends TestCase {
     assertFalse(iterator.hasNext());
   }
 
+  @Test
   public void testFind_matchAlways() {
     Iterable<String> list = Lists.newArrayList("cool", "pants");
     Iterator<String> iterator = list.iterator();
     assertThat(find(iterator, Predicates.alwaysTrue())).isEqualTo("cool");
   }
 
+  @Test
   public void testFind_withDefault_first() {
     Iterable<String> list = Lists.newArrayList("cool", "pants");
     Iterator<String> iterator = list.iterator();
@@ -364,6 +381,7 @@ public class IteratorsTest extends TestCase {
     assertThat(iterator.next()).isEqualTo("pants");
   }
 
+  @Test
   public void testFind_withDefault_last() {
     Iterable<String> list = Lists.newArrayList("cool", "pants");
     Iterator<String> iterator = list.iterator();
@@ -371,6 +389,7 @@ public class IteratorsTest extends TestCase {
     assertFalse(iterator.hasNext());
   }
 
+  @Test
   public void testFind_withDefault_notPresent() {
     Iterable<String> list = Lists.newArrayList("cool", "pants");
     Iterator<String> iterator = list.iterator();
@@ -378,6 +397,7 @@ public class IteratorsTest extends TestCase {
     assertFalse(iterator.hasNext());
   }
 
+  @Test
   public void testFind_withDefault_notPresent_nullReturn() {
     Iterable<String> list = Lists.newArrayList("cool", "pants");
     Iterator<String> iterator = list.iterator();
@@ -385,6 +405,7 @@ public class IteratorsTest extends TestCase {
     assertFalse(iterator.hasNext());
   }
 
+  @Test
   public void testFind_withDefault_matchAlways() {
     Iterable<String> list = Lists.newArrayList("cool", "pants");
     Iterator<String> iterator = list.iterator();
@@ -392,24 +413,28 @@ public class IteratorsTest extends TestCase {
     assertThat(iterator.next()).isEqualTo("pants");
   }
 
+  @Test
   public void testTryFind_firstElement() {
     Iterable<String> list = Lists.newArrayList("cool", "pants");
     Iterator<String> iterator = list.iterator();
     assertThat(tryFind(iterator, equalTo("cool"))).hasValue("cool");
   }
 
+  @Test
   public void testTryFind_lastElement() {
     Iterable<String> list = Lists.newArrayList("cool", "pants");
     Iterator<String> iterator = list.iterator();
     assertThat(tryFind(iterator, equalTo("pants"))).hasValue("pants");
   }
 
+  @Test
   public void testTryFind_alwaysTrue() {
     Iterable<String> list = Lists.newArrayList("cool", "pants");
     Iterator<String> iterator = list.iterator();
     assertThat(tryFind(iterator, Predicates.alwaysTrue())).hasValue("cool");
   }
 
+  @Test
   public void testTryFind_alwaysFalse_orDefault() {
     Iterable<String> list = Lists.newArrayList("cool", "pants");
     Iterator<String> iterator = list.iterator();
@@ -417,6 +442,7 @@ public class IteratorsTest extends TestCase {
     assertFalse(iterator.hasNext());
   }
 
+  @Test
   public void testTryFind_alwaysFalse_isPresent() {
     Iterable<String> list = Lists.newArrayList("cool", "pants");
     Iterator<String> iterator = list.iterator();
@@ -424,6 +450,7 @@ public class IteratorsTest extends TestCase {
     assertFalse(iterator.hasNext());
   }
 
+  @Test
   public void testTransform() {
     Iterator<String> input = asList("1", "2", "3").iterator();
     Iterator<Integer> result =
@@ -441,6 +468,7 @@ public class IteratorsTest extends TestCase {
     assertEquals(expected, actual);
   }
 
+  @Test
   public void testTransformRemove() {
     List<String> list = Lists.newArrayList("1", "2", "3");
     Iterator<String> input = list.iterator();
@@ -460,6 +488,7 @@ public class IteratorsTest extends TestCase {
     assertEquals(asList("1", "3"), list);
   }
 
+  @Test
   public void testPoorlyBehavedTransform() {
     Iterator<String> input = asList("1", "not a number", "3").iterator();
     Iterator<Integer> result =
@@ -476,6 +505,7 @@ public class IteratorsTest extends TestCase {
     assertThrows(NumberFormatException.class, () -> result.next());
   }
 
+  @Test
   public void testNullFriendlyTransform() {
     Iterator<@Nullable Integer> input = Arrays.<@Nullable Integer>asList(1, 2, null, 3).iterator();
     Iterator<String> result =
@@ -493,12 +523,14 @@ public class IteratorsTest extends TestCase {
     assertEquals(expected, actual);
   }
 
+  @Test
   public void testCycleOfEmpty() {
     // "<String>" for javac 1.5.
     Iterator<String> cycle = Iterators.cycle();
     assertFalse(cycle.hasNext());
   }
 
+  @Test
   public void testCycleOfOne() {
     Iterator<String> cycle = Iterators.cycle("a");
     for (int i = 0; i < 3; i++) {
@@ -507,6 +539,7 @@ public class IteratorsTest extends TestCase {
     }
   }
 
+  @Test
   public void testCycleOfOneWithRemove() {
     Iterable<String> iterable = Lists.newArrayList("a");
     Iterator<String> cycle = Iterators.cycle(iterable);
@@ -517,6 +550,7 @@ public class IteratorsTest extends TestCase {
     assertFalse(cycle.hasNext());
   }
 
+  @Test
   public void testCycleOfTwo() {
     Iterator<String> cycle = Iterators.cycle("a", "b");
     for (int i = 0; i < 3; i++) {
@@ -527,6 +561,7 @@ public class IteratorsTest extends TestCase {
     }
   }
 
+  @Test
   public void testCycleOfTwoWithRemove() {
     Iterable<String> iterable = Lists.newArrayList("a", "b");
     Iterator<String> cycle = Iterators.cycle(iterable);
@@ -547,12 +582,14 @@ public class IteratorsTest extends TestCase {
     assertFalse(cycle.hasNext());
   }
 
+  @Test
   public void testCycleRemoveWithoutNext() {
     Iterator<String> cycle = Iterators.cycle("a", "b");
     assertTrue(cycle.hasNext());
     assertThrows(IllegalStateException.class, () -> cycle.remove());
   }
 
+  @Test
   public void testCycleRemoveSameElementTwice() {
     Iterator<String> cycle = Iterators.cycle("a", "b");
     cycle.next();
@@ -560,6 +597,7 @@ public class IteratorsTest extends TestCase {
     assertThrows(IllegalStateException.class, () -> cycle.remove());
   }
 
+  @Test
   public void testCycleWhenRemoveIsNotSupported() {
     Iterable<String> iterable = asList("a", "b");
     Iterator<String> cycle = Iterators.cycle(iterable);
@@ -567,6 +605,7 @@ public class IteratorsTest extends TestCase {
     assertThrows(UnsupportedOperationException.class, () -> cycle.remove());
   }
 
+  @Test
   public void testCycleRemoveAfterHasNext() {
     Iterable<String> iterable = Lists.newArrayList("a");
     Iterator<String> cycle = Iterators.cycle(iterable);
@@ -630,6 +669,7 @@ public class IteratorsTest extends TestCase {
     }
   }
 
+  @Test
   public void testCycleRemoveAfterHasNextExtraPicky() {
     PickyIterable<String> iterable = new PickyIterable<>("a");
     Iterator<String> cycle = Iterators.cycle(iterable);
@@ -641,6 +681,7 @@ public class IteratorsTest extends TestCase {
     assertFalse(cycle.hasNext());
   }
 
+  @Test
   public void testCycleNoSuchElementException() {
     Iterable<String> iterable = Lists.newArrayList("a");
     Iterator<String> cycle = Iterators.cycle(iterable);
@@ -652,6 +693,7 @@ public class IteratorsTest extends TestCase {
   }
 
   @GwtIncompatible // unreasonably slow
+  @Test
   public void testCycleUsingIteratorTester() {
     new IteratorTester<Integer>(
         5,
@@ -666,6 +708,7 @@ public class IteratorsTest extends TestCase {
   }
 
   @GwtIncompatible // slow (~5s)
+  @Test
   public void testConcatNoIteratorsYieldsEmpty() {
     new EmptyIteratorTester() {
       @Override
@@ -676,6 +719,7 @@ public class IteratorsTest extends TestCase {
   }
 
   @GwtIncompatible // slow (~5s)
+  @Test
   public void testConcatOneEmptyIteratorYieldsEmpty() {
     new EmptyIteratorTester() {
       @Override
@@ -686,6 +730,7 @@ public class IteratorsTest extends TestCase {
   }
 
   @GwtIncompatible // slow (~5s)
+  @Test
   public void testConcatMultipleEmptyIteratorsYieldsEmpty() {
     new EmptyIteratorTester() {
       @Override
@@ -696,6 +741,7 @@ public class IteratorsTest extends TestCase {
   }
 
   @GwtIncompatible // slow (~3s)
+  @Test
   public void testConcatSingletonYieldsSingleton() {
     new SingletonIteratorTester() {
       @Override
@@ -706,6 +752,7 @@ public class IteratorsTest extends TestCase {
   }
 
   @GwtIncompatible // slow (~5s)
+  @Test
   public void testConcatEmptyAndSingletonAndEmptyYieldsSingleton() {
     new SingletonIteratorTester() {
       @Override
@@ -716,6 +763,7 @@ public class IteratorsTest extends TestCase {
   }
 
   @GwtIncompatible // fairly slow (~40s)
+  @Test
   public void testConcatSingletonAndSingletonYieldsDoubleton() {
     new DoubletonIteratorTester() {
       @Override
@@ -726,6 +774,7 @@ public class IteratorsTest extends TestCase {
   }
 
   @GwtIncompatible // fairly slow (~40s)
+  @Test
   public void testConcatSingletonAndSingletonWithEmptiesYieldsDoubleton() {
     new DoubletonIteratorTester() {
       @Override
@@ -736,6 +785,7 @@ public class IteratorsTest extends TestCase {
   }
 
   @GwtIncompatible // fairly slow (~50s)
+  @Test
   public void testConcatUnmodifiable() {
     new IteratorTester<Integer>(
         5, UNMODIFIABLE, asList(1, 2), IteratorTester.KnownOrder.KNOWN_ORDER) {
@@ -747,6 +797,7 @@ public class IteratorsTest extends TestCase {
     }.test();
   }
 
+  @Test
   public void testConcatPartiallyAdvancedSecond() {
     Iterator<String> itr1 = concat(singletonIterator("a"), Iterators.forArray("b", "c"));
     assertThat(itr1.next()).isEqualTo("a");
@@ -756,6 +807,7 @@ public class IteratorsTest extends TestCase {
     assertThat(itr2.next()).isEqualTo("c");
   }
 
+  @Test
   public void testConcatPartiallyAdvancedFirst() {
     Iterator<String> itr1 = concat(singletonIterator("a"), Iterators.forArray("b", "c"));
     assertThat(itr1.next()).isEqualTo("a");
@@ -766,6 +818,7 @@ public class IteratorsTest extends TestCase {
   }
 
   /** Illustrates the somewhat bizarre behavior when a null is passed in. */
+  @Test
   public void testConcatContainingNull() {
     Iterator<Iterator<Integer>> input =
         Arrays.<@Nullable Iterator<Integer>>asList(iterateOver(1, 2), null, iterateOver(3))
@@ -778,12 +831,14 @@ public class IteratorsTest extends TestCase {
     // There is no way to get "through" to the 3.  Buh-bye
   }
 
+  @Test
   public void testConcatVarArgsContainingNull() {
     assertThrows(
         NullPointerException.class,
         () -> concat(iterateOver(1, 2), null, iterateOver(3), iterateOver(4), iterateOver(5)));
   }
 
+  @Test
   public void testConcatNested_appendToEnd() {
     int nestingDepth = 128;
     Iterator<Integer> iterator = iterateOver();
@@ -793,6 +848,7 @@ public class IteratorsTest extends TestCase {
     assertEquals(nestingDepth, Iterators.size(iterator));
   }
 
+  @Test
   public void testConcatNested_appendToBeginning() {
     int nestingDepth = 128;
     Iterator<Integer> iterator = iterateOver();
@@ -802,6 +858,7 @@ public class IteratorsTest extends TestCase {
     assertEquals(nestingDepth, Iterators.size(iterator));
   }
 
+  @Test
   public void testAddAllWithEmptyIterator() {
     List<String> alreadyThere = Lists.newArrayList("already", "there");
 
@@ -810,6 +867,7 @@ public class IteratorsTest extends TestCase {
     assertFalse(changed);
   }
 
+  @Test
   public void testAddAllToList() {
     List<String> alreadyThere = Lists.newArrayList("already", "there");
     List<String> freshlyAdded = Lists.newArrayList("freshly", "added");
@@ -820,6 +878,7 @@ public class IteratorsTest extends TestCase {
     assertTrue(changed);
   }
 
+  @Test
   public void testAddAllToSet() {
     Set<String> alreadyThere = new LinkedHashSet<>(asList("already", "there"));
     List<String> oneMore = Lists.newArrayList("there");
@@ -831,6 +890,7 @@ public class IteratorsTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // NullPointerTester
+  @Test
   public void testNullPointerExceptions() {
     NullPointerTester tester = new NullPointerTester();
     tester.testAllPublicStaticMethods(Iterators.class);
@@ -862,6 +922,7 @@ public class IteratorsTest extends TestCase {
     return new ArrayList<>(Ints.asList(values)).iterator();
   }
 
+  @Test
   public void testElementsEqual() {
     Iterable<?> a;
     Iterable<?> b;
@@ -910,17 +971,20 @@ public class IteratorsTest extends TestCase {
     assertFalse(elementsEqual(b.iterator(), a.iterator()));
   }
 
+  @Test
   public void testPartition_badSize() {
     Iterator<Integer> source = singletonIterator(1);
     assertThrows(IllegalArgumentException.class, () -> Iterators.partition(source, 0));
   }
 
+  @Test
   public void testPartition_empty() {
     Iterator<Integer> source = emptyIterator();
     Iterator<List<Integer>> partitions = Iterators.partition(source, 1);
     assertFalse(partitions.hasNext());
   }
 
+  @Test
   public void testPartition_singleton1() {
     Iterator<Integer> source = singletonIterator(1);
     Iterator<List<Integer>> partitions = Iterators.partition(source, 1);
@@ -930,6 +994,7 @@ public class IteratorsTest extends TestCase {
     assertFalse(partitions.hasNext());
   }
 
+  @Test
   public void testPartition_singleton2() {
     Iterator<Integer> source = singletonIterator(1);
     Iterator<List<Integer>> partitions = Iterators.partition(source, 2);
@@ -940,6 +1005,7 @@ public class IteratorsTest extends TestCase {
   }
 
   @GwtIncompatible // fairly slow (~50s)
+  @Test
   public void testPartition_general() {
     new IteratorTester<List<Integer>>(
         5,
@@ -954,6 +1020,7 @@ public class IteratorsTest extends TestCase {
     }.test();
   }
 
+  @Test
   public void testPartition_view() {
     List<Integer> list = asList(1, 2);
     Iterator<List<Integer>> partitions = Iterators.partition(list.iterator(), 1);
@@ -969,6 +1036,7 @@ public class IteratorsTest extends TestCase {
   }
 
   @GwtIncompatible // Arrays.asList(...).subList() doesn't implement RandomAccess in GWT
+  @Test
   public void testPartitionRandomAccess() {
     Iterator<Integer> source = asList(1, 2, 3).iterator();
     Iterator<List<Integer>> partitions = Iterators.partition(source, 2);
@@ -976,17 +1044,20 @@ public class IteratorsTest extends TestCase {
     assertThat(partitions.next()).isInstanceOf(RandomAccess.class);
   }
 
+  @Test
   public void testPaddedPartition_badSize() {
     Iterator<Integer> source = singletonIterator(1);
     assertThrows(IllegalArgumentException.class, () -> Iterators.paddedPartition(source, 0));
   }
 
+  @Test
   public void testPaddedPartition_empty() {
     Iterator<Integer> source = emptyIterator();
     Iterator<List<Integer>> partitions = Iterators.paddedPartition(source, 1);
     assertFalse(partitions.hasNext());
   }
 
+  @Test
   public void testPaddedPartition_singleton1() {
     Iterator<Integer> source = singletonIterator(1);
     Iterator<List<Integer>> partitions = Iterators.paddedPartition(source, 1);
@@ -996,6 +1067,7 @@ public class IteratorsTest extends TestCase {
     assertFalse(partitions.hasNext());
   }
 
+  @Test
   public void testPaddedPartition_singleton2() {
     Iterator<Integer> source = singletonIterator(1);
     Iterator<List<Integer>> partitions = Iterators.paddedPartition(source, 2);
@@ -1006,6 +1078,7 @@ public class IteratorsTest extends TestCase {
   }
 
   @GwtIncompatible // fairly slow (~50s)
+  @Test
   public void testPaddedPartition_general() {
     ImmutableList<List<@Nullable Integer>> expectedElements =
         ImmutableList.of(
@@ -1020,6 +1093,7 @@ public class IteratorsTest extends TestCase {
     }.test();
   }
 
+  @Test
   public void testPaddedPartition_view() {
     List<Integer> list = asList(1, 2);
     Iterator<List<Integer>> partitions = Iterators.paddedPartition(list.iterator(), 1);
@@ -1036,6 +1110,7 @@ public class IteratorsTest extends TestCase {
 
   // Truth can't support isInstanceOf for interface types under J2CL
   @SuppressWarnings("IsInstanceOfTruth")
+  @Test
   public void testPaddedPartitionRandomAccess() {
     Iterator<Integer> source = asList(1, 2, 3).iterator();
     Iterator<List<Integer>> partitions = Iterators.paddedPartition(source, 2);
@@ -1043,6 +1118,7 @@ public class IteratorsTest extends TestCase {
     assertThat(partitions.next() instanceof RandomAccess).isTrue();
   }
 
+  @Test
   public void testForArrayEmpty() {
     String[] array = new String[0];
     Iterator<String> iterator = Iterators.forArray(array);
@@ -1052,6 +1128,7 @@ public class IteratorsTest extends TestCase {
   }
 
   @SuppressWarnings("DoNotCall")
+  @Test
   public void testForArrayTypical() {
     String[] array = {"foo", "bar"};
     Iterator<String> iterator = Iterators.forArray(array);
@@ -1064,6 +1141,7 @@ public class IteratorsTest extends TestCase {
     assertThrows(NoSuchElementException.class, () -> iterator.next());
   }
 
+  @Test
   public void testForArrayWithPosition() {
     String[] array = {"foo", "bar", "cat"};
     Iterator<String> iterator = Iterators.forArrayWithPosition(array, 1);
@@ -1074,6 +1152,7 @@ public class IteratorsTest extends TestCase {
     assertFalse(iterator.hasNext());
   }
 
+  @Test
   public void testForArrayLengthWithPositionBoundaryCases() {
     String[] array = {"foo", "bar"};
     assertFalse(Iterators.forArrayWithPosition(array, 2).hasNext());
@@ -1082,6 +1161,7 @@ public class IteratorsTest extends TestCase {
   }
 
   @GwtIncompatible // unreasonably slow
+  @Test
   public void testForArrayUsingTester() {
     new IteratorTester<Integer>(
         6, UNMODIFIABLE, asList(1, 2, 3), IteratorTester.KnownOrder.KNOWN_ORDER) {
@@ -1097,6 +1177,7 @@ public class IteratorsTest extends TestCase {
    * a start position other than 0.
    */
 
+  @Test
   public void testForEnumerationEmpty() {
     Enumeration<Integer> enumer = enumerate();
     Iterator<Integer> iter = Iterators.forEnumeration(enumer);
@@ -1106,6 +1187,7 @@ public class IteratorsTest extends TestCase {
   }
 
   @SuppressWarnings("DoNotCall")
+  @Test
   public void testForEnumerationSingleton() {
     Enumeration<Integer> enumer = enumerate(1);
     Iterator<Integer> iter = Iterators.forEnumeration(enumer);
@@ -1118,6 +1200,7 @@ public class IteratorsTest extends TestCase {
     assertThrows(NoSuchElementException.class, () -> iter.next());
   }
 
+  @Test
   public void testForEnumerationTypical() {
     Enumeration<Integer> enumer = enumerate(1, 2, 3);
     Iterator<Integer> iter = Iterators.forEnumeration(enumer);
@@ -1131,6 +1214,7 @@ public class IteratorsTest extends TestCase {
     assertFalse(iter.hasNext());
   }
 
+  @Test
   public void testAsEnumerationEmpty() {
     Iterator<Integer> iter = emptyIterator();
     Enumeration<Integer> enumer = Iterators.asEnumeration(iter);
@@ -1139,6 +1223,7 @@ public class IteratorsTest extends TestCase {
     assertThrows(NoSuchElementException.class, () -> enumer.nextElement());
   }
 
+  @Test
   public void testAsEnumerationSingleton() {
     Iterator<Integer> iter = ImmutableList.of(1).iterator();
     Enumeration<Integer> enumer = Iterators.asEnumeration(iter);
@@ -1150,6 +1235,7 @@ public class IteratorsTest extends TestCase {
     assertThrows(NoSuchElementException.class, () -> enumer.nextElement());
   }
 
+  @Test
   public void testAsEnumerationTypical() {
     Iterator<Integer> iter = ImmutableList.of(1, 2, 3).iterator();
     Enumeration<Integer> enumer = Iterators.asEnumeration(iter);
@@ -1170,23 +1256,27 @@ public class IteratorsTest extends TestCase {
     return vector.elements();
   }
 
+  @Test
   public void testToString() {
     Iterator<String> iterator = Lists.newArrayList("yam", "bam", "jam", "ham").iterator();
     assertThat(Iterators.toString(iterator)).isEqualTo("[yam, bam, jam, ham]");
   }
 
+  @Test
   public void testToStringWithNull() {
     Iterator<@Nullable String> iterator =
         Lists.<@Nullable String>newArrayList("hello", null, "world").iterator();
     assertThat(Iterators.toString(iterator)).isEqualTo("[hello, null, world]");
   }
 
+  @Test
   public void testToStringEmptyIterator() {
     Iterator<String> iterator = Collections.<String>emptyList().iterator();
     assertThat(Iterators.toString(iterator)).isEqualTo("[]");
   }
 
   @SuppressWarnings("JUnitIncompatibleType") // Fails with j2kt.
+  @Test
   public void testLimit() {
     List<String> list = new ArrayList<>();
     assertThrows(IllegalArgumentException.class, () -> Iterators.limit(list.iterator(), -1));
@@ -1206,6 +1296,7 @@ public class IteratorsTest extends TestCase {
     assertEquals(list, newArrayList(Iterators.limit(list.iterator(), 3)));
   }
 
+  @Test
   public void testLimitRemove() {
     List<String> list = new ArrayList<>();
     list.add("cool");
@@ -1219,6 +1310,7 @@ public class IteratorsTest extends TestCase {
   }
 
   @GwtIncompatible // fairly slow (~30s)
+  @Test
   public void testLimitUsingIteratorTester() {
     List<Integer> list = Lists.newArrayList(1, 2, 3, 4, 5);
     new IteratorTester<Integer>(
@@ -1230,26 +1322,31 @@ public class IteratorsTest extends TestCase {
     }.test();
   }
 
+  @Test
   public void testGetNext_withDefault_singleton() {
     Iterator<String> iterator = singletonList("foo").iterator();
     assertThat(Iterators.getNext(iterator, "bar")).isEqualTo("foo");
   }
 
+  @Test
   public void testGetNext_withDefault_empty() {
     Iterator<String> iterator = emptyIterator();
     assertThat(Iterators.getNext(iterator, "bar")).isEqualTo("bar");
   }
 
+  @Test
   public void testGetNext_withDefault_empty_null() {
     Iterator<String> iterator = emptyIterator();
     assertThat(Iterators.<@Nullable String>getNext(iterator, null)).isNull();
   }
 
+  @Test
   public void testGetNext_withDefault_two() {
     Iterator<String> iterator = asList("foo", "bar").iterator();
     assertThat(Iterators.getNext(iterator, "x")).isEqualTo("foo");
   }
 
+  @Test
   public void testGetLast_basic() {
     List<String> list = new ArrayList<>();
     list.add("a");
@@ -1257,31 +1354,37 @@ public class IteratorsTest extends TestCase {
     assertThat(getLast(list.iterator())).isEqualTo("b");
   }
 
+  @Test
   public void testGetLast_exception() {
     List<String> list = new ArrayList<>();
     assertThrows(NoSuchElementException.class, () -> getLast(list.iterator()));
   }
 
+  @Test
   public void testGetLast_withDefault_singleton() {
     Iterator<String> iterator = singletonList("foo").iterator();
     assertThat(Iterators.getLast(iterator, "bar")).isEqualTo("foo");
   }
 
+  @Test
   public void testGetLast_withDefault_empty() {
     Iterator<String> iterator = emptyIterator();
     assertThat(Iterators.getLast(iterator, "bar")).isEqualTo("bar");
   }
 
+  @Test
   public void testGetLast_withDefault_empty_null() {
     Iterator<String> iterator = emptyIterator();
     assertThat(Iterators.<@Nullable String>getLast(iterator, null)).isNull();
   }
 
+  @Test
   public void testGetLast_withDefault_two() {
     Iterator<String> iterator = asList("foo", "bar").iterator();
     assertThat(Iterators.getLast(iterator, "x")).isEqualTo("bar");
   }
 
+  @Test
   public void testGet_basic() {
     List<String> list = new ArrayList<>();
     list.add("a");
@@ -1291,6 +1394,7 @@ public class IteratorsTest extends TestCase {
     assertFalse(iterator.hasNext());
   }
 
+  @Test
   public void testGet_atSize() {
     List<String> list = new ArrayList<>();
     list.add("a");
@@ -1300,6 +1404,7 @@ public class IteratorsTest extends TestCase {
     assertFalse(iterator.hasNext());
   }
 
+  @Test
   public void testGet_pastEnd() {
     List<String> list = new ArrayList<>();
     list.add("a");
@@ -1309,6 +1414,7 @@ public class IteratorsTest extends TestCase {
     assertFalse(iterator.hasNext());
   }
 
+  @Test
   public void testGet_empty() {
     List<String> list = new ArrayList<>();
     Iterator<String> iterator = list.iterator();
@@ -1316,12 +1422,14 @@ public class IteratorsTest extends TestCase {
     assertFalse(iterator.hasNext());
   }
 
+  @Test
   public void testGet_negativeIndex() {
     List<String> list = newArrayList("a", "b", "c");
     Iterator<String> iterator = list.iterator();
     assertThrows(IndexOutOfBoundsException.class, () -> get(iterator, -1));
   }
 
+  @Test
   public void testGet_withDefault_basic() {
     List<String> list = new ArrayList<>();
     list.add("a");
@@ -1331,6 +1439,7 @@ public class IteratorsTest extends TestCase {
     assertTrue(iterator.hasNext());
   }
 
+  @Test
   public void testGet_withDefault_atSize() {
     List<String> list = new ArrayList<>();
     list.add("a");
@@ -1340,6 +1449,7 @@ public class IteratorsTest extends TestCase {
     assertFalse(iterator.hasNext());
   }
 
+  @Test
   public void testGet_withDefault_pastEnd() {
     List<String> list = new ArrayList<>();
     list.add("a");
@@ -1349,6 +1459,7 @@ public class IteratorsTest extends TestCase {
     assertFalse(iterator.hasNext());
   }
 
+  @Test
   public void testGet_withDefault_negativeIndex() {
     List<String> list = new ArrayList<>();
     list.add("a");
@@ -1358,6 +1469,7 @@ public class IteratorsTest extends TestCase {
     assertTrue(iterator.hasNext());
   }
 
+  @Test
   public void testAdvance_basic() {
     List<String> list = new ArrayList<>();
     list.add("a");
@@ -1367,6 +1479,7 @@ public class IteratorsTest extends TestCase {
     assertThat(iterator.next()).isEqualTo("b");
   }
 
+  @Test
   public void testAdvance_pastEnd() {
     List<String> list = new ArrayList<>();
     list.add("a");
@@ -1376,12 +1489,14 @@ public class IteratorsTest extends TestCase {
     assertFalse(iterator.hasNext());
   }
 
+  @Test
   public void testAdvance_illegalArgument() {
     List<String> list = newArrayList("a", "b", "c");
     Iterator<String> iterator = list.iterator();
     assertThrows(IllegalArgumentException.class, () -> advance(iterator, -1));
   }
 
+  @Test
   public void testFrequency() {
     List<@Nullable String> list = newArrayList("a", null, "b", null, "a", null);
     assertEquals(2, frequency(list.iterator(), "a"));
@@ -1392,6 +1507,7 @@ public class IteratorsTest extends TestCase {
   }
 
   @GwtIncompatible // slow (~4s)
+  @Test
   public void testSingletonIterator() {
     new IteratorTester<Integer>(
         3, UNMODIFIABLE, singleton(1), IteratorTester.KnownOrder.KNOWN_ORDER) {
@@ -1402,6 +1518,7 @@ public class IteratorsTest extends TestCase {
     }.test();
   }
 
+  @Test
   public void testRemoveAll() {
     List<String> list = newArrayList("a", "b", "c", "d", "e");
     assertTrue(Iterators.removeAll(list.iterator(), newArrayList("b", "d", "f")));
@@ -1410,6 +1527,7 @@ public class IteratorsTest extends TestCase {
     assertEquals(newArrayList("a", "c", "e"), list);
   }
 
+  @Test
   public void testRemoveIf() {
     List<String> list = newArrayList("a", "b", "c", "d", "e");
     assertTrue(
@@ -1434,6 +1552,7 @@ public class IteratorsTest extends TestCase {
     assertEquals(newArrayList("a", "c", "e"), list);
   }
 
+  @Test
   public void testRetainAll() {
     List<String> list = newArrayList("a", "b", "c", "d", "e");
     assertTrue(Iterators.retainAll(list.iterator(), newArrayList("b", "d", "f")));
@@ -1442,33 +1561,7 @@ public class IteratorsTest extends TestCase {
     assertEquals(newArrayList("b", "d"), list);
   }
 
-  @J2ktIncompatible
-  @GwtIncompatible // ListTestSuiteBuilder
-  @AndroidIncompatible // test-suite builders
-  private static Test testsForRemoveAllAndRetainAll() {
-    return ListTestSuiteBuilder.using(
-            new TestStringListGenerator() {
-              @Override
-              protected List<String> create(String[] elements) {
-                return new SimpleForwardingList<String>(newArrayList(elements)) {
-                  @Override
-                  public boolean removeAll(Collection<?> c) {
-                    return Iterators.removeAll(iterator(), c);
-                  }
-
-                  @Override
-                  public boolean retainAll(Collection<?> c) {
-                    return Iterators.retainAll(iterator(), c);
-                  }
-                };
-              }
-            })
-        .named("ArrayList with Iterators.removeAll and retainAll")
-        .withFeatures(
-            ListFeature.GENERAL_PURPOSE, CollectionFeature.ALLOWS_NULL_VALUES, CollectionSize.ANY)
-        .createTestSuite();
-  }
-
+  @Test
   public void testConsumingIterator() {
     // Test data
     List<String> list = Lists.newArrayList("a", "b");
@@ -1494,6 +1587,7 @@ public class IteratorsTest extends TestCase {
 
   @GwtIncompatible // ?
   // TODO: Figure out why this is failing in GWT.
+  @Test
   public void testConsumingIterator_duelingIterators() {
     // Test data
     List<String> list = Lists.newArrayList("a", "b");
@@ -1506,6 +1600,7 @@ public class IteratorsTest extends TestCase {
     assertThrows(ConcurrentModificationException.class, () -> i2.next());
   }
 
+  @Test
   public void testIndexOf_consumedData() {
     Iterator<String> iterator = Lists.newArrayList("manny", "mo", "jack").iterator();
     assertEquals(1, Iterators.indexOf(iterator, equalTo("mo")));
@@ -1513,6 +1608,7 @@ public class IteratorsTest extends TestCase {
     assertFalse(iterator.hasNext());
   }
 
+  @Test
   public void testIndexOf_consumedDataWithDuplicates() {
     Iterator<String> iterator = Lists.newArrayList("manny", "mo", "mo", "jack").iterator();
     assertEquals(1, Iterators.indexOf(iterator, equalTo("mo")));
@@ -1521,6 +1617,7 @@ public class IteratorsTest extends TestCase {
     assertFalse(iterator.hasNext());
   }
 
+  @Test
   public void testIndexOf_consumedDataNoMatch() {
     Iterator<String> iterator = Lists.newArrayList("manny", "mo", "mo", "jack").iterator();
     assertEquals(-1, Iterators.indexOf(iterator, equalTo("bob")));
@@ -1528,6 +1625,7 @@ public class IteratorsTest extends TestCase {
   }
 
   @SuppressWarnings({"deprecation", "InlineMeInliner"}) // test of a deprecated method
+  @Test
   public void testUnmodifiableIteratorShortCircuit() {
     Iterator<String> mod = Lists.newArrayList("a", "b", "c").iterator();
     UnmodifiableIterator<String> unmod = Iterators.unmodifiableIterator(mod);
@@ -1537,6 +1635,7 @@ public class IteratorsTest extends TestCase {
   }
 
   @SuppressWarnings({"deprecation", "InlineMeInliner"}) // test of a deprecated method
+  @Test
   public void testPeekingIteratorShortCircuit() {
     Iterator<String> nonpeek = Lists.newArrayList("a", "b", "c").iterator();
     PeekingIterator<String> peek = peekingIterator(nonpeek);
@@ -1545,6 +1644,7 @@ public class IteratorsTest extends TestCase {
     assertThat(peekingIterator((Iterator<String>) peek)).isSameInstanceAs(peek);
   }
 
+  @Test
   public void testMergeSorted_stable_issue5773Example() {
     ImmutableList<TestDatum> left = ImmutableList.of(new TestDatum("B", 1), new TestDatum("C", 1));
     ImmutableList<TestDatum> right = ImmutableList.of(new TestDatum("A", 2), new TestDatum("C", 2));
@@ -1568,6 +1668,7 @@ public class IteratorsTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testMergeSorted_stable_allEqual() {
     ImmutableList<TestDatum> first = ImmutableList.of(new TestDatum("A", 1), new TestDatum("A", 2));
     ImmutableList<TestDatum> second =

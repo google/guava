@@ -20,23 +20,18 @@ import static com.google.common.collect.Multimaps.synchronizedListMultimap;
 import static com.google.common.collect.Multimaps.synchronizedSortedSetMultimap;
 import static com.google.common.truth.Truth.assertThat;
 import static java.util.Arrays.asList;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.features.MapFeature;
-import com.google.common.collect.testing.google.SetMultimapTestSuiteBuilder;
-import com.google.common.collect.testing.google.TestStringSetMultimapGenerator;
 import java.io.Serializable;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.RandomAccess;
 import java.util.Set;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.NullUnmarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Tests for {@code Synchronized#multimap}.
@@ -44,43 +39,12 @@ import org.jspecify.annotations.Nullable;
  * @author Mike Bostock
  */
 @NullUnmarked
-public class SynchronizedMultimapTest extends TestCase {
+public class SynchronizedMultimapTest {
 
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-    suite.addTestSuite(SynchronizedMultimapTest.class);
-    suite.addTest(
-        SetMultimapTestSuiteBuilder.using(
-                new TestStringSetMultimapGenerator() {
-                  @Override
-                  protected SetMultimap<String, String> create(Entry<String, String>[] entries) {
-                    TestMultimap<String, String> inner = new TestMultimap<>();
-                    SetMultimap<String, String> outer =
-                        Synchronized.setMultimap(inner, inner.mutex);
-                    for (Entry<String, String> entry : entries) {
-                      outer.put(entry.getKey(), entry.getValue());
-                    }
-                    return outer;
-                  }
-                })
-            .named("Synchronized.setMultimap")
-            .withFeatures(
-                MapFeature.GENERAL_PURPOSE,
-                CollectionSize.ANY,
-                CollectionFeature.SERIALIZABLE,
-                CollectionFeature.SUPPORTS_ITERATOR_REMOVE,
-                MapFeature.ALLOWS_NULL_KEYS,
-                MapFeature.ALLOWS_NULL_VALUES,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES)
-            .createTestSuite());
-    return suite;
-  }
-
-  private static final class TestMultimap<K, V> extends ForwardingSetMultimap<K, V>
+  static final class TestMultimap<K, V> extends ForwardingSetMultimap<K, V>
       implements Serializable {
     private final SetMultimap<K, V> delegate = HashMultimap.create();
-    private final Object mutex = new Object[0]; // something Serializable
+    final Object mutex = new Object[0]; // something Serializable
 
     @Override
     protected SetMultimap<K, V> delegate() {
@@ -222,6 +186,7 @@ public class SynchronizedMultimapTest extends TestCase {
     private static final long serialVersionUID = 0;
   }
 
+  @Test
   public void testSynchronizedListMultimap() {
     ListMultimap<String, Integer> multimap = synchronizedListMultimap(ArrayListMultimap.create());
     multimap.putAll("foo", asList(3, -1, 2, 4, 1));
@@ -232,6 +197,7 @@ public class SynchronizedMultimapTest extends TestCase {
     assertThat(multimap.get("bar")).containsExactly(6, 5).inOrder();
   }
 
+  @Test
   public void testSynchronizedSortedSetMultimap() {
     SortedSetMultimap<String, Integer> multimap =
         synchronizedSortedSetMultimap(TreeMultimap.create());
@@ -243,6 +209,7 @@ public class SynchronizedMultimapTest extends TestCase {
     assertThat(multimap.get("bar")).containsExactly(5, 6).inOrder();
   }
 
+  @Test
   public void testSynchronizedArrayListMultimapRandomAccess() {
     ListMultimap<String, Integer> delegate = ArrayListMultimap.create();
     delegate.put("foo", 1);
@@ -252,6 +219,7 @@ public class SynchronizedMultimapTest extends TestCase {
     assertThat(multimap.get("bar")).isInstanceOf(RandomAccess.class);
   }
 
+  @Test
   public void testSynchronizedLinkedListMultimapRandomAccess() {
     ListMultimap<String, Integer> delegate = LinkedListMultimap.create();
     delegate.put("foo", 1);

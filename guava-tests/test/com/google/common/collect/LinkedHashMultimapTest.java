@@ -27,17 +27,15 @@ import static com.google.common.testing.SerializableTester.reserializeAndAssert;
 import static com.google.common.truth.Truth.assertThat;
 import static java.util.Arrays.asList;
 import static java.util.Objects.requireNonNull;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.collect.testing.IteratorTester;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.features.MapFeature;
-import com.google.common.collect.testing.google.SetMultimapTestSuiteBuilder;
-import com.google.common.collect.testing.google.TestStringSetMultimapGenerator;
 import com.google.common.testing.EqualsTester;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -48,10 +46,8 @@ import java.util.List;
 import java.util.Map.Entry;
 import java.util.Set;
 import java.util.Spliterator;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Unit tests for {@code LinkedHashMultimap}.
@@ -59,71 +55,9 @@ import org.jspecify.annotations.Nullable;
  * @author Jared Levy
  */
 @GwtCompatible
-public class LinkedHashMultimapTest extends TestCase {
+public class LinkedHashMultimapTest {
 
-  @J2ktIncompatible
-  @GwtIncompatible // suite
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-    suite.addTest(
-        SetMultimapTestSuiteBuilder.using(
-                new TestStringSetMultimapGenerator() {
-                  @Override
-                  protected SetMultimap<String, String> create(Entry<String, String>[] entries) {
-                    SetMultimap<String, String> multimap = LinkedHashMultimap.create();
-                    for (Entry<String, String> entry : entries) {
-                      multimap.put(entry.getKey(), entry.getValue());
-                    }
-                    return multimap;
-                  }
-                })
-            .named("LinkedHashMultimap")
-            .withFeatures(
-                MapFeature.ALLOWS_NULL_KEYS,
-                MapFeature.ALLOWS_NULL_VALUES,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES,
-                MapFeature.GENERAL_PURPOSE,
-                MapFeature.FAILS_FAST_ON_CONCURRENT_MODIFICATION,
-                CollectionFeature.SUPPORTS_ITERATOR_REMOVE,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.SERIALIZABLE,
-                CollectionSize.ANY)
-            .createTestSuite());
-    suite.addTest(
-        SetMultimapTestSuiteBuilder.using(
-                new TestStringSetMultimapGenerator() {
-                  @Override
-                  protected SetMultimap<String, String> create(Entry<String, String>[] entries) {
-                    LinkedHashMultimap<String, String> multimap = LinkedHashMultimap.create();
-                    for (Entry<String, String> entry : entries) {
-                      multimap.put(entry.getKey(), entry.getValue());
-                      LinkedHashMultimap<?, ?>.ValueSet valueSet =
-                          (LinkedHashMultimap.ValueSet)
-                              requireNonNull(multimap.backingMap().get(entry.getKey()));
-                      if (!valueSet.hasBeenHashFlooded()) {
-                        valueSet.convertToHashFloodingResistantImplementation();
-                      }
-                    }
-                    return multimap;
-                  }
-                })
-            .named("LinkedHashMultimap with flooding resistance")
-            .withFeatures(
-                MapFeature.ALLOWS_NULL_KEYS,
-                MapFeature.ALLOWS_NULL_VALUES,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES,
-                MapFeature.GENERAL_PURPOSE,
-                MapFeature.FAILS_FAST_ON_CONCURRENT_MODIFICATION,
-                CollectionFeature.SUPPORTS_ITERATOR_REMOVE,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.SERIALIZABLE,
-                CollectionSize.ANY)
-            .createTestSuite());
-    suite.addTestSuite(LinkedHashMultimapTest.class);
-    return suite;
-  }
-
+  @Test
   public void testValueSetHashTableExpansion() {
     LinkedHashMultimap<String, Integer> multimap = LinkedHashMultimap.create();
     for (int z = 1; z <= 100; z++) {
@@ -151,6 +85,7 @@ public class LinkedHashMultimapTest extends TestCase {
     return multimap;
   }
 
+  @Test
   public void testToString() {
     SetMultimap<String, Integer> multimap = LinkedHashMultimap.create();
     multimap.put("foo", 3);
@@ -161,17 +96,20 @@ public class LinkedHashMultimapTest extends TestCase {
     assertThat(multimap.toString()).isEqualTo("{foo=[3, -1, 2, 4, 1], bar=[1, 2, 3]}");
   }
 
+  @Test
   public void testOrderingReadOnly() {
     SetMultimap<String, Integer> multimap = initializeMultimap5();
     assertOrderingReadOnly(multimap);
   }
 
+  @Test
   public void testOrderingUnmodifiable() {
     SetMultimap<String, Integer> multimap = initializeMultimap5();
     assertOrderingReadOnly(Multimaps.unmodifiableMultimap(multimap));
   }
 
   @J2ktIncompatible // Synchronized
+  @Test
   public void testOrderingSynchronized() {
     SetMultimap<String, Integer> multimap = initializeMultimap5();
     assertOrderingReadOnly(synchronizedMultimap(multimap));
@@ -179,6 +117,7 @@ public class LinkedHashMultimapTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SeriazableTester
+  @Test
   public void testSerializationOrdering() {
     SetMultimap<String, Integer> multimap = initializeMultimap5();
     SetMultimap<String, Integer> copy = reserializeAndAssert(multimap);
@@ -187,6 +126,7 @@ public class LinkedHashMultimapTest extends TestCase {
 
   @J2ktIncompatible
   @GwtIncompatible // SeriazableTester
+  @Test
   public void testSerializationOrderingKeysAndEntries() {
     SetMultimap<String, Integer> multimap = LinkedHashMultimap.create();
     multimap.put("a", 1);
@@ -241,6 +181,7 @@ public class LinkedHashMultimapTest extends TestCase {
     assertThat(entry.getValue()).contains(2);
   }
 
+  @Test
   public void testOrderingUpdates() {
     SetMultimap<String, Integer> multimap = initializeMultimap5();
 
@@ -256,6 +197,7 @@ public class LinkedHashMultimapTest extends TestCase {
     assertThat(multimap.keySet()).containsExactly("cow", "bar").inOrder();
   }
 
+  @Test
   public void testToStringNullExact() {
     SetMultimap<@Nullable String, @Nullable Integer> multimap = LinkedHashMultimap.create();
 
@@ -278,17 +220,20 @@ public class LinkedHashMultimapTest extends TestCase {
         .isEqualTo("{foo=[3, -1, 2, null, 4, 1], null=[null, 0, -1], bar=[1, 2, null, 3]}");
   }
 
+  @Test
   public void testPutMultimapOrdered() {
     SetMultimap<String, Integer> multimap = LinkedHashMultimap.create();
     multimap.putAll(initializeMultimap5());
     assertOrderingReadOnly(multimap);
   }
 
+  @Test
   public void testKeysToString_ordering() {
     SetMultimap<String, Integer> multimap = initializeMultimap5();
     assertThat(multimap.keys().toString()).isEqualTo("[foo x 2, bar x 2, cow]");
   }
 
+  @Test
   public void testCreate() {
     LinkedHashMultimap<String, Integer> multimap = LinkedHashMultimap.create();
     multimap.put("foo", 1);
@@ -297,6 +242,7 @@ public class LinkedHashMultimapTest extends TestCase {
     assertEquals(ImmutableSet.of(1, 3), multimap.get("foo"));
   }
 
+  @Test
   public void testCreateFromMultimap() {
     SetMultimap<String, Integer> multimap = LinkedHashMultimap.create();
     multimap.put("a", 1);
@@ -307,6 +253,7 @@ public class LinkedHashMultimapTest extends TestCase {
     new EqualsTester().addEqualityGroup(multimap, copy).testEquals();
   }
 
+  @Test
   public void testCreateFromSizes() {
     LinkedHashMultimap<String, Integer> multimap = LinkedHashMultimap.create(20, 15);
     multimap.put("foo", 1);
@@ -315,6 +262,7 @@ public class LinkedHashMultimapTest extends TestCase {
     assertEquals(ImmutableSet.of(1, 3), multimap.get("foo"));
   }
 
+  @Test
   public void testCreateFromIllegalSizes() {
     assertThrows(IllegalArgumentException.class, () -> LinkedHashMultimap.create(-20, 15));
 
@@ -322,6 +270,7 @@ public class LinkedHashMultimapTest extends TestCase {
   }
 
   @GwtIncompatible // unreasonably slow
+  @Test
   public void testGetIteration() {
     new IteratorTester<Integer>(
         6,
@@ -347,6 +296,7 @@ public class LinkedHashMultimapTest extends TestCase {
   }
 
   @GwtIncompatible // unreasonably slow
+  @Test
   public void testEntriesIteration() {
     Set<Entry<String, Integer>> set =
         new LinkedHashSet<>(
@@ -378,6 +328,7 @@ public class LinkedHashMultimapTest extends TestCase {
   }
 
   @GwtIncompatible // unreasonably slow
+  @Test
   public void testKeysIteration() {
     new IteratorTester<String>(
         6,
@@ -403,6 +354,7 @@ public class LinkedHashMultimapTest extends TestCase {
   }
 
   @GwtIncompatible // unreasonably slow
+  @Test
   public void testValuesIteration() {
     new IteratorTester<Integer>(
         6, MODIFIABLE, newArrayList(2, 3, 4, 5, 6), IteratorTester.KnownOrder.KNOWN_ORDER) {
@@ -425,6 +377,7 @@ public class LinkedHashMultimapTest extends TestCase {
   }
 
   @GwtIncompatible // unreasonably slow
+  @Test
   public void testKeySetIteration() {
     new IteratorTester<String>(
         6,
@@ -454,6 +407,7 @@ public class LinkedHashMultimapTest extends TestCase {
   }
 
   @GwtIncompatible // unreasonably slow
+  @Test
   public void testAsSetIteration() {
     Set<Entry<String, Collection<Integer>>> set =
         new LinkedHashSet<>(
@@ -487,6 +441,7 @@ public class LinkedHashMultimapTest extends TestCase {
     }.test();
   }
 
+  @Test
   public void testKeysSpliterator() {
     List<Entry<String, Integer>> expectedEntries =
         asList(
@@ -506,6 +461,7 @@ public class LinkedHashMultimapTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testEntriesSpliterator() {
     List<Entry<String, Integer>> expectedEntries =
         asList(
@@ -523,6 +479,7 @@ public class LinkedHashMultimapTest extends TestCase {
     assertThat(actualEntries).containsExactlyElementsIn(expectedEntries).inOrder();
   }
 
+  @Test
   public void testValuesSpliterator() {
     List<Entry<String, Integer>> expectedEntries =
         asList(
@@ -542,6 +499,7 @@ public class LinkedHashMultimapTest extends TestCase {
         .inOrder();
   }
 
+  @Test
   public void testGetSpliterator() {
     SetMultimap<String, Integer> multimap = LinkedHashMultimap.create();
     multimap.putAll("foo", asList(2, 3, 4));
