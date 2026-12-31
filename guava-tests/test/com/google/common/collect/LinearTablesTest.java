@@ -22,14 +22,15 @@ import static com.google.common.truth.Truth.assertWithMessage;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.math.IntMath;
 import java.util.Arrays;
-import junit.framework.TestCase;
 import org.jspecify.annotations.NullMarked;
+import org.junit.Test;
 
 /** Unit tests for {@link LinearTables}. */
 @GwtIncompatible
 @NullMarked
-public class LinearTablesTest extends TestCase {
+public class LinearTablesTest {
 
+  @Test
   public void testChooseTableSize_tierBoundaries() {
     assertThat(LinearTables.chooseTableSize(1)).isEqualTo(2);
     assertThat(LinearTables.chooseTableSize(2)).isEqualTo(4);
@@ -49,6 +50,7 @@ public class LinearTablesTest extends TestCase {
     assertThat(LinearTables.chooseTableSize(255)).isEqualTo(512);
   }
 
+  @Test
   public void testChooseTableSize_matchesCeilingPowerOfTwoAcrossTier1Range() {
     for (int size = 1; size <= 255; size++) {
       assertWithMessage("size=%s", size)
@@ -57,6 +59,7 @@ public class LinearTablesTest extends TestCase {
     }
   }
 
+  @Test
   public void testMaxProbes() {
     assertThat(LinearTables.maxProbes(2)).isEqualTo(17);
     assertThat(LinearTables.maxProbes(4)).isEqualTo(17);
@@ -69,6 +72,7 @@ public class LinearTablesTest extends TestCase {
     assertThat(LinearTables.maxProbes(512)).isEqualTo(39);
   }
 
+  @Test
   public void testReachedProbeLimit() {
     assertThat(LinearTables.reachedProbeLimit(16, 32)).isFalse();
     assertThat(LinearTables.reachedProbeLimit(17, 32)).isTrue();
@@ -82,6 +86,7 @@ public class LinearTablesTest extends TestCase {
     assertThat(LinearTables.reachedProbeLimit(39, 512)).isTrue();
   }
 
+  @Test
   public void testMaxRunLength() {
     assertThat(LinearTables.maxRunLength(2)).isEqualTo(24);
     assertThat(LinearTables.maxRunLength(4)).isEqualTo(24);
@@ -94,6 +99,7 @@ public class LinearTablesTest extends TestCase {
     assertThat(LinearTables.maxRunLength(512)).isEqualTo(46);
   }
 
+  @Test
   public void testHashFloodingDetected_skipsTablesOfAtMost32Slots() {
     for (int tableSize : new int[] {2, 4, 8, 16, 32}) {
       byte[] allOccupied = new byte[tableSize];
@@ -104,6 +110,7 @@ public class LinearTablesTest extends TestCase {
     }
   }
 
+  @Test
   public void testHashFloodingDetected_emptyTablesReturnFalse() {
     for (int tableSize : new int[] {64, 128, 256, 512}) {
       assertWithMessage("tableSize=%s", tableSize)
@@ -112,6 +119,7 @@ public class LinearTablesTest extends TestCase {
     }
   }
 
+  @Test
   public void testHashFloodingDetected_allOccupiedTablesReturnTrue() {
     for (int tableSize : new int[] {64, 128, 256, 512}) {
       byte[] allOccupied = new byte[tableSize];
@@ -122,6 +130,7 @@ public class LinearTablesTest extends TestCase {
     }
   }
 
+  @Test
   public void testHashFloodingDetected_treatsNegativeBytesAsOccupied() {
     int tableSize = 64;
     int maxRun = LinearTables.maxRunLength(tableSize);
@@ -134,6 +143,7 @@ public class LinearTablesTest extends TestCase {
     assertThat(LinearTables.hashFloodingDetected(table)).isTrue();
   }
 
+  @Test
   public void testHashFloodingDetected_exactBoundaryRuns() {
     int[][] configs = {{64, 24}, {128, 34}, {256, 42}, {512, 46}};
     for (int[] cfg : configs) {
