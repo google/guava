@@ -77,8 +77,15 @@ public class ImmutableRangeMap<K extends Comparable<?>, V> implements RangeMap<K
     return (ImmutableRangeMap<K, V>) EMPTY;
   }
 
-  /** Returns an immutable range map mapping a single range to a single value. */
+  /**
+   * Returns an immutable range map mapping a single range to a single value. If {@code range} is
+   * empty, the returned map is empty, as with {@link RangeMap#put}.
+   */
   public static <K extends Comparable<?>, V> ImmutableRangeMap<K, V> of(Range<K> range, V value) {
+    checkNotNull(value);
+    if (range.isEmpty()) {
+      return of();
+    }
     return new ImmutableRangeMap<>(ImmutableList.of(range), ImmutableList.of(value));
   }
 
