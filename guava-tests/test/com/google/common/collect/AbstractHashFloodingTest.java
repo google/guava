@@ -21,6 +21,7 @@ import static com.google.common.truth.Truth.assertWithMessage;
 import static java.lang.Math.max;
 import static java.util.Arrays.asList;
 import static java.util.Collections.nCopies;
+import static org.junit.Assert.assertEquals;
 
 import com.google.common.annotations.GwtIncompatible;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
@@ -31,9 +32,9 @@ import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.IntToDoubleFunction;
 import java.util.function.Supplier;
-import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
 import org.jspecify.annotations.Nullable;
+import org.junit.Test;
 
 /**
  * Abstract superclass for tests that hash flooding a collection has controlled worst-case
@@ -41,7 +42,7 @@ import org.jspecify.annotations.Nullable;
  */
 @GwtIncompatible
 @NullUnmarked
-public abstract class AbstractHashFloodingTest<T> extends TestCase {
+public abstract class AbstractHashFloodingTest<T> {
   private final List<Construction<T>> constructions;
   private final IntToDoubleFunction constructionAsymptotics;
   private final List<QueryOp<T>> queries;
@@ -194,6 +195,7 @@ public abstract class AbstractHashFloodingTest<T> extends TestCase {
     return result;
   }
 
+  @Test
   public void testResistsHashFloodingInConstruction() {
     CallsCounter smallCounter = new CallsCounter();
     List<CountsHashCodeAndEquals> haveSameHashesSmall = createAdversarialInput(10, smallCounter);
@@ -226,6 +228,7 @@ public abstract class AbstractHashFloodingTest<T> extends TestCase {
     }
   }
 
+  @Test
   public void testResistsHashFloodingOnQuery() {
     CallsCounter smallCounter = new CallsCounter();
     List<CountsHashCodeAndEquals> haveSameHashesSmall = createAdversarialInput(10, smallCounter);
