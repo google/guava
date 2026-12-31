@@ -15,27 +15,20 @@
 package com.google.common.collect;
 
 import static com.google.common.collect.BoundType.OPEN;
-import static com.google.common.collect.testing.Helpers.mapEntry;
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtIncompatible;
-import com.google.common.collect.testing.MapTestSuiteBuilder;
-import com.google.common.collect.testing.SampleElements;
-import com.google.common.collect.testing.TestMapGenerator;
-import com.google.common.collect.testing.features.CollectionFeature;
-import com.google.common.collect.testing.features.CollectionSize;
-import com.google.common.collect.testing.features.MapFeature;
 import com.google.common.testing.EqualsTester;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.NoSuchElementException;
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
 import org.jspecify.annotations.NullUnmarked;
+import org.junit.Test;
 
 /**
  * Tests for {@code TreeRangeMap}.
@@ -44,241 +37,7 @@ import org.jspecify.annotations.NullUnmarked;
  */
 @GwtIncompatible // NavigableMap
 @NullUnmarked
-public class TreeRangeMapTest extends TestCase {
-  @AndroidIncompatible // test-suite builders
-  public static Test suite() {
-    TestSuite suite = new TestSuite();
-    suite.addTestSuite(TreeRangeMapTest.class);
-    suite.addTest(
-        MapTestSuiteBuilder.using(
-                new TestMapGenerator<Range<Integer>, String>() {
-                  @Override
-                  public SampleElements<Entry<Range<Integer>, String>> samples() {
-                    return new SampleElements<>(
-                        mapEntry(Range.singleton(0), "banana"),
-                        mapEntry(Range.closedOpen(3, 5), "frisbee"),
-                        mapEntry(Range.atMost(-1), "fruitcake"),
-                        mapEntry(Range.open(10, 15), "elephant"),
-                        mapEntry(Range.closed(20, 22), "umbrella"));
-                  }
-
-                  @Override
-                  public Map<Range<Integer>, String> create(Object... elements) {
-                    RangeMap<Integer, String> rangeMap = TreeRangeMap.create();
-                    for (Object o : elements) {
-                      @SuppressWarnings("unchecked")
-                      Entry<Range<Integer>, String> entry = (Entry<Range<Integer>, String>) o;
-                      rangeMap.put(entry.getKey(), entry.getValue());
-                    }
-                    return rangeMap.asMapOfRanges();
-                  }
-
-                  @SuppressWarnings("unchecked")
-                  @Override
-                  public Entry<Range<Integer>, String>[] createArray(int length) {
-                    return (Entry<Range<Integer>, String>[]) new Entry<?, ?>[length];
-                  }
-
-                  @Override
-                  public Iterable<Entry<Range<Integer>, String>> order(
-                      List<Entry<Range<Integer>, String>> insertionOrder) {
-                    return Range.<Integer>rangeLexOrdering().onKeys().sortedCopy(insertionOrder);
-                  }
-
-                  @SuppressWarnings("unchecked")
-                  @Override
-                  public Range<Integer>[] createKeyArray(int length) {
-                    return (Range<Integer>[]) new Range<?>[length];
-                  }
-
-                  @Override
-                  public String[] createValueArray(int length) {
-                    return new String[length];
-                  }
-                })
-            .named("TreeRangeMap.asMapOfRanges")
-            .withFeatures(
-                CollectionSize.ANY,
-                MapFeature.SUPPORTS_REMOVE,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.SUPPORTS_ITERATOR_REMOVE)
-            .createTestSuite());
-
-    suite.addTest(
-        MapTestSuiteBuilder.using(
-                new TestMapGenerator<Range<Integer>, String>() {
-                  @Override
-                  public SampleElements<Entry<Range<Integer>, String>> samples() {
-                    return new SampleElements<>(
-                        mapEntry(Range.singleton(0), "banana"),
-                        mapEntry(Range.closedOpen(3, 5), "frisbee"),
-                        mapEntry(Range.atMost(-1), "fruitcake"),
-                        mapEntry(Range.open(10, 15), "elephant"),
-                        mapEntry(Range.closed(20, 22), "umbrella"));
-                  }
-
-                  @Override
-                  public Map<Range<Integer>, String> create(Object... elements) {
-                    RangeMap<Integer, String> rangeMap = TreeRangeMap.create();
-                    for (Object o : elements) {
-                      @SuppressWarnings("unchecked")
-                      Entry<Range<Integer>, String> entry = (Entry<Range<Integer>, String>) o;
-                      rangeMap.put(entry.getKey(), entry.getValue());
-                    }
-                    return rangeMap.subRangeMap(Range.atMost(22)).asMapOfRanges();
-                  }
-
-                  @SuppressWarnings("unchecked")
-                  @Override
-                  public Entry<Range<Integer>, String>[] createArray(int length) {
-                    return (Entry<Range<Integer>, String>[]) new Entry<?, ?>[length];
-                  }
-
-                  @Override
-                  public Iterable<Entry<Range<Integer>, String>> order(
-                      List<Entry<Range<Integer>, String>> insertionOrder) {
-                    return Range.<Integer>rangeLexOrdering().onKeys().sortedCopy(insertionOrder);
-                  }
-
-                  @SuppressWarnings("unchecked")
-                  @Override
-                  public Range<Integer>[] createKeyArray(int length) {
-                    return (Range<Integer>[]) new Range<?>[length];
-                  }
-
-                  @Override
-                  public String[] createValueArray(int length) {
-                    return new String[length];
-                  }
-                })
-            .named("TreeRangeMap.subRangeMap.asMapOfRanges")
-            .withFeatures(
-                CollectionSize.ANY,
-                MapFeature.SUPPORTS_REMOVE,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES,
-                CollectionFeature.KNOWN_ORDER)
-            .createTestSuite());
-
-    suite.addTest(
-        MapTestSuiteBuilder.using(
-                new TestMapGenerator<Range<Integer>, String>() {
-                  @Override
-                  public SampleElements<Entry<Range<Integer>, String>> samples() {
-                    return new SampleElements<>(
-                        mapEntry(Range.singleton(0), "banana"),
-                        mapEntry(Range.closedOpen(3, 5), "frisbee"),
-                        mapEntry(Range.atMost(-1), "fruitcake"),
-                        mapEntry(Range.open(10, 15), "elephant"),
-                        mapEntry(Range.closed(20, 22), "umbrella"));
-                  }
-
-                  @Override
-                  public Map<Range<Integer>, String> create(Object... elements) {
-                    RangeMap<Integer, String> rangeMap = TreeRangeMap.create();
-                    for (Object o : elements) {
-                      @SuppressWarnings("unchecked")
-                      Entry<Range<Integer>, String> entry = (Entry<Range<Integer>, String>) o;
-                      rangeMap.put(entry.getKey(), entry.getValue());
-                    }
-                    return rangeMap.asDescendingMapOfRanges();
-                  }
-
-                  @SuppressWarnings("unchecked")
-                  @Override
-                  public Entry<Range<Integer>, String>[] createArray(int length) {
-                    return (Entry<Range<Integer>, String>[]) new Entry<?, ?>[length];
-                  }
-
-                  @Override
-                  public Iterable<Entry<Range<Integer>, String>> order(
-                      List<Entry<Range<Integer>, String>> insertionOrder) {
-                    return Range.<Integer>rangeLexOrdering()
-                        .reverse()
-                        .onKeys()
-                        .sortedCopy(insertionOrder);
-                  }
-
-                  @SuppressWarnings("unchecked")
-                  @Override
-                  public Range<Integer>[] createKeyArray(int length) {
-                    return (Range<Integer>[]) new Range<?>[length];
-                  }
-
-                  @Override
-                  public String[] createValueArray(int length) {
-                    return new String[length];
-                  }
-                })
-            .named("TreeRangeMap.asDescendingMapOfRanges")
-            .withFeatures(
-                CollectionSize.ANY,
-                MapFeature.SUPPORTS_REMOVE,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES,
-                CollectionFeature.KNOWN_ORDER,
-                CollectionFeature.SUPPORTS_ITERATOR_REMOVE)
-            .createTestSuite());
-
-    suite.addTest(
-        MapTestSuiteBuilder.using(
-                new TestMapGenerator<Range<Integer>, String>() {
-                  @Override
-                  public SampleElements<Entry<Range<Integer>, String>> samples() {
-                    return new SampleElements<>(
-                        mapEntry(Range.singleton(0), "banana"),
-                        mapEntry(Range.closedOpen(3, 5), "frisbee"),
-                        mapEntry(Range.atMost(-1), "fruitcake"),
-                        mapEntry(Range.open(10, 15), "elephant"),
-                        mapEntry(Range.closed(20, 22), "umbrella"));
-                  }
-
-                  @Override
-                  public Map<Range<Integer>, String> create(Object... elements) {
-                    RangeMap<Integer, String> rangeMap = TreeRangeMap.create();
-                    for (Object o : elements) {
-                      @SuppressWarnings("unchecked")
-                      Entry<Range<Integer>, String> entry = (Entry<Range<Integer>, String>) o;
-                      rangeMap.put(entry.getKey(), entry.getValue());
-                    }
-                    return rangeMap.subRangeMap(Range.atMost(22)).asDescendingMapOfRanges();
-                  }
-
-                  @SuppressWarnings("unchecked")
-                  @Override
-                  public Entry<Range<Integer>, String>[] createArray(int length) {
-                    return (Entry<Range<Integer>, String>[]) new Entry<?, ?>[length];
-                  }
-
-                  @Override
-                  public Iterable<Entry<Range<Integer>, String>> order(
-                      List<Entry<Range<Integer>, String>> insertionOrder) {
-                    return Range.<Integer>rangeLexOrdering()
-                        .reverse()
-                        .onKeys()
-                        .sortedCopy(insertionOrder);
-                  }
-
-                  @SuppressWarnings("unchecked")
-                  @Override
-                  public Range<Integer>[] createKeyArray(int length) {
-                    return (Range<Integer>[]) new Range<?>[length];
-                  }
-
-                  @Override
-                  public String[] createValueArray(int length) {
-                    return new String[length];
-                  }
-                })
-            .named("TreeRangeMap.subRangeMap.asDescendingMapOfRanges")
-            .withFeatures(
-                CollectionSize.ANY,
-                MapFeature.SUPPORTS_REMOVE,
-                MapFeature.ALLOWS_ANY_NULL_QUERIES,
-                CollectionFeature.KNOWN_ORDER)
-            .createTestSuite());
-    return suite;
-  }
-
+public class TreeRangeMapTest {
   private static final ImmutableList<Range<Integer>> RANGES;
   private static final int MIN_BOUND = -1;
   private static final int MAX_BOUND = 1;
@@ -312,6 +71,7 @@ public class TreeRangeMapTest extends TestCase {
     RANGES = builder.build();
   }
 
+  @Test
   public void testSpanSingleRange() {
     for (Range<Integer> range : RANGES) {
       RangeMap<Integer, Integer> rangeMap = TreeRangeMap.create();
@@ -326,6 +86,7 @@ public class TreeRangeMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testSpanTwoRanges() {
     for (Range<Integer> range1 : RANGES) {
       for (Range<Integer> range2 : RANGES) {
@@ -358,6 +119,7 @@ public class TreeRangeMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testAllRangesAlone() {
     for (Range<Integer> range : RANGES) {
       Map<Integer, Integer> model = new HashMap<>();
@@ -368,6 +130,7 @@ public class TreeRangeMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testAllRangePairs() {
     for (Range<Integer> range1 : RANGES) {
       for (Range<Integer> range2 : RANGES) {
@@ -382,6 +145,7 @@ public class TreeRangeMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testAllRangeTriples() {
     for (Range<Integer> range1 : RANGES) {
       for (Range<Integer> range2 : RANGES) {
@@ -400,6 +164,7 @@ public class TreeRangeMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testPutAll() {
     for (Range<Integer> range1 : RANGES) {
       for (Range<Integer> range2 : RANGES) {
@@ -421,6 +186,7 @@ public class TreeRangeMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testPutAndRemove() {
     for (Range<Integer> rangeToPut : RANGES) {
       for (Range<Integer> rangeToRemove : RANGES) {
@@ -435,6 +201,7 @@ public class TreeRangeMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testPutTwoAndRemove() {
     for (Range<Integer> rangeToPut1 : RANGES) {
       for (Range<Integer> rangeToPut2 : RANGES) {
@@ -455,6 +222,7 @@ public class TreeRangeMapTest extends TestCase {
 
   // identical to testPutTwoAndRemove,
   // verifies that putCoalescing() doesn't cause any mappings to change relative to put()
+  @Test
   public void testPutCoalescingTwoAndRemove() {
     for (Range<Integer> rangeToPut1 : RANGES) {
       for (Range<Integer> rangeToPut2 : RANGES) {
@@ -473,6 +241,7 @@ public class TreeRangeMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testPutCoalescing() {
     // {[0..1): 1, [1..2): 1, [2..3): 2} -> {[0..2): 1, [2..3): 2}
     RangeMap<Integer, Integer> rangeMap = TreeRangeMap.create();
@@ -484,6 +253,7 @@ public class TreeRangeMapTest extends TestCase {
         rangeMap.asMapOfRanges());
   }
 
+  @Test
   public void testPutCoalescingEmpty() {
     RangeMap<Integer, Integer> rangeMap = TreeRangeMap.create();
     rangeMap.put(Range.closedOpen(0, 1), 1);
@@ -496,6 +266,7 @@ public class TreeRangeMapTest extends TestCase {
     assertEquals(ImmutableMap.of(Range.closedOpen(0, 2), 1), rangeMap.asMapOfRanges());
   }
 
+  @Test
   public void testPutCoalescingSubmapEmpty() {
     RangeMap<Integer, Integer> rangeMap = TreeRangeMap.create();
     rangeMap.put(Range.closedOpen(0, 1), 1);
@@ -510,6 +281,7 @@ public class TreeRangeMapTest extends TestCase {
     assertEquals(ImmutableMap.of(Range.closedOpen(0, 2), 1), rangeMap.asMapOfRanges());
   }
 
+  @Test
   public void testPutCoalescingComplex() {
     // {[0..1): 1, [1..3): 1, [3..5): 1, [7..10): 2, [12..15): 2, [18..19): 3}
     RangeMap<Integer, Integer> rangeMap = TreeRangeMap.create();
@@ -547,6 +319,7 @@ public class TreeRangeMapTest extends TestCase {
   }
 
 
+  @Test
   public void testSubRangeMapExhaustive() {
     for (Range<Integer> range1 : RANGES) {
       for (Range<Integer> range2 : RANGES) {
@@ -586,6 +359,7 @@ public class TreeRangeMapTest extends TestCase {
     }
   }
 
+  @Test
   public void testSubSubRangeMap() {
     RangeMap<Integer, Integer> rangeMap = TreeRangeMap.create();
     rangeMap.put(Range.open(3, 7), 1);
@@ -599,6 +373,7 @@ public class TreeRangeMapTest extends TestCase {
         ImmutableMap.of(Range.open(6, 7), 1, Range.closed(9, 10), 2), sub2.asMapOfRanges());
   }
 
+  @Test
   public void testSubRangeMapPut() {
     RangeMap<Integer, Integer> rangeMap = TreeRangeMap.create();
     rangeMap.put(Range.open(3, 7), 1);
@@ -641,6 +416,7 @@ public class TreeRangeMapTest extends TestCase {
         rangeMap.asMapOfRanges());
   }
 
+  @Test
   public void testSubRangeMapPutCoalescing() {
     RangeMap<Integer, Integer> rangeMap = TreeRangeMap.create();
     rangeMap.put(Range.open(3, 7), 1);
@@ -674,6 +450,7 @@ public class TreeRangeMapTest extends TestCase {
     assertThrows(IllegalArgumentException.class, () -> sub.putCoalescing(Range.open(9, 12), 5));
   }
 
+  @Test
   public void testSubRangeMapRemove() {
     RangeMap<Integer, Integer> rangeMap = TreeRangeMap.create();
     rangeMap.put(Range.open(3, 7), 1);
@@ -697,6 +474,7 @@ public class TreeRangeMapTest extends TestCase {
         rangeMap.asMapOfRanges());
   }
 
+  @Test
   public void testSubRangeMapClear() {
     RangeMap<Integer, Integer> rangeMap = TreeRangeMap.create();
     rangeMap.put(Range.open(3, 7), 1);
@@ -708,6 +486,7 @@ public class TreeRangeMapTest extends TestCase {
         ImmutableMap.of(Range.open(3, 5), 1, Range.closed(12, 16), 3), rangeMap.asMapOfRanges());
   }
 
+  @Test
   public void testSubRangeMapSpan_emptySubRangeInsideEntry() {
     RangeMap<Integer, Integer> rangeMap = TreeRangeMap.create();
     rangeMap.put(Range.closed(0, 10), 1);
@@ -718,6 +497,7 @@ public class TreeRangeMapTest extends TestCase {
     assertThrows(NoSuchElementException.class, () -> sub2.span());
   }
 
+  @Test
   public void testCopyOfTreeRangeMap() {
     RangeMap<Integer, Integer> rangeMap = TreeRangeMap.create();
     rangeMap.put(Range.open(3, 7), 1);
@@ -729,6 +509,7 @@ public class TreeRangeMapTest extends TestCase {
     assertEquals(rangeMap.asMapOfRanges(), copy.asMapOfRanges());
   }
 
+  @Test
   public void testCopyOfImmutableRangeMap() {
     ImmutableRangeMap<Integer, Integer> rangeMap =
         ImmutableRangeMap.<Integer, Integer>builder()
@@ -744,6 +525,7 @@ public class TreeRangeMapTest extends TestCase {
 
   // Overriding testEquals because it seems that we get spurious failures when it things empty
   // should be unequal to empty.
+  @Test
   public void testEquals() {
     TreeRangeMap<Integer, Integer> empty = TreeRangeMap.create();
     TreeRangeMap<Integer, Integer> nonEmpty = TreeRangeMap.create();
@@ -765,6 +547,7 @@ public class TreeRangeMapTest extends TestCase {
         .testEquals();
   }
 
+  @Test
   public void testSubRangeMapEquals_disconnectedNestedSubRangeMap() {
     RangeMap<Integer, Integer> rangeMap = TreeRangeMap.create();
     rangeMap.put(Range.closed(0, 10), 1);

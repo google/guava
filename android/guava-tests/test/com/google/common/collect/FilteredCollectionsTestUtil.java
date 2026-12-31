@@ -20,7 +20,10 @@ import static com.google.common.base.Predicates.and;
 import static com.google.common.base.Predicates.in;
 import static com.google.common.base.Predicates.not;
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.base.Predicate;
 import com.google.common.testing.EqualsTester;
@@ -33,8 +36,8 @@ import java.util.NavigableSet;
 import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.SortedSet;
-import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
+import org.junit.Test;
 
 /**
  * Class that contains nested abstract tests for filtered collection views, along with their
@@ -75,12 +78,12 @@ public final class FilteredCollectionsTestUtil {
    * actual implementation tests are further down.
    */
 
-  public abstract static class AbstractFilteredIterableTest<C extends Iterable<Integer>>
-      extends TestCase {
+  public abstract static class AbstractFilteredIterableTest<C extends Iterable<Integer>> {
     abstract C createUnfiltered(Iterable<Integer> contents);
 
     abstract C filter(C elements, Predicate<? super Integer> predicate);
 
+    @Test
     public void testIterationOrderPreserved() {
       for (List<Integer> contents : SAMPLE_INPUTS) {
         C unfiltered = createUnfiltered(contents);
@@ -101,6 +104,7 @@ public final class FilteredCollectionsTestUtil {
   public abstract static class AbstractFilteredCollectionTest<C extends Collection<Integer>>
       extends AbstractFilteredIterableTest<C> {
 
+    @Test
     public void testReadsThroughAdd() {
       for (List<Integer> contents : SAMPLE_INPUTS) {
         C unfiltered = createUnfiltered(contents);
@@ -115,6 +119,7 @@ public final class FilteredCollectionsTestUtil {
       }
     }
 
+    @Test
     public void testAdd() {
       for (List<Integer> contents : SAMPLE_INPUTS) {
         for (int toAdd = 0; toAdd < 10; toAdd++) {
@@ -131,6 +136,7 @@ public final class FilteredCollectionsTestUtil {
       }
     }
 
+    @Test
     public void testRemove() {
       for (List<Integer> contents : SAMPLE_INPUTS) {
         for (int toRemove = 0; toRemove < 10; toRemove++) {
@@ -141,6 +147,7 @@ public final class FilteredCollectionsTestUtil {
       }
     }
 
+    @Test
     public void testContains() {
       for (List<Integer> contents : SAMPLE_INPUTS) {
         for (int i = 0; i < 10; i++) {
@@ -151,12 +158,14 @@ public final class FilteredCollectionsTestUtil {
       }
     }
 
+    @Test
     public void testContainsOnDifferentType() {
       for (List<Integer> contents : SAMPLE_INPUTS) {
         assertFalse(filter(createUnfiltered(contents), EVEN).contains(new Object()));
       }
     }
 
+    @Test
     public void testAddAllFailsAtomically() {
       ImmutableList<Integer> toAdd = ImmutableList.of(2, 4, 3);
       for (List<Integer> contents : SAMPLE_INPUTS) {
@@ -169,6 +178,7 @@ public final class FilteredCollectionsTestUtil {
       }
     }
 
+    @Test
     public void testAddToFilterFiltered() {
       for (List<Integer> contents : SAMPLE_INPUTS) {
         C unfiltered = createUnfiltered(contents);
@@ -183,6 +193,7 @@ public final class FilteredCollectionsTestUtil {
       }
     }
 
+    @Test
     public void testClearFilterFiltered() {
       for (List<Integer> contents : SAMPLE_INPUTS) {
         C unfiltered = createUnfiltered(contents);
@@ -199,6 +210,7 @@ public final class FilteredCollectionsTestUtil {
 
   public abstract static class AbstractFilteredSetTest<C extends Set<Integer>>
       extends AbstractFilteredCollectionTest<C> {
+    @Test
     public void testEqualsAndHashCode() {
       for (List<Integer> contents : SAMPLE_INPUTS) {
         Set<Integer> expected = new HashSet<>();
@@ -216,6 +228,7 @@ public final class FilteredCollectionsTestUtil {
 
   public abstract static class AbstractFilteredSortedSetTest<C extends SortedSet<Integer>>
       extends AbstractFilteredSetTest<C> {
+    @Test
     public void testFirst() {
       for (List<Integer> contents : SAMPLE_INPUTS) {
         C filtered = filter(createUnfiltered(contents), EVEN);
@@ -230,6 +243,7 @@ public final class FilteredCollectionsTestUtil {
       }
     }
 
+    @Test
     public void testLast() {
       for (List<Integer> contents : SAMPLE_INPUTS) {
         C filtered = filter(createUnfiltered(contents), EVEN);
@@ -245,6 +259,7 @@ public final class FilteredCollectionsTestUtil {
     }
 
     @SuppressWarnings("unchecked")
+    @Test
     public void testHeadSet() {
       for (List<Integer> contents : SAMPLE_INPUTS) {
         for (int i = 0; i < 10; i++) {
@@ -256,6 +271,7 @@ public final class FilteredCollectionsTestUtil {
     }
 
     @SuppressWarnings("unchecked")
+    @Test
     public void testTailSet() {
       for (List<Integer> contents : SAMPLE_INPUTS) {
         for (int i = 0; i < 10; i++) {
@@ -267,6 +283,7 @@ public final class FilteredCollectionsTestUtil {
     }
 
     @SuppressWarnings("unchecked")
+    @Test
     public void testSubSet() {
       for (List<Integer> contents : SAMPLE_INPUTS) {
         for (int i = 0; i < 10; i++) {
@@ -283,6 +300,7 @@ public final class FilteredCollectionsTestUtil {
   public abstract static class AbstractFilteredNavigableSetTest
       extends AbstractFilteredSortedSetTest<NavigableSet<Integer>> {
 
+    @Test
     public void testNavigableHeadSet() {
       for (List<Integer> contents : SAMPLE_INPUTS) {
         for (int i = 0; i < 10; i++) {
@@ -295,6 +313,7 @@ public final class FilteredCollectionsTestUtil {
       }
     }
 
+    @Test
     public void testNavigableTailSet() {
       for (List<Integer> contents : SAMPLE_INPUTS) {
         for (int i = 0; i < 10; i++) {
@@ -307,6 +326,7 @@ public final class FilteredCollectionsTestUtil {
       }
     }
 
+    @Test
     public void testNavigableSubSet() {
       for (List<Integer> contents : SAMPLE_INPUTS) {
         for (int i = 0; i < 10; i++) {
@@ -327,6 +347,7 @@ public final class FilteredCollectionsTestUtil {
       }
     }
 
+    @Test
     public void testDescendingSet() {
       for (List<Integer> contents : SAMPLE_INPUTS) {
         NavigableSet<Integer> filtered = filter(createUnfiltered(contents), EVEN);
@@ -338,6 +359,7 @@ public final class FilteredCollectionsTestUtil {
       }
     }
 
+    @Test
     public void testPollFirst() {
       for (List<Integer> contents : SAMPLE_INPUTS) {
         NavigableSet<Integer> filtered = filter(createUnfiltered(contents), EVEN);
@@ -348,6 +370,7 @@ public final class FilteredCollectionsTestUtil {
       }
     }
 
+    @Test
     public void testPollLast() {
       for (List<Integer> contents : SAMPLE_INPUTS) {
         NavigableSet<Integer> filtered = filter(createUnfiltered(contents), EVEN);
@@ -358,6 +381,7 @@ public final class FilteredCollectionsTestUtil {
       }
     }
 
+    @Test
     public void testNavigation() {
       for (List<Integer> contents : SAMPLE_INPUTS) {
         NavigableSet<Integer> filtered = filter(createUnfiltered(contents), EVEN);
