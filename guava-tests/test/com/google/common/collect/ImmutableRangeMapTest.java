@@ -84,6 +84,14 @@ public class ImmutableRangeMapTest {
   }
 
   @Test
+  public void testOfEmptyRange() {
+    ImmutableRangeMap<Integer, Integer> rangeMap = ImmutableRangeMap.of(Range.closedOpen(1, 1), 1);
+    assertThat(rangeMap.asMapOfRanges()).isEmpty();
+    assertThat(rangeMap.get(1)).isNull();
+    assertThat(rangeMap).isEqualTo(ImmutableRangeMap.of());
+  }
+
+  @Test
   public void testOverlapRejection() {
     for (Range<Integer> range1 : RANGES) {
       for (Range<Integer> range2 : RANGES) {
