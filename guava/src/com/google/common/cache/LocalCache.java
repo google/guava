@@ -2687,7 +2687,11 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
         Stopwatch stopwatch) {
       if (e != null) {
         if (newValue == previousValue) {
-          recordWrite(e, 0, now); // no change in weight
+          // The function returned the existing value, so nothing was written. Treat this as a
+          // read, not a write: refresh the access time but leave the write time and the entry's
+          // write-queue position alone, so expireAfterWrite keeps measuring from the write that
+          // actually stored the value and expireEntries still sees entries in write-time order.
+          recordLockedRead(e, now);
         } else {
           // Weigh and allocate the value reference before mutating modCount or totalWeight so a
           // throwing weigher or reference allocation leaves e intact.
@@ -2701,6 +2705,13 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
           evictEntries(e);
           statsCounter.recordLoadSuccess(stopwatch.elapsed(NANOSECONDS));
         }
+      } else if (previousValue != null && newValue == previousValue) {
+        // There was a live entry when the function started, but it is gone now: the function
+        // must have triggered its removal, for example by reading another expired key after
+        // time advanced, which runs expireEntries while this entry is still in the write
+        // queue. Returning the existing value unchanged is not a write, so do not resurrect
+        // the entry with a fresh write time.
+        return;
       } else {
         int weight = weighValue(key, newValue);
         insertComputedNewEntryLocked(
@@ -2741,10 +2752,11 @@ final class LocalCache<K, V> extends AbstractMap<K, V> implements ConcurrentMap<
           && !loadedNewValue
           && newValue == previousValue) {
         // Refresh failed and compute kept the existing active value; supersede and unwrap the
-        // LoadingValueReference without re-weighing.
+        // LoadingValueReference without re-weighing. As in putComputedValue, keeping the
+        // existing value is a read, not a write, so leave the write time alone.
         loadingValueReference.markSuperseded();
         e.setValueReference(loadingValueReference.getOldValue());
-        recordWrite(e, 0, now); // no change in weight
+        recordLockedRead(e, now);
       } else {
         // Weigh and allocate the target entry/reference before marking superseded or enqueuing
         // notifications so a throwing weigher or reference allocation leaves totalWeight intact and
