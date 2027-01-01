@@ -27,6 +27,10 @@ import com.google.common.util.concurrent.CycleDetectingLockFactory.Policies;
 import com.google.common.util.concurrent.CycleDetectingLockFactory.Policy;
 import com.google.common.util.concurrent.CycleDetectingLockFactory.PotentialDeadlockException;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
@@ -386,6 +390,42 @@ public class CycleDetectingLockFactoryTest extends TestCase {
     // created by a factory with the WARN policy.
     lockA.lock();
     lockD.lock();
+  }
+
+  public void testConcurrentFirstAcquisitionsDetectCycle() throws Exception {
+    CycleDetectingLockFactory first = CycleDetectingLockFactory.newInstance(Policies.THROW);
+    CycleDetectingLockFactory second = CycleDetectingLockFactory.newInstance(Policies.THROW);
+    ExecutorService executor = Executors.newSingleThreadExecutor();
+    try {
+      // Use fresh locks so that neither ordering is cached at the start of each race.
+      for (int i = 0; i < 50; i++) {
+        Lock a = first.newReentrantLock("A");
+        Lock b = second.newReentrantLock("B");
+        CyclicBarrier barrier = new CyclicBarrier(2);
+        Future<Boolean> ab = executor.submit(() -> detectsCycle(a, b, barrier));
+        boolean ba = detectsCycle(b, a, barrier);
+        assertThat(ab.get(1, MINUTES)).isNotEqualTo(ba);
+      }
+    } finally {
+      executor.shutdownNow();
+    }
+  }
+
+  private static boolean detectsCycle(Lock first, Lock second, CyclicBarrier barrier)
+      throws Exception {
+    first.lock();
+    try {
+      barrier.await(1, MINUTES);
+      // Don't actually deadlock if the detector misses the cycle.
+      if (second.tryLock()) {
+        second.unlock();
+      }
+      return false;
+    } catch (PotentialDeadlockException expected) {
+      return true;
+    } finally {
+      first.unlock();
+    }
   }
 
   public void testReentrantLock_tryLock() throws Exception {

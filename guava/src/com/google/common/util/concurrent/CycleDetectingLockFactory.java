@@ -579,6 +579,9 @@ public class CycleDetectingLockFactory {
    * the lock acquisition graph.
    */
   private static final class LockGraphNode {
+    // A cycle can span any number of nodes, including locks from different factories.
+    private static final Object graphLock = new Object();
+    private static volatile long graphVersion;
 
     /**
      * The map tracking the locks that are known to be acquired before this lock, each associated
@@ -649,28 +652,31 @@ public class CycleDetectingLockFactory {
         policy.handlePotentialDeadlock(exception);
         return;
       }
-      // Otherwise, it's the first time seeing this lock relationship. Look for
-      // a path from the acquiredLock to this.
-      Set<LockGraphNode> seen = newIdentityHashSet();
-      ExampleStackTrace path = acquiredLock.findPathTo(this, seen);
-
-      if (path == null) {
-        // this can be safely acquired after the acquiredLock.
-        //
-        // Note that there is a race condition here which can result in missing
-        // a cyclic edge: it's possible for two threads to simultaneous find
-        // "safe" edges which together form a cycle. Preventing this race
-        // condition efficiently without _introducing_ deadlock is probably
-        // tricky. For now, just accept the race condition---missing a warning
-        // now and then is still better than having no deadlock detection.
-        allowedPriorLocks.put(acquiredLock, new ExampleStackTrace(acquiredLock, this));
-      } else {
-        // Unsafe acquisition order detected. Create and cache a
-        // PotentialDeadlockException.
-        PotentialDeadlockException exception =
-            new PotentialDeadlockException(acquiredLock, this, path);
-        disallowedPriorLocks.put(acquiredLock, exception);
-        policy.handlePotentialDeadlock(exception);
+      // Search outside the monitor: building a diagnostic path can take locks on
+      // exceptions that have already been exposed to a user-supplied policy.
+      ExampleStackTrace edge = new ExampleStackTrace(acquiredLock, this);
+      while (true) {
+        long version = graphVersion;
+        ExampleStackTrace path = acquiredLock.findPathTo(this, newIdentityHashSet());
+        if (path != null) {
+          PotentialDeadlockException exception =
+              new PotentialDeadlockException(acquiredLock, this, path);
+          disallowedPriorLocks.put(acquiredLock, exception);
+          policy.handlePotentialDeadlock(exception);
+          return;
+        }
+        synchronized (graphLock) {
+          if (allowedPriorLocks.containsKey(acquiredLock)) {
+            return;
+          }
+          // Another edge may have completed a path since we started searching.
+          // Only publish an edge if the search is still valid.
+          if (version == graphVersion) {
+            allowedPriorLocks.put(acquiredLock, edge);
+            graphVersion++;
+            return;
+          }
+        }
       }
     }
 
