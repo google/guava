@@ -19,6 +19,7 @@ import static com.google.common.base.Preconditions.checkNotNull;
 import static java.lang.Byte.toUnsignedInt;
 import static java.lang.Math.log;
 import static java.lang.Math.max;
+import static java.lang.Math.min;
 import static java.lang.Math.round;
 
 import com.google.common.annotations.Beta;
@@ -41,6 +42,7 @@ import java.io.ObjectInputStream;
 import java.io.OutputStream;
 import java.io.Serializable;
 import java.math.RoundingMode;
+import java.nio.ByteBuffer;
 import java.util.Objects;
 import java.util.stream.Collector;
 import org.jspecify.annotations.Nullable;
@@ -631,10 +633,20 @@ public final class BloomFilter<T extends @Nullable Object> implements Predicate<
     dout.writeByte(SignedBytes.checkedCast(strategy.ordinal()));
     dout.writeByte(UnsignedBytes.checkedCast(numHashFunctions)); // note: checked at the c'tor
     dout.writeInt(bits.data.length());
-    for (int i = 0; i < bits.data.length(); i++) {
-      dout.writeLong(bits.data.get(i));
+    // Write in chunks: writing one long at a time is very slow on an unbuffered stream.
+    int length = bits.data.length();
+    ByteBuffer buffer = ByteBuffer.allocate(min(length, LONGS_PER_WRITE) * Long.BYTES);
+    for (int i = 0; i < length; i++) {
+      int slot = i % LONGS_PER_WRITE;
+      buffer.putLong(slot * Long.BYTES, bits.data.get(i));
+      if (slot == LONGS_PER_WRITE - 1 || i == length - 1) {
+        dout.write(buffer.array(), 0, (slot + 1) * Long.BYTES);
+      }
     }
   }
+
+  /** The number of longs that {@code writeTo} passes to the stream in a single call. */
+  private static final int LONGS_PER_WRITE = 1024;
 
   /**
    * Reads a byte stream, which was written by {@link #writeTo(OutputStream)}, into a {@code
