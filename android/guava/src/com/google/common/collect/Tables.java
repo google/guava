@@ -339,7 +339,7 @@ public final class Tables {
    * {@code factory.get()} does.
    *
    * <p>Call this method only when the simpler factory methods in classes like {@link
-   * HashBasedTable} and {@link TreeBasedTable} won't suffice.
+   * HashBasedTable}, {@link TreeBasedTable}, and {@link TableBuilder} won't suffice.
    *
    * <p>The views returned by the {@code Table} methods {@link Table#column}, {@link
    * Table#columnKeySet}, and {@link Table#columnMap} have iterators that don't support {@code
