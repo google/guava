@@ -539,6 +539,21 @@ public class BloomFilterTest extends TestCase {
     assertThat(read.expectedFpp()).isGreaterThan(0);
   }
 
+  public void testCustomSerializationOfLargeFilter() throws Exception {
+    // Large enough to be written in several chunks, the last of which is partially filled.
+    BloomFilter<Integer> bf = BloomFilter.create(integerFunnel(), 20_000);
+    for (int i = 0; i < 20_000; i++) {
+      bf.put(i);
+    }
+
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+    bf.writeTo(out);
+
+    assertThat(out.size()).isEqualTo(6 + bf.bitSize() / 8);
+    assertThat(BloomFilter.readFrom(new ByteArrayInputStream(out.toByteArray()), integerFunnel()))
+        .isEqualTo(bf);
+  }
+
   public void testCustomSerializationWithAllowedSize() throws Exception {
     Funnel<byte[]> funnel = byteArrayFunnel();
     BloomFilter<byte[]> bf = BloomFilter.create(funnel, 100);
