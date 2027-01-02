@@ -26,8 +26,18 @@ import static org.junit.Assert.assertTrue;
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
+import com.google.common.primitives.Bytes;
+import com.google.common.primitives.Ints;
 import com.google.common.testing.NullPointerTester;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InvalidObjectException;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
+import java.io.ObjectStreamConstants;
 import java.util.AbstractList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.NoSuchElementException;
 import org.junit.Test;
@@ -217,5 +227,55 @@ public class EvictingQueueTest {
     assertThat(copy.remove()).isEqualTo("two");
     assertThat(copy.remove()).isEqualTo("three");
     assertTrue(copy.isEmpty());
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // ObjectInputStream
+  @Test
+  public void testDeserializationRejectsInvalidMaxSize() throws Exception {
+    EvictingQueue<String> original = EvictingQueue.create(12345);
+    original.add("one");
+    original.add("two");
+    byte[] validBytes = serialize(original);
+    int maxSizeOffset = Bytes.indexOf(validBytes, Ints.toByteArray(12345));
+    assertThat(maxSizeOffset).isAtLeast(0);
+
+    for (int forgedMaxSize : new int[] {-1, 0, 1}) {
+      byte[] forged = validBytes.clone();
+      System.arraycopy(Ints.toByteArray(forgedMaxSize), 0, forged, maxSizeOffset, Ints.BYTES);
+      assertDeserializationFails(forged);
+    }
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // ObjectInputStream
+  @Test
+  public void testDeserializationRejectsNullDelegate() throws Exception {
+    byte[] validBytes = serialize(EvictingQueue.create(12345));
+    int maxSizeOffset = Bytes.indexOf(validBytes, Ints.toByteArray(12345));
+    assertThat(maxSizeOffset).isAtLeast(0);
+
+    // `delegate` is serialized immediately after the 4-byte `maxSize` field.
+    byte[] forged = Arrays.copyOf(validBytes, maxSizeOffset + Ints.BYTES + 1);
+    forged[maxSizeOffset + Ints.BYTES] = ObjectStreamConstants.TC_NULL;
+    assertDeserializationFails(forged);
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // ObjectOutputStream
+  private static byte[] serialize(EvictingQueue<?> object) throws IOException {
+    ByteArrayOutputStream baos = new ByteArrayOutputStream();
+    try (ObjectOutputStream oos = new ObjectOutputStream(baos)) {
+      oos.writeObject(object);
+    }
+    return baos.toByteArray();
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // ObjectInputStream
+  private static void assertDeserializationFails(byte[] bytes) throws IOException {
+    try (ObjectInputStream ois = new ObjectInputStream(new ByteArrayInputStream(bytes))) {
+      assertThrows(InvalidObjectException.class, ois::readObject);
+    }
   }
 }

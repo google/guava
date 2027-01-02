@@ -24,6 +24,9 @@ import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.annotations.VisibleForTesting;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
+import java.io.IOException;
+import java.io.InvalidObjectException;
+import java.io.ObjectInputStream;
 import java.io.Serializable;
 import java.util.ArrayDeque;
 import java.util.Collection;
@@ -139,6 +142,16 @@ public final class EvictingQueue<E> extends ForwardingQueue<E> implements Serial
      * type-checks.
      */
     return super.toArray();
+  }
+
+  @GwtIncompatible
+  @J2ktIncompatible
+  private void readObject(ObjectInputStream stream) throws IOException, ClassNotFoundException {
+    stream.defaultReadObject();
+    // `add` evicts only when size() == maxSize, so a queue that starts out larger never evicts.
+    if (delegate == null || maxSize < 0 || delegate.size() > maxSize) {
+      throw new InvalidObjectException("Invalid queue size");
+    }
   }
 
   @GwtIncompatible @J2ktIncompatible private static final long serialVersionUID = 0L;

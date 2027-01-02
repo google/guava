@@ -21,7 +21,19 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertThrows;
 
 import com.google.common.annotations.GwtCompatible;
+import com.google.common.annotations.GwtIncompatible;
+import com.google.common.annotations.J2ktIncompatible;
+import com.google.common.primitives.Bytes;
+import com.google.common.primitives.Ints;
 import com.google.common.testing.EqualsTester;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InvalidObjectException;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
+import java.io.ObjectStreamConstants;
+import java.util.Arrays;
 import junit.framework.TestCase;
 import org.jspecify.annotations.NullUnmarked;
 import org.jspecify.annotations.Nullable;
@@ -251,5 +263,50 @@ public class HostAndPortTest extends TestCase {
     reserializeAndAssert(HostAndPort.fromString("host:80"));
     reserializeAndAssert(HostAndPort.fromString("[::1]:104"));
     reserializeAndAssert(HostAndPort.fromParts("1::2", 103));
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // ObjectInputStream
+  public void testDeserializationRejectsInvalidPort() throws Exception {
+    byte[] validBytes = serialize(HostAndPort.fromParts("host", 12345));
+    int portOffset = Bytes.indexOf(validBytes, Ints.toByteArray(12345));
+    assertThat(portOffset).isAtLeast(0);
+
+    for (int forgedPort : new int[] {-2, 65536, Integer.MIN_VALUE, Integer.MAX_VALUE}) {
+      byte[] forged = validBytes.clone();
+      System.arraycopy(Ints.toByteArray(forgedPort), 0, forged, portOffset, Ints.BYTES);
+      assertDeserializationFails(forged);
+    }
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // ObjectInputStream
+  public void testDeserializationRejectsNullHost() throws Exception {
+    byte[] validBytes = serialize(HostAndPort.fromParts("host", 12345));
+    int portOffset = Bytes.indexOf(validBytes, Ints.toByteArray(12345));
+    assertThat(portOffset).isAtLeast(0);
+
+    // `host` is serialized immediately after the 4-byte `port` field.
+    byte[] forged = Arrays.copyOf(validBytes, portOffset + Ints.BYTES + 1);
+    forged[portOffset + Ints.BYTES] = ObjectStreamConstants.TC_NULL;
+    assertDeserializationFails(forged);
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // ObjectOutputStream
+  private static byte[] serialize(HostAndPort object) throws IOException {
+    ByteArrayOutputStream baos = new ByteArrayOutputStream();
+    try (ObjectOutputStream oos = new ObjectOutputStream(baos)) {
+      oos.writeObject(object);
+    }
+    return baos.toByteArray();
+  }
+
+  @J2ktIncompatible
+  @GwtIncompatible // ObjectInputStream
+  private static void assertDeserializationFails(byte[] bytes) throws IOException {
+    try (ObjectInputStream ois = new ObjectInputStream(new ByteArrayInputStream(bytes))) {
+      assertThrows(InvalidObjectException.class, ois::readObject);
+    }
   }
 }
