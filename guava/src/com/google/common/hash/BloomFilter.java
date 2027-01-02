@@ -19,6 +19,7 @@ import static com.google.common.base.Preconditions.checkNotNull;
 import static java.lang.Byte.toUnsignedInt;
 import static java.lang.Math.log;
 import static java.lang.Math.max;
+import static java.lang.Math.min;
 import static java.lang.Math.round;
 
 import com.google.common.annotations.Beta;
@@ -41,6 +42,7 @@ import java.io.ObjectInputStream;
 import java.io.OutputStream;
 import java.io.Serializable;
 import java.math.RoundingMode;
+import java.nio.ByteBuffer;
 import java.util.Objects;
 import java.util.stream.Collector;
 import org.jspecify.annotations.Nullable;
@@ -702,8 +704,16 @@ public final class BloomFilter<T extends @Nullable Object> implements Predicate<
       Strategy strategy = BloomFilterStrategies.values()[strategyOrdinal];
 
       LockFreeBitArray dataArray = new LockFreeBitArray(Math.multiplyExact(longArraySize, 64L));
-      for (int i = 0; i < longArraySize; i++) {
-        dataArray.putData(i, din.readLong());
+      // Read in chunks: reading one long at a time is very slow on an unbuffered stream. Never read
+      // past the end of the filter, because the stream may contain other data after it.
+      byte[] chunk = new byte[min(longArraySize, LONGS_PER_READ) * Long.BYTES];
+      ByteBuffer buffer = ByteBuffer.wrap(chunk);
+      for (int i = 0; i < longArraySize; ) {
+        int longs = min(longArraySize - i, LONGS_PER_READ);
+        din.readFully(chunk, 0, longs * Long.BYTES);
+        for (int j = 0; j < longs; j++) {
+          dataArray.putData(i++, buffer.getLong(j * Long.BYTES));
+        }
       }
 
       return new BloomFilter<>(dataArray, numHashFunctions, funnel, strategy);
@@ -721,6 +731,9 @@ public final class BloomFilter<T extends @Nullable Object> implements Predicate<
       throw new IOException(message, e);
     }
   }
+
+  /** The number of longs that {@code readFrom} reads from the stream in a single call. */
+  private static final int LONGS_PER_READ = 1024;
 
   private static final long serialVersionUID = 0xcafebabe;
 }
