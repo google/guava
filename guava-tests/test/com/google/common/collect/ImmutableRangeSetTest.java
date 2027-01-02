@@ -24,6 +24,8 @@ import static org.junit.Assert.assertTrue;
 
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.testing.CollectorTester;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import org.jspecify.annotations.NullUnmarked;
 import org.junit.Test;
@@ -346,6 +348,38 @@ public class ImmutableRangeSetTest extends AbstractRangeSetTest {
 
       reserializeAndAssert(built);
       reserializeAndAssert(built.asRanges());
+    }
+  }
+
+  @Test
+  public void testIntersectionAndDifferenceExhaustive() {
+    ImmutableSet<Range<Integer>> ranges =
+        ImmutableSet.of(
+            Range.all(),
+            Range.singleton(1),
+            Range.lessThan(2),
+            Range.greaterThan(6),
+            Range.atMost(3),
+            Range.atLeast(4),
+            Range.closedOpen(1, 3),
+            Range.closed(3, 5),
+            Range.open(3, 4),
+            Range.openClosed(5, 7));
+    List<ImmutableRangeSet<Integer>> rangeSets = new ArrayList<>();
+    for (Set<Range<Integer>> subset : powerSet(ranges)) {
+      rangeSets.add(ImmutableRangeSet.unionOf(subset));
+    }
+
+    for (ImmutableRangeSet<Integer> first : rangeSets) {
+      for (ImmutableRangeSet<Integer> second : rangeSets) {
+        RangeSet<Integer> intersection = TreeRangeSet.create(first);
+        intersection.removeAll(second.complement());
+        assertEquals(intersection, first.intersection(second));
+
+        RangeSet<Integer> difference = TreeRangeSet.create(first);
+        difference.removeAll(second);
+        assertEquals(difference, first.difference(second));
+      }
     }
   }
 

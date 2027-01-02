@@ -437,6 +437,9 @@ public final class ImmutableRangeSet<C extends Comparable> extends AbstractRange
    * @since 21.0
    */
   public ImmutableRangeSet<C> intersection(RangeSet<C> other) {
+    if (other instanceof ImmutableRangeSet) {
+      return intersectionOfSorted(ranges, ((ImmutableRangeSet<C>) other).ranges);
+    }
     RangeSet<C> copy = TreeRangeSet.create(this);
     copy.removeAll(other.complement());
     return copyOf(copy);
@@ -451,9 +454,46 @@ public final class ImmutableRangeSet<C extends Comparable> extends AbstractRange
    * @since 21.0
    */
   public ImmutableRangeSet<C> difference(RangeSet<C> other) {
+    if (other instanceof ImmutableRangeSet) {
+      return intersectionOfSorted(ranges, ((ImmutableRangeSet<C>) other).complement().ranges);
+    }
     RangeSet<C> copy = TreeRangeSet.create(this);
     copy.removeAll(other);
     return copyOf(copy);
+  }
+
+  /**
+   * Returns the intersection of two lists of ranges, each taken from an {@code ImmutableRangeSet},
+   * by walking both lists once.
+   */
+  private static <C extends Comparable> ImmutableRangeSet<C> intersectionOfSorted(
+      ImmutableList<Range<C>> first, ImmutableList<Range<C>> second) {
+    ImmutableList.Builder<Range<C>> builder = ImmutableList.builder();
+    int i = 0;
+    int j = 0;
+    while (i < first.size() && j < second.size()) {
+      Range<C> a = first.get(i);
+      Range<C> b = second.get(j);
+      if (a.isConnected(b)) {
+        Range<C> common = a.intersection(b);
+        if (!common.isEmpty()) {
+          builder.add(common);
+        }
+      }
+      // The range that ends first cannot intersect any later range of the other list.
+      if (a.upperBound.compareTo(b.upperBound) < 0) {
+        i++;
+      } else {
+        j++;
+      }
+    }
+    ImmutableList<Range<C>> result = builder.build();
+    if (result.isEmpty()) {
+      return of();
+    } else if (result.size() == 1 && result.get(0).equals(Range.all())) {
+      return all();
+    }
+    return new ImmutableRangeSet<>(result);
   }
 
   /**
