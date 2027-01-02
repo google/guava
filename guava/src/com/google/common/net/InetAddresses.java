@@ -147,6 +147,15 @@ public final class InetAddresses {
    * want to accept ASCII digits only, you can use something like {@code
    * CharMatcher.ascii().matchesAllOf(ipString)}.
    *
+   * <p><b>Security note:</b> this method deliberately rejects ambiguous legacy IPv4 forms
+   * (leading zeroes/octal, hexadecimal, 32-bit decimal, and fewer-than-four parts). A string
+   * that this method rejects may still be resolved to a concrete address, including a loopback
+   * or link-local address, by {@link InetAddress#getByName}. For example, {@code "2130706433"}
+   * and {@code "127.1"} throw here but resolve to {@code 127.0.0.1}. Do not treat a failure of
+   * this method (or of {@link #isInetAddress}) as evidence that a destination is safe: SSRF and
+   * allowlist checks must be performed against the resolved {@link InetAddress}, not the raw
+   * string.
+   *
    * <p>The scope ID is validated against the interfaces on the machine, which requires permissions
    * under Android.
    *
@@ -184,6 +193,12 @@ public final class InetAddresses {
    * <p>Note that if this method returns {@code true}, a call to {@link #forString(String)} can
    * still throw if the address has a scope ID that fails validation against the interfaces on the
    * machine.
+   *
+   * <p><b>Security note:</b> a {@code false} result does not mean a destination is safe. This
+   * method rejects ambiguous legacy IPv4 forms (e.g. {@code "2130706433"}, {@code "127.1"}) that
+   * {@link InetAddress#getByName} still resolves to {@code 127.0.0.1}. Perform SSRF/allowlist
+   * checks against the resolved {@link InetAddress}, not the raw string. See {@link
+   * #forString(String)}.
    *
    * @param ipString {@code String} to evaluated as an IP string literal
    * @return {@code true} if the argument is a valid IP string literal
