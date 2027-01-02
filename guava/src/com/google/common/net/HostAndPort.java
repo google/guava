@@ -25,6 +25,9 @@ import com.google.common.annotations.J2ktIncompatible;
 import com.google.common.primitives.Ints;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.errorprone.annotations.Immutable;
+import java.io.IOException;
+import java.io.InvalidObjectException;
+import java.io.ObjectInputStream;
 import java.io.Serializable;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
@@ -311,6 +314,18 @@ public final class HostAndPort implements Serializable {
   /** Return true for valid port numbers. */
   private static boolean isValidPort(int port) {
     return port >= 0 && port <= 65535;
+  }
+
+  @GwtIncompatible
+  @J2ktIncompatible
+  private void readObject(ObjectInputStream stream) throws IOException, ClassNotFoundException {
+    stream.defaultReadObject();
+    if (host == null) {
+      throw new InvalidObjectException("Missing host");
+    }
+    if (port != NO_PORT && !isValidPort(port)) {
+      throw new InvalidObjectException("Port out of range: " + port);
+    }
   }
 
   @GwtIncompatible @J2ktIncompatible private static final long serialVersionUID = 0;
