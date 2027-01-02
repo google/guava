@@ -508,6 +508,22 @@ public class BloomFilterTest extends TestCase {
     assertThrows(IllegalArgumentException.class, () -> bf1.putAll(bf1));
   }
 
+  public void testReadFromDoesNotReadPastEndOfFilter() throws Exception {
+    // Large enough to be read in several chunks, the last of which is partially filled.
+    BloomFilter<Integer> bf = BloomFilter.create(integerFunnel(), 20_000);
+    for (int i = 0; i < 20_000; i++) {
+      bf.put(i);
+    }
+
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+    bf.writeTo(out);
+    out.write(42);
+    ByteArrayInputStream in = new ByteArrayInputStream(out.toByteArray());
+
+    assertThat(BloomFilter.readFrom(in, integerFunnel())).isEqualTo(bf);
+    assertThat(in.read()).isEqualTo(42);
+  }
+
   public void testJavaSerialization() {
     BloomFilter<byte[]> bf = BloomFilter.create(byteArrayFunnel(), 100);
     for (int i = 0; i < 10; i++) {
