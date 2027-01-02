@@ -82,7 +82,7 @@ again.
 
 ## Building and Testing
 
-The most reliable way to build and test Guava is:
+The most reliable way to build and test Guava is the following command. On Windows, use `./mvnw.cmd` in place of `./mvnw` in these examples:
 
 ```shell
 ./mvnw clean package
